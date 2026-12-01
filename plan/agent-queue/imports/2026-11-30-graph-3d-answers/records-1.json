@@ -1,0 +1,8 @@
+[
+ {"origin":"chat:2026-11-30-graph-3d-design-system-change","role":"human","type":"decision","priority":2,
+  "dependencies":[],
+  "resources":[],
+  "source":"Markus in chat Mon 30 Nov 2026 (answers to WQ00216)",
+  "description":"In a chat with Markus: record the WQ00216 answers in the current design system and install three.js. (a) Design-system change superseding DR-028: the GraphStyles and GraphControls cards gain a 3D graph on its own page; three.js renderer; depth = detected community (one depth layer per cluster); opacity falls with camera distance to the 0.15 faded floor, strength carried by line width; orbit and zoom only, static under prefers-reduced-motion; full detail with no node cap (positions precomputed on the server and loaded in a Web Worker, nodes and edges one instanced draw each with edges as width quads, shader distance fade, render on demand, GPU ID-buffer picking, a pool of about 100 labels; edges thin out per community pair only when frames drop; static or 2D view only without WebGL2); governance change log entry. (b) Install three (and @types/three if needed) in frontend/package.json and package-lock.json in chat, as D024. Made in chat as D025 because design-system/ is outside every worker's writable paths.",
+  "criteria":["Markus confirms the design-system wording and the three.js install in chat; this task is then closed Retired with 'Answered by Markus: <what was done>'","Design-system linter on the changed cards 0 findings; sync to frontend runs; tsc --noEmit -p frontend exit 0 after the install","Never write a design-system version number into notes; say 'the current design system'"]}
+]

@@ -1,0 +1,41 @@
+[
+ {
+  "origin": "wave-2026-11-15:SN-T02",
+  "type": "deviation",
+  "priority": 1,
+  "role": "backend",
+  "description": "SN-T02: no login succeeds without a configured user in the Duo/password auth router (PR #578): remove any default admin login",
+  "resources": [
+   "file:services/rest_api/routers/user_auth.py",
+   "file:tests/rest_api/test_user_auth_no_default.py"
+  ],
+  "criteria": [
+   "Reproduce first: the router has changed since the 7 Nov report (#578, #602); if no default login exists, report a false positive with evidence and add the regression test only",
+   "Test: tests/rest_api/test_user_auth_no_default.py proves no login without a configured user",
+   "Role backend (rule Q016): the precheck/verify gates are the frontend ones (design-system check, tsc) and do not test Python, so the run must also run the named pytest files and paste their output into the proposal notes; the integrator re-runs them before apply and records \"not run\" honestly if it cannot",
+   "Owned paths only, one job, about 400 changed lines (AGENTS.md 1-3); no container, service or database action; no .env"
+  ],
+  "dependencies": [],
+  "source": "TODO-ARCHITECTURAL-IMPROVEMENTS.md#SN-T02"
+ },
+ {
+  "origin": "wave-2026-11-15:SN-T05",
+  "type": "deviation",
+  "priority": 1,
+  "role": "backend",
+  "description": "SN-T05: stop the unified scraper at bronze: a scrape writes bronze rows only and library/ingest creates silver once (also removes the Unknown Artist silver writes, standing-rule R8)",
+  "resources": [
+   "file:scrapers/pipelines/persistence_pipeline.py",
+   "file:scrapers/tests/test_scraper_bronze_only.py"
+  ],
+  "criteria": [
+   "Gap sn-be-gap-scraper-bronze-only (high). Supersedes the MDB1 brief (linking scraper-written silver to bronze), which is not queued because silver writes leave the scraper",
+   "Keep the BRZ1 per-row savepoints; check that ingestion already adopts bronze rows (docs/DATA_LAYER.md line 111) before removing the silver path, else stop and say what is missing",
+   "Test: scrapers/tests/test_scraper_bronze_only.py plus the existing scrapers/tests suite",
+   "Role backend (rule Q016): the precheck/verify gates are the frontend ones (design-system check, tsc) and do not test Python, so the run must also run the named pytest files and paste their output into the proposal notes; the integrator re-runs them before apply and records \"not run\" honestly if it cannot",
+   "Owned paths only, one job, about 400 changed lines (AGENTS.md 1-3); no container, service or database action; no .env"
+  ],
+  "dependencies": [],
+  "source": "TODO-ARCHITECTURAL-IMPROVEMENTS.md#SN-T05"
+ }
+]

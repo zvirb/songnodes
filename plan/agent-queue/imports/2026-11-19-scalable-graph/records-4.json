@@ -1,0 +1,28 @@
+[
+  {
+    "origin": "wave-2026-11-19:GX10-binary-skeleton-client",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 2,
+    "dependencies": [
+      "WQ00197-897acd70abcb4747b4012141f15057f3",
+      "WQ00200-f877775583ea4915b864f5b50af86e2d"
+    ],
+    "resources": [
+      "file:frontend/src/lib/binaryGraphTransport.ts",
+      "file:frontend/src/lib/binaryGraphTransport.test.ts",
+      "file:frontend/src/hooks/useDataLoader.ts"
+    ],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "GX10: Phase 4 three-tier binary graph client: hydrate Whole Library Float32Array/Uint32Array skeleton (16 B/node, 12 B/edge) in Web Worker with IndexedDB cache, lazy viewport label catalog (Tier 2), and O(1) ego neighbourhood API (Tier 3)",
+    "criteria": [
+      "Gated on GX-DEC2 (Q019): do not claim until backend offline layout persistence and binary skeleton endpoint exist",
+      "Parse Tier-1 binary Float32Array/Uint32Array (or Apache Arrow IPC) skeleton in a Web Worker, cache in IndexedDB, and build the transferable Flatbush spatial index without blocking the main thread",
+      "Hydrate Tier-2 string catalog lazily for visible viewport labels and instant Ctrl+K search; keep Tier-3 /api/graph/neighborhood/:id O(1) bounded at <= 35 neighbours",
+      "Unit tests in frontend/src/lib/binaryGraphTransport.test.ts verify binary buffer decoding (16 B/node, 12 B/edge) and IndexedDB cache round-trip",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  }
+]

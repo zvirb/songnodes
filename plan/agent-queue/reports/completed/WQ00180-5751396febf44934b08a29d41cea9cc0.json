@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "chat-markus-20261127-2305",
+  "reviewer": "review-agent-20261128-0005",
+  "review": "Done: queue.py audit (read only) and export (Queue Monitor CSVs, two-way counts) work; Q032 and RUN-GUIDE Commands list both. Next: none. Evidence: pytest tests/test_agent_queue.py 116 passed 6 skipped (28 Nov, 85.8 s); validate valid (215 tasks); export exit 0, counts agree 125/125 (states vs completed events), queue_tasks.csv Done=125; Queue Monitor datasets tasks/events/runs/locks each source.url /_blob/..., updated.at 2026-11-27T11:46Z, version 6. Rollback: plan/agent-queue/_archive/20261122-2150-chat. Review: by review-agent-20261128-0005 (not the builder chat-markus-20261122-2150 or claimant chat-markus-20261127-2305): 1) queue tests passed (116 passed, 6 skipped). 2) validate valid, exit 0. 3) dashboard: export 125/125 agree, CSV state counts match, all four monitor datasets have /_blob source and updated 27 Nov 11:46Z. 4) queue.py has audit and export commands (audit ran, exit 0), GOVERNANCE row Q032 present, RUN-GUIDE Commands lists audit and export. 5) _archive/20261122-2150-chat holds tools/queue.py, tests, GOVERNANCE.md, RUN-GUIDE.md, DECISIONS.md, config.json, state.json, qdb. 6) qdb/queue-db.json mode authoritative; amend tests (dependencies/criteria, claimed refusal, set-criteria) pass.",
+  "applied": "2026-11-27T22:40:00.026866+00:00",
+  "deployed": false
+}

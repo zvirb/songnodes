@@ -1,0 +1,32 @@
+[
+  {
+    "origin": "human:operator-commit-sync-2026-11-17",
+    "type": "decision",
+    "role": "human",
+    "priority": 1,
+    "dependencies": [],
+    "resources": [],
+    "description": "Markus: commit and sync the applied queue work. On 16 Nov git-check reported 41 uncommitted working-tree changes on main (design-system edits of 14 Nov and the queue fixes applied 14-16 Nov). Workers may not commit, push or open a PR (Q014); main takes changes only through a work-package branch and pull request (CLAUDE.md, AGENTS.md).",
+    "criteria": [
+      "Needs Markus: decide how to split the working-tree changes into reviewable work-package branches and open the pull request(s); no worker does this",
+      "Unblocks: Git history holds the applied fixes, so the long-term rollback point in RUN-GUIDE.md exists",
+      "Answer by Retiring this task with the note \"Answered by Markus: <branch or PR, or why not>\""
+    ],
+    "source": "plan/agent-queue/reports/20261116-planner.md#For Markus item 4"
+  },
+  {
+    "origin": "human:docker-reach-for-e2e-2026-11-17",
+    "type": "decision",
+    "role": "human",
+    "priority": 2,
+    "dependencies": [],
+    "resources": [],
+    "description": "Markus: choose how the five e2e tasks (WQ00170 to WQ00174) get a shell that reaches Docker on tuf-boi. The device shell has no docker command or socket, so container deployment cannot start from a scheduled run (Q015 keeps those runs on role frontend).",
+    "criteria": [
+      "Needs Markus: either run the e2e tasks from Claude Code on tuf-boi yourself, or say what should give scheduled runs Docker access",
+      "Unblocks: WQ00170 to WQ00174 and the live check of the 110 applied fixes (WQ00157, WQ00170)",
+      "Answer by Retiring this task with the note \"Answered by Markus: <choice>\""
+    ],
+    "source": "plan/agent-queue/reports/20261116-planner.md#For Markus item 2"
+  }
+]

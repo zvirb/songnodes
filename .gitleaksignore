@@ -1,0 +1,3 @@
+# Gitleaks fingerprints (commit:file:rule:line) for findings that were ROTATED and are kept only in old history.
+# Add a line only after the credential it points at has been revoked or changed (see queue task for the rotation).
+# The previous content of this file was an allowlist that listed real secret values; it was removed on 1 Dec 2026.

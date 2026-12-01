@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/lib/graphLayout.test.ts",
+      "proposed": "3f7b580cc7fcfbb7603f459dc9cd984bb0e4d72addd05b117bfd804459f17475",
+      "baseline": "56aeb07bf1704e7225252829fc7a801181ac012620b5d5f405ab3ccd72d658f7"
+    },
+    {
+      "path": "frontend/src/lib/graphLayout.ts",
+      "proposed": "dd254c6ede8eb2f6ee4ca48169f07110b72eef976ce57e265a7407ed6fd81437",
+      "baseline": "dacfb14c61ace374fea8bb899d139665a3d1b497aebc8476c5520ff23433f411"
+    }
+  ],
+  "review": "WQ00190 (GX1) applied: graphLayout.ts now exports computeEdgeVisibility, interpolateSeats, seatMorphMs and SEAT_MORPH_MS; ring layout stays in the current design system's SN.ringLayout. Nothing for Markus. Independent review by Opus-34-int-20261127-2240 (builder Opus-chat-20261127-2031), each criterion: (1) reproduce test on multi-component graph (ring count per component, child within parent wedge): passed, unit tests run in an isolated copy of the proposal (graphLayout.test.ts 32 passed, 20 existing + 12 new); builder also showed 2 of these fail on the old synced bundle (second method). (2) anchor at (0,0), anchor links on ring 1, deterministic seats, existing tests pass: passed, same run. (3) computeEdgeVisibility and interpolateSeats exported with unit tests: passed, diff read and tests in the run. (4) precheck and verify (design-system strict check, tsc): passed, verify 11:41 UTC. (5) no design-system version number in notes: passed. (6) current design system in full, no mock data: passed by diff review (library module only, no CSS or hex; SEAT_MORPH_MS 320 is the spec fallback when the duration-slow token cannot be read). (7)-(8) SN.ringLayout not re-implemented: passed, seatTracks still calls SN.ringLayout. Not run: graphView.test.ts (hung reading the mounted folder, stopped; file not changed here), rendered 390/1440 px check (Q031: not required, no route rendering changes), browser/e2e (WQ00172/WQ00174), Codex review (Q024, not waited for). Rollback: baseline hashes dacfb14c (graphLayout.ts) and 56aeb07b (graphLayout.test.ts) equal git HEAD; queue rollback journal.",
+  "reviewer": "Opus-34-int-20261127-2240",
+  "verification": {
+    "proposal": "cfe0bf76e0814fa299dbb85f98f793ed",
+    "agent": "Opus-34-int-20261127-2240",
+    "claim": "3498e4761abf4c389d9ba4a2c063d7a2",
+    "tested": "2026-11-27T11:41:29.813653+00:00",
+    "sandbox": "/tmp/opus34q/snq/2df8ae097b",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/lib/graphLayout.test.ts",
+        "proposed": "3f7b580cc7fcfbb7603f459dc9cd984bb0e4d72addd05b117bfd804459f17475",
+        "baseline": "56aeb07bf1704e7225252829fc7a801181ac012620b5d5f405ab3ccd72d658f7"
+      },
+      {
+        "path": "frontend/src/lib/graphLayout.ts",
+        "proposed": "dd254c6ede8eb2f6ee4ca48169f07110b72eef976ce57e265a7407ed6fd81437",
+        "baseline": "dacfb14c61ace374fea8bb899d139665a3d1b497aebc8476c5520ff23433f411"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-11-27T11:51:51.326048+00:00",
+  "deployed": false
+}

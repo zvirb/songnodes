@@ -1,0 +1,90 @@
+/*
+ * Music library pages (Library, Set builder). Layout glue only: tokens and DS classes do the rest.
+ * No colour, font-size, radius, shadow or z-index literals here (design-system README, "Use it").
+ */
+
+/* Running-order heading: Try another take and Copy tracklist sit together at the end. */
+.sn-ml-sets .sn-ml-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Export note under the saved sets. */
+.sn-ml-sets .sn-ml-export { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
+
+/* The genre-mix warning carries its fix inline. */
+.sn-ml-sets .sn-inline-message .sn-btn { margin-left: var(--space-1); vertical-align: baseline; }
+
+/* SetSlot data cell: BPM and key share a line, the Spares toggle sits under them. */
+.sn-ml-sets .sn-ml-slot-bk { display: inline-flex; align-items: center; gap: var(--space-2); }
+.sn-ml-sets .sn-set-slot__data .sn-btn { margin-left: calc(-1 * var(--space-2)); }
+
+/* Crate Preview cell (PV2): at table widths the row keeps its play button, time and both actions inside
+   the table (1440px desktop measured). MiniAudioPreview's card lets a tight cell hide the progress line (the
+   time carries the position), and the cell drops its own inline padding so the player's gap and the
+   neighbouring cells' padding space it. 600px is DataTable's own --stack breakpoint (below it rows are
+   cards and the player keeps its line). Candidate for the design system (a DataTable preview-cell rule). */
+@media (min-width: 600px) {
+  .sn-page-library__crate .sn-table td.sn-ml-preview { padding-left: 0; padding-right: 0; }
+  .sn-page-library__crate .sn-table td.sn-ml-preview .sn-mini-preview__track { display: none; }
+}
+
+/* The MusicBrainz info flag toggles the coverage panel: a button that looks like the TrackCell flag. */
+.sn-ml-flag-toggle {
+  flex: none;
+  justify-content: center;
+  min-height: var(--space-6);
+  min-width: var(--space-6);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  cursor: pointer;
+}
+.sn-ml-flag-toggle:hover { text-decoration: underline; }
+.sn-ml-flag-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.sn-track-cell__links .sn-link--ext {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  min-width: var(--space-6);
+}
+
+.sn-page-log {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.sn-page-log__section {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sn-page-log .sn-tablebox {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 599px) {
+  .sn-data-table--stack .sn-track-cell,
+  .sn-data-table--stack .sn-track-cell__title,
+  .sn-data-table--stack .sn-track-cell__name,
+  .sn-data-table--stack .sn-track-cell__artist {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .sn-data-table--stack .sn-track-cell__name,
+  .sn-data-table--stack .sn-track-cell__artist {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sn-data-table--stack .sn-track-cell__meta {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    overflow: visible;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .sn-data-table--stack .sn-track-cell__meta > .sn-track-cell__mix {
+    max-width: 100%;
+  }
+}

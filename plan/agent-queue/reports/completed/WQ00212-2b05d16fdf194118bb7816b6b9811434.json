@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "plan/agent-queue/GOVERNANCE.md",
+      "proposed": "e556de5163b49cabeb44e510fadf94c861887eaed862ddc3918d5db54b18b050",
+      "baseline": "0ce98e1277db10b5b757c1e711b26ebbf741ab9dc97bf508f3fae0f8618535b9"
+    },
+    {
+      "path": "plan/agent-queue/RUN-GUIDE.md",
+      "proposed": "026b91ce68e3a31cf319d5e5c21e0a753995b915513e89cbc6a1a66b01d07d20",
+      "baseline": "ec8e2f614f7c12f59488b4babacd221af8f14b13f2c3b2c5f4a92c12985125cf"
+    }
+  ],
+  "review": "Applied: Q030 credit stop and Q031 rendered route check are live in GOVERNANCE.md and RUN-GUIDE.md. Next: workers follow them from the next run. Review by review-agent-20261122-2220 (independent of builder). 1) WQ00211 c1 rule row: diff shows one new row Q030 after Q029, no existing row changed or renumbered; RUN-GUIDE has the release command with note 'credit stop: <tool> <HH:MM>, no edits kept' (Worker prompt; RUN-GUIDE has no separate release section, line 39 is the release command) - passed. 2) WQ00211 c2 runner names: open (Ready/Waiting/In progress) tasks other than WQ00211 containing 'built by Antigravity' or 'Claude Code on tuf-boi or Markus' - Python scan of both .runtime/*/state.json criteria+description = 0; grep of QUEUE.md excluding 'Criteria before amend' lines = 0 open (2 hits, lines 18156 and 18300, are Retired tasks) - passed. 3) WQ00211 c3 no code/container/service change, owned paths only: diff touches only the two owned files - passed. 4) WQ00212 c1 rule row: one new row Q031 (next after Q030), 390 px and 1440 px screenshots, lint, static-only = 'not run', cannot reach Done - passed. 5) WQ00212 c2 browser command per runner: tuf-boi shell scripts/e2e-docker.sh; device VM npx vite + npx playwright screenshot; release with start-up error - passed. 6) WQ00212 c3 evidence: Q031 cites WQ00181, WQ00184, WQ00185, WQ00187-WQ00189 - passed. Verify: design-system strict check exit 0, tsc exit 0, passed. Rendered browser check: not run (docs-only change, no route changed).",
+  "reviewer": "review-agent-20261122-2220",
+  "verification": {
+    "proposal": "9715fb8d4e124aae902d1c811bcd6b9f",
+    "agent": "review-agent-20261122-2220",
+    "claim": "a346b081665d43d087918492bf850be5",
+    "tested": "2026-11-22T11:21:08.438104+00:00",
+    "sandbox": "/tmp/snq/f6cf786563",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "plan/agent-queue/GOVERNANCE.md",
+        "proposed": "e556de5163b49cabeb44e510fadf94c861887eaed862ddc3918d5db54b18b050",
+        "baseline": "0ce98e1277db10b5b757c1e711b26ebbf741ab9dc97bf508f3fae0f8618535b9"
+      },
+      {
+        "path": "plan/agent-queue/RUN-GUIDE.md",
+        "proposed": "026b91ce68e3a31cf319d5e5c21e0a753995b915513e89cbc6a1a66b01d07d20",
+        "baseline": "ec8e2f614f7c12f59488b4babacd221af8f14b13f2c3b2c5f4a92c12985125cf"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-11-22T11:21:38.631069+00:00",
+  "deployed": false
+}

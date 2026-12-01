@@ -1,0 +1,146 @@
+/* Target tracks tab. Design system tokens only. */
+.ttm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ttm__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.ttm__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ttm__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.ttm__filters input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ttm__filters select {
+  flex: 0 0 auto;
+}
+
+.ttm__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--brand-soft);
+  border-radius: var(--radius-control);
+}
+
+.ttm__selectall {
+  align-self: flex-start;
+}
+
+.ttm__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.ttm__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ttm__item:last-child {
+  border-bottom: none;
+}
+
+.ttm__item[data-selected="true"] {
+  background: var(--brand-soft);
+}
+
+.ttm__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The track id truncates inside the meta row instead of running past the card. */
+.sn-track-cell__meta > .ttm__id {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.6875rem;
+  color: var(--fg-2);
+}
+
+.ttm__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Search status from real jobs (TT1): a StatusPill plus one detail line. */
+.ttm__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--fg-2);
+}
+
+.ttm__search-detail {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ttm__row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ttm__add {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ttm__add .sn-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ttm__json {
+  width: 100%;
+}

@@ -1,0 +1,267 @@
+# Environment files
+.env
+.env.local
+.env.development
+.env.production
+
+# Dependencies
+.local-dev/
+node_modules/
+venv/
+.venv/
+*_venv/
+mcp_venv/
+ux_test_env/
+**/ux_test_env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database
+*.db
+*.sqlite3
+*.sql.gz
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Process ID files
+*.pid
+mcp_server.pid
+sequential_thinking.pid
+
+# MCP Servers and related directories
+mcp_servers/
+mcp_venv/
+
+# Backup files and directories
+backups/
+*.backup
+.last_dependency_backup
+*.sql.gz
+
+# Test artifacts and reports
+.coverage
+.pytest_cache/
+htmlcov/
+frontend/playwright-report/
+frontend/test-results/
+test-results/
+playwright-report/
+frontend/tests/screenshots/
+
+# Scrapy projects (external)
+musicdb_scrapy/
+
+# Scrapy cache files
+scrapers/.scrapy/
+
+# Deployment artifacts
+deployment/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# SSL certificates (keep examples, exclude actual keys)
+nginx/ssl/*.key
+nginx/ssl/*.pem
+!nginx/ssl/generate-ssl-cert.sh
+
+# Monitoring data
+monitoring/*/data/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Requirements backup files
+requirements.txt.new
+
+# Docker volumes
+docker-data/
+
+# Service worker files (generated)
+frontend/public/mockServiceWorker.js
+
+# Storage directories (runtime data)
+storage/entities/
+storage/knowledge_graph/
+
+# Claude AI configuration and workflow
+.claude/
+
+# Git submodules and nested repositories
+**/.git/
+*/.git/
+.gitmodules
+**/.gitmodules
+**/submodules/
+*/submodules/
+
+# Claude Flow generated files
+.claude/settings.local.json
+.mcp.json
+claude-flow.config.json
+.swarm/
+.hive-mind/
+memory/claude-flow-data.json
+memory/sessions/*
+!memory/sessions/README.md
+memory/agents/*
+!memory/agents/README.md
+coordination/memory_bank/*
+coordination/subtasks/*
+coordination/orchestration/*
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+claude-flow
+claude-flow.bat
+claude-flow.ps1
+hive-mind-prompt-*.txt
+.claude-flow/
+
+# Generated reports and documentation (from orchestration)
+COMPREHENSIVE_*.md
+SONGNODES_*_REPORT.md
+*_SUMMARY.md
+*_DOCUMENTATION.md
+*_ENHANCEMENT_SUMMARY.md
+*_AUDIT*.md
+*_REPORT*.md
+*_VALIDATION_REPORT*.md
+BACKEND_TEST_COVERAGE_EXPANSION.md
+GIT_WORKFLOW_*.md
+README_COMPLIANCE_COMPLETE.md
+
+# Test and validation scripts (generated)
+!services/common/refmb/test_refmb.py
+/test_*.py
+!tests/integration/test_dev_workflows.py
+!tests/integration/test_dev_catalog_reads.py
+!tests/integration/test_dev_metadata_coverage.py
+verify_*.py
+validate_*.py
+*_validation.py
+verify_*.sh
+validate_*.sh
+run_*_tests.sh
+
+# Runtime data directories
+data/
+data/blue/
+data/green/
+data/production/
+data/elasticsearch/
+data/grafana/
+data/minio/
+data/nlp_models/
+data/postgres/
+data/rabbitmq/
+
+# Shell scripts (generated)
+# *.sh  # Temporarily allowing for integration
+!scripts/*.sh
+
+# Custom temporary files
+fix_main_py.py
+run_playwright_test.py
+test-data-integrity.js
+playwright.ci.config.js
+
+# Test results and screenshots
+*.png
+frontend/tests/reports/
+frontend-tests/
+test-*.js
+final-test-results/
+
+# Archived documentation
+docs/reports/archive*/
+
+
+# Test reports
+frontend/tests/reports/
+
+# Temporary debug files
+debug-*.js
+verify-*.js
+simple-*.js
+*-screenshot*.png
+debug-layers.png
+final-working-graph.png
+
+# Docker Secrets (sensitive data)
+secrets/
+!secrets/.gitkeep
+
+# Temporary fix/debug documentation (root level only, not subdirectories)
+/*_FIX.md
+/*_FIXES.md
+/*_ISSUE.md
+/DEBUG_*.md
+/FRONTEND_FIX_*.md
+/VIEWPORT_*.md
+/LOD_*.md
+/ISOLATED_*.md
+/EDGE_*.md
+/OAUTH_*.md
+
+# Temporary debug/test HTML files
+frontend/public/debug*.html
+frontend/public/test*.html
+
+# Debug scripts (root level)
+debug_*.py
+debug_*.js
+
+# Unfinished/experimental services
+services/track-deduplication/
+
+# Files to ignore from user request
+CURRENT_STATUS.md
+monitoring/phoenix-alertmanager-bridge/
+services/data-transformer/silver_to_gold_etl.py
+setup-phoenix-integration.sh
+.gemini/
+gha-creds-*.json
+
+# Music library export served by the /library and /sets pages (scripts/sync-music-library.sh)
+!frontend/public/data/
+!frontend/public/data/music-library.json
+
+# Python test output (pytest junit, coverage, log)
+**/tests/reports/
+
+# Local Windows Playwright screenshots (the checked baselines are generated in the Linux image)
+frontend/tests/e2e/accessibility-error-handling.desktop.spec.ts-snapshots/
+frontend/tests/e2e/basic-validation.desktop.spec.ts-snapshots/
+
+# One-off agent scratch scripts in the repository root (AGENTS.md rule 7)
+/patch_*.py
+/fix_*.py
+
+# Codex CLI worktrees (local only)
+/.codex-worktrees/

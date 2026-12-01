@@ -1,0 +1,30 @@
+[
+  {
+    "origin": "wave-2026-11-18:GX4-smooth-travel-renderer",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [
+      "WQ00190-3bd9681f863b4aa4b403fc0204bb35ea",
+      "WQ00191-82ab396574024618991ae69e5597d8e8",
+      "WQ00192-d53b0b3643b94254810fb8bec3bb6efb"
+    ],
+    "resources": [
+      "file:frontend/src/components/GraphVisualization.tsx",
+      "file:frontend/src/components/DJInterface.tsx",
+      "file:frontend/src/components/DJInterface.graph.css",
+      "file:frontend/src/store/useStore.ts"
+    ],
+    "source": "Graph UX investigation 18 Nov 2026",
+    "description": "GX4: 60fps PIXI graph renderer, animated edge-traversal highlight, smooth 320ms ring morphing, curved links, edge spotlighting and unified camera glide",
+    "criteria": [
+      "Default viewState.colorBy to none (Neutral) in useStore.ts and wire GraphControlsDock colourMode and minStrength props in GraphVisualization.tsx",
+      "Decouple D3 zoom from 60Hz full-component React re-renders: increment frameRef.current in the D3 zoom handler, remove the 30fps cap in renderFrame, remove the no-force D3 simulation tick store writes, and debounce store.view.updateViewport",
+      "Eliminate conflicting navigateToNode vs fitToContent transitions on node click: smoothly morph node positions over duration-slow (320ms) with interpolateSeats, preserve a readable neighbourhood camera zoom when moving between connected tracks, highlight the traversed edge (previousAnchor -> currentAnchor) with an animated pulse and breadcrumb ring on the previous node",
+      "Draw faint concentric ring ellipse guides in Neighbourhood view, quadratic Bezier curves for non-radial links, Now pill tag above nowPlaying, computeEdgeVisibility focus spotlighting (dimming non-incident links to 0.25x on hover/select), and shouldRenderNodeLabel progressive label visibility",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  }
+]

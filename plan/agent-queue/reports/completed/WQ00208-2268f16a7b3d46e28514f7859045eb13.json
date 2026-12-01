@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "chat-markus-20261122-2150",
+  "reviewer": "review-agent-20261122-2220",
+  "review": "Done: complete closes tooling tasks with an independent review (Q029). Next: none. Evidence: pytest tests/test_agent_queue.py re-run by review-agent-20261122-2220: 116 passed, 6 skipped (the 14 complete/audit/set_criteria tests all ran, shadow and authoritative); validate valid; builder report plan/agent-queue/reports/20261122-chat-tooling.md. Rollback: plan/agent-queue/_archive/20261122-2150-chat (queue.py, tests, GOVERNANCE.md, RUN-GUIDE.md, config.json, qdb, state.json; checked present). Review: 1) complete closes In progress tooling task Done with evidence and reviewer: code complete_tooling read + test_complete_closes_tooling_task_with_independent_review - passed. 2) refusals (non-tooling, holding resources, missing/empty note, same agent): code read + test_complete_refusals; live refusal with --agent chat-markus-20261122-2150 exited 1 'Independent review required' - passed. 3) validate accepts tooling Done only with reviewer != builder, still rejects other Done without verification: validate branch read + test_validate_rejects_forged_tooling_done - passed. 4) tests pass with new tests per refusal - passed. 5) authoritative and shadow modes, identical round trip: fixture runs both modes, test_complete_round_trip_regenerates_identical_views - passed. 6) rule: Q029 in GOVERNANCE.md and QUEUE.md, RUN-GUIDE Commands line 51; rollback copy present - passed.",
+  "applied": "2026-11-22T11:26:15.644988+00:00",
+  "deployed": false
+}

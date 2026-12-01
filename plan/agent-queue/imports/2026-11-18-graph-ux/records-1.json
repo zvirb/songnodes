@@ -1,0 +1,44 @@
+[
+  {
+    "origin": "wave-2026-11-18:GX1-ring-sector-layout",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [],
+    "resources": [
+      "file:frontend/src/lib/graphLayout.ts",
+      "file:frontend/src/lib/graphLayout.test.ts"
+    ],
+    "source": "Graph UX investigation 18 Nov 2026",
+    "description": "GX1: Ring layout fixes in graphLayout.ts: multi-hop tracks seat on the next ring inside a bounded angular sector of their parent (no long chords across the centre), disconnected components and unlinked tracks pack onto shared outer rings (no spiral in Whole library), plus computeEdgeVisibility (SN.fitEdgeCuts + SN.edgeVisibility, optional minStrength) and interpolateSeats for 320ms seat morphs",
+    "criteria": [
+      "Reproduce first with a unit test on a multi-component graph: ring count must not grow by one per component; connected child seats within a wedge of its parent",
+      "Anchor stays at (0,0); anchor links stay on ring 1; same input gives same seats; existing graphLayout tests keep passing",
+      "Export computeEdgeVisibility and interpolateSeats with unit tests",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  },
+  {
+    "origin": "wave-2026-11-18:GX2-view-label-lod",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [],
+    "resources": [
+      "file:frontend/src/lib/graphView.ts",
+      "file:frontend/src/lib/graphView.test.ts"
+    ],
+    "source": "Graph UX investigation 18 Nov 2026",
+    "description": "GX2: Progressive label level of detail and colour mode persistence in graphView.ts: shouldRenderNodeLabel (focused and 1-hop neighbours when zoomed out, ring 1 from zoom 0.85, all labels from graph-label-zoom 1.5) and GraphColourMode (none, energy, key, genre; default none) with read/store helpers",
+    "criteria": [
+      "Labels never show for every node below zoom 1.5; focused tracks always labelled",
+      "labelsForAll and existing graphView tests keep passing",
+      "Unit tests for label rules and colour mode storage, including blocked storage",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  }
+]

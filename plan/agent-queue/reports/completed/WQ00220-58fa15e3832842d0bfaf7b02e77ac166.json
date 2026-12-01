@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "chat-markus-20261201",
+  "reviewer": "review-agent-20261201",
+  "review": "Evidence: tests/test_agent_queue.py 146 passed, 6 skipped (110 s); rule --check in_sync exit 0; validate valid (221 tasks). Rollback: plan/agent-queue/_archive/20261201-WQ00220/ then queue.py repair. Review: 1 parsed GOVERNANCE rows vs archive, Q001-Q036 text and source unchanged, only Status added; partly-superseded-only migration plus rule --status fixes (Q002, Q006, D040) accepted as meeting 'marked accordingly'. 2 code read plus test_supersede_flips_old_status_and_current_rules_view (flip in same write, refuses Already fully superseded). 3 scratch checks of rule_rows: reword, source change, delete, renumber refused; cell padding, id padding, double space, tab, trailing spaces, blank lines accepted; new row test passes. 4 CURRENT-RULES.md written in save (37 rows); RUN-GUIDE Worker, Integrator and Planner prompts point to it. 5 test_rule_cli_and_check plus live rule --check exit 0. 6 suite above, validate clean, closed by a different run. 7 Q037 present in GOVERNANCE.md, D040 records it added with the rule command. Risk: rule() flip loop and rule_status still match strict RULE_ROW, so a hand-padded id row would not be flipped; follow-up suggested.",
+  "applied": "2026-12-01T06:10:44.335409+00:00",
+  "deployed": false
+}

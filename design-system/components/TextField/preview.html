@@ -1,0 +1,90 @@
+<!-- @dsCard group="Inputs" height=540 subtitle="Label with its help in an InfoTip, optional marking, character count, error with aria-invalid, read-only, disabled with reason, multi-line; and one aligned row of fields with a number field, a select, a file input and a button" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TextField — preview</title>
+<style>.pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-5) var(--space-6); }</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="pv-grid">
+    <div class="sn-field sn-text-field">
+      <div class="sn-text-field__head"><label class="sn-text-field__label" for="tf-name"><span>Set name</span></label><span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About set name" aria-expanded="false" aria-controls="tf-name-help" aria-describedby="tf-name-help" data-icon="info"></button><span class="sn-tooltip sn-infotip__tip" id="tf-name-help" role="tooltip" hidden>Shown on the saved sets list and in the TIDAL playlist title.</span></span><span class="sn-text-field__count" id="tf-name-count" aria-hidden="true">18 / 40</span></div>
+      <input class="sn-input" id="tf-name" value="Peak time Friday 3" maxlength="60" data-max="40" aria-describedby="tf-name-help tf-name-sr">
+      <span class="sn-sr" id="tf-name-sr" aria-live="polite"></span>
+    </div>
+
+    <div class="sn-field sn-text-field">
+      <div class="sn-text-field__head"><label class="sn-text-field__label" for="tf-venue"><span>Venue <span class="sn-text-field__optional">(optional)</span></span></label><span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About venue" aria-expanded="false" aria-controls="tf-venue-help" aria-describedby="tf-venue-help" data-icon="info"></button><span class="sn-tooltip sn-infotip__tip" id="tf-venue-help" role="tooltip" hidden>For your notes only, for example “Miscellania, Sat 24 Oct”.</span></span></div>
+      <input class="sn-input" id="tf-venue" aria-describedby="tf-venue-help" placeholder="">
+    </div>
+
+    <div class="sn-field sn-text-field">
+      <div class="sn-text-field__head"><label class="sn-text-field__label" for="tf-isrc"><span>ISRC</span></label><span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About ISRC" aria-expanded="false" aria-controls="tf-isrc-help" aria-describedby="tf-isrc-help" data-icon="info"></button><span class="sn-tooltip sn-infotip__tip" id="tf-isrc-help" role="tooltip" hidden>12 characters, letters and numbers, for example GBCEN2300412.</span></span></div>
+      <input class="sn-input sn-input--data" id="tf-isrc" value="GBCEN23004" aria-invalid="true" aria-describedby="tf-isrc-help tf-isrc-err" spellcheck="false" autocapitalize="characters">
+      <span class="sn-field__error" id="tf-isrc-err">ISRC must be 12 characters. This one has 10.</span>
+    </div>
+
+    <div class="sn-field sn-text-field">
+      <div class="sn-text-field__head"><label class="sn-text-field__label" for="tf-sid"><span>Spotify ID</span></label><span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About Spotify ID" aria-expanded="false" aria-controls="tf-sid-help" aria-describedby="tf-sid-help" data-icon="info"></button><span class="sn-tooltip sn-infotip__tip" id="tf-sid-help" role="tooltip" hidden>Read-only: set by the Spotify match. Unlink the track to change it.</span></span></div>
+      <input class="sn-input sn-input--data" id="tf-sid" value="2b8fOow8UzyDFAE27YhOZM" readonly aria-describedby="tf-sid-help">
+    </div>
+
+    <div class="sn-field sn-text-field">
+      <label class="sn-text-field__label" for="tf-pl"><span>TIDAL playlist name</span></label>
+      <input class="sn-input" id="tf-pl" value="Naarm weekly" disabled aria-describedby="tf-pl-why">
+      <span class="sn-text-field__reason" id="tf-pl-why"></span>
+    </div>
+
+    <div class="sn-field sn-text-field">
+      <label class="sn-text-field__label" for="tf-notes"><span>Transition notes <span class="sn-text-field__optional">(optional)</span></span><span class="sn-text-field__count" id="tf-notes-count" aria-hidden="true"></span></label>
+      <textarea class="sn-textarea" id="tf-notes" data-max="140" aria-describedby="tf-notes-sr" rows="3">Loop the last 16 bars of Glue, bring So U Kno in on the breakdown, then cut the low end for 8 bars and swap at the drop.</textarea>
+      <span class="sn-sr" id="tf-notes-sr" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="sn-preview__label">One row of fields (.sn-field-row): labels on one line, controls start and end at one height; an error or a range hangs below its own field</div>
+  <div class="sn-field-row" id="tf-row">
+    <div class="sn-field sn-text-field">
+      <div class="sn-text-field__head"><label class="sn-text-field__label" for="tr-name"><span>Set name</span></label><span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About set name" aria-expanded="false" aria-controls="tr-name-help" aria-describedby="tr-name-help" data-icon="info"></button><span class="sn-tooltip sn-infotip__tip" id="tr-name-help" role="tooltip" hidden>Shown on the saved sets list.</span></span></div>
+      <input class="sn-input" id="tr-name" value="" aria-invalid="true" aria-describedby="tr-name-help tr-name-err">
+      <span class="sn-field__error" id="tr-name-err">Enter a set name.</span>
+    </div>
+    <div class="sn-field sn-number-field">
+      <label for="tr-len" id="tr-len-l">Length</label>
+      <div class="sn-number-field__box">
+        <button class="sn-number-field__step" type="button" tabindex="-1" aria-label="Decrease length">−</button>
+        <input class="sn-number-field__input" id="tr-len" role="spinbutton" inputmode="numeric" value="92" aria-valuenow="92" aria-valuemin="30" aria-valuemax="360" aria-valuetext="92 minutes" aria-labelledby="tr-len-l tr-len-u">
+        <span class="sn-number-field__unit" id="tr-len-u">min</span>
+        <button class="sn-number-field__step" type="button" tabindex="-1" aria-label="Increase length">+</button>
+      </div>
+      <span class="sn-number-field__range">30–360 min</span>
+    </div>
+    <div class="sn-field sn-select-field">
+      <label for="tr-shape">Shape</label>
+      <select class="sn-select" id="tr-shape"><option>Peak time, three waves</option><option>Warm-up</option><option>Closing</option></select>
+    </div>
+    <div class="sn-field">
+      <div class="sn-field__head"><label class="sn-field__label" for="tr-file">Cover image</label><span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About the cover image" aria-expanded="false" aria-controls="tr-file-help" aria-describedby="tr-file-help" data-icon="info"></button><span class="sn-tooltip sn-infotip__tip" id="tr-file-help" role="tooltip" hidden>A JPEG or PNG up to 2 MB, shown on the saved set.</span></span></div>
+      <input type="file" id="tr-file" accept="image/jpeg,image/png" aria-describedby="tr-file-help">
+    </div>
+    <div class="sn-field-row__action"><button class="sn-btn sn-btn--primary" type="button">Save set</button></div>
+  </div>
+</div>
+<script>
+  var S = window.SongNodes;
+  document.querySelectorAll('[data-icon]').forEach(function (b) { b.innerHTML = S.icon(b.getAttribute("data-icon")); b.removeAttribute("data-icon"); });
+  S.infoTips();
+  document.getElementById("tf-pl-why").innerHTML = S.icon("lock", { size: 14 }) + '<span>Connect TIDAL in Services to name the playlist.</span>';
+  function count(el) {
+    var max = +el.dataset.max, n = el.value.length, out = document.getElementById(el.id + "-count"), sr = document.getElementById(el.id + "-sr");
+    var over = n > max;
+    out.textContent = n + " / " + max; out.toggleAttribute("data-over", over);
+    el.setAttribute("aria-invalid", over ? "true" : "false");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { // announce after typing pauses, only near or over the limit (GOV.UK character count)
+      sr.textContent = over ? "You have " + (n - max) + " characters too many" : (max - n <= 10 ? "You have " + (max - n) + " characters remaining" : "");
+    }, 700);
+  }
+  document.querySelectorAll("[data-max]").forEach(function (el) { count(el); el.addEventListener("input", function () { count(el); }); });
+</script>
+</body>
+</html>

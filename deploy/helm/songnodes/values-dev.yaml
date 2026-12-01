@@ -1,0 +1,86 @@
+namespace:
+  create: false
+
+secrets:
+  create: false
+
+postgres:
+  persistence:
+    enabled: false
+
+redis:
+  persistence:
+    enabled: false
+
+rabbitmq:
+  persistence:
+    enabled: false
+
+services:
+  restApi:
+    enabled: true
+    replicaCount: 1
+    image:
+      pullPolicy: Always
+    resources:
+      requests:
+        memory: 128Mi
+        cpu: 50m
+      limits:
+        memory: 256Mi
+        cpu: 300m
+  graphVisualization:
+    enabled: false
+  websocketApi:
+    enabled: true
+    replicaCount: 1
+    image:
+      pullPolicy: Always
+  nlpProcessor:
+    enabled: false
+  worker:
+    enabled: true
+    image:
+      repository: localhost:5000/songnodes_worker
+      tag: latest
+      pullPolicy: Always
+  scraperOrchestrator:
+    enabled: true
+    image:
+      repository: localhost:5000/songnodes_scraper-orchestrator
+      tag: latest
+      pullPolicy: Always
+  metadataEnrichment:
+    enabled: true
+    replicaCount: 1
+    image:
+      pullPolicy: Always
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 100m
+      limits:
+        memory: 512Mi
+        cpu: 400m
+  seratoIntegration:
+    enabled: false
+    persistence:
+      enabled: false
+  frontend:
+    enabled: true
+    replicaCount: 1
+    image:
+      pullPolicy: Always
+    resources:
+      requests:
+        memory: 64Mi
+        cpu: 30m
+      limits:
+        memory: 128Mi
+        cpu: 150m
+
+autoscaling:
+  enabled: false
+
+ingress:
+  enabled: false

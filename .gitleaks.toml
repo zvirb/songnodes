@@ -1,0 +1,24 @@
+# Gitleaks config (Markus, 1 Dec 2026). Loaded automatically from the repo root.
+# Default rules stay on. Only two narrow false positives are allowed below; never add a real secret value here.
+title = "SongNodes"
+
+[extend]
+useDefault = true
+
+# Queue evidence: completed-task records and QUEUE.md carry sha256 file hashes ("path": "<64 hex>")
+# and 32-hex claim/proposal tokens. Allowed only in those files AND only when the match is pure hex of that length.
+[[allowlists]]
+description = "Agent queue hashes and tokens (not secrets)"
+condition = "AND"
+paths = [
+  '''^plan/agent-queue/reports/completed/[^/]+\.json$''',
+  '''^plan/agent-queue/QUEUE\.md$''',
+]
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{32}$''', '''^[0-9a-f]{64}$''']
+
+# SQL column name, not a key.
+[[allowlists]]
+description = "camelot_key SQL column"
+regexTarget = "line"
+regexes = ['''\bs[12]\.camelot_key\b''']

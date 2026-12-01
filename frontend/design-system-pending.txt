@@ -1,0 +1,37 @@
+# Files under frontend/src not yet moved onto the design system (design-system/19-songnodes-migration.md).
+# The conformance job in .github/workflows/design-system.yml scans every other file in frontend/src.
+# When a file is migrated or deleted, comment its line out as `# migrated <CODE>: <path>` (keeps the record); never add one.
+# Any package that changes a listed file may comment out that file's line (scripts/scope_guard.py allows exactly this).
+# migrated DS-CLEANUP: frontend/src/components/AdvancedSearch.tsx
+# migrated DS2A: frontend/src/components/ArtistAttributionManager.css
+# migrated DS11: frontend/src/components/Attributions.tsx
+# migrated DS2A: frontend/src/components/DJInterface.graph.css
+# migrated DS12: frontend/src/components/DJInterface/DJInterface.module.css
+# migrated DS12: frontend/src/components/DJInterface/panels/PlanModePanel.tsx
+# migrated DS12: frontend/src/components/DJInterface/panels/PlayModePanel.tsx
+# migrated: frontend/src/components/FilterPanel.tsx
+# migrated DS11: frontend/src/components/IntelligentBrowser.legacy.tsx
+# migrated DS2A: frontend/src/components/IntelligentBrowser/IntelligentBrowser.module.css
+# migrated DS2B: frontend/src/components/MobileTrackExplorer.css
+# migrated DS6: frontend/src/components/MoodVisualizer.css
+# migrated DS-CLEANUP: frontend/src/components/MultiSelect.tsx
+# migrated DS10: frontend/src/components/OAuthCallback.tsx
+# migrated: frontend/src/components/PathBuilder.tsx
+# migrated DS2B: frontend/src/components/QuickSearch.tsx
+# migrated DS-CLEANUP: frontend/src/components/RadialMenu.tsx
+# migrated DS12: frontend/src/components/SetlistBuilder/AnalyticsPanel.tsx
+# migrated DS-CLEANUP: frontend/src/components/SmartTooltip.tsx
+# migrated: frontend/src/components/TrackSearch.tsx
+# migrated DS2B: frontend/src/components/TracklistImporter.css
+# migrated DS14: frontend/src/examples/spatialIndexUsage.example.tsx
+# migrated DS4: frontend/src/features/musicLibrary/SetBuilderPage.tsx
+# migrated DS14: frontend/src/hooks/useToast.tsx
+# migrated DS8: frontend/src/pages/ScraperProgressPage.tsx
+# migrated DS-STYLES: frontend/src/styles/global.css
+# migrated DS-STYLES: frontend/src/styles/globals.css
+# migrated DS-STYLES: frontend/src/styles/tokens.css
+# migrated DS14: frontend/src/utils/attributions.test.ts
+# migrated DS14: frontend/src/utils/energyUtils.ts
+# migrated DS-MATH: frontend/src/utils/graphHelpers.ts
+# migrated DS14: frontend/src/utils/harmonicUtils.ts
+# migrated DS14: frontend/src/utils/moodVisualizerUtils.ts

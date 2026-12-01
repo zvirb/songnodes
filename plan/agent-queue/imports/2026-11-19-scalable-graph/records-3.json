@@ -1,0 +1,29 @@
+[
+  {
+    "origin": "wave-2026-11-19:GX9-sigma-v4-webgl-migration",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 2,
+    "dependencies": [
+      "WQ00196-a4a733c1723e45a0ab50f8c52360cf88",
+      "WQ00198-504db0a65ee14bd189ed357caabc7c08",
+      "WQ00199-3c621bda154045858bb0bbc3dfaa3eb3"
+    ],
+    "resources": [
+      "file:frontend/src/components/SigmaGraphCanvas.tsx",
+      "file:frontend/src/components/SigmaGraphCanvas.test.tsx",
+      "file:frontend/src/components/GraphVisualization.tsx"
+    ],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "GX9: Phase 2 Sigma.js v4 (@react-sigma/core + graphology) single-context WebGL migration with native GPU SDF text/shapes, GPU color-ID picking, depth/zIndex bucketing, itemSizesReference screen sizing and Worker-built Flatbush culling",
+    "criteria": [
+      "Gated on GX-DEC1 (Q019): do not claim until sigma v4, @react-sigma/core, graphology and flatbush are approved and installed",
+      "Migrate /graph rendering onto Sigma.js v4 single WebGL context using Graphology callback iterators (forEachNode, forEachEdge) to avoid GC array allocations",
+      "Configure itemSizesReference: 'screen', GPU color-ID picking (pickingDownSizingRatio with edge/label picking opt-in), depth vs zIndex buckets for hover/selection promotion, and gl.depthMask(false) during transparent edge passes",
+      "Wire Worker-built Flatbush spatial index for viewport frustum culling and mid-zoom hub label collision rejection",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  }
+]

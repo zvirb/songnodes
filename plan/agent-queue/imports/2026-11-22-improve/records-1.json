@@ -1,0 +1,12 @@
+[
+ {"origin":"improve-2026-11-22:P-20261122-1-credit-stop","role":"planner","type":"tooling","priority":2,
+  "resources":["file:plan/agent-queue/GOVERNANCE.md","file:plan/agent-queue/RUN-GUIDE.md"],
+  "source":"Improve System audit-2026-11-22-r2 idea 1; Markus approved P-20261122-1 in chat Sun 22 Nov 2026",
+  "description":"Credit-stop rule (P-20261122-1): a run that gets a 429, quota or credit error hands back at once with no partial edits, and no task names a runner as its builder",
+  "criteria":["GOVERNANCE.md gains one rule row (next Q number): a run that gets a 429, quota or credit error stops building, discards its worktree changes for every held task, releases each with note 'credit stop: <tool> <HH:MM>, no edits kept' and claims nothing more that run; RUN-GUIDE release section points to it","Open tasks whose criteria say 'built by Antigravity' or name another runner as the required builder are counted two ways (grep of QUEUE.md view and a Python scan of state.json) and each amended to the capability it needs (Q024); count after = 0, both counts in the note","No code, container or service change; owned paths only"]},
+ {"origin":"improve-2026-11-22:P-20261122-2-test-before-built","role":"planner","type":"tooling","priority":2,
+  "resources":["file:plan/agent-queue/GOVERNANCE.md","file:plan/agent-queue/RUN-GUIDE.md"],
+  "source":"Improve System audit-2026-11-22-r2 idea 2; Markus approved P-20261122-2 in chat Sun 22 Nov 2026",
+  "description":"Test-before-Built (P-20261122-2): a frontend task that changes a route is staged only with rendered screenshots at 390 px and 1440 px plus lint, never on static checks alone",
+  "criteria":["GOVERNANCE.md gains one rule row sharpening Q013/Q017: stage and apply of a task that changes a route need a rendered browser check of that route at 390 px and 1440 px (screenshot paths in the note) and lint output; a static-only check is written 'not run' and the task cannot reach Done","RUN-GUIDE names the one command that starts the browser for each runner and says a run that cannot start it releases with the error as its remainder","Evidence named in the note: the /library/buy closures WQ00181, WQ00184, WQ00185, WQ00187-189 that closed on static checks"]}
+]

@@ -1,0 +1,57 @@
+.sn-camelot-page__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 960px) {
+  .sn-camelot-page__grid {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.sn-camelot-page__wheel-card {
+  min-width: 0;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sn-camelot-page__stats {
+  margin-top: var(--space-4);
+  color: var(--fg-2);
+  text-align: center;
+}
+
+.sn-camelot-page__stats p {
+  margin: 0;
+}
+
+.sn-camelot-page__stats p + p {
+  margin-top: var(--space-1);
+}
+
+.sn-camelot-page__moves-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.sn-camelot-page__move-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.sn-camelot-page__move-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+}

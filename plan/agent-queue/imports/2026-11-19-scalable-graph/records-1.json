@@ -1,0 +1,84 @@
+[
+  {
+    "origin": "wave-2026-11-19:GX5-anchor-polar-islands",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [
+      "WQ00190-3bd9681f863b4aa4b403fc0204bb35ea"
+    ],
+    "resources": [
+      "file:frontend/src/lib/graphLayout.ts",
+      "file:frontend/src/lib/graphLayout.test.ts"
+    ],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "GX5: Anchor-preserving deterministic polar layout (-v origin pinning, mutual-neighbour half-plane preservation, polar (r, theta) interpolation) and circular island packing for connected components (>= 3 tracks) in graphLayout.ts",
+    "criteria": [
+      "When navigating from active anchor A to adjacent B along vector v = B - A, seat B at (0, 0) and pin A on Ring 1 along exact opposite vector -v so A retreats behind B along the traversed edge",
+      "Preserve existing angular half-plane relative to the A <-> B axis for all mutual neighbours shared by A and B (preventing side-flipping on clicks); fan newly revealed neighbours of B into open angular gaps on the forward (+v) half-plane ordered by link strength / Camelot compatibility",
+      "Export interpolateSeatsPolar(fromSeats, toSeats, t, ease) using shortest-arc polar (r, theta) interpolation (180-250ms ease-out) so orbiting nodes glide cleanly around the centre instead of cutting straight chords",
+      "Export filterConnectedCore(tracks, links, minComponentSize = 3) and pack disconnected components into clean circular islands instead of an outer Archimedean spiral",
+      "All existing and new unit tests in frontend/src/lib/graphLayout.test.ts pass",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  },
+  {
+    "origin": "wave-2026-11-19:GX6-degree-cap-core-toggle-collision",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [
+      "WQ00191-82ab396574024618991ae69e5597d8e8",
+      "WQ00192-d53b0b3643b94254810fb8bec3bb6efb"
+    ],
+    "resources": [
+      "file:frontend/src/lib/graphView.ts",
+      "file:frontend/src/lib/graphView.test.ts",
+      "file:frontend/src/components/GraphControlsDock.tsx",
+      "file:frontend/src/components/GraphControlsDock.test.tsx"
+    ],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "GX6: Cap default Neighbourhood expansion to 35 strongest links with '+N weaker links' expand toggle, add Connected clusters (>= 3 tracks) vs All tracks toggle for Whole Library, and add 3-tier zoom + 2D screen-space label collision culling in graphView.ts and GraphControlsDock.tsx",
+    "criteria": [
+      "Bound initial Neighbourhood view to top 30-35 strongest connections (max_degree cap) with an optional '+N weaker links' expansion control so staple hub tracks stay readable and bounded",
+      "Add a Connected clusters (>= 3 tracks) / All tracks toggle pill in GraphControlsDock for Whole Library view (defaulting to connected transition topology so 19,800+ singletons/pairs do not swamp the viewport)",
+      "Implement fast 2D screen-space AABB label collision rejection (cullCollidingLabels) and 3 zoom tiers (<60% zero ambient labels; 60%-140% top 40-60 viewport hub labels with collision rejection and optional hide-on-drag; >140% detail/neighbourhood radial labels)",
+      "All unit tests in frontend/src/lib/graphView.test.ts and frontend/src/components/GraphControlsDock.test.tsx pass",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  },
+  {
+    "origin": "wave-2026-11-19:GX-DEC1-sigma-v4-deps",
+    "type": "decision",
+    "role": "human",
+    "priority": 2,
+    "dependencies": [],
+    "resources": [],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "Markus: approve adding frontend dependencies (sigma v4, @react-sigma/core, graphology, flatbush) for Phase 2 single-context WebGL renderer migration (SDF typography, GPU color-ID picking, depth/zIndex bucketing at 42,634-100,000+ track scale)",
+    "criteria": [
+      "Needs Markus: confirm installing sigma v4, @react-sigma/core, graphology and flatbush in frontend/package.json (workers cannot bump dependencies per AGENTS.md rule 7 and queue config.json)",
+      "Unblocks: GX9 (Phase 2 Sigma.js v4 + Flatbush migration for /graph)",
+      "Answer by Retiring this task with the note \"Answered by Markus: <choice or installed commit>\""
+    ]
+  },
+  {
+    "origin": "wave-2026-11-19:GX-DEC2-offline-layout-binary-api",
+    "type": "decision",
+    "role": "human",
+    "priority": 2,
+    "dependencies": [],
+    "resources": [],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "Markus: approve Phase 3 & 4 backend/DB scope (widening config.json writable paths for services/graph-visualization-api/, pipeline/, sql/) for offline Leiden + ForceAtlas2 + UMAP layout persistence (x, y, cluster_id) and binary Float32Array/Arrow skeleton endpoint (~956 KB at 42.6k tracks)",
+    "criteria": [
+      "Needs Markus: approve widening queue writable paths (or running as owner job) for DB migration adding cached (x, y, cluster_id), offline Python igraph/leidenalg + ForceAtlas2 + UMAP batch layout job, and binary Float32Array/Arrow skeleton endpoint",
+      "Unblocks: GX10 (Phase 4 frontend binary buffer hydration + IndexedDB cache) and backend Phase 3/4 implementation tasks",
+      "Answer by Retiring this task with the note \"Answered by Markus: <choice>\""
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "origin": "wave-2026-11-18:GX3-controls-colour-legend",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [
+      "WQ00165-0b99b48b8730448fbb41e9c13d20e6bd",
+      "WQ00191-82ab396574024618991ae69e5597d8e8"
+    ],
+    "resources": [
+      "file:frontend/src/components/GraphControlsDock.tsx",
+      "file:frontend/src/components/GraphControlsDock.test.tsx"
+    ],
+    "source": "Graph UX investigation 18 Nov 2026",
+    "description": "GX3: Add Colour by segmented control (Neutral, Energy, Key, Genre) and dynamic mode legend to GraphControlsDock",
+    "criteria": [
+      "Add Colour by segmented control (Neutral, Energy, Key, Genre) to the top-right .sn-graph-controls__colour panel in GraphControlsDock.tsx per the current design system GraphControls spec",
+      "Render dynamic legend items matching the active colour mode plus Selected, Now playing and Path state rings and the GraphStrengthLegend",
+      "All unit tests in frontend/src/components/GraphControlsDock.test.tsx pass",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  }
+]

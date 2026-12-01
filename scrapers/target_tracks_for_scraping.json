@@ -1,0 +1,3672 @@
+{
+  "metadata": {
+    "description": "Comprehensive target track list for SongNodes scrapers - Multi-batch electronic music collection",
+    "source": "populate_sample_data.py electronic music collection",
+    "total_tracks": 145,
+    "total_artists": 140,
+    "genres": [
+      "Big Room",
+      "Big Room House",
+      "Dance",
+      "Dance Pop",
+      "Deep House",
+      "Drum & Bass",
+      "Dubstep",
+      "Electro House",
+      "Electronic",
+      "Funk",
+      "Future Bass",
+      "Garage",
+      "House",
+      "Hyperpop",
+      "Latin",
+      "Melodic House & Techno",
+      "Melodic Techno",
+      "Pop",
+      "Progressive House",
+      "Tech House",
+      "Techno",
+      "Trance",
+      "UK Garage"
+    ],
+    "created": "2025-09-18",
+    "purpose": "Find playlists/setlists containing these tracks for graph visualization",
+    "last_updated": "2025-09-21",
+    "collections": [
+      "Original electronic music collection",
+      "Custom 2025 track selection - Batch 1",
+      "Custom 2025 track selection - Batch 2",
+      "Contemporary electronic focus - Batch 3"
+    ],
+    "enhancement_notes": "All tracks converted to priority format with web-searched metadata",
+    "tracks_with_real_data": 43,
+    "data_sources": [
+      "1001tracklists.com",
+      "Discogs",
+      "Beatport",
+      "MusicBrainz"
+    ]
+  },
+  "scraper_targets": {
+    "priority_tracks": [
+      {
+        "title": "Don't You Worry Child",
+        "artists": [
+          "Swedish House Mafia"
+        ],
+        "primary_artist": "Swedish House Mafia",
+        "genre": "Progressive House",
+        "year": 2012,
+        "remix_variations": [
+          "Don't You Worry Child (Original Mix)",
+          "Don't You Worry Child (Radio Edit)",
+          "Don't You Worry Child (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Swedish House Mafia",
+          "Don't You Worry Child",
+          "Virgin Records",
+          "SHM"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "Titanium",
+        "artists": [
+          "David Guetta",
+          "Sia"
+        ],
+        "primary_artist": "David Guetta",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Sia"
+        ],
+        "year": 2011,
+        "remix_variations": [
+          "Titanium (Original Mix)",
+          "Extended",
+          "Titanium (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "David Guetta",
+          "Titanium",
+          "Virgin Records",
+          "DG",
+          "Sia"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "Animals",
+        "artists": [
+          "Martin Garrix"
+        ],
+        "primary_artist": "Martin Garrix",
+        "genre": "Big Room House",
+        "year": 2013,
+        "remix_variations": [
+          "Animals (Original Mix)",
+          "Animals (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Martin Garrix",
+          "Animals",
+          "Spinnin' Records",
+          "MG"
+        ],
+        "label": "Spinnin' Records"
+      },
+      {
+        "title": "Bangarang",
+        "artists": [
+          "Skrillex"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Dubstep",
+        "year": 2011,
+        "remix_variations": [
+          "Bangarang (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "Bangarang",
+          "OWSLA"
+        ],
+        "label": "OWSLA"
+      },
+      {
+        "title": "Tibet",
+        "artists": [
+          "Artbat",
+          "Argy",
+          "Zaffir"
+        ],
+        "primary_artist": "Artbat",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Argy",
+          "Zaffir"
+        ],
+        "year": 2025,
+        "remix_variations": [
+          "Tibet (Original Mix)",
+          "Tibet (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Artbat",
+          "Tibet",
+          "Afterlife Recordings",
+          "Argy",
+          "Zaffir"
+        ],
+        "label": "Afterlife Recordings"
+      },
+      {
+        "title": "Nostalgia",
+        "artists": [
+          "PNAU"
+        ],
+        "primary_artist": "PNAU",
+        "genre": "Electronic",
+        "featured_artists": [],
+        "year": 2025,
+        "remix_variations": [
+          "Nostalgia",
+          "Nostalgia (Original Mix)",
+          "Nostalgia (Extended Mix)",
+          "Nostalgia (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "PNAU",
+          "Nostalgia"
+        ]
+      },
+      {
+        "title": "We Are The People (ARTBAT Remix)",
+        "artists": [
+          "Empire Of The Sun",
+          "Artbat"
+        ],
+        "primary_artist": "Empire Of The Sun",
+        "genre": "Melodic House & Techno",
+        "featured_artists": [],
+        "year": 2021,
+        "remix_variations": [
+          "We Are The People (ARTBAT Remix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Empire Of The Sun",
+          "We Are The People",
+          "EOTS",
+          "We Are The People (ARTBAT Remix)"
+        ]
+      },
+      {
+        "title": "It's That Time (FISHER Remix)",
+        "artists": [
+          "Marlon Hoffstadt",
+          "Fisher"
+        ],
+        "primary_artist": "Marlon Hoffstadt",
+        "genre": "Tech House",
+        "featured_artists": [],
+        "year": 2024,
+        "remix_variations": [
+          "It's That Time (FISHER Remix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Marlon Hoffstadt",
+          "It's That Time",
+          "MH",
+          "It's That Time (FISHER Remix)"
+        ]
+      },
+      {
+        "title": "(It Goes Like) Nanana - Edit",
+        "artists": [
+          "Peggy Gou"
+        ],
+        "primary_artist": "Peggy Gou",
+        "genre": "House",
+        "featured_artists": [],
+        "year": 2023,
+        "remix_variations": [
+          "Nanana - Edit (Original Mix)",
+          "Nanana - Edit (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Peggy Gou",
+          "Nanana - Edit",
+          "XL Recordings",
+          "PG",
+          "(It Goes Like) Nanana - Edit"
+        ],
+        "label": "XL Recordings"
+      },
+      {
+        "title": "Save The World",
+        "artists": [
+          "Swedish House Mafia"
+        ],
+        "primary_artist": "Swedish House Mafia",
+        "genre": "Progressive House",
+        "year": 2011,
+        "remix_variations": [
+          "Save The World (Original Mix)",
+          "Save The World (Radio Edit)",
+          "Save The World (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Swedish House Mafia",
+          "Save The World",
+          "Virgin Records",
+          "SHM"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "One",
+        "artists": [
+          "Swedish House Mafia"
+        ],
+        "primary_artist": "Swedish House Mafia",
+        "genre": "Progressive House",
+        "year": 2010,
+        "remix_variations": [
+          "One (Original Mix)",
+          "One (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Swedish House Mafia",
+          "One",
+          "Virgin Records",
+          "SHM"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "Greyhound",
+        "artists": [
+          "Swedish House Mafia"
+        ],
+        "primary_artist": "Swedish House Mafia",
+        "genre": "Progressive House",
+        "year": 2012,
+        "remix_variations": [
+          "Greyhound (Original Mix)",
+          "Greyhound (Radio Edit)",
+          "Greyhound (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Swedish House Mafia",
+          "Greyhound",
+          "Virgin Records",
+          "SHM"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "Miami 2 Ibiza",
+        "artists": [
+          "Swedish House Mafia",
+          "Tinie Tempah"
+        ],
+        "primary_artist": "Swedish House Mafia",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "Tinie Tempah"
+        ],
+        "year": 2010,
+        "remix_variations": [
+          "Miami 2 Ibiza (Original Mix)",
+          "Extended Vocal Mix"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Swedish House Mafia",
+          "Miami 2 Ibiza",
+          "Virgin Records",
+          "SHM",
+          "Tinie Tempah"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "When Love Takes Over",
+        "artists": [
+          "David Guetta",
+          "Kelly Rowland"
+        ],
+        "primary_artist": "David Guetta",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Kelly Rowland"
+        ],
+        "year": 2009,
+        "remix_variations": [
+          "When Love Takes Over (Original Mix)",
+          "Electro Extended"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "David Guetta",
+          "When Love Takes Over",
+          "Virgin Records",
+          "DG",
+          "Kelly Rowland"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "Memories",
+        "artists": [
+          "David Guetta",
+          "Kid Cudi"
+        ],
+        "primary_artist": "David Guetta",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Kid Cudi"
+        ],
+        "year": 2010,
+        "remix_variations": [
+          "Memories (Original Mix)",
+          "Memories (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "David Guetta",
+          "Memories",
+          "Virgin Records",
+          "DG",
+          "Kid Cudi"
+        ],
+        "label": "Virgin Records"
+      },
+      {
+        "title": "Without You",
+        "artists": [
+          "David Guetta",
+          "Usher"
+        ],
+        "primary_artist": "David Guetta",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Usher"
+        ],
+        "year": 2011,
+        "remix_variations": [
+          "Without You",
+          "Without You (Original Mix)",
+          "Without You (Extended Mix)",
+          "Without You (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "David Guetta",
+          "Without You",
+          "DG",
+          "Usher"
+        ]
+      },
+      {
+        "title": "Turn Me On",
+        "artists": [
+          "David Guetta",
+          "Nicki Minaj"
+        ],
+        "primary_artist": "David Guetta",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Nicki Minaj"
+        ],
+        "year": 2011,
+        "remix_variations": [
+          "Turn Me On",
+          "Turn Me On (Original Mix)",
+          "Turn Me On (Extended Mix)",
+          "Turn Me On (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "David Guetta",
+          "Turn Me On",
+          "DG",
+          "Nicki Minaj"
+        ]
+      },
+      {
+        "title": "Feel So Close",
+        "artists": [
+          "Calvin Harris"
+        ],
+        "primary_artist": "Calvin Harris",
+        "genre": "Electro House",
+        "year": 2011,
+        "remix_variations": [
+          "Feel So Close (Original Mix)",
+          "Feel So Close (Radio Edit)",
+          "Feel So Close (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Calvin Harris",
+          "Feel So Close",
+          "Columbia Records",
+          "CH"
+        ],
+        "label": "Columbia Records"
+      },
+      {
+        "title": "Summer",
+        "artists": [
+          "Calvin Harris"
+        ],
+        "primary_artist": "Calvin Harris",
+        "genre": "Dance Pop",
+        "year": 2014,
+        "remix_variations": [
+          "Summer (Original Mix)",
+          "Summer (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Calvin Harris",
+          "Summer",
+          "Columbia Records",
+          "CH"
+        ],
+        "label": "Columbia Records"
+      },
+      {
+        "title": "This Is What You Came For",
+        "artists": [
+          "Calvin Harris",
+          "Rihanna"
+        ],
+        "primary_artist": "Calvin Harris",
+        "genre": "Dance Pop",
+        "featured_artists": [
+          "Rihanna"
+        ],
+        "year": 2016,
+        "remix_variations": [
+          "This Is What You Came For (Original Mix)",
+          "This Is What You Came For (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Calvin Harris",
+          "This Is What You Came For",
+          "Columbia Records",
+          "CH",
+          "Rihanna"
+        ],
+        "label": "Columbia Records"
+      },
+      {
+        "title": "How Deep Is Your Love",
+        "artists": [
+          "Calvin Harris",
+          "Disciples"
+        ],
+        "primary_artist": "Calvin Harris",
+        "genre": "Deep House",
+        "featured_artists": [
+          "Disciples"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "How Deep Is Your Love",
+          "How Deep Is Your Love (Original Mix)",
+          "How Deep Is Your Love (Extended Mix)",
+          "How Deep Is Your Love (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Calvin Harris",
+          "How Deep Is Your Love",
+          "CH",
+          "Disciples"
+        ]
+      },
+      {
+        "title": "Outside",
+        "artists": [
+          "Calvin Harris",
+          "Ellie Goulding"
+        ],
+        "primary_artist": "Calvin Harris",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Ellie Goulding"
+        ],
+        "year": 2011,
+        "remix_variations": [
+          "Outside",
+          "Outside (Original Mix)",
+          "Outside (Extended Mix)",
+          "Outside (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Calvin Harris",
+          "Outside",
+          "CH",
+          "Ellie Goulding"
+        ]
+      },
+      {
+        "title": "Ghosts 'n' Stuff",
+        "artists": [
+          "Deadmau5"
+        ],
+        "primary_artist": "Deadmau5",
+        "genre": "Progressive House",
+        "year": 2008,
+        "remix_variations": [
+          "Ghosts 'n' Stuff (Original Mix)",
+          "Ghosts 'n' Stuff (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Deadmau5",
+          "Ghosts 'n' Stuff",
+          "Ultra Records"
+        ],
+        "label": "Ultra Records"
+      },
+      {
+        "title": "Strobe",
+        "artists": [
+          "Deadmau5"
+        ],
+        "primary_artist": "Deadmau5",
+        "genre": "Progressive House",
+        "year": 2009,
+        "remix_variations": [
+          "Strobe (Original Mix)",
+          "Strobe (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Deadmau5",
+          "Strobe",
+          "Ultra Records"
+        ],
+        "label": "Ultra Records"
+      },
+      {
+        "title": "I Remember",
+        "artists": [
+          "Deadmau5",
+          "Kaskade"
+        ],
+        "primary_artist": "Deadmau5",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "Kaskade"
+        ],
+        "year": 2008,
+        "remix_variations": [
+          "I Remember (Original Mix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Deadmau5",
+          "I Remember",
+          "Ultra Records",
+          "Kaskade"
+        ],
+        "label": "Ultra Records"
+      },
+      {
+        "title": "Raise Your Weapon",
+        "artists": [
+          "Deadmau5"
+        ],
+        "primary_artist": "Deadmau5",
+        "genre": "Progressive House",
+        "year": 2012,
+        "remix_variations": [
+          "Raise Your Weapon",
+          "Raise Your Weapon (Original Mix)",
+          "Raise Your Weapon (Extended Mix)",
+          "Raise Your Weapon (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Deadmau5",
+          "Raise Your Weapon"
+        ]
+      },
+      {
+        "title": "Some Chords",
+        "artists": [
+          "Deadmau5"
+        ],
+        "primary_artist": "Deadmau5",
+        "genre": "Progressive House",
+        "year": 2012,
+        "remix_variations": [
+          "Some Chords",
+          "Some Chords (Original Mix)",
+          "Some Chords (Extended Mix)",
+          "Some Chords (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Deadmau5",
+          "Some Chords"
+        ]
+      },
+      {
+        "title": "Scary Monsters and Nice Sprites",
+        "artists": [
+          "Skrillex"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Dubstep",
+        "year": 2010,
+        "remix_variations": [
+          "Scary Monsters and Nice Sprites (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "Scary Monsters and Nice Sprites",
+          "OWSLA"
+        ],
+        "label": "OWSLA"
+      },
+      {
+        "title": "First of the Year",
+        "artists": [
+          "Skrillex"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Dubstep",
+        "year": 2011,
+        "remix_variations": [
+          "First of the Year",
+          "First of the Year (Original Mix)",
+          "First of the Year (Extended Mix)",
+          "First of the Year (Radio Edit)",
+          "First of the Year (VIP Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "First of the Year"
+        ]
+      },
+      {
+        "title": "Cinema",
+        "artists": [
+          "Skrillex"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Dubstep",
+        "year": 2011,
+        "remix_variations": [
+          "Original by Benny Benassi"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "Cinema",
+          "Ultra Records"
+        ],
+        "label": "Ultra Records"
+      },
+      {
+        "title": "Make It Bun Dem",
+        "artists": [
+          "Skrillex",
+          "Damian Marley"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Dubstep",
+        "featured_artists": [
+          "Damian Marley"
+        ],
+        "year": 2011,
+        "remix_variations": [
+          "Make It Bun Dem",
+          "Make It Bun Dem (Original Mix)",
+          "Make It Bun Dem (Extended Mix)",
+          "Make It Bun Dem (Radio Edit)",
+          "Make It Bun Dem (VIP Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "Make It Bun Dem",
+          "Damian Marley"
+        ]
+      },
+      {
+        "title": "Scared to Be Lonely",
+        "artists": [
+          "Martin Garrix",
+          "Dua Lipa"
+        ],
+        "primary_artist": "Martin Garrix",
+        "genre": "Future Bass",
+        "featured_artists": [
+          "Dua Lipa"
+        ],
+        "year": 2017,
+        "remix_variations": [
+          "Scared to Be Lonely (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Martin Garrix",
+          "Scared to Be Lonely",
+          "STMPD RCRDS",
+          "MG",
+          "Dua Lipa"
+        ],
+        "label": "STMPD RCRDS"
+      },
+      {
+        "title": "In the Name of Love",
+        "artists": [
+          "Martin Garrix",
+          "Bebe Rexha"
+        ],
+        "primary_artist": "Martin Garrix",
+        "genre": "Future Bass",
+        "featured_artists": [
+          "Bebe Rexha"
+        ],
+        "year": 2016,
+        "remix_variations": [
+          "In the Name of Love (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Martin Garrix",
+          "In the Name of Love",
+          "STMPD RCRDS",
+          "MG",
+          "Bebe Rexha"
+        ],
+        "label": "STMPD RCRDS"
+      },
+      {
+        "title": "Tremor",
+        "artists": [
+          "Martin Garrix",
+          "Dimitri Vegas & Like Mike"
+        ],
+        "primary_artist": "Martin Garrix",
+        "genre": "Big Room House",
+        "featured_artists": [
+          "Dimitri Vegas & Like Mike"
+        ],
+        "year": 2013,
+        "remix_variations": [
+          "Tremor",
+          "Tremor (Original Mix)",
+          "Tremor (Extended Mix)",
+          "Tremor (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Martin Garrix",
+          "Tremor",
+          "MG",
+          "Dimitri Vegas & Like Mike"
+        ]
+      },
+      {
+        "title": "Wizard",
+        "artists": [
+          "Martin Garrix",
+          "Jay Hardway"
+        ],
+        "primary_artist": "Martin Garrix",
+        "genre": "Big Room House",
+        "featured_artists": [
+          "Jay Hardway"
+        ],
+        "year": 2013,
+        "remix_variations": [
+          "Wizard",
+          "Wizard (Original Mix)",
+          "Wizard (Extended Mix)",
+          "Wizard (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Martin Garrix",
+          "Wizard",
+          "MG",
+          "Jay Hardway"
+        ]
+      },
+      {
+        "title": "Adagio for Strings",
+        "artists": [
+          "Tiësto"
+        ],
+        "primary_artist": "Tiësto",
+        "genre": "Trance",
+        "year": 2005,
+        "remix_variations": [
+          "Adagio for Strings (Original Mix)",
+          "Adagio for Strings (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Tiësto",
+          "Adagio for Strings",
+          "Black Hole Recordings"
+        ],
+        "label": "Black Hole Recordings"
+      },
+      {
+        "title": "Traffic",
+        "artists": [
+          "Tiësto"
+        ],
+        "primary_artist": "Tiësto",
+        "genre": "Trance",
+        "year": 2003,
+        "remix_variations": [
+          "Traffic (Original Mix)",
+          "Traffic (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Tiësto",
+          "Traffic",
+          "Black Hole Recordings"
+        ],
+        "label": "Black Hole Recordings"
+      },
+      {
+        "title": "Red Lights",
+        "artists": [
+          "Tiësto"
+        ],
+        "primary_artist": "Tiësto",
+        "genre": "Electro House",
+        "year": 2011,
+        "remix_variations": [
+          "Red Lights",
+          "Red Lights (Original Mix)",
+          "Red Lights (Extended Mix)",
+          "Red Lights (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Tiësto",
+          "Red Lights"
+        ]
+      },
+      {
+        "title": "Wasted",
+        "artists": [
+          "Tiësto",
+          "Matthew Koma"
+        ],
+        "primary_artist": "Tiësto",
+        "genre": "Electro House",
+        "featured_artists": [
+          "Matthew Koma"
+        ],
+        "year": 2011,
+        "remix_variations": [
+          "Wasted",
+          "Wasted (Original Mix)",
+          "Wasted (Extended Mix)",
+          "Wasted (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Tiësto",
+          "Wasted",
+          "Matthew Koma"
+        ]
+      },
+      {
+        "title": "The Business",
+        "artists": [
+          "Tiësto"
+        ],
+        "primary_artist": "Tiësto",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "The Business (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Tiësto",
+          "The Business",
+          "Atlantic Records"
+        ],
+        "label": "Atlantic Records"
+      },
+      {
+        "title": "Heroes",
+        "artists": [
+          "Alesso",
+          "Tove Lo"
+        ],
+        "primary_artist": "Alesso",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "Tove Lo"
+        ],
+        "year": 2012,
+        "remix_variations": [
+          "Heroes",
+          "Heroes (Original Mix)",
+          "Heroes (Extended Mix)",
+          "Heroes (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alesso",
+          "Heroes",
+          "Tove Lo"
+        ]
+      },
+      {
+        "title": "Calling",
+        "artists": [
+          "Alesso",
+          "Ryan Tedder"
+        ],
+        "primary_artist": "Alesso",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "Ryan Tedder"
+        ],
+        "year": 2012,
+        "remix_variations": [
+          "Calling",
+          "Calling (Original Mix)",
+          "Calling (Extended Mix)",
+          "Calling (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alesso",
+          "Calling",
+          "Ryan Tedder"
+        ]
+      },
+      {
+        "title": "Under Control",
+        "artists": [
+          "Alesso",
+          "Calvin Harris",
+          "Hurts"
+        ],
+        "primary_artist": "Alesso",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "Calvin Harris",
+          "Hurts"
+        ],
+        "year": 2012,
+        "remix_variations": [
+          "Under Control",
+          "Under Control (Original Mix)",
+          "Under Control (Extended Mix)",
+          "Under Control (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alesso",
+          "Under Control",
+          "Calvin Harris",
+          "Hurts"
+        ]
+      },
+      {
+        "title": "If I Lose Myself",
+        "artists": [
+          "Alesso vs OneRepublic"
+        ],
+        "primary_artist": "Alesso",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "OneRepublic"
+        ],
+        "year": 2012,
+        "remix_variations": [
+          "If I Lose Myself",
+          "If I Lose Myself (Original Mix)",
+          "If I Lose Myself (Extended Mix)",
+          "If I Lose Myself (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alesso",
+          "If I Lose Myself",
+          "OneRepublic"
+        ]
+      },
+      {
+        "title": "Years",
+        "artists": [
+          "Alesso",
+          "Matthew Koma"
+        ],
+        "primary_artist": "Alesso",
+        "genre": "Progressive House",
+        "featured_artists": [
+          "Matthew Koma"
+        ],
+        "year": 2012,
+        "remix_variations": [
+          "Years",
+          "Years (Original Mix)",
+          "Years (Extended Mix)",
+          "Years (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alesso",
+          "Years",
+          "Matthew Koma"
+        ]
+      },
+      {
+        "title": "Call on Me",
+        "artists": [
+          "Eric Prydz"
+        ],
+        "primary_artist": "Eric Prydz",
+        "genre": "Progressive House",
+        "year": 2004,
+        "remix_variations": [
+          "Call on Me (Original Mix)",
+          "Call on Me (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Eric Prydz",
+          "Call on Me",
+          "Ministry of Sound",
+          "EP"
+        ],
+        "label": "Ministry of Sound"
+      },
+      {
+        "title": "Pjanoo",
+        "artists": [
+          "Eric Prydz"
+        ],
+        "primary_artist": "Eric Prydz",
+        "genre": "Progressive House",
+        "year": 2008,
+        "remix_variations": [
+          "Pjanoo (Original Mix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Eric Prydz",
+          "Pjanoo",
+          "Pryda Recordings",
+          "EP"
+        ],
+        "label": "Pryda Recordings"
+      },
+      {
+        "title": "Liberate",
+        "artists": [
+          "Eric Prydz"
+        ],
+        "primary_artist": "Eric Prydz",
+        "genre": "Progressive House",
+        "year": 2012,
+        "remix_variations": [
+          "Liberate",
+          "Liberate (Original Mix)",
+          "Liberate (Extended Mix)",
+          "Liberate (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Eric Prydz",
+          "Liberate",
+          "EP"
+        ]
+      },
+      {
+        "title": "Every Day",
+        "artists": [
+          "Eric Prydz"
+        ],
+        "primary_artist": "Eric Prydz",
+        "genre": "Progressive House",
+        "year": 2012,
+        "remix_variations": [
+          "Every Day",
+          "Every Day (Original Mix)",
+          "Every Day (Extended Mix)",
+          "Every Day (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Eric Prydz",
+          "Every Day",
+          "EP"
+        ]
+      },
+      {
+        "title": "Generate",
+        "artists": [
+          "Eric Prydz"
+        ],
+        "primary_artist": "Eric Prydz",
+        "genre": "Progressive House",
+        "year": 2015,
+        "remix_variations": [
+          "Generate (Original Mix)",
+          "Generate (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Eric Prydz",
+          "Generate",
+          "Pryda Recordings",
+          "EP"
+        ],
+        "label": "Pryda Recordings"
+      },
+      {
+        "title": "Realisa (feat. Maiah Manser)",
+        "artists": [
+          "What So Not",
+          "Habstrakt",
+          "Maiah Manser"
+        ],
+        "primary_artist": "What So Not",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Habstrakt",
+          "Maiah Manser"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Realisa (feat. Maiah Manser)",
+          "Realisa (Original Mix)",
+          "Realisa (Extended Mix)",
+          "Realisa (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "What So Not",
+          "Realisa",
+          "WSN",
+          "Habstrakt",
+          "Maiah Manser",
+          "Realisa (feat. Maiah Manser)"
+        ]
+      },
+      {
+        "title": "Disco Nap",
+        "artists": [
+          "Polo & Pan",
+          "Metronomy"
+        ],
+        "primary_artist": "Polo & Pan",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Metronomy"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Disco Nap",
+          "Disco Nap (Original Mix)",
+          "Disco Nap (Extended Mix)",
+          "Disco Nap (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Polo & Pan",
+          "Disco Nap",
+          "P&P",
+          "Metronomy"
+        ]
+      },
+      {
+        "title": "Club classics",
+        "artists": [
+          "Charli xcx"
+        ],
+        "primary_artist": "Charli xcx",
+        "genre": "Hyperpop",
+        "year": 2020,
+        "remix_variations": [
+          "Club classics",
+          "Club classics (Original Mix)",
+          "Club classics (Extended Mix)",
+          "Club classics (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Charli xcx",
+          "Club classics",
+          "CX"
+        ]
+      },
+      {
+        "title": "Got To Be",
+        "artists": [
+          "Childish Gambino"
+        ],
+        "primary_artist": "Childish Gambino",
+        "genre": "Funk",
+        "year": 2020,
+        "remix_variations": [
+          "Got To Be",
+          "Got To Be (Original Mix)",
+          "Got To Be (Extended Mix)",
+          "Got To Be (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Childish Gambino",
+          "Got To Be",
+          "CG"
+        ]
+      },
+      {
+        "title": "Techno Sh",
+        "artists": [
+          "OKAYVAL"
+        ],
+        "primary_artist": "OKAYVAL",
+        "genre": "Techno",
+        "year": 2020,
+        "remix_variations": [
+          "Techno Sh",
+          "Techno Sh (Original Mix)",
+          "Techno Sh (Extended Mix)",
+          "Techno Sh (Radio Edit)",
+          "Techno Sh (Extended Version)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "OKAYVAL",
+          "Techno Sh"
+        ]
+      },
+      {
+        "title": "messy",
+        "artists": [
+          "Laszewo"
+        ],
+        "primary_artist": "Laszewo",
+        "genre": "Electronic",
+        "year": 2020,
+        "remix_variations": [
+          "messy",
+          "messy (Original Mix)",
+          "messy (Extended Mix)",
+          "messy (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Laszewo",
+          "messy"
+        ]
+      },
+      {
+        "title": "Stephanie",
+        "artists": [
+          "Cloonee",
+          "Young M.A",
+          "InntRaw"
+        ],
+        "primary_artist": "Cloonee",
+        "genre": "Tech House",
+        "featured_artists": [
+          "Young M.A",
+          "InntRaw"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Stephanie",
+          "Stephanie (Original Mix)",
+          "Stephanie (Extended Mix)",
+          "Stephanie (Radio Edit)",
+          "Stephanie (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Cloonee",
+          "Stephanie",
+          "Young M.A",
+          "InntRaw"
+        ]
+      },
+      {
+        "title": "tell you straight",
+        "artists": [
+          "Jigitz"
+        ],
+        "primary_artist": "Jigitz",
+        "genre": "House",
+        "year": 2019,
+        "remix_variations": [
+          "tell you straight",
+          "tell you straight (Original Mix)",
+          "tell you straight (Extended Mix)",
+          "tell you straight (Radio Edit)",
+          "tell you straight (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Jigitz",
+          "tell you straight"
+        ]
+      },
+      {
+        "title": "Afterparty",
+        "artists": [
+          "Artbat"
+        ],
+        "primary_artist": "Artbat",
+        "genre": "Melodic Techno",
+        "year": 2024,
+        "remix_variations": [
+          "Afterparty (Original Mix)",
+          "Afterparty (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Artbat",
+          "Afterparty",
+          "Afterlife Recordings"
+        ],
+        "label": "Afterlife Recordings"
+      },
+      {
+        "title": "Meet Her At The Love Parade",
+        "artists": [
+          "Dimitri Vegas & Like Mike",
+          "Maddix",
+          "Da Hool",
+          "KI"
+        ],
+        "primary_artist": "Dimitri Vegas & Like Mike",
+        "genre": "Big Room",
+        "featured_artists": [
+          "Maddix",
+          "Da Hool",
+          "KI"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Meet Her At The Love Parade",
+          "Meet Her At The Love Parade (Original Mix)",
+          "Meet Her At The Love Parade (Extended Mix)",
+          "Meet Her At The Love Parade (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Dimitri Vegas & Like Mike",
+          "Meet Her At The Love Parade",
+          "Maddix",
+          "Da Hool"
+        ]
+      },
+      {
+        "title": "VoXxx (PRX004)",
+        "artists": [
+          "InntRaw",
+          "Nadin"
+        ],
+        "primary_artist": "InntRaw",
+        "genre": "Techno",
+        "featured_artists": [
+          "Nadin"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "VoXxx (PRX004)",
+          "VoXxx (Original Mix)",
+          "VoXxx (Extended Mix)",
+          "VoXxx (Radio Edit)",
+          "VoXxx (Extended Version)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "InntRaw",
+          "VoXxx",
+          "Nadin",
+          "VoXxx (PRX004)"
+        ]
+      },
+      {
+        "title": "Asereje (Remix)",
+        "artists": [
+          "MĖSTIZA",
+          "Las Ketchup"
+        ],
+        "primary_artist": "MĖSTIZA",
+        "genre": "Latin",
+        "featured_artists": [
+          "Las Ketchup"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Asereje (Remix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "MĖSTIZA",
+          "Asereje",
+          "Las Ketchup",
+          "Asereje (Remix)"
+        ]
+      },
+      {
+        "title": "Stay",
+        "artists": [
+          "Fisher"
+        ],
+        "primary_artist": "Fisher",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Stay",
+          "Stay (Original Mix)",
+          "Stay (Extended Mix)",
+          "Stay (Radio Edit)",
+          "Stay (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fisher",
+          "Stay"
+        ]
+      },
+      {
+        "title": "4U",
+        "artists": [
+          "Matroda",
+          "Martin Ikin",
+          "Sian-Lee"
+        ],
+        "primary_artist": "Matroda",
+        "genre": "House",
+        "featured_artists": [
+          "Martin Ikin",
+          "Sian-Lee"
+        ],
+        "year": 2019,
+        "remix_variations": [
+          "4U",
+          "4U (Original Mix)",
+          "4U (Extended Mix)",
+          "4U (Radio Edit)",
+          "4U (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Matroda",
+          "4U",
+          "Martin Ikin",
+          "Sian-Lee"
+        ]
+      },
+      {
+        "title": "The Less I Know The Better",
+        "artists": [
+          "Mau P"
+        ],
+        "primary_artist": "Mau P",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "The Less I Know The Better",
+          "The Less I Know The Better (Original Mix)",
+          "The Less I Know The Better (Extended Mix)",
+          "The Less I Know The Better (Radio Edit)",
+          "The Less I Know The Better (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Mau P",
+          "The Less I Know The Better",
+          "MP"
+        ]
+      },
+      {
+        "title": "Somebody (2024)",
+        "artists": [
+          "Gotye",
+          "Kimbra",
+          "FISHER",
+          "Chris Lake",
+          "Sante Sansone"
+        ],
+        "primary_artist": "Gotye",
+        "genre": "Tech House",
+        "featured_artists": [
+          "Kimbra",
+          "FISHER",
+          "Chris Lake",
+          "Sante Sansone"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Somebody (2024)",
+          "Somebody (Original Mix)",
+          "Somebody (Extended Mix)",
+          "Somebody (Radio Edit)",
+          "Somebody (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Gotye",
+          "Somebody",
+          "Kimbra",
+          "FISHER",
+          "Somebody (2024)"
+        ]
+      },
+      {
+        "title": "She The Last One",
+        "artists": [
+          "Artbat",
+          "Vintage Culture"
+        ],
+        "primary_artist": "Artbat",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Vintage Culture"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "She The Last One",
+          "She The Last One (Original Mix)",
+          "She The Last One (Extended Mix)",
+          "She The Last One (Radio Edit)",
+          "She The Last One (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Artbat",
+          "She The Last One",
+          "Vintage Culture"
+        ]
+      },
+      {
+        "title": "Make Me Feel",
+        "artists": [
+          "The Chainsmokers",
+          "Cheyenne Giles"
+        ],
+        "primary_artist": "The Chainsmokers",
+        "genre": "Dance",
+        "featured_artists": [
+          "Cheyenne Giles"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Make Me Feel",
+          "Make Me Feel (Original Mix)",
+          "Make Me Feel (Extended Mix)",
+          "Make Me Feel (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "The Chainsmokers",
+          "Make Me Feel",
+          "TC",
+          "Cheyenne Giles"
+        ]
+      },
+      {
+        "title": "E Tu",
+        "artists": [
+          "Lady Shaka"
+        ],
+        "primary_artist": "Lady Shaka",
+        "genre": "Electronic",
+        "year": 2020,
+        "remix_variations": [
+          "E Tu",
+          "E Tu (Original Mix)",
+          "E Tu (Extended Mix)",
+          "E Tu (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Lady Shaka",
+          "E Tu",
+          "LS"
+        ]
+      },
+      {
+        "title": "GASLIGHT (Disco Lines Remix)",
+        "artists": [
+          "INJI"
+        ],
+        "primary_artist": "INJI",
+        "genre": "Dance",
+        "year": 2020,
+        "remix_variations": [
+          "GASLIGHT (Disco Lines Remix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "INJI",
+          "GASLIGHT",
+          "GASLIGHT (Disco Lines Remix)"
+        ]
+      },
+      {
+        "title": "In Your Arms",
+        "artists": [
+          "Artbat",
+          "Another Life",
+          "CAY (DE)"
+        ],
+        "primary_artist": "Artbat",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Another Life",
+          "CAY (DE)"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "In Your Arms",
+          "In Your Arms (Original Mix)",
+          "In Your Arms (Extended Mix)",
+          "In Your Arms (Radio Edit)",
+          "In Your Arms (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Artbat",
+          "In Your Arms",
+          "Another Life",
+          "CAY (DE)"
+        ]
+      },
+      {
+        "title": "Want U",
+        "artists": [
+          "Hayley May"
+        ],
+        "primary_artist": "Hayley May",
+        "genre": "Dance",
+        "year": 2020,
+        "remix_variations": [
+          "Want U",
+          "Want U (Original Mix)",
+          "Want U (Extended Mix)",
+          "Want U (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Hayley May",
+          "Want U",
+          "HM"
+        ]
+      },
+      {
+        "title": "Jigoo",
+        "artists": [
+          "Maurice Fulton",
+          "Peggy Gou"
+        ],
+        "primary_artist": "Maurice Fulton",
+        "genre": "House",
+        "featured_artists": [
+          "Peggy Gou"
+        ],
+        "year": 2019,
+        "remix_variations": [
+          "Jigoo",
+          "Jigoo (Original Mix)",
+          "Jigoo (Extended Mix)",
+          "Jigoo (Radio Edit)",
+          "Jigoo (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Maurice Fulton",
+          "Jigoo",
+          "MF",
+          "Peggy Gou"
+        ]
+      },
+      {
+        "title": "Wimbledon",
+        "artists": [
+          "Johannes Albert"
+        ],
+        "primary_artist": "Johannes Albert",
+        "genre": "House",
+        "year": 2019,
+        "remix_variations": [
+          "Wimbledon",
+          "Wimbledon (Original Mix)",
+          "Wimbledon (Extended Mix)",
+          "Wimbledon (Radio Edit)",
+          "Wimbledon (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Johannes Albert",
+          "Wimbledon",
+          "JA"
+        ]
+      },
+      {
+        "title": "Touch Me",
+        "artists": [
+          "Ian Asher"
+        ],
+        "primary_artist": "Ian Asher",
+        "genre": "Dance",
+        "year": 2020,
+        "remix_variations": [
+          "Touch Me",
+          "Touch Me (Original Mix)",
+          "Touch Me (Extended Mix)",
+          "Touch Me (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Ian Asher",
+          "Touch Me",
+          "IA"
+        ]
+      },
+      {
+        "title": "123 Round Again",
+        "artists": [
+          "it's murph"
+        ],
+        "primary_artist": "it's murph",
+        "genre": "Dance",
+        "year": 2020,
+        "remix_variations": [
+          "123 Round Again",
+          "123 Round Again (Original Mix)",
+          "123 Round Again (Extended Mix)",
+          "123 Round Again (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "it's murph",
+          "123 Round Again",
+          "IM"
+        ]
+      },
+      {
+        "title": "All For You",
+        "artists": [
+          "Dombrèsky",
+          "Jaded"
+        ],
+        "primary_artist": "Dombrèsky",
+        "genre": "House",
+        "featured_artists": [
+          "Jaded"
+        ],
+        "year": 2019,
+        "remix_variations": [
+          "All For You",
+          "All For You (Original Mix)",
+          "All For You (Extended Mix)",
+          "All For You (Radio Edit)",
+          "All For You (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Dombrèsky",
+          "All For You",
+          "Jaded"
+        ]
+      },
+      {
+        "title": "Levitate",
+        "artists": [
+          "Sonny Fodera",
+          "Marten Hørger"
+        ],
+        "primary_artist": "Sonny Fodera",
+        "genre": "House",
+        "featured_artists": [
+          "Marten Hørger"
+        ],
+        "year": 2019,
+        "remix_variations": [
+          "Levitate",
+          "Levitate (Original Mix)",
+          "Levitate (Extended Mix)",
+          "Levitate (Radio Edit)",
+          "Levitate (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Sonny Fodera",
+          "Levitate",
+          "SF",
+          "Marten Hørger"
+        ]
+      },
+      {
+        "title": "Cold Heart (PNAU Remix)",
+        "artists": [
+          "Elton John",
+          "Dua Lipa"
+        ],
+        "primary_artist": "Elton John",
+        "genre": "Pop",
+        "featured_artists": [
+          "Dua Lipa"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Cold Heart (PNAU Remix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Elton John",
+          "Cold Heart",
+          "EJ",
+          "Dua Lipa",
+          "Cold Heart (PNAU Remix)"
+        ]
+      },
+      {
+        "title": "TECHNO + TEQUILA (feat. Morgan Harvill)",
+        "artists": [
+          "Disco Lines",
+          "Morgan Harvill"
+        ],
+        "primary_artist": "Disco Lines",
+        "genre": "Dance",
+        "featured_artists": [
+          "Morgan Harvill"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "TECHNO + TEQUILA (feat. Morgan Harvill)",
+          "TECHNO + TEQUILA (Original Mix)",
+          "TECHNO + TEQUILA (Extended Mix)",
+          "TECHNO + TEQUILA (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Disco Lines",
+          "TECHNO + TEQUILA",
+          "DL",
+          "Morgan Harvill",
+          "TECHNO + TEQUILA (feat. Morgan Harvill)"
+        ]
+      },
+      {
+        "title": "Dance with Me",
+        "artists": [
+          "Chris Lake",
+          "Walker",
+          "Royce"
+        ],
+        "primary_artist": "Chris Lake",
+        "genre": "House",
+        "featured_artists": [
+          "Walker",
+          "Royce"
+        ],
+        "year": 2024,
+        "remix_variations": [
+          "Dance with Me (Original Mix)",
+          "Dance with Me (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Chris Lake",
+          "Dance with Me",
+          "Black Book Records",
+          "CL",
+          "Walker",
+          "Royce"
+        ],
+        "label": "Black Book Records"
+      },
+      {
+        "title": "Guess featuring billie eilish",
+        "artists": [
+          "Charli xcx",
+          "Billie Eilish"
+        ],
+        "primary_artist": "Charli xcx",
+        "genre": "Hyperpop",
+        "featured_artists": [
+          "Billie Eilish"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Guess featuring billie eilish",
+          "Guess featuring billie eilish (Original Mix)",
+          "Guess featuring billie eilish (Extended Mix)",
+          "Guess featuring billie eilish (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Charli xcx",
+          "Guess featuring billie eilish",
+          "CX",
+          "Billie Eilish"
+        ]
+      },
+      {
+        "title": "Summertime Blues",
+        "artists": [
+          "Chris Lake",
+          "Sammy Virji",
+          "Nathan Nicholson"
+        ],
+        "primary_artist": "Chris Lake",
+        "genre": "House",
+        "featured_artists": [
+          "Sammy Virji",
+          "Nathan Nicholson"
+        ],
+        "year": 2024,
+        "remix_variations": [
+          "Summertime Blues (Original Mix)",
+          "Summertime Blues (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Chris Lake",
+          "Summertime Blues",
+          "Black Book Records",
+          "CL",
+          "Sammy Virji",
+          "Nathan Nicholson"
+        ],
+        "label": "Black Book Records"
+      },
+      {
+        "title": "iluv",
+        "artists": [
+          "Effy",
+          "Mall Grab"
+        ],
+        "primary_artist": "Effy",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Mall Grab"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "iluv",
+          "iluv (Original Mix)",
+          "iluv (Extended Mix)",
+          "iluv (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Effy",
+          "iluv",
+          "Mall Grab"
+        ]
+      },
+      {
+        "title": "Standard Flow (DND Vocal Remix Crews Control Edit) (f...)",
+        "artists": [
+          "Blazin' Squad",
+          "Elephant Man"
+        ],
+        "primary_artist": "Blazin' Squad",
+        "genre": "Garage",
+        "featured_artists": [
+          "Elephant Man"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Standard Flow (DND Vocal Remix Crews Control Edit) (f...)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Blazin' Squad",
+          "Standard Flow",
+          "BS",
+          "Elephant Man",
+          "Standard Flow (DND Vocal Remix Crews Control Edit) (f...)"
+        ]
+      },
+      {
+        "title": "Bom Bom (Wookie Remix)",
+        "artists": [
+          "Sam and the Womp"
+        ],
+        "primary_artist": "Sam and the Womp",
+        "genre": "Garage",
+        "year": 2020,
+        "remix_variations": [
+          "Bom Bom (Wookie Remix)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Sam and the Womp",
+          "Bom Bom",
+          "SATW",
+          "Bom Bom (Wookie Remix)"
+        ]
+      },
+      {
+        "title": "Different Worlds",
+        "artists": [
+          "Hayden James",
+          "Anabel Englund"
+        ],
+        "primary_artist": "Hayden James",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Anabel Englund"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Different Worlds",
+          "Different Worlds (Original Mix)",
+          "Different Worlds (Extended Mix)",
+          "Different Worlds (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Hayden James",
+          "Different Worlds",
+          "HJ",
+          "Anabel Englund"
+        ]
+      },
+      {
+        "title": "girl$",
+        "artists": [
+          "Dom Dolla"
+        ],
+        "primary_artist": "Dom Dolla",
+        "genre": "House",
+        "year": 2019,
+        "remix_variations": [
+          "girl$",
+          "girl$ (Original Mix)",
+          "girl$ (Extended Mix)",
+          "girl$ (Radio Edit)",
+          "girl$ (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Dom Dolla",
+          "girl$",
+          "DD"
+        ]
+      },
+      {
+        "title": "Pachamama (feat. Elliphant)",
+        "artists": [
+          "Luude",
+          "Elliphant"
+        ],
+        "primary_artist": "Luude",
+        "genre": "Drum & Bass",
+        "featured_artists": [
+          "Elliphant"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Pachamama (feat. Elliphant)",
+          "Pachamama (Original Mix)",
+          "Pachamama (Extended Mix)",
+          "Pachamama (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Luude",
+          "Pachamama",
+          "Elliphant",
+          "Pachamama (feat. Elliphant)"
+        ]
+      },
+      {
+        "title": "Million Dollar Bill - Freemasons Radio Edit",
+        "artists": [
+          "Whitney Houston"
+        ],
+        "primary_artist": "Whitney Houston",
+        "genre": "House",
+        "year": 2019,
+        "remix_variations": [
+          "Million Dollar Bill - Freemasons Radio Edit"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Whitney Houston",
+          "Million Dollar Bill - Freemasons Radio Edit",
+          "WH"
+        ]
+      },
+      {
+        "title": "B.O.T.A. (Baddest Of Them All) - Edit",
+        "artists": [
+          "Eliza Rose",
+          "Interplanetary Criminal"
+        ],
+        "primary_artist": "Eliza Rose",
+        "genre": "UK Garage",
+        "featured_artists": [
+          "Interplanetary Criminal"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "B.O.T.A. (Baddest Of Them All) - Edit"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Eliza Rose",
+          "B.O.T.A. - Edit",
+          "ER",
+          "Interplanetary Criminal",
+          "B.O.T.A. (Baddest Of Them All) - Edit"
+        ]
+      },
+      {
+        "title": "Pump It Louder",
+        "artists": [
+          "Tiësto",
+          "Black Eyed Peas"
+        ],
+        "primary_artist": "Tiësto",
+        "genre": "Dance",
+        "featured_artists": [
+          "Black Eyed Peas"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Pump It Louder",
+          "Pump It Louder (Original Mix)",
+          "Pump It Louder (Extended Mix)",
+          "Pump It Louder (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Tiësto",
+          "Pump It Louder",
+          "Black Eyed Peas"
+        ]
+      },
+      {
+        "title": "I'm Good (Blue)",
+        "artists": [
+          "David Guetta",
+          "Bebe Rexha"
+        ],
+        "primary_artist": "David Guetta",
+        "genre": "Dance",
+        "featured_artists": [
+          "Bebe Rexha"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "I'm Good (Blue)",
+          "I'm Good (Original Mix)",
+          "I'm Good (Extended Mix)",
+          "I'm Good (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "David Guetta",
+          "I'm Good",
+          "DG",
+          "Bebe Rexha",
+          "I'm Good (Blue)"
+        ]
+      },
+      {
+        "title": "Afraid To Feel",
+        "artists": [
+          "LF SYSTEM"
+        ],
+        "primary_artist": "LF SYSTEM",
+        "genre": "Dance",
+        "year": 2020,
+        "remix_variations": [
+          "Afraid To Feel",
+          "Afraid To Feel (Original Mix)",
+          "Afraid To Feel (Extended Mix)",
+          "Afraid To Feel (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "LF SYSTEM",
+          "Afraid To Feel",
+          "LS"
+        ]
+      },
+      {
+        "title": "Where You Are",
+        "artists": [
+          "John Summit",
+          "Hayla"
+        ],
+        "primary_artist": "John Summit",
+        "genre": "House",
+        "featured_artists": [
+          "Hayla"
+        ],
+        "year": 2019,
+        "remix_variations": [
+          "Where You Are",
+          "Where You Are (Original Mix)",
+          "Where You Are (Extended Mix)",
+          "Where You Are (Radio Edit)",
+          "Where You Are (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "John Summit",
+          "Where You Are",
+          "JS",
+          "Hayla"
+        ]
+      },
+      {
+        "title": "Rhyme Dust",
+        "artists": [
+          "MK",
+          "Dom Dolla"
+        ],
+        "primary_artist": "MK",
+        "genre": "Tech House",
+        "featured_artists": [
+          "Dom Dolla"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Rhyme Dust",
+          "Rhyme Dust (Original Mix)",
+          "Rhyme Dust (Extended Mix)",
+          "Rhyme Dust (Radio Edit)",
+          "Rhyme Dust (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "MK",
+          "Rhyme Dust",
+          "Dom Dolla"
+        ]
+      },
+      {
+        "title": "Strong",
+        "artists": [
+          "Romy",
+          "Fred again.."
+        ],
+        "primary_artist": "Romy",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Fred again.."
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Strong",
+          "Strong (Original Mix)",
+          "Strong (Extended Mix)",
+          "Strong (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Romy",
+          "Strong",
+          "Fred again.."
+        ]
+      },
+      {
+        "title": "Crank It",
+        "artists": [
+          "K Motionz",
+          "Goddard."
+        ],
+        "primary_artist": "K Motionz",
+        "genre": "Drum & Bass",
+        "featured_artists": [
+          "Goddard."
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Crank It",
+          "Crank It (Original Mix)",
+          "Crank It (Extended Mix)",
+          "Crank It (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "K Motionz",
+          "Crank It",
+          "KM",
+          "Goddard."
+        ]
+      },
+      {
+        "title": "Moth To A Flame (with The Weeknd)",
+        "artists": [
+          "Swedish House Mafia",
+          "The Weeknd"
+        ],
+        "primary_artist": "Swedish House Mafia",
+        "genre": "Dance",
+        "featured_artists": [
+          "The Weeknd"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Moth To A Flame (with The Weeknd)",
+          "Moth To A Flame (Original Mix)",
+          "Moth To A Flame (Extended Mix)",
+          "Moth To A Flame (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Swedish House Mafia",
+          "Moth To A Flame",
+          "SHM",
+          "The Weeknd",
+          "Moth To A Flame (with The Weeknd)"
+        ]
+      },
+      {
+        "title": "adore u",
+        "artists": [
+          "Fred again..",
+          "Obongjayar"
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Obongjayar"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "adore u",
+          "adore u (Original Mix)",
+          "adore u (Extended Mix)",
+          "adore u (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "adore u",
+          "FA",
+          "Obongjayar"
+        ]
+      },
+      {
+        "title": "Losing It",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2018,
+        "remix_variations": [
+          "Losing It (Original Mix)",
+          "Losing It (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Losing It",
+          "Catch & Release"
+        ],
+        "label": "Catch & Release"
+      },
+      {
+        "title": "Atmosphere",
+        "artists": [
+          "FISHER",
+          "Kita Alexander"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "featured_artists": [
+          "Kita Alexander"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Atmosphere",
+          "Atmosphere (Original Mix)",
+          "Atmosphere (Extended Mix)",
+          "Atmosphere (Radio Edit)",
+          "Atmosphere (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Atmosphere",
+          "Kita Alexander"
+        ]
+      },
+      {
+        "title": "Take It Off",
+        "artists": [
+          "FISHER",
+          "AATIG"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "featured_artists": [
+          "AATIG"
+        ],
+        "year": 2023,
+        "remix_variations": [
+          "Take It Off (Original Mix)",
+          "Take It Off (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Take It Off",
+          "Catch & Release",
+          "AATIG"
+        ],
+        "label": "Catch & Release"
+      },
+      {
+        "title": "Yeah The Girls",
+        "artists": [
+          "FISHER",
+          "MERYLL"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "featured_artists": [
+          "MERYLL"
+        ],
+        "year": 2023,
+        "remix_variations": [
+          "Yeah The Girls (Original Mix)",
+          "Yeah The Girls (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Yeah The Girls",
+          "Catch & Release",
+          "MERYLL"
+        ],
+        "label": "Catch & Release"
+      },
+      {
+        "title": "World, Hold On",
+        "artists": [
+          "Bob Sinclar",
+          "FISHER"
+        ],
+        "primary_artist": "Bob Sinclar",
+        "genre": "House",
+        "featured_artists": [
+          "FISHER"
+        ],
+        "year": 2019,
+        "remix_variations": [
+          "World, Hold On",
+          "World, Hold On (Original Mix)",
+          "World, Hold On (Extended Mix)",
+          "World, Hold On (Radio Edit)",
+          "World, Hold On (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Bob Sinclar",
+          "World, Hold On",
+          "BS",
+          "FISHER"
+        ]
+      },
+      {
+        "title": "You Little Beauty",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2018,
+        "remix_variations": [
+          "You Little Beauty (Original Mix)",
+          "You Little Beauty (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "You Little Beauty",
+          "Catch & Release"
+        ],
+        "label": "Catch & Release"
+      },
+      {
+        "title": "Just Feels Tight",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Just Feels Tight",
+          "Just Feels Tight (Original Mix)",
+          "Just Feels Tight (Extended Mix)",
+          "Just Feels Tight (Radio Edit)",
+          "Just Feels Tight (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Just Feels Tight"
+        ]
+      },
+      {
+        "title": "Wanna Go Dancin'",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Wanna Go Dancin'",
+          "Wanna Go Dancin' (Original Mix)",
+          "Wanna Go Dancin' (Extended Mix)",
+          "Wanna Go Dancin' (Radio Edit)",
+          "Wanna Go Dancin' (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Wanna Go Dancin'"
+        ]
+      },
+      {
+        "title": "Freaks",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Freaks",
+          "Freaks (Original Mix)",
+          "Freaks (Extended Mix)",
+          "Freaks (Radio Edit)",
+          "Freaks (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Freaks"
+        ]
+      },
+      {
+        "title": "Palm Beach Banga",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Palm Beach Banga",
+          "Palm Beach Banga (Original Mix)",
+          "Palm Beach Banga (Extended Mix)",
+          "Palm Beach Banga (Radio Edit)",
+          "Palm Beach Banga (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Palm Beach Banga"
+        ]
+      },
+      {
+        "title": "Stop It",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Stop It",
+          "Stop It (Original Mix)",
+          "Stop It (Extended Mix)",
+          "Stop It (Radio Edit)",
+          "Stop It (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Stop It"
+        ]
+      },
+      {
+        "title": "Crowd Control",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Crowd Control",
+          "Crowd Control (Original Mix)",
+          "Crowd Control (Extended Mix)",
+          "Crowd Control (Radio Edit)",
+          "Crowd Control (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Crowd Control"
+        ]
+      },
+      {
+        "title": "Ya Kidding",
+        "artists": [
+          "FISHER"
+        ],
+        "primary_artist": "FISHER",
+        "genre": "Tech House",
+        "year": 2020,
+        "remix_variations": [
+          "Ya Kidding",
+          "Ya Kidding (Original Mix)",
+          "Ya Kidding (Extended Mix)",
+          "Ya Kidding (Radio Edit)",
+          "Ya Kidding (Club Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "FISHER",
+          "Ya Kidding"
+        ]
+      },
+      {
+        "title": "Leavemealone",
+        "artists": [
+          "Fred again..",
+          "Baby Keem"
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Baby Keem"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Leavemealone",
+          "Leavemealone (Original Mix)",
+          "Leavemealone (Extended Mix)",
+          "Leavemealone (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Leavemealone",
+          "FA",
+          "Baby Keem"
+        ]
+      },
+      {
+        "title": "ten",
+        "artists": [
+          "Fred again..",
+          "Jozzy"
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Jozzy"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "ten",
+          "ten (Original Mix)",
+          "ten (Extended Mix)",
+          "ten (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "ten",
+          "FA",
+          "Jozzy"
+        ]
+      },
+      {
+        "title": "Delilah (pull me out of this)",
+        "artists": [
+          "Fred again.."
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "year": 2020,
+        "remix_variations": [
+          "Delilah (pull me out of this)",
+          "Delilah (Original Mix)",
+          "Delilah (Extended Mix)",
+          "Delilah (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Delilah",
+          "FA",
+          "Delilah (pull me out of this)"
+        ]
+      },
+      {
+        "title": "Jungle",
+        "artists": [
+          "Fred again.."
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "year": 2022,
+        "remix_variations": [
+          "Jungle (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Jungle",
+          "Atlantic Records",
+          "FA"
+        ],
+        "label": "Atlantic Records"
+      },
+      {
+        "title": "Marea (We've Lost Dancing)",
+        "artists": [
+          "Fred again..",
+          "The Blessed Madonna"
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "featured_artists": [
+          "The Blessed Madonna"
+        ],
+        "year": 2021,
+        "remix_variations": [
+          "Marea (Original Mix)",
+          "Marea (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Marea",
+          "Atlantic Records",
+          "FA",
+          "The Blessed Madonna",
+          "Marea (We've Lost Dancing)"
+        ],
+        "label": "Atlantic Records"
+      },
+      {
+        "title": "Turn On The Lights again.. (feat. Future)",
+        "artists": [
+          "Fred again..",
+          "Swedish House Mafia",
+          "Future"
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Swedish House Mafia",
+          "Future"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Turn On The Lights again.. (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Turn On The Lights again..",
+          "Atlantic Records",
+          "FA",
+          "Swedish House Mafia",
+          "Future",
+          "Turn On The Lights again.. (feat. Future)"
+        ],
+        "label": "Atlantic Records"
+      },
+      {
+        "title": "Danielle (smile on my face)",
+        "artists": [
+          "Fred again.."
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "year": 2020,
+        "remix_variations": [
+          "Danielle (smile on my face)",
+          "Danielle (Original Mix)",
+          "Danielle (Extended Mix)",
+          "Danielle (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Danielle",
+          "FA",
+          "Danielle (smile on my face)"
+        ]
+      },
+      {
+        "title": "Billie (loving arms)",
+        "artists": [
+          "Fred again.."
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "year": 2020,
+        "remix_variations": [
+          "Billie (loving arms)",
+          "Billie (Original Mix)",
+          "Billie (Extended Mix)",
+          "Billie (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Billie",
+          "FA",
+          "Billie (loving arms)"
+        ]
+      },
+      {
+        "title": "Kammy (like i do)",
+        "artists": [
+          "Fred again.."
+        ],
+        "primary_artist": "Fred again..",
+        "genre": "Electronic",
+        "year": 2020,
+        "remix_variations": [
+          "Kammy (like i do)",
+          "Kammy (Original Mix)",
+          "Kammy (Extended Mix)",
+          "Kammy (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Fred again..",
+          "Kammy",
+          "FA",
+          "Kammy (like i do)"
+        ]
+      },
+      {
+        "title": "Rumble",
+        "artists": [
+          "Skrillex",
+          "Fred again..",
+          "Flowdan"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Dubstep",
+        "featured_artists": [
+          "Fred again..",
+          "Flowdan"
+        ],
+        "year": 2023,
+        "remix_variations": [
+          "Rumble (Original Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "Rumble",
+          "OWSLA",
+          "Fred again..",
+          "Flowdan"
+        ],
+        "label": "OWSLA"
+      },
+      {
+        "title": "RATATA",
+        "artists": [
+          "Skrillex",
+          "Mr. Oizo",
+          "Missy Elliott"
+        ],
+        "primary_artist": "Skrillex",
+        "genre": "Electronic",
+        "featured_artists": [
+          "Mr. Oizo",
+          "Missy Elliott"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "RATATA",
+          "RATATA (Original Mix)",
+          "RATATA (Extended Mix)",
+          "RATATA (Radio Edit)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Skrillex",
+          "RATATA",
+          "Mr. Oizo",
+          "Missy Elliott"
+        ]
+      },
+      {
+        "title": "A Street I Know",
+        "artists": [
+          "Anyma",
+          "Adam Sellouk"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Adam Sellouk"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "A Street I Know",
+          "A Street I Know (Original Mix)",
+          "A Street I Know (Extended Mix)",
+          "A Street I Know (Radio Edit)",
+          "A Street I Know (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "A Street I Know",
+          "Adam Sellouk"
+        ]
+      },
+      {
+        "title": "Syren",
+        "artists": [
+          "Anyma",
+          "Rebūke"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Rebūke"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Syren",
+          "Syren (Original Mix)",
+          "Syren (Extended Mix)",
+          "Syren (Radio Edit)",
+          "Syren (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Syren",
+          "Rebūke"
+        ]
+      },
+      {
+        "title": "Welcome To The Opera",
+        "artists": [
+          "Anyma",
+          "Grimes"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Grimes"
+        ],
+        "year": 2023,
+        "remix_variations": [
+          "Welcome To The Opera (Original Mix)",
+          "Welcome To The Opera (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Welcome To The Opera",
+          "Afterlife Recordings",
+          "Grimes"
+        ],
+        "label": "Afterlife Recordings"
+      },
+      {
+        "title": "Consciousness",
+        "artists": [
+          "Anyma",
+          "Chris Avantgarde"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Chris Avantgarde"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Consciousness",
+          "Consciousness (Original Mix)",
+          "Consciousness (Extended Mix)",
+          "Consciousness (Radio Edit)",
+          "Consciousness (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Consciousness",
+          "Chris Avantgarde"
+        ]
+      },
+      {
+        "title": "The Sign",
+        "artists": [
+          "Anyma",
+          "CamelPhat"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "CamelPhat"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "The Sign",
+          "The Sign (Original Mix)",
+          "The Sign (Extended Mix)",
+          "The Sign (Radio Edit)",
+          "The Sign (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "The Sign",
+          "CamelPhat"
+        ]
+      },
+      {
+        "title": "Higher",
+        "artists": [
+          "Anyma",
+          "Argy",
+          "Magnus"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Argy",
+          "Magnus"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Higher",
+          "Higher (Original Mix)",
+          "Higher (Extended Mix)",
+          "Higher (Radio Edit)",
+          "Higher (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Higher",
+          "Argy",
+          "Magnus"
+        ]
+      },
+      {
+        "title": "Save Me",
+        "artists": [
+          "Anyma",
+          "Cassian",
+          "Poppy Baskcomb"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Cassian",
+          "Poppy Baskcomb"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Save Me",
+          "Save Me (Original Mix)",
+          "Save Me (Extended Mix)",
+          "Save Me (Radio Edit)",
+          "Save Me (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Save Me",
+          "Cassian",
+          "Poppy Baskcomb"
+        ]
+      },
+      {
+        "title": "The Answer",
+        "artists": [
+          "Anyma",
+          "Chris Avantgarde"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Chris Avantgarde"
+        ],
+        "year": 2023,
+        "remix_variations": [
+          "The Answer (Original Mix)",
+          "The Answer (Extended Mix)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "The Answer",
+          "Afterlife Recordings",
+          "Chris Avantgarde"
+        ],
+        "label": "Afterlife Recordings"
+      },
+      {
+        "title": "Eternity",
+        "artists": [
+          "Anyma",
+          "Chris Avantgarde"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Chris Avantgarde"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Eternity",
+          "Eternity (Original Mix)",
+          "Eternity (Extended Mix)",
+          "Eternity (Radio Edit)",
+          "Eternity (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Eternity",
+          "Chris Avantgarde"
+        ]
+      },
+      {
+        "title": "Pictures of You",
+        "artists": [
+          "Anyma"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "year": 2022,
+        "remix_variations": [
+          "Pictures of You",
+          "Pictures of You (Original Mix)",
+          "Pictures of You (Extended Mix)",
+          "Pictures of You (Radio Edit)",
+          "Pictures of You (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Pictures of You"
+        ]
+      },
+      {
+        "title": "Walking With A Ghost",
+        "artists": [
+          "Anyma"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "year": 2022,
+        "remix_variations": [
+          "Walking With A Ghost",
+          "Walking With A Ghost (Original Mix)",
+          "Walking With A Ghost (Extended Mix)",
+          "Walking With A Ghost (Radio Edit)",
+          "Walking With A Ghost (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Walking With A Ghost"
+        ]
+      },
+      {
+        "title": "Angel 1",
+        "artists": [
+          "Anyma",
+          "Innellea"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "featured_artists": [
+          "Innellea"
+        ],
+        "year": 2022,
+        "remix_variations": [
+          "Angel 1",
+          "Angel 1 (Original Mix)",
+          "Angel 1 (Extended Mix)",
+          "Angel 1 (Radio Edit)",
+          "Angel 1 (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Angel 1",
+          "Innellea"
+        ]
+      },
+      {
+        "title": "Now Or Never",
+        "artists": [
+          "Anyma"
+        ],
+        "primary_artist": "Anyma",
+        "genre": "Melodic Techno",
+        "year": 2022,
+        "remix_variations": [
+          "Now Or Never",
+          "Now Or Never (Original Mix)",
+          "Now Or Never (Extended Mix)",
+          "Now Or Never (Radio Edit)",
+          "Now Or Never (Extended Version)"
+        ],
+        "priority": "high",
+        "search_terms": [
+          "Anyma",
+          "Now Or Never"
+        ]
+      },
+      {
+        "title": "Hear Me Now",
+        "artists": [
+          "Alok",
+          "Bruno Martini",
+          "Zeeba"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Bruno Martini",
+          "Zeeba"
+        ],
+        "year": 2016,
+        "remix_variations": [
+          "Hear Me Now (Original Mix)",
+          "Hear Me Now (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Hear Me Now",
+          "Spinnin' Records",
+          "Bruno Martini",
+          "Zeeba"
+        ],
+        "label": "Spinnin' Records"
+      },
+      {
+        "title": "Don't Say Goodbye",
+        "artists": [
+          "Alok",
+          "Tove Lo"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Tove Lo"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Don't Say Goodbye",
+          "Don't Say Goodbye (Original Mix)",
+          "Don't Say Goodbye (Extended Mix)",
+          "Don't Say Goodbye (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Don't Say Goodbye",
+          "Tove Lo"
+        ]
+      },
+      {
+        "title": "On & On",
+        "artists": [
+          "Alok",
+          "Dynoro"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Dynoro"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "On & On",
+          "On & On (Original Mix)",
+          "On & On (Extended Mix)",
+          "On & On (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "On & On",
+          "Dynoro"
+        ]
+      },
+      {
+        "title": "Never Let Me Go",
+        "artists": [
+          "Alok",
+          "Bruno Martini",
+          "Zeeba"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Bruno Martini",
+          "Zeeba"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Never Let Me Go",
+          "Never Let Me Go (Original Mix)",
+          "Never Let Me Go (Extended Mix)",
+          "Never Let Me Go (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Never Let Me Go",
+          "Bruno Martini",
+          "Zeeba"
+        ]
+      },
+      {
+        "title": "Big Jet Plane",
+        "artists": [
+          "Alok",
+          "Mathieu Koss"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Mathieu Koss"
+        ],
+        "year": 2017,
+        "remix_variations": [
+          "Big Jet Plane (Original Mix)",
+          "Big Jet Plane (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Big Jet Plane",
+          "Spinnin' Records",
+          "Mathieu Koss"
+        ],
+        "label": "Spinnin' Records"
+      },
+      {
+        "title": "Me & You",
+        "artists": [
+          "Alok",
+          "Iro"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Iro"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Me & You",
+          "Me & You (Original Mix)",
+          "Me & You (Extended Mix)",
+          "Me & You (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Me & You",
+          "Iro"
+        ]
+      },
+      {
+        "title": "Ocean",
+        "artists": [
+          "Alok",
+          "Zeeba",
+          "Iro"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "featured_artists": [
+          "Zeeba",
+          "Iro"
+        ],
+        "year": 2020,
+        "remix_variations": [
+          "Ocean",
+          "Ocean (Original Mix)",
+          "Ocean (Extended Mix)",
+          "Ocean (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Ocean",
+          "Zeeba",
+          "Iro"
+        ]
+      },
+      {
+        "title": "Alive (It Feels Like)",
+        "artists": [
+          "Alok"
+        ],
+        "primary_artist": "Alok",
+        "genre": "Dance",
+        "year": 2020,
+        "remix_variations": [
+          "Alive (It Feels Like)",
+          "Alive (Original Mix)",
+          "Alive (Extended Mix)",
+          "Alive (Radio Edit)"
+        ],
+        "priority": "medium",
+        "search_terms": [
+          "Alok",
+          "Alive",
+          "Alive (It Feels Like)"
+        ]
+      }
+    ],
+    "all_tracks": []
+  },
+  "scraper_instructions": {
+    "search_strategy": "Use both exact track titles and artist names to find setlists/playlists",
+    "remix_handling": "Include remix variations and alternative versions in searches",
+    "relationship_mapping": "Track which tracks appear together in playlists for adjacency graph",
+    "data_collection": [
+      "Track title and artist information",
+      "Playlist/setlist context (venue, date, event)",
+      "Track position in playlist/setlist",
+      "Other tracks in same playlist/setlist",
+      "Genre and BPM information if available",
+      "Remix/version information"
+    ],
+    "priority_sources": [
+      "1001tracklists.com - DJ mix tracklists",
+      "mixesdb.com - Underground mix database",
+      "setlist.fm - Live performance data",
+      "Spotify playlists containing these tracks",
+      "SoundCloud playlists and DJ sets"
+    ],
+    "contemporary_focus": "Strong emphasis on FISHER, Fred again.., Anyma, and Alok catalogs for modern electronic music trends"
+  },
+  "artist_mapping": {
+    "Swedish House Mafia": {
+      "aliases": [
+        "SHM",
+        "Swedish House Mafia"
+      ],
+      "members": [
+        "Steve Angello",
+        "Axwell",
+        "Sebastian Ingrosso"
+      ],
+      "genre": "Progressive House",
+      "country": "Sweden"
+    },
+    "David Guetta": {
+      "aliases": [
+        "David Guetta",
+        "Guetta"
+      ],
+      "genre": "Electro House",
+      "country": "France"
+    },
+    "Calvin Harris": {
+      "aliases": [
+        "Calvin Harris",
+        "Adam Richard Wiles"
+      ],
+      "genre": "Electro House",
+      "country": "United Kingdom"
+    },
+    "Deadmau5": {
+      "aliases": [
+        "deadmau5",
+        "Deadmau5",
+        "Joel Zimmerman"
+      ],
+      "genre": "Progressive House",
+      "country": "Canada"
+    },
+    "Skrillex": {
+      "aliases": [
+        "Skrillex",
+        "Sonny Moore"
+      ],
+      "genre": "Dubstep",
+      "country": "United States"
+    },
+    "Martin Garrix": {
+      "aliases": [
+        "Martin Garrix",
+        "Martijn Gerard Garritsen"
+      ],
+      "genre": "Big Room House",
+      "country": "Netherlands"
+    },
+    "Tiësto": {
+      "aliases": [
+        "Tiësto",
+        "Tiesto",
+        "Tijs Michiel Verwest"
+      ],
+      "genre": "Trance",
+      "country": "Netherlands"
+    },
+    "Alesso": {
+      "aliases": [
+        "Alesso",
+        "Alessandro Lindblad"
+      ],
+      "genre": "Progressive House",
+      "country": "Sweden"
+    },
+    "Eric Prydz": {
+      "aliases": [
+        "Eric Prydz",
+        "Pryda",
+        "Cirez D"
+      ],
+      "genre": "Progressive House",
+      "country": "Sweden"
+    }
+  },
+  "expected_relationships": {
+    "description": "Expected track adjacencies based on genre and artist similarities",
+    "high_probability_pairs": [
+      [
+        "Don't You Worry Child",
+        "Save The World"
+      ],
+      [
+        "Titanium",
+        "When Love Takes Over"
+      ],
+      [
+        "Animals",
+        "Tremor"
+      ],
+      [
+        "Bangarang",
+        "Scary Monsters and Nice Sprites"
+      ],
+      [
+        "Strobe",
+        "Ghosts 'n' Stuff"
+      ],
+      [
+        "Heroes",
+        "Calling"
+      ],
+      [
+        "Call on Me",
+        "Pjanoo"
+      ]
+    ],
+    "cross_genre_connections": [
+      [
+        "Don't You Worry Child",
+        "Titanium"
+      ],
+      [
+        "Animals",
+        "Bangarang"
+      ],
+      [
+        "Feel So Close",
+        "Summer"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/CamelotWheel.test.tsx",
+      "proposed": "00e287ee5ce33a256820e045b530e78619aff63c59911e9491d1530877469ce1",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/CamelotWheel.tsx",
+      "proposed": "8eae10e13acfc810f22a863908149342a16398f1c0b7a6af6101b9a7113eba1c",
+      "baseline": "0e7fdc9450dba1d57607d9d7cc027eaf925a4466ef21153d1aefacab7d9cf6f0"
+    },
+    {
+      "path": "frontend/src/features/camelot/camelot.css",
+      "proposed": "5f0d46d457a9019ff8fe84ecc6f84a707dd0aa3b8d4c3c1050da6cd118b41636",
+      "baseline": "9cfa180d022b670ae96c99dbf1fda815628ee896bec0844963a99f5635f4761a"
+    },
+    {
+      "path": "frontend/src/features/camelot/camelot.test.tsx",
+      "proposed": "04d35d8602c4f3ab75548112da171e495a81f988cca182b0889a44554052593e",
+      "baseline": "b24d20c1bbd996266d470512a5923a0a44f0489792d549062b8332c58e2aa402"
+    },
+    {
+      "path": "frontend/src/features/camelot/CamelotPage.tsx",
+      "proposed": "d669e3a12bcd33368cb37c00536b6c5da22a8573ee8fc92c00153741aff42913",
+      "baseline": "96f880ad55053ebea6772769e22debef364f9ca00d619ca2c55e041e6e577638"
+    }
+  ],
+  "review": "Applied: /harmony now draws one Camelot wheel with counts inside the wedges and hub; Hide/Show track counts leaves no stray numbers. Next: none. Builder Opus :19, integrator chat-integrator-20261128-1029 (independent). Review: 1) design system: diff uses tokens only (var(--space-1), min-width, minmax), no hex/px fonts/emoji, design-system folders untouched - passed. 2) counts prop: CamelotWheelProps has counts?; count() feeds wedges (line 239), hub (hubMeta), aria-labels (label()), selectedTotal; graph fallback kept when counts omitted - passed (code read). 3) CamelotPage passes counts, overlay svg, relative wrapper and CODES removed - passed (diff). 4) camelot.css min-width 0, minmax(0,420px) minmax(0,1fr), stats p spaced with tokens; inline marginTop removed - passed (diff). 5) Hide/Show leaves no orphaned numbers - passed in vitest (CamelotWheel.test.tsx) and builder render (0 counts after Hide); my own browser click not run. 6) vitest camelot.test.tsx + CamelotWheel.test.tsx in the verify sandbox: 7 passed (rerun by integrator) - passed. 7) verify: check_design_system --check --strict exit 0, tsc exit 0 - passed. 8) Q031 screenshots from the isolated copy: plan/agent-queue/reports/opus19-20261127/shots/shot-390-dark.png, shot-390-light.png, shot-1440-light.png, shot-1440-dark.png - viewed 390 dark and 1440 light: one wheel, counts in wedges, no overflow; lint (oxlint) 0 errors per builder report; booth theme and non-zero real counts not run (no backend, API 502) - live checks WQ00119, WQ00146, WQ00173. 9) no version number in notes - passed. Rollback: apply journal backups; baselines in stage record b9053e59.",
+  "reviewer": "chat-integrator-20261128-1029",
+  "verification": {
+    "proposal": "b9053e5900f04faaa1918efd93d1a353",
+    "agent": "chat-integrator-20261128-1029",
+    "claim": "2969bee434e34b7b94b2560d7e5b1113",
+    "tested": "2026-11-27T23:33:03.151254+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfw5tnjdfj9nfut6pbe/snq/2313245697",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/CamelotWheel.test.tsx",
+        "proposed": "00e287ee5ce33a256820e045b530e78619aff63c59911e9491d1530877469ce1",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/CamelotWheel.tsx",
+        "proposed": "8eae10e13acfc810f22a863908149342a16398f1c0b7a6af6101b9a7113eba1c",
+        "baseline": "0e7fdc9450dba1d57607d9d7cc027eaf925a4466ef21153d1aefacab7d9cf6f0"
+      },
+      {
+        "path": "frontend/src/features/camelot/camelot.css",
+        "proposed": "5f0d46d457a9019ff8fe84ecc6f84a707dd0aa3b8d4c3c1050da6cd118b41636",
+        "baseline": "9cfa180d022b670ae96c99dbf1fda815628ee896bec0844963a99f5635f4761a"
+      },
+      {
+        "path": "frontend/src/features/camelot/camelot.test.tsx",
+        "proposed": "04d35d8602c4f3ab75548112da171e495a81f988cca182b0889a44554052593e",
+        "baseline": "b24d20c1bbd996266d470512a5923a0a44f0489792d549062b8332c58e2aa402"
+      },
+      {
+        "path": "frontend/src/features/camelot/CamelotPage.tsx",
+        "proposed": "d669e3a12bcd33368cb37c00536b6c5da22a8573ee8fc92c00153741aff42913",
+        "baseline": "96f880ad55053ebea6772769e22debef364f9ca00d619ca2c55e041e6e577638"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-11-27T23:36:16.811259+00:00",
+  "deployed": false
+}

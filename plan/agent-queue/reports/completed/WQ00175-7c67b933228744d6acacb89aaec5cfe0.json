@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "tests/rest_api/test_user_auth_no_default.py",
+      "proposed": "5211eced2a0b7b1e7cee7d0440b2cda029e4d22d48834619a9a13195f7822323",
+      "baseline": null
+    },
+    {
+      "path": "services/rest_api/routers/user_auth.py",
+      "proposed": "8acd320d7827343d6c2489238c0dead2ce20f3e1628ceaade3df268d2de4b6ae",
+      "baseline": "c9c3dd24cef839c91290494ad6029300a2a3e216b37fcdae00872ac123f796ee"
+    }
+  ],
+  "review": "WQ00175 Done (applied). Nothing for Markus. 1. Criteria: (a) Reproduce first: verified PR #578/#602 removed default admin fallback and verify_user_credentials now rejects blank/whitespace/CHANGE_ME* placeholders and malformed/non-dict AUTH_USERS via _is_unconfigured_or_placeholder; (b) tests/rest_api/test_user_auth_no_default.py proves no login without configured user (17 cases); (c) Q016 verify passed (design-system strict check exit 0, tsc exit 0) and isolated pytest pre-apply (test_user_auth_no_default.py + test_user_auth.py against staged user_auth.py) passed: 43 passed, 1 warning in 8.06s; (d) owned paths only (user_auth.py, test_user_auth_no_default.py), under 400 lines, no container/service/DB/env action; (e) Q024 independent integrator run on tuf-boi shell. 2. Not run: Codex CLI review: not run (codex CLI not installed on host); live container/browser stack: not run.",
+  "reviewer": "agy-integrator-wq00175-20261128",
+  "verification": {
+    "proposal": "c1ae2138b73d41b093954aaa57f675a9",
+    "agent": "agy-integrator-wq00175-20261128",
+    "claim": "41e764b4a900432c991630f9e5f9bbed",
+    "tested": "2026-11-28T01:55:26.714684+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\e3f7257b78",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/rest_api/test_user_auth_no_default.py",
+        "proposed": "5211eced2a0b7b1e7cee7d0440b2cda029e4d22d48834619a9a13195f7822323",
+        "baseline": null
+      },
+      {
+        "path": "services/rest_api/routers/user_auth.py",
+        "proposed": "8acd320d7827343d6c2489238c0dead2ce20f3e1628ceaade3df268d2de4b6ae",
+        "baseline": "c9c3dd24cef839c91290494ad6029300a2a3e216b37fcdae00872ac123f796ee"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-11-28T01:56:26.085307+00:00",
+  "deployed": false
+}

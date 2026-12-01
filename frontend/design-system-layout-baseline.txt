@@ -1,0 +1,6 @@
+# Known layout debt (design-system/17-governance.md, Conformance checking).
+# scripts/check_design_system.py --check fails on a NEW undefined sn-* class or a <main> without a page
+# container; entries here are existing debt and are reported only when fixed, so this list can only shrink.
+# Remove a line in the same PR that fixes it. Do not add lines.
+#   class <sn-class>   used in app code but defined by no stylesheet (renders no spacing or style)
+#   main <file>        a <main> that is not a design-system page container

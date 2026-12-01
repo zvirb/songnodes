@@ -1,0 +1,58 @@
+[
+  {
+    "origin": "wave-2026-11-19:GX7-screenspace-pills-rims-breadcrumbs",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [
+      "WQ00193-77f0962956ee498292c1b38510506759",
+      "WQ00194-7d94f1f4cd434b8f9206f8d43c8ff5fe",
+      "WQ00195-6608b0889a7f433d949e428cbe5f9811"
+    ],
+    "resources": [
+      "file:frontend/src/components/GraphVisualization.tsx",
+      "file:frontend/src/components/GraphBreadcrumbTrail.tsx",
+      "file:frontend/src/components/GraphBreadcrumbTrail.test.tsx",
+      "file:frontend/src/components/DJInterface.tsx",
+      "file:frontend/src/components/DJInterface.graph.css"
+    ],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "GX7: Screen-space stroke/label sizing (eliminating 392% zoom bloat), round linecaps, radially outward translucent pill badges, 2px harmonic Camelot outer rim + key badge, 200ms polar (r, theta) glide with directional chevron pulse and clickable GraphBreadcrumbTrail history strip",
+    "criteria": [
+      "Decouple visual sizing from world zoom matrix (screen-space reference / sqrt(zoom) dampening): Whole Library edges locked to 0.75-1.25px screen-space at 10-20% alpha with quadratic Bezier curves; Neighbourhood edges locked to 1.5-3.5px screen-space with round linecaps (solid for real-set transitions, dashed for weak/fallback matches), strictly rendered back-to-front under nodes",
+      "Render two-line dark translucent screen-space pill badges (~140px truncation, design-system surface tokens) anchored radially outward along each node's polar angle so edges never slice through text; use 2D screen-space label collision rejection and optional hide-on-drag for 60 FPS",
+      "Add a thin 2px outer harmonic Camelot compatibility rim plus textual key badge (8A, 9A, ?) relative to the active track in Neighbourhood view while keeping core fills exclusively for states (Selected, Now Playing, Path)",
+      "Wire interpolateSeatsPolar (180-250ms ease-out cubic-bezier(0.22, 1, 0.36, 1)) with a directional chevron/gradient pulse along traversed edge A -> B, persistent Path/History polyline across recently visited tracks, and clickable GraphBreadcrumbTrail component at the top of the canvas",
+      "Unit tests in frontend/src/components/GraphBreadcrumbTrail.test.tsx pass",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  },
+  {
+    "origin": "wave-2026-11-19:GX8-worker-spatial-index-ego-loader",
+    "type": "feature",
+    "role": "frontend",
+    "priority": 2,
+    "dependencies": [
+      "WQ00113-a36ff539728046b196974e26cb6f16bc",
+      "WQ00194-7d94f1f4cd434b8f9206f8d43c8ff5fe"
+    ],
+    "resources": [
+      "file:frontend/src/lib/packedSpatialIndex.ts",
+      "file:frontend/src/lib/packedSpatialIndex.test.ts",
+      "file:frontend/src/workers/graphIndex.worker.ts",
+      "file:frontend/src/hooks/useDataLoader.ts"
+    ],
+    "source": "Scalable SongNodes Graph Visualization doc (19 Nov 2026)",
+    "description": "GX8: Zero-copy transferable ArrayBuffer spatial index in Web Worker for 42k-100k+ frustum/label queries plus Tier-3 on-demand /api/graph/data?view=neighbourhood loading in useDataLoader.ts",
+    "criteria": [
+      "Implement packed static spatial index in packedSpatialIndex.ts backed by a single transferable ArrayBuffer (Flatbush-compatible bounding-box query API) and build it off-thread in graphIndex.worker.ts transferred via postMessage(buf, [buf])",
+      "Update useDataLoader.ts to fetch Tier-3 bounded neighbourhood payloads (/api/graph/data?view=neighbourhood&center=...&steps=2&max=35) in O(1) time when in Neighbourhood view instead of pulling 10,000+ whole-library nodes on initial load, hydrating the full library only when Whole Library view is requested",
+      "Unit tests in frontend/src/lib/packedSpatialIndex.test.ts verify viewport frustum queries and nearest-neighbour lookups",
+      "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+      "Never write a design-system version number into notes; say 'the current design system'",
+      "Follow the current design system in full: tokens and sn-* classes only; no mock data"
+    ]
+  }
+]

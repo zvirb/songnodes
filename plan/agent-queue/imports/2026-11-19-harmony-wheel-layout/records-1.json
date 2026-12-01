@@ -1,0 +1,44 @@
+[
+  {
+    "origin": "chat-2026-11-19:harmony-camelot-wheel-layout-mismatch",
+    "type": "deviation",
+    "role": "frontend",
+    "priority": 1,
+    "dependencies": [],
+    "resources": [
+      "file:frontend/src/features/camelot/CamelotPage.tsx",
+      "file:frontend/src/components/CamelotWheel.tsx",
+      "file:frontend/src/features/camelot/camelot.css",
+      "file:frontend/src/features/camelot/camelot.test.tsx",
+      "file:frontend/src/components/CamelotWheel.test.tsx"
+    ],
+    "source": "User screenshot and root-cause investigation (19 Nov 2026)",
+    "description": "Fix Camelot wheel layout mismatch and misaligned track-count overlay on /harmony: pass library counts prop into CamelotWheel, remove broken custom overlay SVG in CamelotPage.tsx, and tighten wheel card spacing",
+    "observation": {
+      "route": "/harmony",
+      "files": [
+        "frontend/src/features/camelot/CamelotPage.tsx",
+        "frontend/src/components/CamelotWheel.tsx",
+        "frontend/src/features/camelot/camelot.css"
+      ],
+      "symptom": "On /harmony, 24 floating white track-count numbers render shifted ~100px downward across the Camelot wheel wedges, center hub ('0 tracks'), 'Active key: 8A (A minor)' status line, and 'Hide track counts' button, while every wedge inside the wheel shows '0' and the center hub shows '0 tracks'.",
+      "root_causes": [
+        "CamelotPage.tsx (lines 93-147) wraps both <CamelotWheel> (wheel SVG + status line + action buttons) and .sn-camelot-page__stats inside <div style={{ position: 'relative' }}>, then renders an absolute-positioned custom overlay <svg viewBox='0 0 420 420' width='100%' height='100%'> (lines 104-141). Because the wrapper is taller than wide (~580px vs ~372px), SVG preserveAspectRatio='xMidYMid meet' vertically centers the 420x420 overlay viewBox inside the full card height instead of aligning with the top-aligned wheel SVG. Its radii (r=220 for B > viewBox radius 210; r=85 for A < hub radius 94) also place counts outside the wheel and inside the hub, and ignore the 'Hide track counts' toggle.",
+        "CamelotWheel.tsx (lines 15-27, 96-106, 154) lacks the optional counts?: Record<string, number> prop specified in design-system/api/components/CamelotWheel.md and frontend/src/styles/design-system/types/40-charts.d.ts. It reads counts exclusively from useStore(state => state.graphData.nodes), which is empty on /harmony (where tracks come from useUnifiedTracks()), leaving all built-in wedge counts, hubMeta, aria-labels and selectedTotal at 0.",
+        "Once the overlay SVG is removed, the inline position:relative wrapper div (CamelotPage.tsx:93) and unused CODES constant (CamelotPage.tsx:15) are dead code; .sn-camelot-wheel already applies gap: var(--space-3) so extra inline marginTop overrides in CamelotWheel.tsx (lines 321, 327) and unstyled <p> margins inside .sn-camelot-page__stats add excessive vertical whitespace."
+      ],
+      "prompt": "Fix the Camelot wheel card layout on /harmony so track counts render inside the wheel wedges and center hub per the current design system CamelotWheel card instead of via a misaligned overlay SVG. 1) In frontend/src/components/CamelotWheel.tsx, add optional counts?: Record<string, number> to CamelotWheelProps (matching design-system/api/components/CamelotWheel.md and frontend/src/styles/design-system/types/40-charts.d.ts). Update count(code) so that when counts is provided it reads counts[code] ?? 0, and when counts is omitted it preserves the existing fallback to tracksByKey[code]?.length || 0 from useStore(state => state.graphData) so KeyMoodPanel.tsx and /graph callers remain unchanged. Also remove redundant inline marginTop overrides on the status paragraph (line 321) and button row (line 327) where .sn-camelot-wheel's gap: var(--space-3) already controls vertical rhythm. 2) In frontend/src/features/camelot/CamelotPage.tsx, pass counts={counts} to <CamelotWheel>, delete the custom overlay <svg> (lines 103-141), delete the now-unnecessary <div style={{ position: 'relative' }}> wrapper (lines 93 and 147) so <CamelotWheel> and .sn-camelot-page__stats sit directly inside <section className='sn-card sn-camelot-page__wheel-card'>, and delete the unused top-level CODES constant (line 15). 3) In frontend/src/features/camelot/camelot.css, add min-width: 0 on .sn-camelot-page__wheel-card, use grid-template-columns: minmax(0, 420px) minmax(0, 1fr) at @media (min-width: 960px), and tidy .sn-camelot-page__stats paragraph spacing with tokens (margin: 0 on nested <p> with flex column gap var(--space-1)). 4) Add unit tests in frontend/src/components/CamelotWheel.test.tsx and update frontend/src/features/camelot/camelot.test.tsx to lock in both the real-count rendering and absence of any duplicate overlay SVG."
+    },
+    "criteria": [
+      "Read design-system/api/components/CamelotWheel.md and design-system/components/CamelotWheel/README.md before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+      "frontend/src/components/CamelotWheel.tsx accepts optional counts?: Record<string, number> in CamelotWheelProps; when counts is provided, wedge counts (.sn-camelot-wheel__count), center hub track count (hubMeta), segment aria-label counts, and selectedTotal all use counts[code] ?? 0; when counts is omitted, fallback to graphData tracksByKey remains intact for KeyMoodPanel.tsx",
+      "frontend/src/features/camelot/CamelotPage.tsx passes counts={counts} to <CamelotWheel>, removes the entire custom absolute-positioned overlay <svg> (lines 103-141), removes the redundant <div style={{ position: 'relative' }}> wrapper (line 93) and unused CODES constant (line 15)",
+      "frontend/src/features/camelot/camelot.css constrains .sn-camelot-page__wheel-card with min-width: 0, uses minmax(0, 420px) minmax(0, 1fr) at min-width: 960px, and styles .sn-camelot-page__stats paragraphs cleanly with tokens; redundant inline marginTop overrides in CamelotWheel.tsx (lines 321, 327) are cleaned up so vertical spacing matches .sn-camelot-wheel gap",
+      "Clicking 'Hide track counts' / 'Show track counts' hides and restores all track counts on /harmony with zero floating or orphaned numbers remaining",
+      "Unit tests pass: run `npx vitest run src/features/camelot/camelot.test.tsx src/components/CamelotWheel.test.tsx` in frontend/ covering (a) CamelotWheel counts prop for wedges, hub, aria-labels, selectedTotal, and Hide/Show toggle, (b) CamelotWheel fallback to graphData when counts is omitted, (c) CamelotPage rendering exactly one .sn-camelot-wheel__svg inside .sn-camelot-page__wheel-card with no overlay SVG and showing real counts from useUnifiedTracks()",
+      "Precheck must pass (`python -X utf8 scripts/check_design_system.py --check --strict` and `node frontend/node_modules/typescript/bin/tsc --noEmit -p frontend`) before stage",
+      "Verify visually on /harmony in dark, light and booth themes at 390px and 1440px (confirming no overlapping count labels, real counts inside wedges and hub, and no horizontal overflow), or explicitly record browser verification as 'not run' with reason and note WQ00119/WQ00146/WQ00173 as the live browser checks per Q017 and Q020",
+      "Never write a design-system version number into notes or queue rows; say 'the current design system'"
+    ]
+  }
+]

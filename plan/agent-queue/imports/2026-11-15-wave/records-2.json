@@ -1,0 +1,175 @@
+[
+ {
+  "origin": "wave-2026-11-15:E2E-0-baseline",
+  "type": "e2e-rebuild",
+  "priority": 1,
+  "role": "e2e",
+  "description": "Full container rebuild and e2e baseline from current main: first live check of the 110 applied queue fixes and everything merged since the 25 Oct rebuild",
+  "resources": [
+   "file:tests/e2e-runs/E2E-0-baseline.md"
+  ],
+  "criteria": [
+   "Role e2e only (rule Q015): needs a shell where Docker on tuf-boi is reachable (Claude Code on tuf-boi or Markus). The scheduled cloud runs keep role frontend and never take this task",
+   "Full rebuild from the current checkout: scripts/start-dev.sh (or docker compose -f compose.dev.yaml build for every application service then up -d --force-recreate); every application image is newly built and its container uses the new image ID",
+   "Persistent data is kept: never down -v, volume rm, prune or a database reset; only the idempotent migrations start-dev applies; infrastructure images are not pulled or upgraded; no .env edits, push, merge or deploy",
+   "After the rebuild: all Compose services healthy; frontend, REST, graph and scraper health return 200; then run the e2e scope below in chromium, firefox and webkit against the live stack and pytest for the repo",
+   "Output is the run report tests/e2e-runs/<task>.md only: image IDs, health results, every suite with pass/fail counts, each failure with file and error, and a ready-to-import fix record per failure for the planner; anything not run is recorded as not run with the reason",
+   "Scope: the whole Playwright suite (frontend/tests/e2e incl. accessibility, design-rules, visual, smoke) and the full pytest suite",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:E2E-1-outstanding",
+  "type": "e2e-rebuild",
+  "priority": 1,
+  "role": "e2e",
+  "description": "Full container rebuild and e2e of the outstanding fixes (AX1, SN-T09, SN-T10, R2 on /sets and /paths)",
+  "resources": [
+   "file:tests/e2e-runs/E2E-1-outstanding.md"
+  ],
+  "criteria": [
+   "Role e2e only (rule Q015): needs a shell where Docker on tuf-boi is reachable (Claude Code on tuf-boi or Markus). The scheduled cloud runs keep role frontend and never take this task",
+   "Full rebuild from the current checkout: scripts/start-dev.sh (or docker compose -f compose.dev.yaml build for every application service then up -d --force-recreate); every application image is newly built and its container uses the new image ID",
+   "Persistent data is kept: never down -v, volume rm, prune or a database reset; only the idempotent migrations start-dev applies; infrastructure images are not pulled or upgraded; no .env edits, push, merge or deploy",
+   "After the rebuild: all Compose services healthy; frontend, REST, graph and scraper health return 200; then run the e2e scope below in chromium, firefox and webkit against the live stack and pytest for the repo",
+   "Output is the run report tests/e2e-runs/<task>.md only: image IDs, health results, every suite with pass/fail counts, each failure with file and error, and a ready-to-import fix record per failure for the planner; anything not run is recorded as not run with the reason",
+   "Scope: accessibility.spec.ts for /sources/targets and /pipeline, settings/graph/library specs, design-rules for /sets and /paths, then the full suite",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [
+   "WQ00111-1f5ea69127c647088bd9f03799d8bd07",
+   "WQ00112-a09828d711244f8eaaf47482356b6a2c",
+   "WQ00113-a36ff539728046b196974e26cb6f16bc",
+   "WQ00114-12e92c815de1451983fe85e2404ab66d",
+   "WQ00115-93f219bf2514476089675553d5bca18f"
+  ],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:E2E-2-feature-checks",
+  "type": "e2e-rebuild",
+  "priority": 2,
+  "role": "e2e",
+  "description": "Full container rebuild and live run of every new feature-check spec and pytest check",
+  "resources": [
+   "file:tests/e2e-runs/E2E-2-feature-checks.md"
+  ],
+  "criteria": [
+   "Role e2e only (rule Q015): needs a shell where Docker on tuf-boi is reachable (Claude Code on tuf-boi or Markus). The scheduled cloud runs keep role frontend and never take this task",
+   "Full rebuild from the current checkout: scripts/start-dev.sh (or docker compose -f compose.dev.yaml build for every application service then up -d --force-recreate); every application image is newly built and its container uses the new image ID",
+   "Persistent data is kept: never down -v, volume rm, prune or a database reset; only the idempotent migrations start-dev applies; infrastructure images are not pulled or upgraded; no .env edits, push, merge or deploy",
+   "After the rebuild: all Compose services healthy; frontend, REST, graph and scraper health return 200; then run the e2e scope below in chromium, firefox and webkit against the live stack and pytest for the repo",
+   "Output is the run report tests/e2e-runs/<task>.md only: image IDs, health results, every suite with pass/fail counts, each failure with file and error, and a ready-to-import fix record per failure for the planner; anything not run is recorded as not run with the reason",
+   "Scope: frontend/tests/e2e/features/*.spec.ts with fixtures switched off (live API) and tests/feature_checks against the stack; skipped live parts are now run",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [
+   "WQ00135-d168ec8e716a4bd781a987bf0163b7e1",
+   "WQ00136-7dd7d5ec3cc14d12abdfeddae8f7faaa",
+   "WQ00137-e58c5d85003f4241addab32c925b3889",
+   "WQ00138-3060868bd31a4ad38a1b426212065a8c",
+   "WQ00139-1036f34acd644e0d9ba83615b1a1e372",
+   "WQ00140-6bf4057a8d594552b6db1492332782ae",
+   "WQ00141-f1d982b550e74a2a8833683c8bc72b9d",
+   "WQ00142-6be0b6c586dc4342b72efe69bd869bba",
+   "WQ00143-7fcda89322a5405aba0d4219a9ea5fc3",
+   "WQ00144-6a9fa662bcbd420e874db75b8fd817c9",
+   "WQ00145-bcab155693f346d6bbbc61012c73762a",
+   "WQ00146-42653c5b9e8e4054ae7907814234bb1f",
+   "WQ00147-ea14f80755284b7fadfa211bcd8f58a7",
+   "WQ00148-2a89ee5cf38d4075a2cd2cf97722e484",
+   "WQ00149-bf215e10ffe34766ba654f174f632b10",
+   "WQ00150-53b418ec9ff849b49cba79d03037e217",
+   "WQ00151-a0ff7e1a3bc0419a9a68bc31cffb66cb",
+   "WQ00152-6507aa2c0a3242ee953673eda2a4ce97",
+   "WQ00153-1f7b512de66a49b4b7961a6270ceab9d",
+   "WQ00154-3632c59881d844c39049a2c9cce169d2",
+   "WQ00155-094523f7340a44efb7c93a753bbb9c8a",
+   "WQ00156-d515370bb45848569b04c1e001ded092",
+   "WQ00157-be0555cb8adc49208e1ad2f0a67b1404",
+   "WQ00158-2372d7bd139d40b7a0567c18e6f7f4ab",
+   "WQ00159-c7d386d7e925404081734924fe8023ac",
+   "WQ00160-6bb010146895464aa29f9a65e470fd8e",
+   "WQ00161-f506c1bd002c421b94f00c18bdf882a9",
+   "WQ00162-ddbc45aee5be4156a6374521d8034174"
+  ],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:E2E-3-design-checks",
+  "type": "e2e-rebuild",
+  "priority": 2,
+  "role": "e2e",
+  "description": "Full container rebuild and live design-rules, accessibility and visual run on every route after the design checks",
+  "resources": [
+   "file:tests/e2e-runs/E2E-3-design-checks.md"
+  ],
+  "criteria": [
+   "Role e2e only (rule Q015): needs a shell where Docker on tuf-boi is reachable (Claude Code on tuf-boi or Markus). The scheduled cloud runs keep role frontend and never take this task",
+   "Full rebuild from the current checkout: scripts/start-dev.sh (or docker compose -f compose.dev.yaml build for every application service then up -d --force-recreate); every application image is newly built and its container uses the new image ID",
+   "Persistent data is kept: never down -v, volume rm, prune or a database reset; only the idempotent migrations start-dev applies; infrastructure images are not pulled or upgraded; no .env edits, push, merge or deploy",
+   "After the rebuild: all Compose services healthy; frontend, REST, graph and scraper health return 200; then run the e2e scope below in chromium, firefox and webkit against the live stack and pytest for the repo",
+   "Output is the run report tests/e2e-runs/<task>.md only: image IDs, health results, every suite with pass/fail counts, each failure with file and error, and a ready-to-import fix record per failure for the planner; anything not run is recorded as not run with the reason",
+   "Scope: design-rules.spec.ts, accessibility.spec.ts and visual.spec.ts on every route in the full theme/width/size matrix; compare with the DC-* audit reports",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [
+   "WQ00116-f8d38d233eb742eeb8e5708d9ec7df8b",
+   "WQ00117-4a05589ecedb41e1bc1a87e913c25b85",
+   "WQ00118-0e7792a273994dd881d58495b652b450",
+   "WQ00119-32eb663429ca4be799577e3a6b02b0af",
+   "WQ00120-c9f567c51b1e41ab93f5d4dcd1c44176",
+   "WQ00121-13b9c3732c95460b981c2ea541cedecb",
+   "WQ00122-7bdf18fcc1774a7c8d6cd3847a7ef0dd",
+   "WQ00123-21f3c80a6a78488484d6c8c76889b458",
+   "WQ00124-26c7fde7422c4129949a1d0be26c360b",
+   "WQ00125-9273d10fb92d492e94fe6487748fea4f",
+   "WQ00126-a36a1503f44144b3bb32d395890b722a",
+   "WQ00127-208aafae3ee841289124e0a6e2fee97e",
+   "WQ00128-a4e7d489bcbf46ad831bdd19745f14a9",
+   "WQ00129-8ff5f11540c54885bb76fab552d29da0",
+   "WQ00130-d8ca6112581e48cfb704c4c9cf97f013",
+   "WQ00131-cca0ccc3d5ef497cb566901546ea08f6",
+   "WQ00132-aed039fca16e48a1af5a142750df87da",
+   "WQ00133-0d2f0f2a624e491ebcc286a4fb253805",
+   "WQ00134-c3667a58febd40179baab7e6ee9cce2f"
+  ],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:E2E-4-new-features",
+  "type": "e2e-rebuild",
+  "priority": 3,
+  "role": "e2e",
+  "description": "Full container rebuild and e2e of the invented features (energy-wave target, key clash, cue sheet, graph strength legend, rotation freshness, proven transitions, failed-runs badge)",
+  "resources": [
+   "file:tests/e2e-runs/E2E-4-new-features.md"
+  ],
+  "criteria": [
+   "Role e2e only (rule Q015): needs a shell where Docker on tuf-boi is reachable (Claude Code on tuf-boi or Markus). The scheduled cloud runs keep role frontend and never take this task",
+   "Full rebuild from the current checkout: scripts/start-dev.sh (or docker compose -f compose.dev.yaml build for every application service then up -d --force-recreate); every application image is newly built and its container uses the new image ID",
+   "Persistent data is kept: never down -v, volume rm, prune or a database reset; only the idempotent migrations start-dev applies; infrastructure images are not pulled or upgraded; no .env edits, push, merge or deploy",
+   "After the rebuild: all Compose services healthy; frontend, REST, graph and scraper health return 200; then run the e2e scope below in chromium, firefox and webkit against the live stack and pytest for the repo",
+   "Output is the run report tests/e2e-runs/<task>.md only: image IDs, health results, every suite with pass/fail counts, each failure with file and error, and a ready-to-import fix record per failure for the planner; anything not run is recorded as not run with the reason",
+   "Scope: sets, library, graph, track detail and shell specs plus a print-preview check of the cue sheet, then the full suite",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [
+   "WQ00163-564b56a5915b4605ad5cf649d5a7f523",
+   "WQ00164-b3a1d74f198648abba6cd0a72e7b9c3f",
+   "WQ00165-0b99b48b8730448fbb41e9c13d20e6bd",
+   "WQ00166-627ee20163ac48f1b9d7326008ec768e",
+   "WQ00167-f879a611deb448188c1e8dc42c8ead95",
+   "WQ00168-a60d52711cc542efb13e4515c81a13e2",
+   "WQ00169-bfea293bd35743b083d224b6e51cbf0e"
+  ],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ }
+]

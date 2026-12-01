@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/lib/graphView.test.ts",
+      "proposed": "b7c2d35f750190484160dabd48922f7e41825893678d414bd85d85fecb1de135",
+      "baseline": "49e0db4a0e13e4b4f787d55ba6abd9ed11a74c35bb6a93da1ae7c5c176ffde3f"
+    },
+    {
+      "path": "frontend/src/lib/graphView.ts",
+      "proposed": "84963c74616f2780bb7f5b82c8dabedc3f4c3bf708d6cf667ed73df536f02b84",
+      "baseline": "f8e0b22e4c4869ce11828e4429bae8a288caa38f34cf6272a7d717a3010cc505"
+    }
+  ],
+  "review": "Applied: graphView.ts now exports shouldRenderNodeLabel (focused always; one-link neighbours from 25%; ring 1 from 0.85; every track only from graph-label-zoom, 1.5) and the colour mode helpers (none/energy/key/genre, default none, remembered per device, safe when storage is blocked). Next: none; wiring into the graph view is separate work. Builder Opus :34, integrator chat-integrator-20261128-1029 (independent). Review: 1) labels never for every node below 1.5, focused always labelled - passed (code read: the all-labels branch needs zoom >= allFrom; tests 'focused tracks are always labelled' and 'labels never show for every node below 1.5'). 2) labelsForAll and existing graphView tests pass - passed (vitest graphView.test.ts + graphLayout.test.ts in the verify sandbox: 51 passed, rerun by integrator). 3) unit tests for label rules and colour storage incl. blocked storage - passed (11 new tests incl. 'falls back to none when storage is blocked'). 4) verify: check_design_system --check --strict exit 0, tsc exit 0 - passed. 5) no version number in notes - passed. 6) design system: no styles or markup added; the type comes from the current design system's index - passed. Q031 render: not required, no route renders these exports yet (no .tsx imports them). Lint: not run. Rollback: apply journal backups; baselines in stage record 80f49a13.",
+  "reviewer": "chat-integrator-20261128-1029",
+  "verification": {
+    "proposal": "80f49a135e7241b4acc5a8fc2fe6a629",
+    "agent": "chat-integrator-20261128-1029",
+    "claim": "1e212bec41f340ada2ad816ef33e0ef5",
+    "tested": "2026-11-27T23:37:19.351291+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfw5tnjdfj9nfut6pbe/snq/72d9d94480",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/lib/graphView.test.ts",
+        "proposed": "b7c2d35f750190484160dabd48922f7e41825893678d414bd85d85fecb1de135",
+        "baseline": "49e0db4a0e13e4b4f787d55ba6abd9ed11a74c35bb6a93da1ae7c5c176ffde3f"
+      },
+      {
+        "path": "frontend/src/lib/graphView.ts",
+        "proposed": "84963c74616f2780bb7f5b82c8dabedc3f4c3bf708d6cf667ed73df536f02b84",
+        "baseline": "f8e0b22e4c4869ce11828e4429bae8a288caa38f34cf6272a7d717a3010cc505"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-11-27T23:39:51.188837+00:00",
+  "deployed": false
+}

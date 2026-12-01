@@ -1,0 +1,28 @@
+[
+ {
+  "origin": "wave-2026-11-15:NF2-key-clash",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Key-clash checker on /sets: flag each adjacent pair outside Camelot compatibility or the BPM window, and offer up to three library swaps that fix it",
+  "resources": [
+   "file:frontend/src/features/setBuilder/keyClash.ts",
+   "file:frontend/src/features/setBuilder/keyClash.test.ts",
+   "file:frontend/src/features/setBuilder/KeyClashPanel.tsx",
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [
+   "WQ00163-564b56a5915b4605ad5cf649d5a7f523"
+  ],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ }
+]

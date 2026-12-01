@@ -1,0 +1,1229 @@
+[
+ {
+  "origin": "wave-2026-11-15:OT-AX1",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "AX1: make /sources/targets and /pipeline pass axe WCAG 2.2 AA (contrast, button names, replace truncate/300px last-error cell) in dark, light and booth",
+  "resources": [
+   "file:frontend/src/components/TargetTracksManager.tsx",
+   "file:frontend/src/components/TargetTracksManager.css",
+   "file:frontend/src/components/MusicServiceSearch.tsx",
+   "file:frontend/src/pages/ScraperProgressPage.tsx",
+   "file:frontend/src/pages/ScraperProgressPage.css"
+  ],
+  "criteria": [
+   "Brief: plan/agents/AX1_a11y_targets_pipeline.md (never merged; ScraperProgressPage still has className truncate with maxWidth 300px)",
+   "Reproduce with frontend/tests/e2e/accessibility.spec.ts -g \"sources/targets|pipeline\" where browsers are available",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Update existing unit tests for changed labels only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agents/AX1_a11y_targets_pipeline.md"
+ },
+ {
+  "origin": "wave-2026-11-15:OT-SNT09",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "SN-T09 (frontend part): OAuth tokens written by OAuthCallback to sessionStorage must have a reader; Send to TIDAL finds a token after a fresh login; no 404 in the graph page network log",
+  "resources": [
+   "file:frontend/src/components/OAuthCallback.tsx",
+   "file:frontend/src/pages/SettingsPage.tsx",
+   "file:frontend/src/pages/GraphPage.tsx"
+  ],
+  "criteria": [
+   "Source: TODO-ARCHITECTURAL-IMPROVEMENTS.md SN-T09 (gap sn-fe-gap-oauth-session-tokens); not in git history",
+   "Reproduce first: it may be partly fixed; report a false positive with evidence",
+   "Unit test for the token reader; honest error when no token",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "TODO-ARCHITECTURAL-IMPROVEMENTS.md#SN-T09"
+ },
+ {
+  "origin": "wave-2026-11-15:OT-SNT10",
+  "type": "feature",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SN-T10: IndexedDB last-good-data cache: with the API down, /library shows the last data with a stale freshness stamp instead of an error (design-system 16-platform rule)",
+  "resources": [
+   "file:frontend/src/hooks/useDataLoader.ts",
+   "file:frontend/src/lib/lastGood.ts",
+   "file:frontend/src/lib/lastGood.test.ts"
+  ],
+  "criteria": [
+   "Source: TODO-ARCHITECTURAL-IMPROVEMENTS.md SN-T10 (gap sn-fe-gap-indexeddb-cache)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Stale data is always labelled stale with its real timestamp; never shown as live",
+   "Unit tests with fake-indexeddb or an injected store",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "TODO-ARCHITECTURAL-IMPROVEMENTS.md#SN-T10"
+ },
+ {
+  "origin": "wave-2026-11-15:OT-R2-SETS",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "R2 one-primary on /sets: header Build set primary and empty-state Build set primary are both visible while the draft has no slots",
+  "resources": [
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "criteria": [
+   "Source: TODO-ARCHITECTURAL-IMPROVEMENTS.md standing-rule violations (sn-fe-sets R2)",
+   "Reproduce first; the rule is the design system one-primary rule (UX-07)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:OT-R2-PATHS",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "R2 one-primary on /paths: Calculate primary and empty-state primaries (Choose start track / Find path / Open library) visible together before a result",
+  "resources": [
+   "file:frontend/src/features/pathfinder/PathfinderPage.tsx"
+  ],
+  "criteria": [
+   "Source: TODO-ARCHITECTURAL-IMPROVEMENTS.md standing-rule violations (sn-fe-paths R2)",
+   "Reproduce first on the current page (PF01 #603 changed it)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-home",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-home.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/HomePage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-home.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-graph",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /graph: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-graph.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/GraphPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-graph.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-paths",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /paths: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-paths.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/pathfinder/PathfinderPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-paths.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-harmony",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /harmony: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-harmony.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/camelot/CamelotPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-harmony.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-library",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /library: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-library.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/musicLibrary/LibraryPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-library.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-library-buy",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /library/buy: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-library-buy.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/musicLibrary/BuyListPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-library-buy.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-library-review",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /library/review: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-library-review.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/musicLibrary/ReviewQueuePage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-library-review.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-sets",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /sets: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-sets.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/musicLibrary/SetBuilderPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-sets.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-sources-targets",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /sources/targets: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-sources-targets.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/ModulePages.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-sources-targets.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-sources-import",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /sources/import: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-sources-import.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/aiSetlists/AISetlistsPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-sources-import.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-pipeline",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /pipeline: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-pipeline.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/ScraperProgressPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-pipeline.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-pipeline-runs",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /pipeline/runs: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-pipeline-runs.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/pipeline/RunsPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-pipeline-runs.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-settings",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /settings: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-settings.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/SettingsPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-settings.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-settings-detail",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /settings/:settingId: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-settings-detail.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/SettingsPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-settings-detail.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-login",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /login: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-login.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/auth/LoginPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-login.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-oauth-callback",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /oauth/callback: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-oauth-callback.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/components/OAuthCallback.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-oauth-callback.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-service-callback",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /callback/:service: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-service-callback.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/components/OAuthCallback.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-service-callback.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-track-detail",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check /track/:id and /tracks/:id: full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-track-detail.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/features/trackDetail/TrackDetailPage.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-track-detail.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:DC-not-found",
+  "type": "design-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Design check * (not found): full design-system conformance audit of the page as it is now (after the 110 applied queue fixes and the pages added since the 13 Nov audit)",
+  "resources": [
+   "file:docs/design-system/audits/DC-not-found.md"
+  ],
+  "criteria": [
+   "Read-only for frontend/src/pages/ModulePages.tsx and everything else; the only output is the audit report docs/design-system/audits/DC-not-found.md",
+   "Check every applicable design-system card for this page: page pattern, header/drawer/skip link/connection status/More actions, one h1, one primary (R2/UX-07), freshness stamp on data pages (UX-10), honest loading/empty/error states, Title Case and Unknown-value rules (UX-08), print rules where the page prints",
+   "Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)",
+   "Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible",
+   "Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-search-history",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX1, UX2, UX7): search history and favourite queries persist, list, reuse and clear",
+  "resources": [
+   "file:frontend/tests/e2e/features/search-history.spec.ts",
+   "file:tests/feature-checks/FC-search-history.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX1, UX2, UX7; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/search-history.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-search-history.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-autocomplete",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX3, UX4, UX5, UX6): lexicon autocomplete in the search field, crate filter and pathfinder fields (keyboard selection, no results state)",
+  "resources": [
+   "file:frontend/tests/e2e/features/autocomplete.spec.ts",
+   "file:tests/feature-checks/FC-autocomplete.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX3, UX4, UX5, UX6; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/autocomplete.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-autocomplete.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-quick-search-palette",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX8): quick search palette opens by shortcut, searches, navigates and closes with Escape",
+  "resources": [
+   "file:frontend/tests/e2e/features/quick-search-palette.spec.ts",
+   "file:tests/feature-checks/FC-quick-search-palette.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX8; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/quick-search-palette.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-quick-search-palette.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-target-suggestions",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (TG1, TG2, TG3, TG4, FE9): target suggestions deck and crate discovery banner; add a library track to targets",
+  "resources": [
+   "file:frontend/tests/e2e/features/target-suggestions.spec.ts",
+   "file:tests/feature-checks/FC-target-suggestions.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for TG1, TG2, TG3, TG4, FE9; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/target-suggestions.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-target-suggestions.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-keyboard-nav",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (FL1, FL5): table and library keyboard navigation (arrows, Enter, focus visible)",
+  "resources": [
+   "file:frontend/tests/e2e/features/keyboard-nav.spec.ts",
+   "file:tests/feature-checks/FC-keyboard-nav.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for FL1, FL5; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/keyboard-nav.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-keyboard-nav.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-set-transitions-presets",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (FL2, FL3): set transition suggestions and crate filter presets (save, apply, delete)",
+  "resources": [
+   "file:frontend/tests/e2e/features/set-transitions-presets.spec.ts",
+   "file:tests/feature-checks/FC-set-transitions-presets.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for FL2, FL3; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/set-transitions-presets.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-set-transitions-presets.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-audio-preview",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (FL4, AA2): instant audio preview strip plays, pauses and shows an honest state when no preview exists",
+  "resources": [
+   "file:frontend/tests/e2e/features/audio-preview.spec.ts",
+   "file:tests/feature-checks/FC-audio-preview.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for FL4, AA2; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/audio-preview.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-audio-preview.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-set-export-reorder",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (SB1, SB2, SB3): set exporters, export dialog formats and drag/keyboard reorder",
+  "resources": [
+   "file:frontend/tests/e2e/features/set-export-reorder.spec.ts",
+   "file:tests/feature-checks/FC-set-export-reorder.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for SB1, SB2, SB3; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/set-export-reorder.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-set-export-reorder.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-saved-sets",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (SB4, SV1, L3): saved sets load from and save to the per-set API with outbox UUIDs",
+  "resources": [
+   "file:frontend/tests/e2e/features/saved-sets.spec.ts",
+   "file:tests/feature-checks/FC-saved-sets.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for SB4, SV1, L3; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/saved-sets.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-saved-sets.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-send-to-tidal",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (TX1, TX1C, TV1): Send set to TIDAL dialog, track-level TIDAL ids and no set-level tidal flag",
+  "resources": [
+   "file:frontend/tests/e2e/features/send-to-tidal.spec.ts",
+   "file:tests/feature-checks/FC-send-to-tidal.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for TX1, TX1C, TV1; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/send-to-tidal.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-send-to-tidal.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-pathfinder",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (P1, PF1, PF01, HS6): route finder multi-mode search, key matching, track ID resolution and path cost",
+  "resources": [
+   "file:frontend/tests/e2e/features/pathfinder.spec.ts",
+   "file:tests/feature-checks/FC-pathfinder.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for P1, PF1, PF01, HS6; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/pathfinder.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-pathfinder.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-harmony",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (P2, HM1): Camelot page and key/mood move-next suggestions",
+  "resources": [
+   "file:frontend/tests/e2e/features/harmony.spec.ts",
+   "file:tests/feature-checks/FC-harmony.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for P2, HM1; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/harmony.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-harmony.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-ai-setlists",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (P3, LY1, NV1, SEC6A, SEC6B): AI setlists import page via the AI proxy (no browser-held keys), prompt, parse, dedupe, import",
+  "resources": [
+   "file:frontend/tests/e2e/features/ai-setlists.spec.ts",
+   "file:tests/feature-checks/FC-ai-setlists.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for P3, LY1, NV1, SEC6A, SEC6B; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/ai-setlists.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-ai-setlists.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-pipeline-stages-window",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (DS23, DS24C, TT1, FE12): scrape job StagedProgress, scheduled-scrape window card, target real progress and live telemetry",
+  "resources": [
+   "file:frontend/tests/e2e/features/pipeline-stages-window.spec.ts",
+   "file:tests/feature-checks/FC-pipeline-stages-window.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for DS23, DS24C, TT1, FE12; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/pipeline-stages-window.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-pipeline-stages-window.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-pipeline-runs",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX-T03): pipeline health page and run history with run monitor",
+  "resources": [
+   "file:frontend/tests/e2e/features/pipeline-runs.spec.ts",
+   "file:tests/feature-checks/FC-pipeline-runs.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX-T03; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/pipeline-runs.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-pipeline-runs.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-review-queue",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX-T01): review queue page, overrides written and the count endpoint (REL01)",
+  "resources": [
+   "file:frontend/tests/e2e/features/review-queue.spec.ts",
+   "file:tests/feature-checks/FC-review-queue.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX-T01; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/review-queue.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-review-queue.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-track-detail",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX-T02): track detail page from library, graph and sets links",
+  "resources": [
+   "file:frontend/tests/e2e/features/track-detail.spec.ts",
+   "file:tests/feature-checks/FC-track-detail.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX-T02; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/track-detail.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-track-detail.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-buy-list",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (UX-T04): buy list page",
+  "resources": [
+   "file:frontend/tests/e2e/features/buy-list.spec.ts",
+   "file:tests/feature-checks/FC-buy-list.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for UX-T04; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/buy-list.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-buy-list.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-home-launcher",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (HOMESTATS): home launcher cards show live module state and figures, with honest unknown states",
+  "resources": [
+   "file:frontend/tests/e2e/features/home-launcher.spec.ts",
+   "file:tests/feature-checks/FC-home-launcher.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for HOMESTATS; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/home-launcher.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-home-launcher.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-graph-view",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (GV1, GV2, GR1, GR2): graph view control, node spacing, anchor edge bands and controls dock; strength shown mainly by line thickness with regular readable spacing",
+  "resources": [
+   "file:frontend/tests/e2e/features/graph-view.spec.ts",
+   "file:tests/feature-checks/FC-graph-view.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for GV1, GV2, GR1, GR2; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/graph-view.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-graph-view.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-library-import-search",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (L8, LS1, IB1, S3): library import dialog, search with energy, track row reasons and search UI errors",
+  "resources": [
+   "file:frontend/tests/e2e/features/library-import-search.spec.ts",
+   "file:tests/feature-checks/FC-library-import-search.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for L8, LS1, IB1, S3; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/library-import-search.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-library-import-search.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-settings-auth",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (ST1, AK1, SEC5): settings cards by kind, saved AI keys server and REST token auth from the UI",
+  "resources": [
+   "file:frontend/tests/e2e/features/settings-auth.spec.ts",
+   "file:tests/feature-checks/FC-settings-auth.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for ST1, AK1, SEC5; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/settings-auth.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-settings-auth.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-queue-applied-fixes",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (WQ00001-WQ00110): the 110 applied queue fixes hold in a real browser: connection status, More actions, one AppHeader, skip link, sticky header after scroll, one h1, target sizes, scrollable regions, no 401 console error on /login",
+  "resources": [
+   "file:frontend/tests/e2e/features/queue-applied-fixes.spec.ts",
+   "file:tests/feature-checks/FC-queue-applied-fixes.md"
+  ],
+  "criteria": [
+   "Read the briefs in plan/agents/ and the merged PRs for WQ00001-WQ00110; turn their acceptance criteria into a Playwright spec at frontend/tests/e2e/features/queue-applied-fixes.spec.ts",
+   "API responses come from test fixtures via page.route (fixtures live only in test code; no mock data in source); the e2e rebuild task re-runs the spec against the live stack",
+   "Run it where browsers are available (chromium at least); a criterion the app fails is kept as test.fixme with the reason, and listed in tests/feature-checks/FC-queue-applied-fixes.md with a ready-to-import fix record for the planner",
+   "Source is read-only for this task: outputs are the spec and the report only",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-jobs-window",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (JOBDATE, DS24B): jobs created_from/created_to Melbourne-day filter and the scheduled-scrape window (nothing queued outside it, manual scrapes unlimited)",
+  "resources": [
+   "file:tests/feature_checks/test_jobs-window.py",
+   "file:tests/feature-checks/FC-jobs-window.md"
+  ],
+  "criteria": [
+   "Read the briefs/PRs for JOBDATE, DS24B; write pytest checks at tests/feature_checks/test_jobs-window.py against the code as merged (services/ and scrapers/ are read-only)",
+   "Parts that need the live stack are marked skip with the reason; the e2e rebuild task runs them live",
+   "Run pytest for the new file and record the result; failures stay as xfail with reason and a ready-to-import fix record in tests/feature-checks/FC-jobs-window.md",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-bronze-integrity",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (BRZ1, SC2B): one savepoint per bronze row (bad row skipped and counted) and playlists_found recount after a target scrape",
+  "resources": [
+   "file:tests/feature_checks/test_bronze-integrity.py",
+   "file:tests/feature-checks/FC-bronze-integrity.md"
+  ],
+  "criteria": [
+   "Read the briefs/PRs for BRZ1, SC2B; write pytest checks at tests/feature_checks/test_bronze-integrity.py against the code as merged (services/ and scrapers/ are read-only)",
+   "Parts that need the live stack are marked skip with the reason; the e2e rebuild task runs them live",
+   "Run pytest for the new file and record the result; failures stay as xfail with reason and a ready-to-import fix record in tests/feature-checks/FC-bronze-integrity.md",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-ingest-transitions",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (SN-T03, SN-T04, SN-T08): library ingest keeps energy, rotation, pillar and ISRC; 5 MB import is accepted; transitions/1 feed for library ISRCs",
+  "resources": [
+   "file:tests/feature_checks/test_ingest-transitions.py",
+   "file:tests/feature-checks/FC-ingest-transitions.md"
+  ],
+  "criteria": [
+   "Read the briefs/PRs for SN-T03, SN-T04, SN-T08; write pytest checks at tests/feature_checks/test_ingest-transitions.py against the code as merged (services/ and scrapers/ are read-only)",
+   "Parts that need the live stack are marked skip with the reason; the e2e rebuild task runs them live",
+   "Run pytest for the new file and record the result; failures stay as xfail with reason and a ready-to-import fix record in tests/feature-checks/FC-ingest-transitions.md",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-api-auth",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (SN-T01, SEC5): write and admin routes return 401 without the API token and pass with it",
+  "resources": [
+   "file:tests/feature_checks/test_api-auth.py",
+   "file:tests/feature-checks/FC-api-auth.md"
+  ],
+  "criteria": [
+   "Read the briefs/PRs for SN-T01, SEC5; write pytest checks at tests/feature_checks/test_api-auth.py against the code as merged (services/ and scrapers/ are read-only)",
+   "Parts that need the live stack are marked skip with the reason; the e2e rebuild task runs them live",
+   "Run pytest for the new file and record the result; failures stay as xfail with reason and a ready-to-import fix record in tests/feature-checks/FC-api-auth.md",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:FC-graph-apis",
+  "type": "feature-check",
+  "priority": 2,
+  "role": "frontend",
+  "description": "Feature check (U17B, GV3, HS5): GraphQL HTTP and websocket mounted on /graphql; graph neighbourhood API; projected edge scoring",
+  "resources": [
+   "file:tests/feature_checks/test_graph-apis.py",
+   "file:tests/feature-checks/FC-graph-apis.md"
+  ],
+  "criteria": [
+   "Read the briefs/PRs for U17B, GV3, HS5; write pytest checks at tests/feature_checks/test_graph-apis.py against the code as merged (services/ and scrapers/ are read-only)",
+   "Parts that need the live stack are marked skip with the reason; the e2e rebuild task runs them live",
+   "Run pytest for the new file and record the result; failures stay as xfail with reason and a ready-to-import fix record in tests/feature-checks/FC-graph-apis.md",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:NF1-energy-wave-target",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Energy-wave target curve on /sets: pick a target shape (warm-up, build, peak, wave, cool-down) and see each slot's energy against it with deviation badges and a set-level fit score",
+  "resources": [
+   "file:frontend/src/features/setBuilder/energyWave.ts",
+   "file:frontend/src/features/setBuilder/energyWave.test.ts",
+   "file:frontend/src/features/setBuilder/EnergyWaveTarget.tsx",
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:NF3-cue-sheet",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Printable cue sheet for a saved set: track, key, BPM, energy, planned transition and running time, laid out by the design-system print rules, from the export dialog",
+  "resources": [
+   "file:frontend/src/features/setBuilder/cueSheet.ts",
+   "file:frontend/src/features/setBuilder/cueSheet.test.ts",
+   "file:frontend/src/features/setBuilder/CueSheet.tsx",
+   "file:frontend/src/features/setBuilder/ExportDialog.tsx"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:NF4-graph-strength-legend",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Graph strength legend and minimum-strength filter: a legend for line thickness bands and a slider that hides links below a chosen strength, keeping node spacing regular",
+  "resources": [
+   "file:frontend/src/components/GraphStrengthLegend.tsx",
+   "file:frontend/src/components/GraphStrengthLegend.test.tsx",
+   "file:frontend/src/components/GraphControlsDock.tsx"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:NF5-rotation-freshness",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Rotation freshness on /library: a \"Not played in N weeks\" filter chip and column from the rotation/last-played fields that ingest now keeps; Unknown where no history exists",
+  "resources": [
+   "file:frontend/src/features/musicLibrary/rotation.ts",
+   "file:frontend/src/features/musicLibrary/rotation.test.ts",
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:NF6-proven-transitions",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Proven transitions on track detail: top incoming and outgoing transitions from the transitions feed, with play counts and the Camelot move label, each linking to the other track",
+  "resources": [
+   "file:frontend/src/features/trackDetail/ProvenTransitions.tsx",
+   "file:frontend/src/features/trackDetail/ProvenTransitions.test.tsx",
+   "file:frontend/src/features/trackDetail/TrackDetailPage.tsx"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ },
+ {
+  "origin": "wave-2026-11-15:NF7-failed-runs-badge",
+  "type": "feature",
+  "priority": 3,
+  "role": "frontend",
+  "description": "Failed-runs badge in the AppHeader: count of scrape jobs that failed in the last 24 hours, linking to /pipeline/runs; Unknown when the API cannot be reached",
+  "resources": [
+   "shell",
+   "file:frontend/src/hooks/useFailedRuns.ts",
+   "file:frontend/src/hooks/useFailedRuns.test.ts"
+  ],
+  "criteria": [
+   "Invented feature (Markus, 15 Nov 2026: \"if no new feature tasks exist then invent some new ones\"); one job, about 400 changed lines at most (AGENTS.md 1-3)",
+   "Follow the current design system in full (design-system/ cards, docs/design-system/CODE_REFERENCE.md): tokens and sn-* classes only, no hex/rgb/px or local overrides; if a needed pattern is missing, do not invent one: release with the exact remainder naming the missing pattern",
+   "Real data or honest empty/unknown/error states only; no mock data in source",
+   "Unit tests for the logic module; mount edits in existing files are limited to mounting the new component",
+   "Add a short Follow-ups list for anything left out",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ],
+  "dependencies": [],
+  "source": "plan/agent-queue/imports/2026-11-15-wave/build_records.py"
+ }
+]

@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "chat-markus-20261122-2150-wq209",
+  "reviewer": "review-agent-20261122-2220",
+  "review": "Done: Done record for WQ00203-88b44cc1d69544668c215cf9ce9bc4c7 (queue database cut-over, Q026), which stays Retired (Q006). Next: none. Evidence: WQ00203 evidence present: plan/agent-queue/reports/20261121-WQ00203-queue-db-cutover.md, DECISIONS D022, GOVERNANCE Q026; pytest tests/test_agent_queue.py 116 passed 6 skipped (review-agent-20261122-2220 run, 22 Nov); validate valid 215 tasks; repair re-run by reviewer, QUEUE.md and state.json sha256 identical before and after. Rollback: plan/agent-queue/_archive/20261121-1219-WQ00203 (present, with SHA256SUMS.txt); reverse store with qdb-import --state shadow. Review: 1) WQ00203 unchanged and Retired: status --json - passed. 2) closed through complete with independent review linking WQ00203 and evidence: this note, reviewer differs from builder chat-markus-20261122-2150-wq209 - passed. 3) tests pass and validate clean: as above - passed. 4) open tasks depending on WQ00203: python scan, 0 open tasks with WQ00203 in dependencies; only WQ00180 mentions it, in notes (dependency removed 21 Nov), no amend needed - passed.",
+  "applied": "2026-11-22T11:30:27.896455+00:00",
+  "deployed": false
+}
