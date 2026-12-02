@@ -3624,3 +3624,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m pytest tests/unit -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt32-services-library-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT34` (`shared/`).
 <!-- SLOT:CMT33 END -->
+
+<!-- SLOT:CMT34 BEGIN -->
+### CMT34 — Comment ratchet cleanup for `shared` (completed 2026-12-02)
+- Scope: Deleted all 72 disallowed comment blocks/lines across `shared/metrics/fastapi_metrics.py` (26 tautologies), `shared/metrics/node-metrics.js` (25 tautologies), and `shared/templates/base_fastapi_service.py` (20 tautologies + 1 excuse `# Configure appropriately for production` at L102 after filing https://github.com/zvirb/songnodes/issues/58) (72 deleted / 0 moved / 0 left), and added `shared` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile shared/metrics/fastapi_metrics.py shared/templates/base_fastapi_service.py`, `node --check shared/metrics/node-metrics.js`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt33-tests-unit-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT35` (`sql/`).
+<!-- SLOT:CMT34 END -->

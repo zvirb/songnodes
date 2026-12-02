@@ -19,13 +19,11 @@ class MetricsService:
         self.service_name = service_name
         self.registry = registry or CollectorRegistry()
 
-        # Initialize metrics
         self._initialize_metrics()
 
     def _initialize_metrics(self):
         """Initialize all Prometheus metrics"""
 
-        # HTTP metrics
         self.http_requests_total = Counter(
             'http_requests_total',
             'Total HTTP requests',
@@ -57,7 +55,6 @@ class MetricsService:
             registry=self.registry
         )
 
-        # Business metrics
         self.business_operations_total = Counter(
             'business_operations_total',
             'Total business operations',
@@ -65,14 +62,12 @@ class MetricsService:
             registry=self.registry
         )
 
-        # Active requests gauge
         self.http_requests_in_progress = Gauge(
             'http_requests_in_progress',
             'HTTP requests currently being processed',
             registry=self.registry
         )
 
-        # Database metrics
         self.db_query_duration_seconds = Histogram(
             'db_query_duration_seconds',
             'Database query duration',
@@ -88,7 +83,6 @@ class MetricsService:
             registry=self.registry
         )
 
-        # Cache metrics
         self.cache_hits_total = Counter(
             'cache_hits_total',
             'Total cache hits',
@@ -103,7 +97,6 @@ class MetricsService:
             registry=self.registry
         )
 
-        # Error metrics
         self.errors_total = Counter(
             'errors_total',
             'Total errors',
@@ -111,7 +104,6 @@ class MetricsService:
             registry=self.registry
         )
 
-        # Service info
         self.app_info = Gauge(
             'app_info',
             'Application info',
@@ -167,34 +159,26 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
         self.excluded_paths = excluded_paths or ['/metrics', '/health', '/docs', '/redoc', '/openapi.json']
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        # Skip metrics for excluded paths
         if request.url.path in self.excluded_paths:
             return await call_next(request)
 
-        # Start timing
         start_time = time.time()
 
-        # Track in-progress requests
         self.metrics.http_requests_in_progress.inc()
 
         try:
-            # Process request
             response = await call_next(request)
 
-            # Calculate metrics
             duration = time.time() - start_time
 
-            # Get endpoint path
             path = str(request.url.path)
             if self.should_ignore_untemplated and not hasattr(request, 'path_params'):
                 path = 'other'
 
-            # Group status codes if needed
             status = str(response.status_code)
             if self.should_group_status_codes:
                 status = f"{status[0]}xx"
 
-            # Record metrics
             self.metrics.http_requests_total.labels(
                 method=request.method,
                 endpoint=path,
@@ -206,7 +190,6 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
                 endpoint=path
             ).observe(duration)
 
-            # Record request size if available
             if request.headers.get('content-length'):
                 request_size = int(request.headers['content-length'])
                 self.metrics.http_request_size_bytes.labels(
@@ -214,7 +197,6 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
                     endpoint=path
                 ).observe(request_size)
 
-            # Record response size if available
             if response.headers.get('content-length'):
                 response_size = int(response.headers['content-length'])
                 self.metrics.http_response_size_bytes.labels(
@@ -225,12 +207,10 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
             return response
 
         except Exception as e:
-            # Record error
             self.metrics.record_error(type(e).__name__, 'critical')
             raise
 
         finally:
-            # Decrement in-progress requests
             self.metrics.http_requests_in_progress.dec()
 
 
@@ -251,16 +231,13 @@ def setup_metrics(app, service_name: str = None, registry: CollectorRegistry = N
     """
     service_name = service_name or os.getenv('SERVICE_NAME', 'fastapi-service')
 
-    # Create metrics service
     metrics_service = MetricsService(service_name, registry)
 
-    # Add middleware
     app.add_middleware(PrometheusMiddleware, metrics_service=metrics_service)
 
     return metrics_service
 
 
-# Alternative: Use with prometheus-fastapi-instrumentator
 def create_instrumentator(service_name: str = None):
     """
     Create an instrumentator for prometheus-fastapi-instrumentator library
@@ -280,14 +257,11 @@ def create_instrumentator(service_name: str = None):
             inprogress_labels=True,
         )
 
-        # Add custom metrics if needed
         @instrumentator.add
         def custom_metrics(info):
-            # Add any custom metrics here
             pass
 
         return instrumentator
 
     except ImportError:
-        # Fallback if library not installed
         return None
