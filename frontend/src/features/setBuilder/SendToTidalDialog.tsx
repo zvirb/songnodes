@@ -100,8 +100,6 @@ export const SendToTidalDialog: React.FC<SendToTidalDialogProps> = ({ open, set,
         help="Becomes the playlist description."
         value={note}
         onChange={setNote}
-        /* disabled isn't in TextFieldProps */
-
       />
     </Dialog>
   );

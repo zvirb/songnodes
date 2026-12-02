@@ -29,10 +29,6 @@ export function exportM3U8(set: SavedSet, byId: Map<string, LibraryTrack>): stri
     lines.push(`#EXTINF:${duration},${artist} - ${title}`);
 
     if (t && t.local) {
-      // Assuming a safe path handling; for M3U8 it can be relative or absolute.
-      // We will output a dummy local path or URL based on id.
-      // The instructions say "safe path/URL handling".
-      // Let's use a standard format, e.g. "tracks/id.mp3" or URI encoded.
       lines.push(`tracks/${encodeURIComponent(track.id)}.mp3`);
     } else {
       lines.push(`songnodes://track/${encodeURIComponent(track.id)}`);

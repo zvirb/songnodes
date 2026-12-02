@@ -35,6 +35,7 @@ ADR_JS_BLOCK_RE = re.compile(r"^/\*\s*See ADR-\d+(?::\s*\S.*)?\s*\*/$")
 ADR_PY_RE = re.compile(r"^#\s*See ADR-\d+(?::\s*\S.*)?$")
 
 TS_REF_RE = re.compile(r"^///\s*<reference\s+[^>]+\/>$")
+TS_DIRECTIVE_LINE_RE = re.compile(r"^//\s*@ts-(?:ignore|expect-error|nocheck|check)\s*$")
 VITEST_ENV_RE = re.compile(r"^@vitest-environment\s+[A-Za-z0-9_-]+$")
 VITEST_ENV_LINE_RE = re.compile(r"^//\s*@vitest-environment\s+[A-Za-z0-9_-]+$")
 JS_LINT_DISABLE_BLOCK_RE = re.compile(
@@ -97,6 +98,7 @@ def is_allowed_comment(text: str, start_line: int, ext: str) -> bool:
             return True
         if is_single_line and (
             TS_REF_RE.match(stripped)
+            or TS_DIRECTIVE_LINE_RE.match(stripped)
             or VITEST_ENV_LINE_RE.match(stripped)
             or JS_LINT_DISABLE_BLOCK_RE.match(stripped)
             or JS_LINT_DISABLE_LINE_RE.match(stripped)

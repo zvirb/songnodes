@@ -18,7 +18,7 @@ describe('findCompatibleTracks', () => {
   it('scores and sorts correctly', () => {
     const matches = findCompatibleTracks(baseTrack, { pool });
     expect(matches.length).toBeGreaterThan(0);
-    expect(matches[0].track.id).toBe('t2'); // same key, close BPM, smooth energy
+    expect(matches[0].track.id).toBe('t2');
   });
 
   it('handles edge cases in key (12A -> 1A)', () => {

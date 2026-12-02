@@ -58,25 +58,21 @@ describe('ExportDialog', () => {
     const select = document.querySelector('select');
     if (!select) throw new Error('select not found');
 
-    // Default M3U8
     expect(select).toHaveProperty('value', 'm3u8');
     expect(screen.getAllByText('test_set.m3u8').length).toBeGreaterThan(0);
 
-    // CSV
     act(() => {
       fireEvent.change(select, { target: { value: 'csv' } });
     });
     expect(select).toHaveProperty('value', 'csv');
     expect(screen.getAllByText('test_set.csv').length).toBeGreaterThan(0);
 
-    // JSON
     act(() => {
       fireEvent.change(select, { target: { value: 'json' } });
     });
     expect(select).toHaveProperty('value', 'json');
     expect(screen.getAllByText('test_set.json').length).toBeGreaterThan(0);
 
-    // Rekordbox XML
     act(() => {
       fireEvent.change(select, { target: { value: 'rekordbox' } });
     });

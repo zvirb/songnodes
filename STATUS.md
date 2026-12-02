@@ -3645,3 +3645,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/examples && npx tsc --noEmit -p .` (0 errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt35-sql-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT37` (`frontend/src/features/setBuilder/`).
 <!-- SLOT:CMT36 END -->
+
+<!-- SLOT:CMT37 BEGIN -->
+### CMT37 — Comment ratchet cleanup for `frontend/src/features/setBuilder` (completed 2026-12-02)
+- Scope: Deleted 20 comments across `ExportDialog.test.tsx` (4 tautologies), `SendToTidalDialog.tsx` (1 excuse after filing https://github.com/zvirb/songnodes/issues/62), `exporters.ts` (4 excuse lines after filing https://github.com/zvirb/songnodes/issues/63), `transitions.test.ts` (1 tautology), and `transitions.ts` (10 tautologies); moved `reorder.ts` L3 into `docs/adr/ADR-035-setbuilder-reorder-keeps-targets-at-position.md` (`// See ADR-035: swap tracks and locks while keeping slot targets anchored to position`); left 4 bare pragmas in place (`@vitest-environment jsdom` in `ExportDialog.test.tsx` + `sendToTidal.test.ts` and 2 `// @ts-ignore` in `sendToTidal.test.ts`) and allowlisted bare `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`@ts-check` directives in `scripts/check_comments.py` + `tests/unit/test_check_comments.py` (20 deleted / 1 moved / 4 left); added `frontend/src/features/setBuilder` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/setBuilder && npx tsc --noEmit -p . && npx vitest run src/features/setBuilder` (5 files, 15 passed), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt36-frontend-examples-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT38` (`services/serato-integration/`).
+<!-- SLOT:CMT37 END -->

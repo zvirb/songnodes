@@ -42,3 +42,4 @@ tests/unit
 shared
 sql
 frontend/src/examples
+frontend/src/features/setBuilder
