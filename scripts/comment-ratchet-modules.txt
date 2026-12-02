@@ -20,3 +20,4 @@ tests/ai_proxy
 tests/library_importer
 tests/scope_guard
 tests/fixtures
+services/gold_layer_processor.py

@@ -3504,3 +3504,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile tests/fixtures/test_data.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt15-tests-scope-guard-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT17` (`services/gold_layer_processor.py`).
 <!-- SLOT:CMT16 END -->
+
+<!-- SLOT:CMT17 BEGIN -->
+### CMT17 — Comment ratchet cleanup for `services/gold_layer_processor.py` (completed 2026-12-02)
+- Scope: Deleted all 20 comments in `services/gold_layer_processor.py` (19 tautologies + 1 inline excuse `# Simple proxy` on line 215 after filing https://github.com/zvirb/songnodes/issues/35) (20 deleted / 0 moved / 0 left), and added `services/gold_layer_processor.py` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/gold_layer_processor.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt16-tests-fixtures-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT18` (`docs/` scripts).
+<!-- SLOT:CMT17 END -->
