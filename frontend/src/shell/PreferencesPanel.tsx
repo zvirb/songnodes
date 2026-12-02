@@ -1,4 +1,3 @@
-/** PreferencesPanel (design-system): theme, text size, density and motion, applied live through SN.prefs. */
 import React, { useState } from 'react';
 import { SN, SnIcon } from '../lib/songnodes';
 import { SegmentedControl, Checkbox, Radio } from '../components/ds';

@@ -1,7 +1,3 @@
-/**
- * App shell: AppHeader + NavDrawer + page outlet (design-system AppHeader, NavDrawer).
- * Markup and classes follow design-system/components/AppHeader and NavDrawer exactly.
- */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
@@ -18,7 +14,6 @@ interface HeaderState {
 
 const HeaderCtx = createContext<(s: HeaderState) => void>(() => {});
 
-/** Pages call this once to set the AppHeader title and the drawer's current row. */
 export function usePageHeader(s: HeaderState) {
   const set = useContext(HeaderCtx);
   const key = `${s.lead}|${s.title}|${s.current}|${s.updatedAt ? String(s.updatedAt) : ''}`;
@@ -152,7 +147,6 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
   );
 };
 
-/** Shell used by every page except the OAuth return page. */
 export const AppShell: React.FC = () => {
   const [state, setState] = useState<HeaderState>({ lead: 'SongNodes', title: 'Home', current: 'home' });
   const [connection, setConnection] = useState<ConnectionState>(() => (
@@ -182,7 +176,6 @@ export const AppShell: React.FC = () => {
     };
   }, []);
 
-  // Ctrl/⌘ K and / (outside text fields) jump to search (AppHeader contract).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -215,7 +208,7 @@ export const AppShell: React.FC = () => {
         <CreditsFooter />
       </div>
       <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} />
-      {/* One toast region for the whole app, mounted at start (design-system Toast). */}
+      {/* See ADR-022: mount exactly one ToastRegion at the AppShell root */}
       <ToastRegion />
     </HeaderCtx.Provider>
   );

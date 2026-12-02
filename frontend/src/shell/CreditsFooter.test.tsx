@@ -58,8 +58,7 @@ describe('CreditsFooter', () => {
   });
 
   it('keeps static list if fetch is rejected/failed', async () => {
-    // Return empty list on failure, which mimics the behavior of fetchAttributions which catches internally.
-    // In our component fetchAttributions is called and .then is awaited but we just mock the failure return here to avoid unhandledrejection
+    // See ADR-023: mock resolved [] because fetchAttributions catches errors internally
     fetchSpy.mockResolvedValue([]);
 
     render(<MemoryRouter><CreditsFooter /></MemoryRouter>);

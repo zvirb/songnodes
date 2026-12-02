@@ -3582,3 +3582,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile assign_proper_artists.py`, `node --check analyze-adjacency-problem.js`, `node --check commitlint.config.js`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt26-frontend-auth-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT28` (`frontend/src/shell/`).
 <!-- SLOT:CMT27 END -->
+
+<!-- SLOT:CMT28 BEGIN -->
+### CMT28 — Comment ratchet cleanup for `frontend/src/shell` (completed 2026-12-02)
+- Scope: Deleted 9 tautology comments across `AppShell.tsx` (4), `PageParts.tsx` (4), and `PreferencesPanel.tsx` (1); moved 2 Decision Records to `docs/adr/ADR-022-single-app-shell-toast-region.md` (`AppShell.tsx` JSX ToastRegion pointer) and `docs/adr/ADR-023-credits-footer-test-mock-resolved-empty.md` (`CreditsFooter.test.tsx` L61–62 consolidated pointer); left 3 tooling pragmas (`// eslint-disable-next-line react-hooks/exhaustive-deps` and 2 `// @vitest-environment jsdom`) in place (9 deleted / 3 lines moved into 2 pointers & ADRs / 3 left); added `frontend/src/shell` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/shell && npx tsc --noEmit -p . && npx vitest run src/shell` (6 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt27-root-scripts-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT29` (`tests/utils/`).
+<!-- SLOT:CMT28 END -->

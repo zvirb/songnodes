@@ -1,8 +1,3 @@
-/**
- * Page-level design-system components used across routes:
- * PageHeader, EmptyState, SectionHeading, LauncherCard.
- * Markup mirrors design-system/components/<Comp>/README.md.
- */
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
@@ -10,19 +5,16 @@ import { FreshnessStamp } from '../components/ds/FreshnessStamp';
 
 interface PageHeaderProps {
   mod?: ModuleKey;
-  /** Sub-page shown after the band link: "Set builder › Saved sets". */
   here?: string;
   lead: string;
   title: string;
   desc?: React.ReactNode;
   stampVerb?: string;
   stamp?: Date | string | null;
-  /** Show the stamp verb with an en dash when `stamp` is missing (FreshnessStamp "never loaded"). */
   stampUnknown?: boolean;
   staleAfterDays?: number;
   staleMessage?: string;
   pill?: React.ReactNode;
-  /** Secondary buttons, then the single primary (always last). */
   actions?: React.ReactNode;
   size?: 'title-l' | 'title-m';
 }
