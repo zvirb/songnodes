@@ -1,0 +1,2 @@
+# Modules cleaned under the comment ratchet (only grows; never remove an entry).
+frontend/src/routes

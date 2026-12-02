@@ -104,6 +104,15 @@ single source of truth for formatting and design. A UI change is complete only w
 
 To change the system itself, follow [`docs/design-system/README.md`](docs/design-system/README.md#changing-the-system).
 
+### Code Comments and Architectural Decision Records (ADRs)
+
+Code comments are governed by a comment ratchet (`python3 scripts/check_comments.py --check`):
+
+- **No tautology, stale, or excuse comments.** Delete comments that restate what the code does or describe superseded behaviour. If a comment apologises for a hack, file a tracked issue to fix the hack instead of leaving an excuse in source.
+- **Decisions and load-bearing workarounds live in ADRs.** Record non-obvious constraints, rejected alternatives, and workarounds that must not be "fixed" away in a numbered record under `docs/adr/ADR-NNN-<slug>.md` (with context, decision, consequences, and a link back to the code).
+- **Code carries only a one-line pointer.** Leave a single-line reference at the protected site — `// See ADR-014: <short reason>` in TypeScript/JavaScript (or `/* See ADR-014: <short reason> */` inside JSX) and `# See ADR-014: <short reason>` in Python — so contributors and agents find the ADR before changing the code.
+- **CI enforcement.** `.github/workflows/comment-ratchet.yml` fails on any newly added non-ADR comment in a pull request and enforces zero disallowed comments across every cleaned module listed in `scripts/comment-ratchet-modules.txt` (allowlisting only ADR pointers and bare compiler/runner/linter pragmas such as `@vitest-environment`, `/// <reference ... />`, and `# noqa`).
+
 ### JavaScript/Node.js
 ```javascript
 // Use ESLint and Prettier configuration

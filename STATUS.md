@@ -3390,3 +3390,11 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 <!-- SLOT:AGY-WQ-20261201 BEGIN -->
 - Tue 1 Dec 2026, Antigravity queue session started (pairs max: <= 2 concurrent agents). Next: Wave 1 (`WQ00112` frontend + `WQ00176` backend).
 <!-- SLOT:AGY-WQ-20261201 END -->
+
+<!-- SLOT:CMT1 BEGIN -->
+### CMT1 — Comment ratchet cleanup for `frontend/src/routes` + regression lint check (completed 2026-12-02)
+- Scope: Cleaned up audited comments in `frontend/src/routes/{registry.tsx,registry.test.tsx}` (5 deleted: 3 tautologies, 1 stale, 1 excuse after filing https://github.com/zvirb/songnodes/issues/17; 0 moved to ADR; 1 `@vitest-environment jsdom` pragma left in place and allowlisted) and added Phase 3 comment-ratchet enforcement (`scripts/check_comments.py`, `scripts/comment-ratchet-modules.txt`, `.github/workflows/comment-ratchet.yml`, `tests/unit/test_check_comments.py`, `CONTRIBUTING.md`).
+- Separate flags (not refactored in this PR): `STATIC_ROUTES` line 15 in `frontend/src/routes/registry.tsx` still lists `{ path: '/paths', element: <PlannedModulePage mod="paths" /> }` (unconditionally overridden at runtime by `frontend/src/features/pathfinder/route.tsx`); pre-existing `frontend/src/components/ds/index.test.tsx` node-env `document is not defined` failure untouched; pre-existing `services/common/refmb/test_refmb.py::test_no_other_migrations_create_ref_mb` Windows `grep` failure untouched.
+- Checks passed: `python -m pytest tests/unit/test_check_comments.py -v -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check` (exit 0), `python3 scripts/check_design_system.py --check` (exit 0), `npx tsc --noEmit -p .` (0 errors), `npx oxlint src` (0 errors, 1,369 warnings), `npx vitest run src/routes/registry.test.tsx` (1 passed).
+- Next task: Phase 1 comment audit of Module #2 (`contracts/`).
+<!-- SLOT:CMT1 END -->
