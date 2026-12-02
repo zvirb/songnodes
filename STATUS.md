@@ -3412,3 +3412,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/graph-projection/cli.py tests/graph_projection/test_graph_projection.py` (exit 0), `python -m pytest tests/graph_projection tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (9 passed), `python3 scripts/check_comments.py --check` (exit 0).
 - Next task: `CMT4` (`services/reference_data/` and `tests/resolver/`).
 <!-- SLOT:CMT3 END -->
+
+<!-- SLOT:CMT4 BEGIN -->
+### CMT4 — Comment ratchet cleanup for `services/reference_data` and `tests/resolver` (completed 2026-12-02)
+- Scope: Deleted 1 tautology comment (`services/reference_data/resolver/loader.py` line 59), left 1 `# noqa: E402` pragma in place (`services/reference_data/resolver/resolver.py` line 14), confirmed `tests/resolver/` has 0 comments (1 deleted / 0 moved / 1 left), and added `services/reference_data` + `tests/resolver` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/reference_data/resolver/loader.py services/reference_data/resolver/resolver.py` (exit 0), `python -m pytest tests/resolver tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed; `tests/resolver` has 0 collected tests), `python3 scripts/check_comments.py --check` (exit 0).
+- Next task: `CMT5` (`services/worker/`).
+<!-- SLOT:CMT4 END -->

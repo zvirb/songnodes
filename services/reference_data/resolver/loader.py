@@ -56,7 +56,6 @@ async def load_canonical_data(conn: asyncpg.Connection, fixture_dir: str):
 
     logger.info("Canonical MB data loaded.")
 
-    # Load Canonical redirects
     logger.info("Loading canonical redirects...")
     rec_redirect_file = os.path.join(fixture_dir, 'canonical_recording_redirect.csv.gz')
     if os.path.exists(rec_redirect_file):
