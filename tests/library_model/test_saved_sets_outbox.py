@@ -18,7 +18,6 @@ async def test_save_set_outbox_uuid_aggregate_id_insert():
 
         args, _ = mock_append_outbox.call_args
 
-        # args: (conn, aggregate_type, aggregate_id, event_type, payload)
         assert args[0] == conn
         assert args[1] == 'library_set'
 
