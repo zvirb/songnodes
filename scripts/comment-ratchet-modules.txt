@@ -48,3 +48,4 @@ tests/security
 frontend/src/types
 services/dlq-manager
 frontend/src/features/aiSetlists
+services/websocket-api

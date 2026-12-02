@@ -3687,3 +3687,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/features/aiSetlists && npx tsc --noEmit -p . && npx vitest run src/features/aiSetlists` (14 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt41-dlq-manager-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT43` (`services/websocket-api`).
 <!-- SLOT:CMT42 END -->
+
+<!-- SLOT:CMT43 BEGIN -->
+### CMT43 — Comment ratchet cleanup for `services/websocket-api` (completed 2026-12-02)
+- Scope: Deleted 76 disallowed comment lines (61 tautology + 6 excuse lines in `main.py` [Refs #75, Refs #76], 7 tautologies in `test_authentication.py`, 2 tautologies in `tests/conftest.py`, plus 2 subsumed lines of the cgroup-v1 guard); moved cgroup v1 `memory.limit_in_bytes < 1024**4` guard (`main.py` L391–393) and `ws_max_connections = 1000` cap (`main.py` L434) into `docs/adr/ADR-043-websocket-api-cgroup-memory-limit-and-connection-cap.md` with 2 `# See ADR-043: ...` pointers; left L1 `#!/usr/bin/env python3` shebang in `test_authentication.py` in place (76 deleted / 4 lines moved (2 pointers) / 1 left); added `services/websocket-api` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): `auth_status` check (`main.py` L430) is always `"enabled"` due to the fallback definition, and `UnifiedWorkflow/app` path lookup (L27) references a legacy sibling directory.
+- Checks passed: `python -m py_compile services/websocket-api/main.py services/websocket-api/test_authentication.py services/websocket-api/tests/conftest.py`, `python services/websocket-api/test_authentication.py`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt42-frontend-aisetlists-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT44` (`services/nlp-processor`).
+<!-- SLOT:CMT43 END -->
