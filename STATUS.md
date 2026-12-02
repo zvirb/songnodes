@@ -3441,3 +3441,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m pytest tests/library_reconcile tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (9 passed), `python3 scripts/check_comments.py --check --diff cmt6-frontend-entrypoints-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT8` (`tests/fakes/`).
 <!-- SLOT:CMT7 END -->
+
+<!-- SLOT:CMT8 BEGIN -->
+### CMT8 — Comment ratchet cleanup for `tests/fakes` (completed 2026-12-02)
+- Scope: Deleted 3 tautology comments in `tests/fakes/fake_music_services.py` (lines 17, 25, 51), moved Decision Record on line 35 to `docs/adr/ADR-007-fake-tidal-cover-id-shape.md` (`# See ADR-007: TIDAL cover field is a raw ID, not a URL`) (3 deleted / 1 moved / 0 left), and added `tests/fakes` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/fakes/fake_music_services.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt7-tests-library-reconcile-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT9` (`tests/library_model/`).
+<!-- SLOT:CMT8 END -->
