@@ -53,7 +53,6 @@ def main(frag_dir, synth_path, out_path):
                 if isinstance(x, dict):
                     x.setdefault("_agent", fr.get("agent"))
                 F[k].append(x)
-    # stores: externals + drop alias duplicates
     have = {s["id"] for s in F["stores"]}
     F["stores"] = [s for s in F["stores"] if s["id"] not in A]
     for eid, (name, dom) in EXTERNAL.items():
@@ -72,7 +71,6 @@ def main(frag_dir, synth_path, out_path):
             for end in ("from", "to", "where", "page"):
                 if isinstance(x.get(end), str):
                     x[end] = al(x[end])
-    # flows: every edge, de-duplicated, numbered in a stable order (by domain stage, then from, to)
     stage = {d: i for i, d in enumerate(S["domain_order"])}
     seen, flows = set(), []
     for e in F["edges"]:
@@ -92,7 +90,6 @@ def main(frag_dir, synth_path, out_path):
         e.setdefault("evidence", [])
     F["flows"] = flows
     del F["edges"]
-    # personas: merge per synthesis
     byid = {p["id"]: p for p in F["personas"]}
     merged = []
     for m in S["persona_merge"]:
@@ -110,7 +107,6 @@ def main(frag_dir, synth_path, out_path):
                        "steps": steps, "failure_modes": sum([p.get("failure_modes") or [] for p in parts], []),
                        "evidence": sum([p.get("evidence") or [] for p in parts], []), "merged_from": m["from"], "state": "built"})
     F["personas"] = merged
-    # queued: fragments' queued list + synthesis (open PRs etc.)
     qids = {q["id"] for q in F["queued"]}
     F["queued"] += [q for q in S.get("queued", []) if q["id"] not in qids]
     for k in ("summary", "standing_rules", "modules", "backbone", "roadmap", "tasks", "assumptions", "meta", "handover", "colour_map", "domain_order", "diagrams", "loop", "ux_proposals"):
@@ -125,7 +121,7 @@ def main(frag_dir, synth_path, out_path):
                 print("patch: no %s %s" % (coll, i))
     for k in S.get("append", {}):
         F[k] += S["append"][k]
-    vpath = Path(synth_path).with_name("verification.json")      # independent re-check of every claim (verification agent)
+    vpath = Path(synth_path).with_name("verification.json")
     if vpath.exists():
         V = {v["id"]: v for v in json.loads(vpath.read_text(encoding="utf-8"))["items"]}
         for c in F["claims"]:

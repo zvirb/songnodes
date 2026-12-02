@@ -36,7 +36,7 @@ def page_map(pdf_path, targets):
     for key, needle in targets.items():
         n = norm(needle)
         for i, t in enumerate(texts):
-            if i < 1:             # the cover repeats the D1 hero title; contents entries use "N · Name", never the heading form
+            if i < 1:  # See ADR-082: cover repeats D1 hero title and TOC uses N middot Name
                 continue
             if n in t:
                 found[key] = i + 1

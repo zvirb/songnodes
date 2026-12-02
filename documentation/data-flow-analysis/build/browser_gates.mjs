@@ -1,6 +1,3 @@
-// Gates 7 and 8: visual-conformance screenshots and the offline check.
-// node browser_gates.mjs <report index.html> <reference page html> <evidence dir>
-// Prints JSON: {shots, console_errors[], bad_anchors[], network[]}
 import { createRequire } from "module";
 import { pathToFileURL } from "url";
 import path from "path";
@@ -14,7 +11,6 @@ const res = { shots: 0, console_errors: [], bad_anchors: [], network: [] };
 
 const browser = await chromium.launch();
 try {
-  // 8 offline: every non-file request is blocked and recorded; console errors collected
   const ctx = await browser.newContext({ offline: true });
   const page = await ctx.newPage();
   page.on("console", (m) => { if (m.type() === "error") res.console_errors.push(m.text().slice(0, 200)); });
@@ -23,7 +19,6 @@ try {
   await page.goto(pathToFileURL(report).href, { waitUntil: "load" });
   await page.waitForTimeout(400);
   res.bad_anchors = await page.evaluate(() => Array.from(document.querySelectorAll('a[href^="#"]')).map((a) => a.getAttribute("href").slice(1)).filter((id) => id && !document.getElementById(id)));
-  // interactions smoke test: sort, filter, tab, toggle, zoom must not throw
   await page.evaluate(() => {
     const b = document.querySelector("th[data-sortable] button"); if (b) b.click();
     const c = document.querySelector(".sn-filter-chip"); if (c) { c.click(); c.click(); }
@@ -35,7 +30,6 @@ try {
   await page.waitForTimeout(200);
   await ctx.close();
 
-  // 7 conformance: report and reference at three widths in every theme; plus greyscale report
   for (const [label, file] of [["report", report], ["reference", reference]]) {
     for (const theme of themes) {
       for (const [wname, w, h] of widths) {

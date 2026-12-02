@@ -128,7 +128,6 @@ def write_all(F, FG, OUT, stamp, sha):
     L.append(mtable(["Page", "Links to", "New tab"], [[p["id"], (l.get("to")), l.get("new_tab")] for p in F["pages"] for l in (p.get("links_out") or [])]))
     (OUT / "DATA_FLOW_AND_PAGE_INTERACTION_REPORT.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 
-    # enhancements and gaps
     G = ["# Architecture enhancements and gaps", "", "Part of the SongNodes data flow report (%s). Source: `findings.json` sha256 `%s`. Web: `report/index.html#gaps`; PDF section 8." % (stamp["date"], sha[:12]), ""]
     G.append("## 1. Critical data gaps\n")
     G.append(fig(FG, "D8"))
@@ -144,7 +143,6 @@ def write_all(F, FG, OUT, stamp, sha):
     G.append(mtable(["Migration risk", "Mitigation"], F["backbone"]["risks"]))
     (OUT / "ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md").write_text("\n".join(G) + "\n", encoding="utf-8")
 
-    # page classification audit
     rr = {}
     for r in F["rule_results"]:
         rr.setdefault(r["page"], {})[r["rule"]] = r["result"]

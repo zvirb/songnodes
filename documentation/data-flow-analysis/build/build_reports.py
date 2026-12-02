@@ -22,7 +22,6 @@ gaps = findings["gaps"]
 sister_tasks = findings["sister_tasks"]
 modules = findings["proposed_modules"]
 
-# 1. Main Investigation Report
 main_report = f"""# SongNodes: Architectural Investigation, End-to-End Data Flow & Page Interaction Report
 
 **Document Reference:** `documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPORT.md`  
@@ -258,7 +257,6 @@ with open("documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPOR
 print("Wrote DATA_FLOW_AND_PAGE_INTERACTION_REPORT.md")
 
 
-# 2. Architecture Enhancements & Gaps Report (Phase 7)
 gaps_report = f"""# SongNodes: Architectural Enhancements, Critical Gaps & Proposed Modules
 
 **Document Reference:** `documentation/data-flow-analysis/ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md`  
@@ -380,7 +378,6 @@ with open("documentation/data-flow-analysis/ARCHITECTURE_ENHANCEMENTS_AND_GAPS_R
 print("Wrote ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md")
 
 
-# 3. Sister Project Task Distribution (e:\musicLibrary\TODO-ARCHITECTURAL-IMPROVEMENTS.md)
 sister_todo = f"""# TODO: Architectural Improvements & Design System Alignment (musicLibrary)
 
 **Target Repository:** `musicLibrary` (`{meta['sister_project_path']}`)  

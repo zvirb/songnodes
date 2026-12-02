@@ -1,6 +1,3 @@
-/* Data-flow report behaviour. Classic script, no network, runs after the design-system bundle (window.SongNodes).
-   Sorting (APG sortable table), filter chips, search, tabs (APG tabs), drawer, segmented controls, figure zoom/pan,
-   enlarge (MediaViewer), node neighbour highlight, node click filters its table, Built/Projected toggle, TOC current section. */
 (function () {
   "use strict";
   var S = window.SongNodes;
@@ -8,10 +5,9 @@
   function say(msg) { if (!live) return; live.textContent = ""; setTimeout(function () { live.textContent = msg; }, 30); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
-  /* ---------- tables: sort, filter, search ---------- */
   function cellValue(tr, col, idx) {
     var sv = tr.getAttribute("data-sort-values");
-    if (sv) { try { var o = JSON.parse(sv); if (o[col] !== undefined) return o[col]; } catch (e) { /* fall through */ } }
+    if (sv) { try { var o = JSON.parse(sv); if (o[col] !== undefined) return o[col]; } catch (e) {} }
     var td = tr.children[idx]; var t = td ? td.textContent.trim() : "";
     var n = parseFloat(t.replace(/[,\s]/g, "")); return isNaN(n) || !/^[−\-]?[\d,.\s]+$/.test(t) ? t.toLowerCase() : n;
   }
@@ -67,7 +63,6 @@
     clear.addEventListener("click", function () { $all(".sn-filter-chip", g).forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); sync(); });
   });
 
-  /* ---------- tabs (APG: automatic activation) ---------- */
   $all('.sn-tabs[role="tablist"]').forEach(function (list) {
     var tabs = $all('[role="tab"]', list);
     function pick(t, focus) {
@@ -85,7 +80,6 @@
     });
   });
 
-  /* ---------- segmented controls (APG radio group) + Built/Projected toggle ---------- */
   $all('.sn-segmented-control[role="radiogroup"]').forEach(function (g) {
     var rs = $all('[role="radio"]', g);
     function pick(r, focus) {
@@ -108,7 +102,6 @@
     if (g.hasAttribute("data-theme-choice")) { var cur = S.prefs.get().theme; rs.forEach(function (r) { var on = r.getAttribute("data-value") === cur; r.setAttribute("aria-checked", on ? "true" : "false"); r.tabIndex = on ? 0 : -1; }); }
   });
 
-  /* ---------- navigation drawer (focus trap, Esc, scrim) ---------- */
   var drawer = document.getElementById("nav"), opener = document.querySelector("[data-opener]");
   if (drawer && opener) {
     var panel = drawer.querySelector(".sn-nav-drawer__panel"), outside = $all("[data-drawer-inert]");
@@ -127,7 +120,6 @@
     });
   }
 
-  /* ---------- figures: zoom, pan, enlarge, neighbours, node filter ---------- */
   function setZoom(canvas, z, x, y) {
     var svg = canvas.querySelector("svg:not([hidden])") || canvas.querySelector("svg");
     canvas._z = Math.max(1, Math.min(4, z)); canvas._x = x || 0; canvas._y = y || 0;
@@ -162,7 +154,6 @@
     canvas.addEventListener("pointerup", function () { drag = null; canvas.removeAttribute("data-dragging"); });
     canvas.addEventListener("wheel", function (e) { if (!e.ctrlKey) return; e.preventDefault(); setZoom(canvas, canvas._z * (e.deltaY < 0 ? 1.1 : 0.9), canvas._x, canvas._y); }, { passive: false });
 
-    /* neighbour highlight: nodes carry data-node; edges data-from/data-to */
     function light(id, on) {
       var svg = canvas; var nb = {};
       $all("[data-from],[data-to]", svg).forEach(function (ed) {
@@ -198,7 +189,6 @@
     if (enl) enl.addEventListener("click", function () { openViewer(fig, enl); });
   });
 
-  /* ---------- MediaViewer (full-screen, zoom, Esc returns focus) ---------- */
   var mv = document.getElementById("mv");
   function openViewer(fig, from) {
     if (!mv) return;
@@ -224,7 +214,6 @@
     });
   }
 
-  /* ---------- AppHeader More actions: theme (APG menu: arrows, Home/End, Esc, Tab) ---------- */
   var mb = document.getElementById("hmore-btn"), menu = document.getElementById("hmore");
   if (mb && menu) {
     var items = $all('[role="menuitemradio"]', menu);
@@ -245,7 +234,6 @@
     document.addEventListener("pointerdown", function (e) { if (!menu.hidden && !menu.contains(e.target) && !mb.contains(e.target)) closeM(false); });
   }
 
-  /* ---------- TOC: mark the section in view ---------- */
   var tocLinks = $all(".sn-report-toc a[href^='#']");
   if ("IntersectionObserver" in window && tocLinks.length) {
     var map = {}; tocLinks.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
@@ -255,7 +243,6 @@
     Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
 
-  /* ---------- quick search shortcut moves to the page catalogue search ---------- */
   document.addEventListener("keydown", function (e) {
     var typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     if (((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) { var q = document.getElementById("t-pages-q"); if (q) { e.preventDefault(); q.focus(); } }

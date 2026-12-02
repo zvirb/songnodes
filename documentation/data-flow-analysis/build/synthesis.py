@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ux  # noqa: E402  UX recommendations (pages and design-system updates)
+import ux  # noqa: E402
 
 frag_dir, out = Path(sys.argv[1]), Path(sys.argv[2])
 FR = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in frag_dir.glob("*.json")}
@@ -36,7 +36,7 @@ patch = {"debt": {}, "gaps": {}}
 for fr in FR.values():
     for d in fr["debt"]:
         patch["debt"][d["id"]] = {"effort": effort(d)}
-# gap severity: the highest severity of the debt items that share evidence files with the gap, else medium (Estimate)
+# See ADR-082: gap severity defaults to max shared-evidence debt severity else medium
 order = ["low", "medium", "high", "critical"]
 all_debt = [d for fr in FR.values() for d in fr["debt"]]
 for fr in FR.values():

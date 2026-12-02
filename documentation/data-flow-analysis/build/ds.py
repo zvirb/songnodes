@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]          # repo root (…/songnodes)
+ROOT = Path(__file__).resolve().parents[3]
 DS = ROOT / "design-system"
 
 

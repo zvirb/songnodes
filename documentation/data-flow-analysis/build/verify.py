@@ -48,13 +48,12 @@ def main():
     F = json.loads((OUT / "findings.json").read_text(encoding="utf-8"))
     web, sheet = WEB.read_text(encoding="utf-8"), SHEET.read_text(encoding="utf-8")
     import html as htmllib
-    web_txt, sheet_txt = htmllib.unescape(web), htmllib.unescape(sheet)      # parity compares decoded markup
+    web_txt, sheet_txt = htmllib.unescape(web), htmllib.unescape(sheet)
     tmp = OUT / "build" / "evidence"
     tmp.mkdir(exist_ok=True)
     (tmp / "web-own.html").write_text(own_markup(web), encoding="utf-8")
     (tmp / "sheet-own.html").write_text(own_markup(sheet), encoding="utf-8")
 
-    # 1 linter
     r = run([sys.executable, str(DSDIR / "linters" / "check.py"), str(tmp / "web-own.html"), str(tmp / "sheet-own.html"), "--json"])
     try:
         found = json.loads(r.stdout or "[]")
@@ -62,7 +61,6 @@ def main():
         found = [{"raw": r.stdout[-500:]}]
     gate(1, "linter", not found, "%d findings from design-system/linters/check.py" % len(found), found[:20])
 
-    # 2 token audit (own markup + every standalone figure body)
     rx = {"colour": r"(?<!&)#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(", "font-size": r"font-size\s*[:=]\s*['\"]?\d", "spacing": r"(?:margin|padding|gap)\s*:\s*\d", "radius": r"(?:border-radius\s*:\s*\d|\brx\s*[:=]\s*['\"]?\d)",
           "inline-style": r'style="[^"]*\d(?:px|rem|pt|mm)'}
     hits = []
@@ -71,13 +69,13 @@ def main():
         t = re.sub(r"<script\b[^>]*>.*?</script\b[^>]*>", "", t, flags=re.S | re.I)
         return "\n".join(re.findall(r"<style>.*?</style>|<[^>]+>", t, flags=re.S))
     for label, text in (("web", own_markup(web)), ("sheet", own_markup(sheet))):
-        body = styling(re.sub(r"<svg class=\"sn-icon\".*?</svg>", "", text, flags=re.S))       # design-system icon markup
+        body = styling(re.sub(r"<svg class=\"sn-icon\".*?</svg>", "", text, flags=re.S))
         for k, p in rx.items():
             for m in re.finditer(p, body):
                 hits.append("%s %s: %s" % (label, k, body[max(0, m.start() - 40):m.end() + 20].replace("\n", " ")))
     for svgf in sorted(OUT.glob("*.svg")):
         t = svgf.read_text(encoding="utf-8")
-        t = styling(re.sub(r"<style>.*?</style>", "", t, flags=re.S))                 # the inlined design system removed
+        t = styling(re.sub(r"<style>.*?</style>", "", t, flags=re.S))
         for k, p in rx.items():
             for m in re.finditer(p, t):
                 hits.append("%s %s: %s" % (svgf.name, k, t[max(0, m.start() - 30):m.end() + 20]))
@@ -90,7 +88,6 @@ def main():
                 hits.append("%s colour: %s" % (name, t[max(0, m.start() - 30):m.end() + 10]))
     gate(2, "tokens", not hits, "%d literal colours, sizes, spacing or radii outside design-system definitions" % len(hits), hits[:30])
 
-    # 3 parity
     import pypdf
     pdf_text = re.sub(r"\s+", " ", " ".join((p.extract_text() or "") for p in pypdf.PdfReader(str(PDF)).pages)) if PDF.exists() else ""
     pdf_flat = re.sub(r"\s+", "", pdf_text)
@@ -104,7 +101,7 @@ def main():
     pdf_needle = {"page": lambda p: p["title"][:40], "store": lambda s: s["id"], "flow": lambda f: f.get("label", "")[:30], "gap": lambda g: g["id"], "module": lambda m: m["name"], "task": lambda t: t["id"]}
     for kind, items in kinds.items():
         for x in items:
-            n = re.sub(r"\s+", "", pdf_needle[kind](x))       # wrapped cells split words across lines: compare without whitespace
+            n = re.sub(r"\s+", "", pdf_needle[kind](x))  # See ADR-082: compare whitespace-stripped parity for wrapped cells
             if n and n not in pdf_flat:
                 miss.append("%s %s not found in PDF text (%r)" % (kind, x["id"], n))
     for p in F["personas"]:
@@ -119,7 +116,6 @@ def main():
     miss += ["flow %s not drawn in D2" % u for u in undrawn]
     gate(3, "parity", not miss, "%d items missing from a figure or table in web, sheet or PDF; %d flows undrawn" % (len(miss), len(undrawn)), miss[:40])
 
-    # 4 diagrams
     svgs = sorted(OUT.glob("*.svg"))
     r = run(["node", str(HERE / "check_diagrams.mjs"), str(OUT)], cwd=str(HERE)) if (HERE / "check_diagrams.mjs").exists() else None
     res = {}
@@ -136,7 +132,6 @@ def main():
     ok4 = r is not None and r.returncode == 0 and not bad and "error" not in res and through == 0
     gate(4, "diagrams", ok4, "%d SVGs checked; %d with overflow, collision or text under 9.5 px; %d edges through nodes; crossings %s" % (len(svgs), len(bad), through, crossings), bad or res.get("error"))
 
-    # 5 pdf
     notes, fails = [], []
     if PDF.exists():
         info = run(["pdfinfo", str(PDF)]).stdout
@@ -161,7 +156,7 @@ def main():
         if links < 13:
             fails.append("contents page has %d links (need at least 13)" % links)
         for old in list(tmp.glob("pg-*.pgm")) + list(SHOTS.glob("pdf-*.png")):
-            old.unlink()                                                   # images from an earlier, longer render
+            old.unlink()
         run(["pdftoppm", "-r", "30", "-gray", str(PDF), str(tmp / "pg")])
         from PIL import Image
         blanks = []
@@ -170,11 +165,11 @@ def main():
             im = Image.open(p)
             w, h = im.size
             px = im.load()
-            body_end = int(h * 0.88)                                 # above the footer band
+            body_end = int(h * 0.88)
             rows = [y for y in range(int(h * 0.04), body_end) if any(px[x, y] < 235 for x in range(0, w, 2))]
             empty = 1 - ((rows[-1] - rows[0]) / (body_end - h * 0.04) if rows else 0)
             land = [float(pg.mediabox.width) > float(pg.mediabox.height) for pg in rd.pages]
-            before_turn = i + 1 < len(land) and land[i + 1] != land[i]      # a landscape page cannot start mid-page
+            before_turn = i + 1 < len(land) and land[i + 1] != land[i]  # See ADR-082: landscape page cannot start mid-page
             if 0 < i < len(imgs) - 1 and empty > 0.40 and not before_turn:
                 blanks.append((i + 1, round(empty, 2)))
         if blanks:
@@ -183,7 +178,7 @@ def main():
         run(["pdftoppm", "-r", "70", "-png", str(PDF), str(SHOTS / "pdf")])
     else:
         fails.append("no PDF")
-    # Chromium shrinks every printed page when any portrait block is wider than the portrait content width
+    # See ADR-082: Chromium shrinks all printed pages if any portrait block overflows
     ov = run(["node", "-e", "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:703,height:1000}});"
               "await p.goto('file://%s');await p.emulateMedia({media:'print'});"
               "console.log(await p.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>!e.closest('.sn-print-wide')&&e.getBoundingClientRect().right>705).length));await b.close()})()" % SHEET], cwd=str(HERE))
@@ -193,19 +188,17 @@ def main():
         fails.append("%d elements overflow the portrait width (the whole PDF would be shrunk)" % n_ov)
     gate(5, "pdf", not fails, "; ".join(notes + fails) if (notes or fails) else "ok", fails)
 
-    # 6 colour
     figsvg = "".join(f.read_text(encoding="utf-8").split("</style>", 1)[-1] for f in svgs)
     mods = len(re.findall(r"var\(--mod-|--m-|sn-m-", figsvg))
     import shutil, tempfile
-    with tempfile.TemporaryDirectory() as td:                      # run the generator on a copy, never in the repo
+    with tempfile.TemporaryDirectory() as td:  # See ADR-082: run colour-audit generator on a copy, never in-repo
         cp = Path(td) / "ds"
         shutil.copytree(DSDIR / "source", cp / "source")
         r = run([sys.executable, str(cp / "source" / "build_tokens.py"), str(cp)])
     contrast_ok = "all pairs pass" in r.stdout
     gate(6, "colour", mods == 0 and contrast_ok, "%d module-colour uses in figures; design-system contrast report %s; greyscale shots for QA in build/evidence" % (mods, "passes" if contrast_ok else "FAILS"))
 
-    # 7 + 8 browser checks
-    import ds as dsmod                       # the reference page (HomePage preview) with the design system loaded, as its preview harness does
+    import ds as dsmod
     D = dsmod.load()
     ref = (DSDIR / "components" / "HomePage" / "preview.html").read_text(encoding="utf-8")
     inject = "<style>%s</style><style>%s</style><script>%s</script><script>SongNodes.prefs.init();</script>" % (D["tokens_css"], D["bundle_css"], D["bundle_js"])
@@ -221,7 +214,6 @@ def main():
          "%d console errors, %d unresolved anchors, %d network requests with the network blocked" % (len(b.get("console_errors", [])), len(b.get("bad_anchors", [])), len(b.get("network", []))),
          {k: b.get(k) for k in ("console_errors", "bad_anchors", "network")})
 
-    # 9 secrets
     pat = r"(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|(?:secret|password|token)[\"']?\s*[:=]\s*[\"'][^\"'\s]{12,}[\"'])"
     shits = []
     for f in [WEB, SHEET, OUT / "findings.json"] + list(OUT.glob("*.md")) + list(OUT.glob("todo/*.md")):
@@ -232,7 +224,6 @@ def main():
             shits.append("PDF: %s…" % m.group(0)[:12])
     gate(9, "secrets", not shits, "%d secret-shaped strings in outputs" % len(shits), shits[:10])
 
-    # 10 claims
     HO = json.loads((HERE / "handover.json").read_text(encoding="utf-8")) if (HERE / "handover.json").exists() else F["handover"]
     urls = [v for k, v in HO["items"] if str(v).startswith("https://github.com/")]
     bad10 = []
