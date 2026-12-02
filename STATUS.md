@@ -3631,3 +3631,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile shared/metrics/fastapi_metrics.py shared/templates/base_fastapi_service.py`, `node --check shared/metrics/node-metrics.js`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt33-tests-unit-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT35` (`sql/`).
 <!-- SLOT:CMT34 END -->
+
+<!-- SLOT:CMT35 BEGIN -->
+### CMT35 — Comment ratchet cleanup for `sql` (completed 2026-12-02)
+- Scope: Deleted 24 tautology comments across `sql/migrations/run_migrations.py` (5) and `sql/performance-test.py` (19), left line-1 `#!/usr/bin/env python3` shebangs in both files in place (24 deleted / 0 moved / 2 left), and added `sql` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile sql/migrations/run_migrations.py sql/performance-test.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt34-shared-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT36` (`frontend/src/examples/`).
+<!-- SLOT:CMT35 END -->

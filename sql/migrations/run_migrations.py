@@ -43,7 +43,6 @@ class MigrationRunner:
         """Create schema_migrations table if it doesn't exist"""
         try:
             with self.connection.cursor() as cursor:
-                # Check if migrations table exists
                 cursor.execute("""
                     SELECT EXISTS (
                         SELECT FROM information_schema.tables 
@@ -192,7 +191,6 @@ class MigrationRunner:
         
         applied_migrations = self.get_applied_migrations()
         
-        # Find migrations to rollback (in reverse order)
         migrations_to_rollback = []
         for version in reversed(applied_migrations):
             if version == target_version:
@@ -263,7 +261,6 @@ class MigrationRunner:
         applied_migrations = self.get_applied_migrations()
         issues_found = False
         
-        # Check for applied migrations with changed checksums
         with self.connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
             cursor.execute("""
                 SELECT version, checksum FROM musicdb.schema_migrations
@@ -287,7 +284,6 @@ class MigrationRunner:
                     print(f"⚠️ Migration file missing: {migration_file}")
                     issues_found = True
         
-        # Check for orphaned rollback files
         available_down = self.get_available_migrations("down")
         for rollback_file in available_down:
             version = rollback_file.stem.replace("_down", "")
@@ -315,7 +311,6 @@ def main():
     
     args = parser.parse_args()
     
-    # Get password from environment if not provided
     password = args.password or os.getenv("DB_PASSWORD")
     if not password:
         password = input("Database password: ")
