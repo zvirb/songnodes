@@ -1,8 +1,3 @@
-/**
- * Comprehensive Health Check Service for Song Nodes Infrastructure
- * Provides detailed health monitoring for all system components
- */
-
 const express = require('express');
 const { Pool } = require('pg');
 const redis = require('redis');
@@ -23,10 +18,8 @@ class HealthCheckService {
   }
 
   setupMetrics() {
-    // Create metrics registry
     const register = new promClient.Registry();
     
-    // Health check metrics
     const healthCheckDuration = new promClient.Histogram({
       name: 'health_check_duration_seconds',
       help: 'Duration of health checks in seconds',
@@ -79,7 +72,6 @@ class HealthCheckService {
 
   async initializeConnections() {
     try {
-      // Initialize PostgreSQL connection pool
       this.dbPool = new Pool({
         connectionString: process.env.DATABASE_URL || 'postgresql://musicdb_user:musicdb_secure_pass_2024@db-connection-pool:6432/musicdb',
         max: 5,
@@ -87,7 +79,6 @@ class HealthCheckService {
         connectionTimeoutMillis: 5000,
       });
 
-      // Initialize Redis connection
       const redisPassword = process.env.REDIS_PASSWORD || 'redis_secure_pass_2024';
       const redisUrl = process.env.REDIS_URL || `redis://:${redisPassword}@redis:6379`;
 
@@ -127,18 +118,15 @@ class HealthCheckService {
       const client = await this.dbPool.connect();
       
       try {
-        // Test query with timeout
         const result = await client.query('SELECT 1 as health_check, NOW() as timestamp, version() as version');
         const responseTime = Date.now() - start;
         
-        // Check connection pool stats
         const poolStats = {
           totalCount: this.dbPool.totalCount,
           idleCount: this.dbPool.idleCount,
           waitingCount: this.dbPool.waitingCount
         };
 
-        // Update metrics
         this.metrics.connectionMetrics.labels('postgres', 'total').set(poolStats.totalCount);
         this.metrics.connectionMetrics.labels('postgres', 'idle').set(poolStats.idleCount);
         this.metrics.connectionMetrics.labels('postgres', 'waiting').set(poolStats.waitingCount);
@@ -180,11 +168,9 @@ class HealthCheckService {
       const pong = await this.redisClient.ping();
       const responseTime = Date.now() - start;
       
-      // Get Redis info
       const memoryInfo = await this.redisClient.info('memory');
       const statsInfo = await this.redisClient.info('stats');
       
-      // Parse key metrics
       const parseInfo = (infoStr) => {
         const result = {};
         infoStr.split('\r\n').forEach(line => {
@@ -238,7 +224,6 @@ class HealthCheckService {
     const memoryUsagePercent = (systemMemory.used / systemMemory.total) * 100;
     const heapUsagePercent = (usage.heapUsed / usage.heapTotal) * 100;
     
-    // Update metrics
     this.metrics.systemMetrics.labels('memory_usage_percent').set(memoryUsagePercent);
     this.metrics.systemMetrics.labels('heap_usage_percent').set(heapUsagePercent);
     
@@ -272,7 +257,6 @@ class HealthCheckService {
     try {
       const diskUsage = await this.getDiskUsage('/');
       
-      // Update metrics
       this.metrics.systemMetrics.labels('disk_usage_percent').set(diskUsage.usagePercent);
       
       const status = diskUsage.usagePercent > 90 ? 'unhealthy' : 
@@ -298,10 +282,8 @@ class HealthCheckService {
     const loadAvg = os.loadavg();
     const cpuCount = cpus.length;
     
-    // Calculate load average as percentage
     const loadPercent = (loadAvg[0] / cpuCount) * 100;
     
-    // Update metrics
     this.metrics.systemMetrics.labels('cpu_load_percent').set(loadPercent);
     this.metrics.systemMetrics.labels('cpu_count').set(cpuCount);
     
@@ -401,7 +383,6 @@ class HealthCheckService {
   }
 
   async checkExternalDependencies() {
-    // Check external services if any
     return {
       status: 'healthy',
       details: {
@@ -411,7 +392,7 @@ class HealthCheckService {
   }
 
   async getDiskUsage(path) {
-    // Simple disk usage check (Linux/Unix)
+    // See ADR-024: getDiskUsage assumes POSIX df -h in container runtime
     return new Promise((resolve, reject) => {
       const { exec } = require('child_process');
       exec(`df -h ${path}`, (error, stdout, _stderr) => {
@@ -447,7 +428,6 @@ class HealthCheckService {
         results[name] = await check();
         const duration = (Date.now() - checkStart) / 1000;
         
-        // Update metrics
         this.metrics.healthCheckDuration
           .labels(name, results[name].status)
           .observe(duration);
@@ -485,7 +465,6 @@ class HealthCheckService {
   setupRoutes() {
     this.app.use(express.json());
     
-    // Basic health check
     this.app.get('/health', async (req, res) => {
       const health = await this.runAllChecks();
       const statusCode = health.status === 'healthy' ? 200 : 
@@ -493,7 +472,6 @@ class HealthCheckService {
       res.status(statusCode).json(health);
     });
 
-    // Kubernetes readiness probe
     this.app.get('/health/ready', async (req, res) => {
       const health = await this.runAllChecks();
       const ready = health.status === 'healthy' && 
@@ -509,7 +487,6 @@ class HealthCheckService {
       });
     });
 
-    // Kubernetes liveness probe
     this.app.get('/health/live', (req, res) => {
       res.status(200).json({ 
         alive: true, 
@@ -518,7 +495,6 @@ class HealthCheckService {
       });
     });
 
-    // Individual component checks
     this.app.get('/health/:component', async (req, res) => {
       const component = req.params.component;
       if (this.checks.has(component)) {
@@ -539,13 +515,11 @@ class HealthCheckService {
       }
     });
 
-    // Prometheus metrics endpoint
     this.app.get('/metrics', async (req, res) => {
       res.set('Content-Type', this.metrics.register.contentType);
       res.end(await this.metrics.register.metrics());
     });
 
-    // Health check summary
     this.app.get('/health/summary', async (req, res) => {
       const health = await this.runAllChecks();
       const summary = {
@@ -590,7 +564,6 @@ class HealthCheckService {
   }
 }
 
-// Handle graceful shutdown
 process.on('SIGTERM', async () => {
   console.log('Received SIGTERM, shutting down gracefully');
   if (global.healthService) {
@@ -607,7 +580,6 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-// Start the service
 if (require.main === module) {
   const service = new HealthCheckService();
   global.healthService = service;

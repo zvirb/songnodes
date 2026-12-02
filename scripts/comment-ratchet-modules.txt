@@ -36,3 +36,4 @@ commitlint.config.js
 frontend/src/shell
 tests/utils
 frontend/src/features/trackDetail
+services/health-monitor

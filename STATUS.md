@@ -3603,3 +3603,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/features/trackDetail && npx tsc --noEmit -p . && npx vitest run src/features/trackDetail` (2 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt29-tests-utils-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT31` (`services/health-monitor/`).
 <!-- SLOT:CMT30 END -->
+
+<!-- SLOT:CMT31 BEGIN -->
+### CMT31 — Comment ratchet cleanup for `services/health-monitor` (completed 2026-12-02)
+- Scope: Deleted 24 comments in `services/health-monitor/health-check.js` (23 tautologies + 1 stale comment `// Check external services if any` at L404 flagged for returning hardcoded `none configured`), moved POSIX `df -h` runtime constraint Decision Record (L414) to `docs/adr/ADR-024-health-monitor-posix-df-disk-check.md` (`// See ADR-024: getDiskUsage assumes POSIX df -h in container runtime`) (24 deleted / 1 moved / 0 left), and added `services/health-monitor` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `node --check services/health-monitor/health-check.js`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt30-frontend-trackdetail-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT32` (`services/library/`).
+<!-- SLOT:CMT31 END -->
