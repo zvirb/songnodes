@@ -23,7 +23,6 @@ from ollama_extractor import OllamaExtractor, OllamaConfig, ExtractionResult
 from common.secrets_manager import get_database_url, validate_secrets
 from common.health_monitor import ResourceMonitor
 
-# Configure structured logging
 structlog.configure(
     processors=[
         structlog.contextvars.merge_contextvars,
@@ -39,11 +38,10 @@ structlog.configure(
 
 logger = structlog.get_logger(__name__)
 
-# Browser concurrency control - CRITICAL for production stability
+# See ADR-060: cap concurrent browsers via semaphore to prevent OOM
 MAX_CONCURRENT_BROWSERS = int(os.getenv("MAX_CONCURRENT_BROWSERS", "3"))
 browser_semaphore = asyncio.Semaphore(MAX_CONCURRENT_BROWSERS)
 
-# Prometheus metrics
 collection_tasks_total = Counter('collection_tasks_total', 'Total collection tasks', ['status'])
 extraction_tasks_total = Counter('extraction_tasks_total', 'Total extraction tasks', ['status'])
 active_collections = Gauge('active_collections', 'Active collection sessions')
@@ -52,12 +50,9 @@ extraction_duration = Histogram('extraction_duration_seconds', 'Extraction durat
 queued_collections = Gauge('queued_collections', 'Collections waiting for browser slot')
 
 
-# ===================
-# DATA MODELS
-# ===================
 class NavigationStep(BaseModel):
     """Single navigation step"""
-    type: str  # 'click', 'type', 'scroll', 'wait', 'wait_for_selector'
+    type: str
     selector: Optional[str] = None
     text: Optional[str] = None
     value: Optional[str] = None
@@ -69,14 +64,14 @@ class NavigationStep(BaseModel):
 class CollectionRequest(BaseModel):
     """Request to start a collection task"""
     session_name: str
-    collector_type: str  # 'music_discovery', 'tracklist_finder', 'artist_info', etc.
+    collector_type: str
     target_url: str
     navigation_steps: Optional[List[NavigationStep]] = []
-    extraction_type: str  # 'tracklist', 'artist', 'event', 'metadata'
+    extraction_type: str
     ollama_model: Optional[str] = "llama3.2:3b"
     browser_config: Optional[Dict[str, Any]] = {}
     collect_screenshots: bool = True
-    auto_extract: bool = True  # Automatically extract after collection
+    auto_extract: bool = True
 
 
 class CollectionResponse(BaseModel):
@@ -96,9 +91,6 @@ class ExtractionRequest(BaseModel):
     custom_prompt: Optional[str] = None
 
 
-# ===================
-# DATABASE MANAGER
-# ===================
 class DatabaseManager:
     """Manages database operations for collected data"""
 
@@ -203,7 +195,6 @@ class DatabaseManager:
     ):
         """Save extraction result to database"""
         async with self.session_factory() as session:
-            # Create extraction job record
             job_query = text("""
                 INSERT INTO ollama_extraction_jobs (
                     id, raw_data_id, model_name, extraction_type, prompt_template,
@@ -230,7 +221,6 @@ class DatabaseManager:
                 "error_message": extraction_result.error_message
             })
 
-            # Update raw data record
             update_query = text("""
                 UPDATE raw_collected_data
                 SET llm_extracted_data = :extracted_data,
@@ -259,7 +249,6 @@ class DatabaseManager:
     ):
         """Update collection session status"""
         async with self.session_factory() as session:
-            # Update session with proper completion timestamp
             if status in ('completed', 'failed'):
                 query = text("""
                     UPDATE collection_sessions
@@ -285,28 +274,22 @@ class DatabaseManager:
             await session.commit()
 
 
-# ===================
-# APPLICATION LIFECYCLE
-# ===================
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifecycle manager"""
-    # Validate secrets
     if not validate_secrets():
         logger.error("Required secrets missing")
         raise RuntimeError("Required secrets missing")
 
-    # Initialize database
     db_url = get_database_url(async_driver=True, use_connection_pool=True)
     app.state.db = DatabaseManager(db_url)
 
-    # Initialize resource monitor (memory-only for SQLAlchemy)
+    # See ADR-060: initialize ResourceMonitor memory-only because browser-collector uses SQLAlchemy
     app.state.resource_monitor = ResourceMonitor(
         service_name="browser-collector"
     )
     logger.info("✅ Resource monitor initialized")
 
-    # Initialize Ollama extractor
     env_ollama_url = os.getenv("OLLAMA_URL")
     if env_ollama_url:
         ollama_url = env_ollama_url
@@ -318,7 +301,6 @@ async def lifespan(app: FastAPI):
         ollama_url = "http://localhost:11434"
     app.state.ollama = OllamaExtractor(OllamaConfig(base_url=ollama_url))
 
-    # Check Ollama health
     health = await app.state.ollama.health_check()
     if health["status"] == "healthy":
         logger.info("Ollama service connected", models=health["available_models"])
@@ -329,14 +311,10 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Cleanup
     await app.state.ollama.close()
     logger.info("Browser collector service stopped")
 
 
-# ===================
-# FASTAPI APPLICATION
-# ===================
 app = FastAPI(
     title="Browser Automation Data Collector",
     description="Human-like browser automation with Ollama LLM extraction",
@@ -344,7 +322,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -361,14 +338,11 @@ async def health_check():
     from fastapi.responses import JSONResponse
 
     try:
-        # Check resource thresholds first (memory only)
         resource_monitor = app.state.resource_monitor
         if resource_monitor:
             try:
-                # Check system memory
                 memory_check = resource_monitor.check_memory()
 
-                # If memory threshold exceeded, return 503
                 if memory_check.get("status") == "critical":
                     return JSONResponse(
                         status_code=503,
@@ -383,7 +357,6 @@ async def health_check():
                         }
                     )
             except HTTPException as he:
-                # Resource threshold exceeded - return 503
                 raise he
 
         ollama_health = await app.state.ollama.health_check()
@@ -395,7 +368,6 @@ async def health_check():
             "timestamp": datetime.now().isoformat()
         }
 
-        # Add resource monitoring checks
         if resource_monitor:
             health_response['resources'] = {
                 'memory': resource_monitor.check_memory()
@@ -404,7 +376,6 @@ async def health_check():
         return health_response
 
     except HTTPException:
-        # Re-raise 503 errors from resource checks
         raise
     except Exception as e:
         logger.error("Health check failed", error=str(e))
@@ -450,7 +421,6 @@ async def collect_data(
         active_collections.inc()
         collection_tasks_total.labels(status="started").inc()
 
-        # Create database session
         session_id = await app.state.db.create_collection_session(
             session_name=request.session_name,
             collector_type=request.collector_type,
@@ -458,8 +428,7 @@ async def collect_data(
             target_url=request.target_url
         )
 
-        # CRITICAL: Acquire semaphore to limit concurrent browsers
-        # This prevents memory exhaustion and system crashes
+        # See ADR-060: hold browser_semaphore during collection to prevent OOM
         queued_collections.inc()
         logger.info(
             "Waiting for browser slot",
@@ -474,14 +443,11 @@ async def collect_data(
                 session_id=session_id
             )
 
-            # Initialize browser navigator
             browser_config = BrowserConfig(**request.browser_config)
 
             async with HumanBrowserNavigator(config=browser_config) as navigator:
-                # Convert navigation steps
                 steps = [step.model_dump() for step in request.navigation_steps]
 
-                # Perform collection with timeout to prevent hung requests
                 collection_timeout = int(os.getenv("COLLECTION_TIMEOUT_SECONDS", "300"))
 
                 try:
@@ -504,7 +470,6 @@ async def collect_data(
                         detail=f"Collection failed: {collection_result.error_message}"
                     )
 
-                # Save to database
                 raw_data_id = await app.state.db.save_collected_data(
                     session_id=session_id,
                     collection_result=collection_result
@@ -517,7 +482,6 @@ async def collect_data(
                     duration_ms=collection_result.collection_duration_ms
                 )
 
-                # Auto-extract if requested
                 extraction_result = None
                 if request.auto_extract:
                     try:
@@ -528,7 +492,6 @@ async def collect_data(
                                 model=request.ollama_model
                             )
 
-                        # Save extraction result
                         await app.state.db.save_extraction_result(
                             raw_data_id=raw_data_id,
                             extraction_result=extraction_result,
@@ -550,28 +513,22 @@ async def collect_data(
                         logger.error("Extraction failed", raw_data_id=raw_data_id, error=str(e))
                         extraction_tasks_total.labels(status="failed").inc()
 
-                # Determine if collection was truly successful based on data quality
                 has_useful_data = False
                 failure_reason = None
 
                 if extraction_result and extraction_result.success:
-                    # Check if extraction actually found data
                     extracted_data = extraction_result.extracted_data
                     if extracted_data:
-                        # For tracklist extraction, check if tracks were found
                         if request.extraction_type == "tracklist":
                             tracks = extracted_data.get("tracks", [])
                             has_useful_data = len(tracks) > 0
                             if not has_useful_data:
                                 failure_reason = "No tracks found in tracklist"
                         else:
-                            # For other extraction types, consider any extracted data as success
                             has_useful_data = True
                     else:
                         failure_reason = "Extraction returned empty data"
                 elif collection_result.raw_text:
-                    # Collection succeeded but extraction wasn't performed or failed
-                    # Check if the page indicates a 404 or error
                     raw_text_lower = collection_result.raw_text.lower()
                     if any(phrase in raw_text_lower for phrase in [
                         "not found", "404", "page not found", "deleted",
@@ -579,12 +536,10 @@ async def collect_data(
                     ]):
                         failure_reason = "Page not found (404 or deleted content)"
                     else:
-                        # Got content but no extraction - consider partial success
                         has_useful_data = True
                 else:
                     failure_reason = "No content collected"
 
-                # Update session status and metrics based on data quality
                 if has_useful_data:
                     await app.state.db.update_session_status(session_id, "completed")
                     collection_tasks_total.labels(status="success").inc()
@@ -639,7 +594,6 @@ async def extract_from_raw_data(raw_data_id: str, request: ExtractionRequest):
     Extract structured data from previously collected raw data
     """
     try:
-        # Fetch raw data from database
         async with app.state.db.session_factory() as session:
             query = text("SELECT raw_text, source_url FROM raw_collected_data WHERE id = :id")
             result = await session.execute(query, {"id": raw_data_id})
@@ -650,7 +604,6 @@ async def extract_from_raw_data(raw_data_id: str, request: ExtractionRequest):
 
             raw_text, source_url = row
 
-        # Perform extraction
         with extraction_duration.time():
             extraction_result = await app.state.ollama.extract_with_ollama(
                 raw_text=raw_text,
@@ -659,7 +612,6 @@ async def extract_from_raw_data(raw_data_id: str, request: ExtractionRequest):
                 custom_prompt=request.custom_prompt
             )
 
-        # Save result
         await app.state.db.save_extraction_result(
             raw_data_id=raw_data_id,
             extraction_result=extraction_result,

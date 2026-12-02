@@ -3778,3 +3778,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 20 `.py` files in `tests/integration`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt54-graph-visualization-api-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT56` (`services/browser-collector`).
 <!-- SLOT:CMT55 END -->
+
+<!-- SLOT:CMT56 BEGIN -->
+### CMT56 — Comment ratchet cleanup for `services/browser-collector` (completed 2026-12-02)
+- Scope: Deleted 135 tautology comments (+7 subsumed lines folded into pointers) across `common/__init__.py` (1), `common/secrets_manager.py` (9), `examples/example_usage.py` (24), `human_browser_navigator.py` (31 + 6 subsumed), `main.py` (51 + 1 subsumed), and `ollama_extractor.py` (19); moved stealth blink flag, Chrome 141+ headful-only Chrome launch, `networkidle` waiting, `browser_semaphore` OOM guard, memory-only `ResourceMonitor` init, and low `0.1` Ollama temperature into `docs/adr/ADR-060-browser-collector-playwright-and-concurrency-constraints.md` with 7 `# See ADR-060: ...` pointers (135 deleted (+7 subsumed) / 14 lines moved (7 pointers) / 0 left); added `services/browser-collector` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 10 `.py` files in `services/browser-collector`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt55-tests-integration-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: Wave 9 next smallest unratcheted modules.
+<!-- SLOT:CMT56 END -->

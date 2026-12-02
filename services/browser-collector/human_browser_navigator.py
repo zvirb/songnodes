@@ -40,15 +40,15 @@ class HumanLikeDelays(BaseModel):
 
 class BrowserConfig(BaseModel):
     """Browser configuration"""
-    browser_type: str = "chromium"  # 'chromium', 'firefox', 'webkit'
-    headless: bool = False  # False = visible browser for human-like behavior
+    browser_type: str = "chromium"
+    headless: bool = False
     viewport_width: int = 1920
     viewport_height: int = 1080
     user_agent: Optional[str] = None
     locale: str = "en-US"
     timezone: str = "America/New_York"
-    use_real_chrome: bool = True  # Use actual Chrome instead of Chromium
-    chrome_executable_path: Optional[str] = None  # Path to Chrome binary
+    use_real_chrome: bool = True
+    chrome_executable_path: Optional[str] = None
 
 
 class InteractionLog(BaseModel):
@@ -101,7 +101,6 @@ class HumanBrowserNavigator:
 
         self.playwright = await async_playwright().start()
 
-        # Get browser launcher
         if self.config.browser_type == "chromium":
             browser_launcher = self.playwright.chromium
         elif self.config.browser_type == "firefox":
@@ -111,27 +110,23 @@ class HumanBrowserNavigator:
         else:
             raise ValueError(f"Unsupported browser type: {self.config.browser_type}")
 
-        # Launch options with enhanced stealth
         launch_options: Dict[str, Any] = {
             "headless": self.config.headless,
-            # Enhanced args for bot evasion
             "args": [
                 "--no-sandbox",
                 "--disable-setuid-sandbox",
                 "--disable-dev-shm-usage",
-                "--disable-blink-features=AutomationControlled",  # Hide automation
+                "--disable-blink-features=AutomationControlled",  # See ADR-060: suppress AutomationControlled blink feature in headless and headful modes
                 "--disable-features=IsolateOrigins,site-per-process",
                 "--disable-web-security",
                 "--disable-features=VizDisplayCompositor",
             ] if self.config.headless else [
-                "--disable-blink-features=AutomationControlled",  # Hide automation even in headful mode
+                "--disable-blink-features=AutomationControlled",
             ]
         }
 
-        # Use actual Chrome if configured (recommended for realism)
-        # Note: Chrome 141+ removed old headless mode, so use Playwright's chromium for headless
+        # See ADR-060: Chrome 141+ dropped old headless mode; restrict real Chrome to headful runs
         if self.config.use_real_chrome and self.config.browser_type == "chromium" and not self.config.headless:
-            # Only use real Chrome for non-headless mode
             chrome_paths = [
                 "/usr/bin/google-chrome",
                 "/usr/bin/google-chrome-stable",
@@ -145,11 +140,9 @@ class HumanBrowserNavigator:
                     launch_options["executable_path"] = chrome_path
                     logger.info("Using real Chrome", path=chrome_path)
                     break
-        # For headless mode, use Playwright's chromium (works better with new headless)
 
         self.browser = await browser_launcher.launch(**launch_options)
 
-        # Randomized user agents for bot evasion
         user_agents = [
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -159,7 +152,6 @@ class HumanBrowserNavigator:
         ]
         selected_user_agent = self.config.user_agent or random.choice(user_agents)
 
-        # Create context with realistic settings
         context_options = {
             "viewport": {
                 "width": self.config.viewport_width,
@@ -172,12 +164,11 @@ class HumanBrowserNavigator:
             "accept_downloads": False,
             "has_touch": False,
             "is_mobile": False,
-            "permissions": ["geolocation"],  # Some sites check for this
+            "permissions": ["geolocation"],
         }
 
         self.context = await self.browser.new_context(**context_options)
 
-        # Inject stealth scripts to hide automation
         await self.context.add_init_script("""
             // Override navigator.webdriver
             Object.defineProperty(navigator, 'webdriver', {
@@ -198,7 +189,6 @@ class HumanBrowserNavigator:
             );
         """)
 
-        # Add realistic headers
         await self.context.set_extra_http_headers({
             "Accept-Language": "en-US,en;q=0.9",
             "Accept-Encoding": "gzip, deflate, br",
@@ -235,23 +225,17 @@ class HumanBrowserNavigator:
         try:
             logger.info("Starting collection", url=url, session_id=str(self.session_id))
 
-            # Create new page
             page = await self.context.new_page()
 
-            # Track page load time
             page_load_start = time.time()
 
-            # Navigate to URL
-            # Use networkidle for JavaScript-heavy sites that continue navigating
-            # This waits for network activity to stop for 500ms (no more pending requests)
+            # See ADR-060: wait for networkidle so JS-heavy sites finish async rendering
             await page.goto(url, wait_until="networkidle", timeout=60000)
 
-            # Additional delay to let any final JavaScript finish
             await self._human_delay("page_load")
 
             page_load_time = int((time.time() - page_load_start) * 1000)
 
-            # Log navigation
             self._log_interaction(
                 interaction_type="navigate",
                 duration_ms=page_load_time,
@@ -259,19 +243,16 @@ class HumanBrowserNavigator:
                 success=True
             )
 
-            # Take initial screenshot
             screenshots = []
             if collect_screenshots:
                 screenshot_path = await self._take_screenshot(page, "initial")
                 if screenshot_path:
                     screenshots.append(screenshot_path)
 
-            # Perform navigation steps if provided
             if navigation_steps:
                 for step in navigation_steps:
                     await self._execute_step(page, step)
 
-                    # Take screenshot after important steps
                     if collect_screenshots and step.get("screenshot", False):
                         screenshot_path = await self._take_screenshot(
                             page,
@@ -280,11 +261,9 @@ class HumanBrowserNavigator:
                         if screenshot_path:
                             screenshots.append(screenshot_path)
 
-            # Collect page data
             raw_html = await page.content()
             page_title = await page.title()
 
-            # Extract clean text (visible text only)
             raw_text = await page.evaluate("""() => {
                 // Remove scripts, styles, and hidden elements
                 const clone = document.body.cloneNode(true);
@@ -295,7 +274,6 @@ class HumanBrowserNavigator:
                 return clone.innerText;
             }""")
 
-            # Final screenshot
             if collect_screenshots:
                 screenshot_path = await self._take_screenshot(page, "final")
                 if screenshot_path:
@@ -414,22 +392,17 @@ class HumanBrowserNavigator:
 
     async def _human_click(self, page: Page, selector: str, text: Optional[str] = None):
         """Click with human-like mouse movement and timing"""
-        # Wait for element
         await page.wait_for_selector(selector, state="visible", timeout=10000)
 
-        # Get element
         if text:
             element = page.locator(selector, has_text=text)
         else:
             element = page.locator(selector).first
 
-        # Human-like delay before click
         await self._human_delay("click")
 
-        # Perform click
         await element.click()
 
-        # Small delay after click
         await self._human_delay("mouse_movement")
 
     async def _human_type(
@@ -444,22 +417,18 @@ class HumanBrowserNavigator:
 
         await element.wait_for(state="visible", timeout=10000)
 
-        # Click to focus
         await element.click()
         await self._human_delay("click")
 
-        # Clear if requested
         if clear:
             await element.fill("")
 
-        # Type character by character with realistic delays
         for char in text:
             await element.press_sequentially(char, delay=random.randint(
                 self.delays.min_typing_delay_ms,
                 self.delays.max_typing_delay_ms
             ))
 
-        # Small delay after typing
         await self._human_delay("typing")
 
     async def _human_scroll(self, page: Page, direction: str = "down", amount: int = 500):

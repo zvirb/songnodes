@@ -56,47 +56,39 @@ async def example_search_and_navigate():
                 "collector_type": "tracklist_finder",
                 "target_url": "https://www.1001tracklists.com",
                 "navigation_steps": [
-                    # Click search box
                     {
                         "type": "click",
                         "selector": "input[name='q']"
                     },
-                    # Type search query
                     {
                         "type": "type",
                         "selector": "input[name='q']",
                         "text": "Adam Beyer Drumcode",
                         "clear": False
                     },
-                    # Wait a bit
                     {
                         "type": "wait",
                         "duration_ms": 1000
                     },
-                    # Click search button
                     {
                         "type": "click",
                         "selector": "button[type='submit']"
                     },
-                    # Wait for results
                     {
                         "type": "wait_for_selector",
                         "selector": ".tlLink",
                         "timeout_ms": 10000
                     },
-                    # Take screenshot of results
                     {
                         "type": "wait",
                         "duration_ms": 500,
                         "screenshot": True
                     },
-                    # Click first tracklist
                     {
                         "type": "click",
                         "selector": ".tlLink:first-of-type",
                         "screenshot": True
                     },
-                    # Wait for tracklist page to load
                     {
                         "type": "wait",
                         "duration_ms": 2000
@@ -105,7 +97,7 @@ async def example_search_and_navigate():
                 "extraction_type": "tracklist",
                 "auto_extract": True,
                 "browser_config": {
-                    "headless": False,  # Visible browser for demo
+                    "headless": False,
                     "viewport_width": 1920,
                     "viewport_height": 1080
                 },
@@ -139,13 +131,11 @@ async def example_soundcloud_artist():
                 "collector_type": "artist_info",
                 "target_url": "https://soundcloud.com/carlcox",
                 "navigation_steps": [
-                    # Wait for page to load
                     {
                         "type": "wait_for_selector",
                         "selector": ".profileHeaderInfo",
                         "timeout_ms": 10000
                     },
-                    # Scroll to see more content
                     {
                         "type": "scroll",
                         "direction": "down",
@@ -182,8 +172,6 @@ async def example_reextract():
     """
     print("\n=== Example 4: Re-extraction with Custom Prompt ===\n")
 
-    # First, get a raw_data_id from a previous collection
-    # For this example, we'll assume you have one
 
     raw_data_id = "REPLACE_WITH_ACTUAL_ID"
 
@@ -252,14 +240,13 @@ async def example_batch_collection():
                     "extraction_type": "tracklist",
                     "auto_extract": True,
                     "browser_config": {
-                        "headless": True  # Headless for batch processing
+                        "headless": True
                     },
-                    "collect_screenshots": False  # Skip screenshots for speed
+                    "collect_screenshots": False
                 }
             )
             tasks.append(task)
 
-        # Collect all concurrently (note: this will spawn multiple browsers)
         responses = await asyncio.gather(*tasks, return_exceptions=True)
 
         for i, response in enumerate(responses):
@@ -297,17 +284,9 @@ async def main():
     print("="*60)
 
     try:
-        # Check health first
         await example_check_health()
 
-        # Run examples
-        # await example_simple_collection()
-        # await example_search_and_navigate()
-        # await example_soundcloud_artist()
-        # await example_batch_collection()
 
-        # Uncomment to test re-extraction (requires valid raw_data_id)
-        # await example_reextract()
 
     except httpx.ConnectError:
         print("\n❌ Error: Could not connect to browser-collector service")
