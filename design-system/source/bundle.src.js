@@ -1,5 +1,3 @@
-/* SongNodes helpers: one classic script, no imports, no network. Assigns window.SongNodes.
-   Build: source/build_bundle.py inlines the icon map (__ICONS__) and writes components/bundle.js. */
 (function () {
   "use strict";
   var ICONS = __ICONS__;
@@ -8,7 +6,6 @@
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
-  /* ---------- modules (identity colours) ---------- */
   var MODULES = [
     { key: "graph", label: "Graph", icon: "share-2", summary: "Explore how tracks connect" },
     { key: "library", label: "Library", icon: "library-big", summary: "Every track, filtered and sorted" },
@@ -20,7 +17,6 @@
     { key: "services", label: "Services", icon: "plug", summary: "Spotify, TIDAL, API keys and settings" }
   ];
 
-  /* ---------- icons ---------- */
   var WARNED = {};
   function icon(name, opts) {
     opts = opts || {};
@@ -31,12 +27,10 @@
     return '<svg class="sn-icon' + (opts.cls ? " " + esc(opts.cls) : "") + '" viewBox="0 0 24 24" width="' + size + '" height="' + size + '"' + a11y + '>' + inner + "</svg>";
   }
 
-  /* ---------- Camelot ---------- */
   var KEY_NAMES = { "1A": "A♭ minor", "1B": "B major", "2A": "E♭ minor", "2B": "F♯ major", "3A": "B♭ minor", "3B": "D♭ major", "4A": "F minor", "4B": "A♭ major", "5A": "C minor", "5B": "E♭ major", "6A": "G minor", "6B": "B♭ major", "7A": "D minor", "7B": "F major", "8A": "A minor", "8B": "C major", "9A": "E minor", "9B": "G major", "10A": "B minor", "10B": "D major", "11A": "F♯ minor", "11B": "A major", "12A": "D♭ minor", "12B": "E major" };
   var NOTE = { "C": 0, "C#": 1, "DB": 1, "D": 2, "D#": 3, "EB": 3, "E": 4, "F": 5, "F#": 6, "GB": 6, "G": 7, "G#": 8, "AB": 8, "A": 9, "A#": 10, "BB": 10, "B": 11 };
   var MINOR_BY_PC = { 8: "1A", 3: "2A", 10: "3A", 5: "4A", 0: "5A", 7: "6A", 2: "7A", 9: "8A", 4: "9A", 11: "10A", 6: "11A", 1: "12A" };
   var MAJOR_BY_PC = { 11: "1B", 6: "2B", 1: "3B", 8: "4B", 3: "5B", 10: "6B", 5: "7B", 0: "8B", 7: "9B", 2: "10B", 9: "11B", 4: "12B" };
-  /** Normalise "8a", "Am", "A minor", "F#m", "Eb" to a Camelot code, or null. */
   function camelot(input) {
     if (input == null) return null;
     var s = String(input).trim().replace("♯", "#").replace("♭", "b");
@@ -50,7 +44,6 @@
     return minor ? MINOR_BY_PC[pc] : MAJOR_BY_PC[pc];
   }
   function keyName(code) { code = camelot(code); return code ? KEY_NAMES[code] : null; }
-  /** Harmonic compatibility of a move from key a to key b: perfect | compatible | possible | clash | unknown. */
   function compat(a, b) {
     a = camelot(a); b = camelot(b);
     if (!a || !b) return { level: "unknown", label: "key ?" };
@@ -69,14 +62,12 @@
     return { level: "clash", label: "key clash" };
   }
 
-  /* ---------- energy ---------- */
   function tier(e) { e = Number(e); if (!e) return null; return e <= 4 ? "low" : e <= 7 ? "building" : "high"; }
   var TIER_LABEL = { low: "Low 1–4", building: "Building 5–7", high: "High 8–10" };
-  /** Round half away from zero on the absolute value (2.5 → 3, −2.5 → −3), after clearing float noise (harmonic-1, Q-B2, Q-E3). */
+  // See ADR-091: round half away from zero after clearing float noise (harmonic-1)
   function roundHalfUp(x) { var a = Math.floor(Math.round(Math.abs(x) * 1e6) / 1e6 + 0.5); return x < 0 && a ? -a : a; }
   function knownEnergy(e) { e = e == null || e === "" ? NaN : Number(e); return e >= 1 && e <= 10 ? e : null; }
   function knownBpm(b) { b = b == null || b === "" ? NaN : Number(b); return b > 0 && isFinite(b) ? b : null; }
-  /** Energy move labels (`energy-move-1`, DR-056): the stored identifier, the words shown for it and its verdict without set context. */
   var ENERGY_MOVES = {
     hold: { level: "perfect", label: "hold" }, step_up: { level: "perfect", label: "step up" },
     lift: { level: "clash", label: "push" }, jarring: { level: "clash", label: "jarring" },
@@ -84,8 +75,7 @@
     unknown: { level: "unknown", label: "energy ?" }
   };
   function energyMove(move) { var m = ENERGY_MOVES[move] || ENERGY_MOVES.unknown; return { level: m.level, label: m.label, move: ENERGY_MOVES[move] ? move : "unknown" }; }
-  /** Judge an energy step between consecutive set tracks (Naarm rules, harmonic-1). The one-decimal delta is rounded half away
-   *  from zero first; `move` is the energy-move-1 identifier (hold, step_up, lift, jarring, reset_drop, step_down, unknown). */
+  // See ADR-091: judge energy steps by Naarm harmonic-1 rules (DR-056)
   function energyStep(prev, next, before) {
     prev = knownEnergy(prev); next = knownEnergy(next);
     if (prev == null || next == null) return { level: "unknown", label: "energy ?", move: "unknown" };
@@ -99,8 +89,7 @@
     return { level: "clash", label: "drop −" + -n + ": jarring, drop 2–4 at once", move: "jarring" };
   }
   function bpmLevel(g) { return g <= 2 ? "perfect" : g <= 4 ? "compatible" : g <= 8 ? "possible" : "clash"; }
-  /** Judge a tempo move a → b (harmonic-1). Gaps round half up on the absolute value. When the halved or doubled target is
-   *  strictly closer and within 8, it is a half- or double-time move, judged on that gap but never better than compatible. */
+  // See ADR-091: half/double-time tempo moves cap at compatible (harmonic-1)
   function bpmStep(a, b) {
     a = knownBpm(a); b = knownBpm(b);
     if (a == null || b == null) return { level: "unknown", label: "BPM ?", relation: null, gap: null };
@@ -111,13 +100,10 @@
     return { level: bpmLevel(ad), label: d === 0 ? "same BPM" : (d > 0 ? "+" : "−") + ad + " BPM", relation: "direct", gap: ad };
   }
 
-  /* ---------- graph (GraphStyles 1.5.0, DR-034 to DR-037): strength bands and the ring layout ---------- */
   var EDGE_CUTS_DEFAULT = [0.25, 0.5, 0.75];
   var EDGE_BAND_LABEL = { 1: "Weak", 2: "Fair", 3: "Strong", 4: "Very strong" };
-  /** Strength band 1–4 of a link weight 0–1, using the cut points the weekly run fitted (default 0.25 / 0.50 / 0.75 until it has). */
   function edgeBand(w, cuts) { cuts = cuts || EDGE_CUTS_DEFAULT; w = Number(w) || 0; return w < cuts[0] ? 1 : w < cuts[1] ? 2 : w < cuts[2] ? 3 : 4; }
-  /** Fit the band cut points to the library's own link weights by two methods: quartiles (used) and 4-class natural breaks
-   *  (Jenks, on weights rounded to 0.01) as the cross-check. agree = every cut within 0.10. Under 200 links: the defaults. */
+  // See ADR-091: fit quartiles cross-checked by 4-class Jenks; default under 200 links
   function fitEdgeCuts(weights) {
     var w = (weights || []).map(Number).filter(function (x) { return x >= 0 && x <= 1; }).sort(function (a, b) { return a - b; });
     if (w.length < 200) return { cuts: EDGE_CUTS_DEFAULT.slice(), quartiles: null, breaks: null, agree: null, links: w.length, method: "default" };
@@ -139,9 +125,7 @@
     var agree = brk.every(function (b, x) { return Math.abs(b - quart[x]) <= 0.1; });
     return { cuts: quart, quartiles: quart, breaks: brk, agree: agree, links: w.length, method: "quartiles" };
   }
-  /** Which links to draw (DR-035). Every link gets its band; a Weak link is shown only when it is one of either end's two
-   *  strongest links, touches the anchor (now playing), or touches a focused track (hovered or selected).
-   *  links: [{source, target, weight}]; opts: {cuts, anchor, focus: [ids]}. Returns [{link, band, show, focus}] weakest first. */
+  // See ADR-091: show weak links only if top-2 per end or touching anchor/focus (DR-035)
   function edgeVisibility(links, opts) {
     opts = opts || {};
     var cuts = opts.cuts || EDGE_CUTS_DEFAULT, focus = {}, top = {}, per = {};
@@ -154,18 +138,9 @@
       return { link: l, band: band, show: show, focus: f, i: i };
     }).sort(function (a, b) { return a.link.weight - b.link.weight || a.i - b.i; });
   }
-  /** The box a track keeps clear around its seat: the node with its state ring (r + 4), its label as drawn at zoom 1.5
-   *  (12px text, 10px gap, 3px halo) and, for now playing, the "Now" tag above. labelWidth = the label's width in CSS px at 100%
-   *  (measureText of "Artist Title", max 40 characters). Now playing is always labelled, so its label is kept clear at 100%.
-   *  Returns [left, top, right, bottom] from the centre. */
+  // See ADR-091: seat clearance box reserves state ring, zoom-1.5 label, and Now tag
   function seatBox(r, labelWidth, now) { var h = Math.max(r + 5, 8); return [-h, now ? -(r + 24) : -h, Math.max(h, r + (labelWidth ? (10 + labelWidth) / (now ? 1 : 1.5) + 2 : 0)), h]; }
-  /** Ring layout (DR-034): seats tracks on rings around an anchor so link strength sets order, not distance.
-   *  nodes: [{id, box?: [l, t, r, b]}]; links: [{source, target, weight}];
-   *  opts: {anchor, first: 58, step: 40, aspect: 1.7, seatGap: 30, sector: pi/6, prev: {id: {x, y, ring}} (seats to keep)}.
-   *  1.16.0: a track reached through another track (not the anchor) takes a seat within `sector` (radians, each side) of its
-   *  parent's angle, moving out a ring rather than across the centre; tracks with no seated link (other components, unlinked
-   *  tracks) share the outer rings, starting at the ring after the anchor's own component, instead of one new ring each.
-   *  Returns {pos: {id: {x, y, ring}}, anchor, rings}. Same input, same output. */
+  // See ADR-091: deterministic ring layout around anchor by strength (DR-034)
   function ringLayout(nodes, links, opts) {
     opts = opts || {};
     var FIRST = opts.first || 58, STEP = opts.step || 40, ASP = opts.aspect || 1.7, GAP = opts.seatGap || 30, GOLD = 2.399963, SECTOR = opts.sector || Math.PI / 6;
@@ -175,8 +150,7 @@
     if (!order.length) return { pos: {}, anchor: null, rings: 0 };
     var anchor = opts.anchor != null && byId[opts.anchor] ? opts.anchor : order.slice().sort(function (a, b) { return adj[b].length - adj[a].length || String(a).localeCompare(String(b)); })[0];
     var pos = {}, grid = {}, CELL = 64, best = {}, bestPar = {}, placedN = 0, maxRing = 0, seq = 0, outer = 0;
-    /* 1.9.1: the next track and the next seat come from binary heaps with the same ordering the scan and the sort used,
-     *  so the seats are identical and the layout takes n log n instead of n². */
+    // See ADR-091: binary heaps match scan/sort ordering in O(n log n)
     var rank = {}; order.forEach(function (id, i) { rank[id] = i; });
     function heap(before) {
       var h = [];
@@ -186,9 +160,7 @@
         pop: function () { var top = h[0], last = h.pop(); if (h.length) { h[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < h.length && before(h[l], h[m])) m = l; if (r < h.length && before(h[r], h[m])) m = r; if (m === i) break; var t = h[i]; h[i] = h[m]; h[m] = t; i = m; } } return top; }
       };
     }
-    /* Next track: strongest link to a seated track, then more links, then first in node order (as the scan chose). */
     var next = heap(function (a, b) { return a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] < b[2]; });
-    /* With no link to anything seated: the most links, then first in node order. */
     var byLinks = order.slice().sort(function (a, b) { return adj[b].length - adj[a].length || rank[a] - rank[b]; }), lp = 0;
     function boxOf(id, x, y) { var b = byId[id].box || [-12, -12, 12, 12]; return [x + b[0], y + b[1], x + b[2], y + b[3]]; }
     function cells(bx, f) { for (var cx = Math.floor(bx[0] / CELL); cx <= Math.floor(bx[2] / CELL); cx++) for (var cy = Math.floor(bx[1] / CELL); cy <= Math.floor(bx[3] / CELL); cy++) f(cx + "," + cy); }
@@ -199,7 +171,6 @@
       adj[id].forEach(function (e) { var j = e[0]; if (!pos[j] && (best[j] == null || e[1] > best[j])) { best[j] = e[1]; bestPar[j] = id; next.push([e[1], adj[j].length, rank[j], j]); } });
     }
     function angDiff(a, b) { var d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; }
-    /* Seat k of ring rg (count seats): its angle and position, computed when the walk reaches it, never stored. */
     function seatCount(rg) { return Math.max(8, Math.floor(2 * Math.PI * (FIRST + (rg - 1) * STEP) / GAP)); }
     function seatAngle(count, k) { return 2 * Math.PI * k / count - Math.PI / 2; }
     put(anchor, 0, 0, 0);
@@ -215,8 +186,7 @@
       var target = (par == null || par === anchor) ? -Math.PI / 2 + (seq++) * GOLD : Math.atan2(pos[par].y, pos[par].x / ASP);
       var done = false;
       for (var rg = Math.max(1, minRing); rg < minRing + 400 && !done; rg++) {
-        /* Seats nearest the target angle first (ties: lower seat number), as the full sort ordered them: two walks out
-         *  from the nearest seat, one each way round, merged; each walk only grows in angle until they meet. */
+        // See ADR-091: merge bidirectional seat walks nearest target angle first
         var R = FIRST + (rg - 1) * STEP, count = seatCount(rg), k0 = 0, d0 = Infinity;
         var guess = Math.round((target + Math.PI / 2) * count / (2 * Math.PI));
         for (var g = guess - 1; g <= guess + 1; g++) { var gi = ((g % count) + count) % count, gd = angDiff(seatAngle(count, gi), target); if (gd < d0 || (gd === d0 && gi < k0)) { d0 = gd; k0 = gi; } }
@@ -230,16 +200,12 @@
         }
       }
       if (!done) put(id, 0, FIRST + (maxRing + 1) * STEP, maxRing + 1);
-      if (par == null) outer = Math.max(outer, pos[id].ring); /* rings inside it had no seat for the last unlinked track */
+      if (par == null) outer = Math.max(outer, pos[id].ring); /* See ADR-091: inner rings had no seat for last unlinked track */
     }
     return { pos: pos, anchor: anchor, rings: maxRing };
   }
 
-  /** Neighbourhood view (GraphControls → View, DR-057): the anchor and the tracks reached from it in at most `steps` links (along the links they were taken by), at most
-   *  `max` of them, taken strongest link first (the ring layout's own order, so the closest seats are the ones kept).
-   *  nodes: [{id}]; links: [{source, target, weight}]; opts: {anchor, steps: 3, max: 200}. The anchor defaults to the track with
-   *  the most links, as in ringLayout. Returns {ids (in order taken), hops: {id: steps from the anchor}, anchor, total, capped}.
-   *  A binary heap keeps it n log n, so it can run on the whole library. Same input, same output. */
+  // See ADR-091: neighbourhood view selects strongest-link tracks via heap (DR-057)
   function neighbourhood(nodes, links, opts) {
     opts = opts || {};
     var STEPS = opts.steps == null ? 3 : opts.steps, MAX = opts.max == null ? 200 : opts.max;
@@ -264,13 +230,11 @@
     return { ids: ids, hops: hops, anchor: anchor, total: order.length, capped: capped };
   }
 
-  /* ---------- formatting (en-AU, Melbourne time, 24-hour) ---------- */
   function toDate(d) { return d instanceof Date ? d : new Date(d); }
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var WDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var WDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  /** Calendar parts of an instant in Melbourne time. */
   function parts(d) {
     try {
       var p = {}; new Intl.DateTimeFormat("en-AU", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(toDate(d)).forEach(function (x) { p[x.type] = x.value; });
@@ -278,17 +242,17 @@
       return { y: +p.year, m: +p.month, d: +p.day, wd: wd, hh: p.hour === "24" ? "00" : p.hour, mm: p.minute };
     } catch (e) { return null; }
   }
-  /** Date-only values ("2026-10-24") are calendar dates, never shifted by time zone. */
+  // See ADR-091: date-only ISO strings are never timezone-shifted
   function dateOnly(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)); return m ? { y: +m[1], m: +m[2], d: +m[3], wd: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() } : null; }
   function fmt(d, o) { try { return new Intl.DateTimeFormat(LOCALE, Object.assign({ timeZone: TZ }, o)).format(toDate(d)); } catch (e) { return ""; } }
   var format = {
-    date: function (d) { var p = dateOnly(d) || parts(d); return p ? p.d + " " + MONTHS[p.m - 1] + " " + p.y : ""; },   // 24 Oct 2026
-    day: function (d) { var p = dateOnly(d) || parts(d); return p ? WDAYS[p.wd] + " " + p.d + " " + MONTHS[p.m - 1] : ""; },  // Sat 24 Oct
-    month: function (d) { var p = dateOnly(d) || parts(d); return p ? MONTHS[p.m - 1] + " " + p.y : ""; },              // Oct 2026
-    time: function (d) { var p = parts(d); return p ? p.hh + ":" + p.mm : ""; },                                       // 21:30
-    dateTime: function (d) { return format.date(d) + ", " + format.time(d); },                                 // 24 Oct 2026, 21:30
+    date: function (d) { var p = dateOnly(d) || parts(d); return p ? p.d + " " + MONTHS[p.m - 1] + " " + p.y : ""; },
+    day: function (d) { var p = dateOnly(d) || parts(d); return p ? WDAYS[p.wd] + " " + p.d + " " + MONTHS[p.m - 1] : ""; },
+    month: function (d) { var p = dateOnly(d) || parts(d); return p ? MONTHS[p.m - 1] + " " + p.y : ""; },
+    time: function (d) { var p = parts(d); return p ? p.hh + ":" + p.mm : ""; },
+    dateTime: function (d) { return format.date(d) + ", " + format.time(d); },
     zone: function (d) { var p = ""; try { p = new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, timeZoneName: "short" }).formatToParts(toDate(d)).filter(function (x) { return x.type === "timeZoneName"; })[0].value; } catch (e) {} return p; },
-    stamp: function (d) { return format.dateTime(d) + " " + format.zone(d); },                                // 24 Oct 2026, 21:30 AEDT
+    stamp: function (d) { return format.dateTime(d) + " " + format.zone(d); },
     relative: function (d, now) {
       var s = Math.round(((now ? toDate(now) : new Date()) - toDate(d)) / 1000);
       if (s < 45) return "just now";
@@ -297,21 +261,18 @@
       if (s < 7 * 86400) return Math.round(s / 86400) + " d ago";
       return format.date(d);
     },
-    /** Duration from SECONDS (convert ms first): 6:12, or 1:32:05 when over an hour. */
+    // See ADR-091: format durations from seconds (callers convert ms first)
     duration: function (sec) {
       if (sec == null || isNaN(sec)) return "–";
       sec = Math.round(sec); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
       return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
     },
-    /** Long duration for set lengths: "1 h 32 min", "45 min". */
     span: function (sec) { var m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? h + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; },
     count: function (n) { return n == null ? "–" : Number(n).toLocaleString(LOCALE); },
     bpm: function (b) { return b == null ? "–" : (Math.round(b * 10) / 10).toLocaleString(LOCALE, { maximumFractionDigits: 1 }); },
-    percent: function (x, digits) { return x == null ? "–" : (x * 100).toFixed(digits || 0) + "%"; },   // 65% (no space)
+    percent: function (x, digits) { return x == null ? "–" : (x * 100).toFixed(digits || 0) + "%"; },
     dateOnly: function (s) { var p = dateOnly(s); return p ? p.d + " " + MONTHS[p.m - 1] + " " + p.y : ""; },
-    /** "Tuesday 3 November 2026" (date-only ISO or an instant in Melbourne time). */
     dayLong: function (d) { var p = dateOnly(d) || parts(d); return p ? WDAYS_LONG[p.wd] + " " + p.d + " " + MONTHS_LONG[p.m - 1] + " " + p.y : ""; },
-    /** Date-only span in words: "Mon 9 – Fri 13 Nov 2026", "Mon 30 Nov – Fri 4 Dec 2026", "Mon 28 Dec 2026 – Fri 8 Jan 2027", one day "Mon 9 Nov 2026". */
     range: function (a, b) {
       var p = dateOnly(a), q = dateOnly(b);
       if (!p && !q) return "";
@@ -325,15 +286,13 @@
     }
   };
 
-  /* ---------- calendar (date-only ISO strings, Monday-first weeks, Melbourne "today") ---------- */
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function isoOf(y, m, d) { var t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() + "-" + pad2(t.getUTCMonth() + 1) + "-" + pad2(t.getUTCDate()); }
   function utc(iso) { var p = dateOnly(iso); return p ? Date.UTC(p.y, p.m - 1, p.d) : NaN; }
   var calendar = {
-    /** Today's date in Melbourne as "2026-10-28" (never the device's UTC date). */
+    // See ADR-091: compute today in Australia/Melbourne rather than device UTC
     today: function (now) { var p = parts(now || new Date()); return p ? isoOf(p.y, p.m, p.d) : null; },
     iso: isoOf,
-    /** Weeks of month m (1–12) of year y, Monday first; each week is 7 entries of {iso, y, m, d, wd} or null padding. */
     month: function (y, m) {
       var first = new Date(Date.UTC(y, m - 1, 1)), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
       var lead = (first.getUTCDay() + 6) % 7, weeks = [], week = [], i;
@@ -346,19 +305,14 @@
       return weeks;
     },
     addDays: function (iso, n) { var t = utc(iso); if (isNaN(t)) return null; t = new Date(t + n * 86400000); return isoOf(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); },
-    /** Same day number n months on, clamped to the month's last day (31 Jan + 1 → 28 Feb). */
     addMonths: function (iso, n) {
       var p = dateOnly(iso); if (!p) return null;
       var k = p.y * 12 + (p.m - 1) + n, y = Math.floor(k / 12), m = k - y * 12 + 1, last = new Date(Date.UTC(y, m, 0)).getUTCDate();
       return isoOf(y, m, Math.min(p.d, last));
     },
-    /** -1, 0 or 1. */
     compare: function (a, b) { return a === b ? 0 : (a < b ? -1 : 1); },
-    /** Days from a to b inclusive (order-free): days("2026-11-09", "2026-11-13") = 5. */
     days: function (a, b) { var x = utc(a), y = utc(b); return isNaN(x) || isNaN(y) ? 0 : Math.abs(Math.round((y - x) / 86400000)) + 1; },
-    /** Monday of the week holding iso. */
     weekStart: function (iso) { var p = dateOnly(iso); return p ? calendar.addDays(iso, -((p.wd + 6) % 7)) : null; },
-    /** Built-in preset spans as [from, to]; ids: last-7-days, last-30-days, this-year, last-week, this-week, next-week. */
     preset: function (id, today) {
       var t = today || calendar.today(), mon = calendar.weekStart(t);
       switch (id) {
@@ -375,31 +329,22 @@
     MONTHS_LONG: MONTHS_LONG, WDAYS_LONG: WDAYS_LONG
   };
 
-  /* ---------- status vocabulary: backend enums -> one design status ---------- */
   var STATUS_MAP = {
-    // scraper / task / processing
     pending: ["idle", "Queued"], queued: ["idle", "Queued"], running: ["running", "Running"], processing: ["running", "Processing"], in_progress: ["running", "In progress"], validating: ["running", "Validating"],
     completed: ["ok", "Done"], success: ["ok", "Done"], skipped: ["idle", "Skipped"], partial: ["warn", "Partly done"], cancelled: ["idle", "Cancelled"], timeout: ["bad", "Timed out"], failed: ["bad", "Failed"], error: ["bad", "Error"],
     idle: ["idle", "Idle"], disabled: ["idle", "Off"], circuit_open: ["bad", "Paused after errors"], cooldown: ["warn", "Cooling down"],
-    // health
     healthy: ["ok", "Healthy"], ok: ["ok", "OK"], degraded: ["warn", "Degraded"], unhealthy: ["bad", "Down"], critical: ["bad", "Critical"], untested: ["idle", "Not tested"], not_configured: ["idle", "Not set up"], not_initialized: ["idle", "Starting"],
-    // circuit breaker
     closed: ["ok", "Normal"], half_open: ["warn", "Testing"], open: ["bad", "Paused after errors"],
-    // validation severity
     warning: ["warn", "Warning"], info: ["info", "Note"],
-    // save
     saving: ["running", "Saving…"], saved: ["ok", "Saved"]
   };
   var GLYPH = { ok: "●", fair: "◐", warn: "▲", bad: "✕", info: "i", running: "↻", idle: "–", perfect: "●", compatible: "◐", possible: "○", clash: "✕", unknown: "?" };
-  /* domain-specific vocabularies that reuse the words low/medium/high */
   var DOMAIN_MAP = {
     confidence: { high: ["ok", "High confidence"], medium: ["fair", "Medium confidence"], low: ["warn", "Low confidence"] },
     priority: { critical: ["bad", "Critical"], high: ["info", "High priority"], medium: ["idle", "Medium priority"], low: ["idle", "Low priority"] }
   };
-  /** status(rawEnum, domain?) -> {status, label, glyph}. Pass domain "confidence" or "priority" for low/medium/high. */
   function status(raw, domain) { var k = String(raw || "").toLowerCase(); var v = (domain && DOMAIN_MAP[domain] && DOMAIN_MAP[domain][k]) || STATUS_MAP[k]; return v ? { status: v[0], label: v[1], glyph: GLYPH[v[0]] } : { status: "info", label: String(raw == null ? "–" : raw), glyph: GLYPH.info }; }
 
-  /* ---------- HTML string helpers (for artifacts and previews; React apps mirror the markup) ---------- */
   var html = {
     energy: function (e) {
       if (!e) return '<span class="sn-none">–</span>';
@@ -417,12 +362,6 @@
     title: function (lead, title, size) { return '<h1 class="sn-title ' + (size || "title-l") + '"><span class="sn-lead">' + esc(lead) + ":</span> " + esc(title) + "</h1>"; }
   };
 
-  /* ---------- DateRange: the calendar popover body (components/DateRange/README.md) ----------
-     dateRange(el, opts) renders into el (div.sn-date-range) and returns {set, get, focus, show, el}.
-     opts: from, to (ISO or null), today (ISO; default Melbourne today), title (popover title), outcome
-     (button label, default "Use these dates"), presets (ids from calendar.PRESET_LABELS or
-     {id, label, range:[from, to]}), marks ([{date, code?, name, kind}]; no code = a data dot),
-     onChange(from, to, presetId), onApply(from, to), onClear(), onClose(). */
   function dateRange(el, opts) {
     opts = opts || {};
     var C = calendar, today = opts.today || C.today(), uid = "sn-dr-" + (++dateRange.n);
@@ -478,7 +417,7 @@
       var rows = C.month(y, m).map(function (w) {
         return "<tr>" + w.map(function (c) {
           if (!c) return '<td role="gridcell" class="sn-date-range__blank"></td>';
-          // up to two coded marks show as stacked codes (DR-047); every mark is in the name and title
+          // See ADR-091: show at most two stacked mark codes (DR-047); keep all in label
           var r = rangeOf(c.iso), mk = marks[c.iso] || [], codes = mk.filter(function (x) { return x.code; }).slice(0, 2), dot = mk.filter(function (x) { return !x.code; })[0];
           var tip = mk.map(function (x) { return x.name; }).concat(c.iso === today ? ["Today"] : []).join(" · ");
           return '<td role="gridcell"' + (r ? ' aria-selected="true"' : "") + ">" +
@@ -496,7 +435,7 @@
     function render(keepFocus) {
       var had = keepFocus && el.contains(document.activeElement) && document.activeElement.classList.contains("sn-date-range__day");
       monthsEl.innerHTML = monthHtml(view, 0) + monthHtml(C.addMonths(view, 1), 1);
-      // the roving tab stop must be on a rendered day
+      // See ADR-091: keep roving tab stop on a rendered day cell
       if (!monthsEl.querySelector('[tabindex="0"]')) { var b = monthsEl.querySelector(".sn-date-range__day"); if (b) { b.tabIndex = 0; focusIso = b.getAttribute("data-iso"); } }
       el.querySelectorAll("[data-preset]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === pressed)); });
       sumEl.innerHTML = from ? "<b>" + esc(format.range(from, to || from)) + "</b>" + (to ? " · " + C.days(from, to) + (C.days(from, to) === 1 ? " day" : " days") : " · pick the end date") : "No dates picked";
@@ -574,9 +513,7 @@
     var api = {
       el: el,
       get: function () { return { from: from, to: to, preset: pressed }; },
-      /** Set from typed dates (unpresses any preset) and show them in the months. */
       set: function (a, b, presetId) { from = a || null; to = b || null; if (from && to && to < from) { var x = from; from = to; to = x; } pressed = presetId || null; showRange(); render(false); },
-      /** Move keyboard focus into the grid: the From day, else today. */
       focus: function () { var iso = from || today; if (!visible(iso)) { view = iso.slice(0, 8) + "01"; render(false); } focusIso = iso; monthsEl.querySelectorAll('.sn-date-range__day[tabindex="0"]').forEach(function (b) { b.tabIndex = -1; }); focusDay(iso); },
       show: function (iso) { view = iso.slice(0, 8) + "01"; render(false); }
     };
@@ -584,39 +521,27 @@
   }
   dateRange.n = 0;
 
-  /* ---------- CSV (15-print-export: UTF-8 with BOM, CRLF, RFC 4180 quoting, formula guard) ---------- */
-  /* Formula-injection guard (OWASP CSV injection, imported from BeanAlliance v4.17.1 in 1.4.0): a text cell that
-     starts with = + - @, a tab or a carriage return gets a leading apostrophe, so a spreadsheet shows it as text.
-     The guard runs before quoting. Numbers the export writes itself (a JS number, or a string passed with
-     {numeric: true} that really is a plain number: BPM "124.5", key shift "-1") are never guarded. */
+  // See ADR-091: OWASP CSV formula-injection guard runs before RFC 4180 quoting
   var CSV_GUARD = /^[=+\-@\t\r]/;
   var CSV_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)$/;
   var csv = {
     BOM: "﻿", EOL: "\r\n",
-    /** True when a text cell would be guarded. */
     guarded: function (s) { return CSV_GUARD.test(String(s)); },
-    /** One field: guard, then quote when it holds a comma, a quote or a line break. null/undefined/NaN → empty. */
     cell: function (value, opts) {
       if (value == null || (typeof value === "number" && !isFinite(value))) return "";
       var s = String(value), numeric = typeof value === "number" || !!(opts && opts.numeric && CSV_NUMBER.test(s));
       if (!numeric && CSV_GUARD.test(s)) s = "'" + s;
       return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     },
-    /** One record: values (or {value, numeric} objects) joined by commas, no line end. */
     row: function (values) {
       return values.map(function (v) { return v !== null && typeof v === "object" && "value" in v ? csv.cell(v.value, v) : csv.cell(v); }).join(",");
     },
-    /** A whole file: BOM, the sentence-case header row, then each row, every record ending in CRLF. */
     file: function (header, rows) {
       return csv.BOM + [csv.row(header)].concat((rows || []).map(csv.row)).join(csv.EOL) + csv.EOL;
     }
   };
 
-  /* ---------- preferences (theme, text size, density, motion) ----------
-     A write that browser storage refuses (private window, blocked site data, full quota) never loses the choice for the visit:
-     the value is kept in memory and read before storage until the page is closed, the setting is still applied, and the first
-     refusal of each setting is logged once at warn (SongNodes.diag.warn when present, console.warn otherwise). A later write that
-     storage accepts clears the memory copy. The next visit opens on the defaults. */
+  // See ADR-091: keep preference in memory when browser storage refuses writes
   var PREF_KEYS = { theme: "sn-theme", textSize: "sn-text-size", density: "sn-density", motion: "sn-motion" };
   var KEPT = {}, REFUSED = {};
   function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -626,7 +551,7 @@
     var what = "browser storage refused the " + name + ": kept for this visit only", type = err && err.name ? err.name : "Error";
     try {
       var d = window.SongNodes && window.SongNodes.diag;
-      if (d && typeof d.warn === "function") d.warn("storage", what, { name: name, type: type });   /* SongNodes.diag.warn(area, message, context) */
+      if (d && typeof d.warn === "function") d.warn("storage", what, { name: name, type: type });
       else if (window.console && console.warn) console.warn("SongNodes: " + what + " (" + type + ").");
     } catch (e2) {}
   }
@@ -636,50 +561,35 @@
   }
   function read(k) { if (hasOwn(KEPT, k)) return KEPT[k]; try { return localStorage.getItem(k); } catch (e) { return null; } }
   var prefs = {
-    /** theme: "dark" | "light" | "booth" | "system" (null) */
     setTheme: function (t) { var root = document.documentElement; if (!t || t === "system") { store(PREF_KEYS.theme, null); prefs.applySystem(); } else { store(PREF_KEYS.theme, t); root.setAttribute("data-theme", t); } },
     applySystem: function () { var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches; document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); },
     setTextSize: function (s) { store(PREF_KEYS.textSize, s); if (s && s !== "m") document.documentElement.setAttribute("data-text-size", s); else document.documentElement.removeAttribute("data-text-size"); },
-    /** motion: "system" | "reduce" | "full" */
     setMotion: function (m) { store(PREF_KEYS.motion, m === "system" ? null : m); if (m && m !== "system") document.documentElement.setAttribute("data-motion", m); else document.documentElement.removeAttribute("data-motion"); },
     setDensity: function (d) { store(PREF_KEYS.density, d); document.documentElement.setAttribute("data-density", d === "compact" ? "compact" : "comfortable"); },
-    /** Call once, as early as possible (inline in <head>), to avoid a flash of the wrong theme. Reads only: it never writes a setting back. */
     init: function () { var t = read(PREF_KEYS.theme); if (t) document.documentElement.setAttribute("data-theme", t); else prefs.applySystem(); var s = read(PREF_KEYS.textSize); if (s && s !== "m") document.documentElement.setAttribute("data-text-size", s); document.documentElement.setAttribute("data-density", read(PREF_KEYS.density) === "compact" ? "compact" : "comfortable"); var mo = read(PREF_KEYS.motion); if (mo) document.documentElement.setAttribute("data-motion", mo); },
     get: function () { return { theme: read(PREF_KEYS.theme) || "system", textSize: read(PREF_KEYS.textSize) || "m", density: read(PREF_KEYS.density) || "comfortable", motion: read(PREF_KEYS.motion) || "system" }; },
-    /** Keys whose last write storage refused: the value holds for this visit only. */
     keptForVisit: function () { return Object.keys(KEPT); }
   };
 
 
-  /* ---------- InfoTip, dismissed warnings, go icons, source links (1.6.0, imported from BeanAlliance v4.18–v4.20.2) ---------- */
   function findModule(k) { for (var i = 0; i < MODULES.length; i++) if (MODULES[i].key === k) return MODULES[i]; return null; }
-  /** Go icon: the target module's icon at 84% with a half-size external-link badge. Means "opens that page in a new tab". */
   function goIcon(key, opts) {
     var m = findModule(key); if (!m) { if (window.console) console.warn("SongNodes.goIcon: no module \"" + key + "\"."); return ""; }
     var size = (opts && opts.size) || 18;
     return '<span class="sn-go sn-m-' + m.key + '" style="width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' + icon(m.icon, { cls: "sn-go__glyph" }) + icon("external-link", { cls: "sn-go__badge" }) + "</span>";
   }
-  /** Source link: the last words of a warning, naming the page (and place) where its cause is changed.
-      Another module opens in a new tab, led by its go icon; a place on this page is a plain same-page link with no icon. */
   function sourceLink(o) {
     var m = o.module ? findModule(o.module) : null, other = !!(m && !o.samePage);
     return '<a class="sn-link sn-link--src' + (m ? " sn-m-" + m.key : "") + '" href="' + esc(o.href) + '"' + (other ? ' target="_blank" rel="noopener"' : "") + ">" +
       (other ? goIcon(m.key) : "") + esc(o.text) + (other ? '<span class="sn-sr"> (opens in a new tab)</span>' : "") + "</a>";
   }
-  /** InfoTip markup. text (40 words or fewer) gives the tooltip form; panel {title, html} gives the panel form. */
   function infoTip(o) {
     var id = esc(o.id), about = esc(o.about);
     var btn = '<button type="button" class="sn-infotip__btn" aria-label="' + about + '" aria-expanded="false" aria-controls="' + id + '"' + (o.panel ? ' aria-haspopup="dialog"' : ' aria-describedby="' + id + '"') + ">" + icon("info") + "</button>";
     if (o.panel) return '<span class="sn-infotip">' + btn + '<span class="sn-popover sn-infotip__panel" id="' + id + '" role="dialog" aria-label="' + esc(o.panel.title) + '" hidden><span class="sn-popover__head"><b class="sn-popover__title">' + esc(o.panel.title) + '</b><button type="button" class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-infotip__close" aria-label="Close">' + icon("x") + "</button></span>" + o.panel.html + "</span></span>";
     return '<span class="sn-infotip">' + btn + '<span class="sn-tooltip sn-infotip__tip" id="' + id + '" role="tooltip" hidden>' + esc(o.text) + "</span></span>";
   }
-  /** InfoTip behaviour, installed once per page (document-level, so tips added later work too):
-      tooltip form opens after 500 ms on hover (as Tooltip, DR-055), at once on keyboard focus and tap (a tap pins it);
-      panel form on click, tap, Enter or Space only.
-      One open at a time; a click outside closes; it flips up or left near the viewport edge.
-      Escape closes the open tip in the capture phase and consumes the key, so inside a Dialog or SideSheet the first Escape closes the tip
-      and the second closes the dialog. Focus returns to the button only when focus was inside the InfoTip, and a tip closed by Escape
-      while the pointer is on it stays closed until the pointer leaves (so a tip opened by hover does not reopen: WCAG 1.4.13, dismissable). */
+  // See ADR-091: InfoTip capture-phase Escape and WCAG 1.4.13 hover dismiss
   var infoTipsOn = false;
   function infoTips() {
     if (infoTipsOn || typeof document === "undefined") return; infoTipsOn = true;
@@ -690,7 +600,7 @@
       var t = parts(w)[1], up = isPanel(w) ? "sn-popover--up" : "sn-infotip__tip--up", end = isPanel(w) ? "sn-popover--end" : "sn-infotip__tip--end";
       t.classList.remove(up, end);
       if (window.matchMedia && window.matchMedia("(max-width: 767.98px)").matches) return;
-      /* inside a Dialog or SideSheet the tip stays inside that box (it clips), so the flip is measured against it */
+      // See ADR-091: measure InfoTip flip against clipping Dialog/SideSheet ancestor
       var box = w.closest("dialog, .sn-dialog, .sn-side-sheet"), lim = box ? box.getBoundingClientRect() : null;
       var bottom = Math.min(window.innerHeight, lim ? lim.bottom : Infinity), right = Math.min(window.innerWidth, lim ? lim.right : Infinity), top = Math.max(0, lim ? lim.top : 0);
       var r = t.getBoundingClientRect(), b = w.getBoundingClientRect();
@@ -742,9 +652,7 @@
       hide(w, w.contains(document.activeElement)); if (hovered) shut = w;
     }, true);
   }
-  /** Dismissed warnings: kept on this device, per page and fact key (include the value, so a changed fact shows again),
-      until the next day in Melbourne. Nothing is recorded anywhere else; when storage refuses the write the warning stays
-      dismissed for this visit only (logged once at warn) and shows again on the next visit. */
+  // See ADR-091: dismissed warnings expire next Melbourne day with memory fallback
   var dismissal = {
     key: function (page, fact) { return "sn-dismiss:" + page + ":" + fact; },
     isDismissed: function (page, fact) { var d = read(dismissal.key(page, fact)); return !!d && d === calendar.today(); },
@@ -752,14 +660,7 @@
     restore: function (page, fact) { store(dismissal.key(page, fact), null); }
   };
 
-  /* ---------- Toast: the one way a page raises a confirmation (components/Toast/README.md) ----------
-     SongNodes.toast("Set saved") or SongNodes.toast({ text | html, action: "Undo", onAction: fn, ms }).
-     Confirmations only: there is no warn, error or alert toast (a failure is an InlineMessage, a Banner or the component's own mark).
-     One region per page with role="status" (made on first use, or call SongNodes.toast.mount() at start so the live region exists
-     before the first words); one toast visible, up to 3 waiting (oldest dropped); 4 s, 8 s with an action; hover and focus pause it.
-     At most one action, drawn as one small button straight before the dismiss button, and only when it has a handler. Pressing it
-     calls onAction once and closes the toast; when onAction returns false (the action could not start) the toast stays.
-     A toast never takes focus; when it closes with focus inside, focus returns to where it came from. */
+  // See ADR-091: confirmation-only Toast queue (1 visible, max 3 queued, 4s/8s)
   var toastState = { region: null, queue: [], current: null, timer: null, remaining: 0, started: 0, from: null, bound: false };
   function toastRegion() {
     var T = toastState;
@@ -815,8 +716,6 @@
       toastShow();
     }, 130);
   }
-  /** Raise a confirmation toast. Returns { dismiss(), closed } where closed (when Promise exists) resolves with
-      "timeout" | "dismiss" | "action" | "dropped" once the toast has left. */
   function toast(o) {
     if (typeof document === "undefined") return null;
     var t = typeof o === "string" ? { text: o } : { text: o.text, html: o.html, action: o.action, onAction: o.onAction, ms: o.ms };
@@ -824,13 +723,12 @@
     var T = toastState, handle = { dismiss: function () { if (T.current === t) toastHide("dismiss"); else { var i = T.queue.indexOf(t); if (i >= 0) { T.queue.splice(i, 1); toastCount(); if (t.done) t.done("dismiss"); } } }, closed: null };
     if (typeof Promise === "function") handle.closed = new Promise(function (res) { t.done = res; });
     toastRegion();
-    if (T.queue.length >= 3) { var old = T.queue.shift(); if (old.done) old.done("dropped"); }   /* never more than 3 waiting */
+    if (T.queue.length >= 3) { var old = T.queue.shift(); if (old.done) old.done("dropped"); } /* See ADR-091: cap queued toasts at 3 */
     T.queue.push(t); toastCount(); toastShow();
     return handle;
   }
   function toastCount() { var T = toastState, q = T.current && T.region && T.region.querySelector(".sn-toast__queue"); if (q) { q.textContent = "+" + T.queue.length + " more"; q.hidden = !T.queue.length; } }
   toast.mount = function () { return toastRegion(); };
-  /** How long a toast stays: plain, and with an action. One place to change (Toast card, Behaviour). */
   toast.DEFAULT_MS = { plain: 4000, action: 8000 };
 
   window.SongNodes = {

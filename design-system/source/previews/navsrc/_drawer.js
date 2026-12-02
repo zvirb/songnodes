@@ -1,4 +1,3 @@
-  /* preview helper: modal drawer (APG dialog: focus moves in, Tab trapped, Esc and scrim close, focus returns to the opener) */
   function snDrawer(drawer, openers, onNavigate) {
     var panel = drawer.querySelector(".sn-nav-drawer__panel"), scrim = drawer.querySelector(".sn-nav-drawer__scrim"), last = null;
     var outside = Array.prototype.slice.call(document.querySelectorAll("[data-drawer-inert]"));
@@ -36,7 +35,6 @@
     });
     return { open: open, close: close };
   }
-  /** Drawer markup. current = module key or "home". counts = {key: [n, label, attention]} */
   function snDrawerHtml(id, current, counts, contained) {
     var S = window.SongNodes; counts = counts || {};
     var groups = [["Make", ["sets", "paths"]], ["Explore", ["graph", "library", "harmony"]], ["Collect", ["sources"]], ["System", ["pipeline", "services"]]];

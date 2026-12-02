@@ -22,7 +22,6 @@ async def active(pg): return await pg.evaluate("() => { const a = document.activ
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/opt/pw-browsers/chromium" if os.path.exists("/opt/pw-browsers/chromium") else None)
-        # AppHeader
         pg, errs = await load(b, "AppHeader")
         await pg.click("#h1 [data-opener]")
         check("header: drawer opens", await pg.evaluate("() => document.getElementById('nav').hasAttribute('data-open')"))
@@ -38,11 +37,9 @@ async def main():
         await pg.keyboard.press("Escape")
         check("header: esc returns to button", "More actions" in await active(pg), await active(pg))
         check("header: no errors", not errs, errs); await pg.close()
-        # AppHeader phone width
         pg, errs = await load(b, "AppHeader", 400)
         ov = await pg.evaluate("() => document.documentElement.scrollWidth - innerWidth")
         check("header@400: no overflow", ov <= 1, ov); await pg.close()
-        # NavDrawer
         pg, errs = await load(b, "NavDrawer")
         await pg.mouse.click(900, 300)
         check("drawer: scrim closes", await pg.evaluate("() => !document.getElementById('nav').hasAttribute('data-open')"))
@@ -53,7 +50,6 @@ async def main():
         await pg.click("a[data-key=graph]")
         check("drawer: nav closes + title", "Graph" in await pg.inner_text("#pageTitle") and "Open navigation" in await active(pg), await active(pg))
         check("drawer: no errors", not errs, errs); await pg.close()
-        # Tabs
         pg, errs = await load(b, "Tabs")
         await pg.focus("#a-tab0"); await pg.keyboard.press("ArrowRight")
         check("tabs: arrow selects", await pg.evaluate("() => document.getElementById('a-tab1').getAttribute('aria-selected')==='true' && !document.getElementById('a-panel1').hidden"))
@@ -66,14 +62,12 @@ async def main():
         await pg.keyboard.press("End"); await pg.keyboard.press("Enter")
         check("tabs: more selects tab", await pg.evaluate("() => document.getElementById('b-tab5').getAttribute('aria-selected')==='true'"))
         check("tabs: no errors", not errs, errs); await pg.close()
-        # Seg
         pg, errs = await load(b, "SegmentedControl")
         await pg.focus("[data-value=week]"); await pg.keyboard.press("ArrowRight")
         check("seg: arrow checks", await pg.evaluate("() => document.querySelector('[data-value=month]').getAttribute('aria-checked')==='true'"))
         await pg.focus("[data-value='2d']"); await pg.keyboard.press("ArrowRight")
         check("seg: disabled skipped", await pg.evaluate("() => document.querySelector('[data-value=\"2d\"]').getAttribute('aria-checked')==='true'"))
         check("seg: no errors", not errs, errs); await pg.close()
-        # PeriodNav
         pg, errs = await load(b, "PeriodNav")
         await pg.keyboard.press("]")
         t = await pg.inner_text("#a-label")
@@ -83,14 +77,12 @@ async def main():
         await pg.click("#n1 [data-value=month]")
         t = await pg.inner_text("#a-label"); check("period: month label", "October 2026" in t or "November 2026" in t, t)
         check("period: no errors", not errs, errs); await pg.close()
-        # Breadcrumbs
         pg, errs = await load(b, "Breadcrumbs")
         vis = await pg.evaluate("() => [...document.querySelectorAll('#b2 li')].filter(l => l.offsetParent).length")
         await pg.click(".sn-breadcrumbs__collapse")
         vis2 = await pg.evaluate("() => [...document.querySelectorAll('#b2 li')].filter(l => l.offsetParent).length")
         check("crumbs: collapse expands", vis == 4 and vis2 == 6, (vis, vis2))
         check("crumbs: no errors", not errs, errs); await pg.close()
-        # ShowMore
         pg, errs = await load(b, "ShowMore")
         await pg.click("#sm1-btn"); n1 = await pg.evaluate("() => document.querySelectorAll('#tbl tbody tr').length")
         await pg.click("#sm1-btn"); n2 = await pg.evaluate("() => document.querySelectorAll('#tbl tbody tr').length")
@@ -99,7 +91,6 @@ async def main():
         await pg.click("[data-go='5']"); c = await pg.inner_text("#pg-count")
         check("pagination: page 5", "81–100" in c, c)
         check("showmore: no errors", not errs, errs); await pg.close()
-        # OverflowMenu
         pg, errs = await load(b, "OverflowMenu")
         await pg.click("#om1-btn"); await pg.click("#om1-btn")
         check("menu: toggles open", await pg.evaluate("() => !document.getElementById('om1').hidden"))
@@ -108,7 +99,6 @@ async def main():
         await pg.click("#om1 [data-id=spares]")
         check("menu: checkbox toggles", (await pg.inner_text("#out")) == "Show spare suggestions: off", await pg.inner_text("#out"))
         check("menu: no errors", not errs, errs); await pg.close()
-        # ContextMenu
         pg, errs = await load(b, "ContextMenu")
         dis = await pg.evaluate("() => document.querySelector('#cm [data-id=calc]').getAttribute('aria-disabled')")
         check("ctx: calc disabled first", dis == "true", dis)
@@ -127,7 +117,6 @@ async def main():
         await pg.click("tr[data-row=ifu]", button="right")
         check("ctx: row menu", "Remove from crate" in await pg.inner_text("#cm"))
         check("ctx: no errors", not errs, errs); await pg.close()
-        # CommandPalette
         pg, errs = await load(b, "CommandPalette")
         await pg.keyboard.press("Control+k")
         await pg.keyboard.type("8a")
@@ -142,7 +131,6 @@ async def main():
         await pg.keyboard.press("ArrowDown"); await pg.keyboard.press("Enter")
         t = await pg.inner_text("#lastA"); check("palette: enter opens 2nd", "So U Kno" in t, t)
         check("palette: no errors", not errs, errs); await pg.close()
-        # ShortcutSheet
         pg, errs = await load(b, "ShortcutSheet")
         await pg.click("#close")
         check("sheet: closes", await pg.evaluate("() => document.getElementById('scrim').hidden"))
@@ -151,7 +139,6 @@ async def main():
         await pg.keyboard.press("Escape")
         check("sheet: esc", await pg.evaluate("() => document.getElementById('scrim').hidden"))
         check("sheet: no errors", not errs, errs); await pg.close()
-        # Preferences
         pg, errs = await load(b, "PreferencesPanel")
         await pg.click("[data-value=light]"); th = await pg.evaluate("() => document.documentElement.dataset.theme")
         await pg.click("#size [data-value=xl]"); ts = await pg.evaluate("() => document.documentElement.dataset.textSize")

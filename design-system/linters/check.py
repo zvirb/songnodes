@@ -2,7 +2,7 @@
 """Dependency-free reference linter. Usage: check.py <file|dir>... [--json]. Each finding cites a rule id from rules/rules.yaml."""
 import re,sys,json,os
 def sel(p): return lambda t,ln:[(i+1,m) for i,l in enumerate(t.split('\n')) if (m:=p.search(l))]
-CHECKS=[ # (rule-hint, id, regex, applies-to extension tuple, message)
+CHECKS=[
  ('COL','COL-HEX',r'(?<![\w&-])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b(?![\w-]*\s*\{)',('.css','.html','.js'),'hex colour literal'),
  ('COL','COL-FN',r'\b(?:rgba?|hsla?)\(',('.css','.html'),'rgb/hsl colour function'),
  ('TYP','TYP-PX',r'font-size:\s*\d+(?:\.\d+)?px',('.css','.html'),'font-size in px'),
@@ -31,9 +31,7 @@ CHECKS=[ # (rule-hint, id, regex, applies-to extension tuple, message)
  ('WRT','WRT-CASE',r'(?:(?:<button\b|role=["\']tab["\']|class=["\'][^"\']*\bsn-tab\b)[^>]*>(?:<[^>]+>|\s)*|\b(?:label|title):\s*[\'"])[A-Z][a-z]+(?:\s+(?!(?:Spotify|Beatport|TIDAL|Rekordbox|Apple|MusicBrainz|Discogs|Deezer|SoundCloud|YouTube|Google|Camelot|SongNodes)\b)[A-Z][a-z]+)+(?:\s*(?:<[^>]+>|\s)*</(?:button|a|div|span)>|[\'"])',('.html',),'button or tab label in Title Case; use sentence case'),
 ]
 SKIP={}
-# INP-OVERRIDE / GOV-038: a page never carries its own copy or override of a design-system rule. Every sn- class the bundle defines is
-# the design system's; a rule that selects one in a page stylesheet or a page's <style> block is a finding. The design system's own CSS
-# (source/css/, components/bundle.css) is skipped: it is where the classes are defined.
+# See ADR-091: INP-OVERRIDE/GOV-038 skips design-system CSS defining sn- classes
 OWN_CSS=re.compile(r'(?:^|/)source/css/|(?:^|/)bundle\.css$|(?:^|/)tokens\.css$')
 SN_RULE=re.compile(r'^[^/@{}]*\.sn-[\w-]+[^{]*\{')
 _BUNDLE=None

@@ -1,4 +1,3 @@
-  /* preview helper: radiogroup with roving tabindex (APG radio group: arrows move and check, wrap, skip disabled) */
   function snSeg(group, onChange) {
     function radios() { return Array.prototype.slice.call(group.querySelectorAll('[role="radio"]')); }
     function pick(r, focus) {
@@ -20,7 +19,6 @@
     });
     return { set: function (v) { pick(group.querySelector('[data-value="' + v + '"]'), false); } };
   }
-  /** Build the markup for a segmented control. opts: [{value,label,icon,disabled,reason}] */
   function snSegHtml(label, opts, value, cls) {
     var S = window.SongNodes;
     return '<div class="sn-seg sn-segmented-control' + (cls ? " " + cls : "") + '" role="radiogroup" aria-label="' + S.esc(label) + '">' + opts.map(function (o) {

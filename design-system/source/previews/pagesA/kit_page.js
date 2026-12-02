@@ -1,7 +1,5 @@
-  /* page shell helpers (Pages A): AppHeader, PageHeader, drawer wiring, toast */
   var NOW = new Date("2026-10-24T21:30:00+11:00");
   var KB = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
-  /** AppHeader markup. o: {lead, title, stamp, conn:[state,text,sub], mode, menu} */
   function snHeader(o) {
     var st = o.stamp ? new Date(o.stamp) : null;
     var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" }]);
@@ -18,7 +16,6 @@
       '<button class="sn-btn sn-btn--sm sn-app-header__search" type="button" aria-keyshortcuts="Control+K Meta+K /" data-search>' + S.icon("search", { size: 16 }) + '<span class="sn-app-header__search-label">Search</span><kbd aria-hidden="true">' + KB + "</kbd></button>" +
       snMenuButton("hmore", "More actions", menu) + "</div></div></header>";
   }
-  /** PageHeader markup. o: {mod, lead, here, title, size, desc, stampVerb, stamp, pill, secondary:[[id,icon,label]], menu, primary:[icon,label]} */
   function snPageHeader(o) {
     var m = o.mod ? S.module(o.mod) : null, st = o.stamp ? new Date(o.stamp) : null;
     var menu = (o.secondary || []).map(function (b) { return { id: b[0], icon: b[1], label: b[2], cls: "sn-page-header__narrow-only" }; }).concat(o.menu || []);
@@ -41,7 +38,6 @@
       '<button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-toast__close" type="button" aria-label="Dismiss notification" data-toast-close>' + S.icon("x") + "</button></div>";
     clearTimeout(snToast.t); snToast.t = setTimeout(function () { r.innerHTML = ""; }, 8000);
   }
-  /** Mount header + drawer and wire every menu, segmented control, the drawer and the search shortcut. */
   function snShell(o) {
     document.getElementById("hdr").innerHTML = snHeader(o);
     document.getElementById("drw").innerHTML = snDrawerHtml("nav", o.current, o.counts || { sources: ["4", "imports to review"], pipeline: ["2", "scrapers paused after errors", "warn"] });
