@@ -3405,3 +3405,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 4 Python files (exit 0), `python -m pytest tests/contracts tests/unit/test_check_comments.py -v -p no:cacheprovider --no-cov` (11 passed: 4 in `tests/contracts`, 7 in `tests/unit/test_check_comments.py`), `python3 scripts/check_comments.py --check` (exit 0).
 - Next task: Phase 1 comment audit of Module #3 (`services/reference_data/`).
 <!-- SLOT:CMT2 END -->
+
+<!-- SLOT:CMT3 BEGIN -->
+### CMT3 — Comment ratchet registration for `services/graph-projection` and `tests/graph_projection` (completed 2026-12-02)
+- Scope: Audited `services/graph-projection/cli.py` (0 comments) and `tests/graph_projection/test_graph_projection.py` (0 comments); 0 deleted / 0 moved / 0 left in place. Added `services/graph-projection` and `tests/graph_projection` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/graph-projection/cli.py tests/graph_projection/test_graph_projection.py` (exit 0), `python -m pytest tests/graph_projection tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (9 passed), `python3 scripts/check_comments.py --check` (exit 0).
+- Next task: `CMT4` (`services/reference_data/` and `tests/resolver/`).
+<!-- SLOT:CMT3 END -->

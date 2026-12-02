@@ -2,3 +2,5 @@
 frontend/src/routes
 contracts
 tests/contracts
+services/graph-projection
+tests/graph_projection
