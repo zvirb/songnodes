@@ -3547,3 +3547,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `PYTHONPATH=services python -m pytest tests/enrichment_local tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (16 passed: 9 + 7), `python3 scripts/check_comments.py --check --diff cmt21-scrapers-scripts-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT23` (`frontend/src/features/camelot/`).
 <!-- SLOT:CMT22 END -->
+
+<!-- SLOT:CMT23 BEGIN -->
+### CMT23 — Comment ratchet cleanup for `frontend/src/features/camelot` (completed 2026-12-02)
+- Scope: Deleted 32 tautology comments across `camelot.test.tsx` (5), `camelotLogic.test.ts` (20), and `camelotLogic.ts` (7 comment blocks/lines), moved Decision Record on `CamelotPage.tsx` lines 117–118 to `docs/adr/ADR-016-datatable-scrollable-region-focusable.md` (`{/* See ADR-016: keep tabIndex=0 and aria-label on scrollable tablebox for axe */}`), left 2 `/** @vitest-environment jsdom */` pragmas in place (32 deleted / 1 moved / 2 left), and added `frontend/src/features/camelot` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `npx tsc --noEmit -p .` (0 errors), `npx oxlint src/features/camelot` (0 errors), `npx vitest run src/features/camelot` (13 passed: 9 + 4), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt22-tests-enrichment-local-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT24` (`frontend/src/features/pathfinder/`).
+<!-- SLOT:CMT23 END -->
