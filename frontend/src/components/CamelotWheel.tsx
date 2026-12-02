@@ -1,9 +1,3 @@
-/**
- * CamelotWheel: interactive Camelot wheel component for harmonic mixing & modulation.
- * Maps 12 numbers around clock face (12 at top), outer ring B, inner ring A.
- * Fills from official `key-*` tokens. Supports exact match, relative major/minor,
- * adjacent (+1 / -1), and energy-boost (+2 / +7) modulation highlighting.
- */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -23,7 +17,6 @@ export interface CamelotWheelProps {
   onActiveKeyChange?: (key: string) => void;
   onTrackSelect?: (track: Track) => void;
   onPlanTransition?: (fromKey: string, toKey: string) => void;
-  /** Track counts per key. When given, wedges, hub, labels and the selection total read from it; otherwise from the graph. */
   counts?: Record<string, number>;
   className?: string;
 }
@@ -214,7 +207,6 @@ export const CamelotWheel: React.FC<CamelotWheelProps> = ({
           })}
         </g>
 
-        {/* Labels & Counts */}
         <g aria-hidden="true">
           {CODES.map((code) => {
             const { mid, r } = geo(code);
@@ -244,7 +236,6 @@ export const CamelotWheel: React.FC<CamelotWheelProps> = ({
           })}
         </g>
 
-        {/* Dynamic Modulation Overlays & Selection Indicators */}
         <g aria-hidden="true">
           {CODES.map((code) => {
             const { mid, r } = geo(code);
@@ -267,7 +258,6 @@ export const CamelotWheel: React.FC<CamelotWheelProps> = ({
                   </>
                 ) : null}
 
-                {/* Highlight Modulation Relationships */}
                 {isExact ? (
                   <path
                     d={sector(r[0] + 1, r[1] - 1, a0 + 0.5, a1 - 0.5)}
@@ -312,7 +302,6 @@ export const CamelotWheel: React.FC<CamelotWheelProps> = ({
           })() : null}
         </g>
 
-        {/* Center Hub Display */}
         <g aria-hidden="true">
           <circle className="sn-camelot-wheel__hub" cx={C} cy={C} r={94} />
           <text className="sn-camelot-wheel__hub-code data-strong" x={C} y={C - 2}>{hubKey}</text>

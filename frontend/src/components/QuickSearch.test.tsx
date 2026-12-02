@@ -52,7 +52,6 @@ describe('QuickSearch', () => {
 
     expect(screen.getAllByPlaceholderText(/search tracks/i)[0]).toBeDefined();
 
-    // Check recent items
     const btn = screen.getAllByRole('button', { name: /sets/i })[0];
     expect(btn).toBeDefined();
   });
@@ -84,7 +83,6 @@ describe('QuickSearch', () => {
     const input = screen.getAllByPlaceholderText(/search tracks/i)[0];
     fireEvent.change(input, { target: { value: 'set' } });
 
-    // Select first item
     fireEvent.keyDown(input, { key: 'Enter' });
 
     expect(mockNavigate).toHaveBeenCalledWith('/sets');

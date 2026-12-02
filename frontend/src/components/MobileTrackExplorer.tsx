@@ -7,17 +7,6 @@ import { SN, Bpm, KeyBadge } from '../lib/songnodes';
 import { EmptyPanel, TrackEnergy } from './ds';
 import './MobileTrackExplorer.css';
 
-/**
- * MobileTrackExplorer - Mobile-optimized track navigation
- *
- * Uses card-based UI instead of graph visualization for better mobile performance.
- * Features:
- * - Search to find tracks
- * - Large track info card for current track
- * - Connected tracks shown as smaller cards below
- * - Navigation history (breadcrumbs)
- * - No WebGL/PIXI.js rendering
- */
 
 interface NavigationHistoryItem {
   trackId: string;
@@ -36,18 +25,15 @@ interface ConnectedTrack {
 export const MobileTrackExplorer: React.FC = () => {
   const { graphData } = useStore();
 
-  // Navigation state
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
   const [navigationHistory, setNavigationHistory] = useState<NavigationHistoryItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(true);
 
-  // Get all tracks from graph data
   const allTracks = useMemo(() => {
     return (graphData?.nodes || []).map(trackFromNode);
   }, [graphData?.nodes]);
 
-  // Search functionality
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
 
@@ -59,16 +45,14 @@ export const MobileTrackExplorer: React.FC = () => {
         const genre = track.genre?.toLowerCase() || '';
         return name.includes(query) || artist.includes(query) || genre.includes(query);
       })
-      .slice(0, 20); // Limit to 20 results for performance
+      .slice(0, 20);
   }, [searchQuery, allTracks]);
 
-  // Get current track
   const currentTrack = useMemo(() => {
     if (!currentTrackId) return null;
     return allTracks.find(t => t.id === currentTrackId) || null;
   }, [currentTrackId, allTracks]);
 
-  // Get connected tracks (tracks with edges to current track)
   const connectedTracks = useMemo((): ConnectedTrack[] => {
     if (!currentTrackId || !graphData?.edges) return [];
 
@@ -79,7 +63,6 @@ export const MobileTrackExplorer: React.FC = () => {
       let connectedId: string | null = null;
       let edgeWeight = edge.weight || edge.strength || 1;
 
-      // Check if current track is source or target
       if (typeof edge.source === 'string') {
         if (edge.source === currentTrackId) {
           connectedId = typeof edge.target === 'string' ? edge.target : (edge.target as any)?.id;
@@ -107,14 +90,11 @@ export const MobileTrackExplorer: React.FC = () => {
       }
     });
 
-    // Sort by connection strength (highest first)
     return connections.sort((a, b) => b.connectionStrength - a.connectionStrength);
   }, [currentTrackId, graphData?.edges, allTracks]);
 
-  // Navigation handlers
   const navigateToTrack = useCallback((trackId: string, trackName: string) => {
     if (currentTrackId) {
-      // Add current track to history
       setNavigationHistory(prev => [...prev, {
         trackId: currentTrackId,
         trackName: currentTrack?.name || '–',
@@ -130,7 +110,6 @@ export const MobileTrackExplorer: React.FC = () => {
       setCurrentTrackId(previous.trackId);
       setNavigationHistory(prev => prev.slice(0, -1));
     } else {
-      // No history, go back to search
       setCurrentTrackId(null);
       setShowSearch(true);
     }
@@ -164,7 +143,6 @@ export const MobileTrackExplorer: React.FC = () => {
     </button>
   );
 
-  // Render search view
   if (!currentTrackId || showSearch) {
     return (
       <div className="mte">
@@ -195,7 +173,6 @@ export const MobileTrackExplorer: React.FC = () => {
     );
   }
 
-  // Render track detail view
   return (
     <div className="mte">
       <div className="mte__bar">

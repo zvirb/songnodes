@@ -10,17 +10,15 @@ interface TracklistImporterProps {
 
 interface ParsedTrack {
   trackNumber?: number;
-  /** Empty when the line has no "Artist – Title" shape; never a made-up name. */
   artist: string;
   title: string;
   originalLine: string;
 }
 
-/** A line imports only with both an artist and a title (CLAUDE.md: no unknown artists in the graph). */
+// See ADR-090: import only lines with both artist and title (no unknown-artist fallback)
 const isImportable = (t: ParsedTrack) => Boolean(t.artist && t.title);
 
 
-/** One press of Import: what was sent, when, and what the API answered. */
 interface ImportRun {
   tracks: number;
   source: string;
@@ -31,10 +29,10 @@ interface ImportRun {
   error?: string;
 }
 
-/** StagedProgress stall rule (design system 1.4.0): 60 s with no progress. */
+// See ADR-090: StagedProgress stall rule sets 60s threshold (design system 1.4.0)
 const STALL_MS = 60_000;
 
-/** The cause of a failed import in words, from the API's answer; never raw exception text. */
+// See ADR-090: surface API error wording to user, never raw exception strings
 async function importFailure(response: Response): Promise<string> {
   const data: unknown = await response.json().catch(() => null);
   const detail = data && typeof data === 'object' && 'detail' in data ? data.detail : null;
@@ -45,10 +43,6 @@ async function importFailure(response: Response): Promise<string> {
   return `SongNodes refused the import (error ${response.status}).`;
 }
 
-/**
- * TracklistImporter - Manual tracklist & file input component
- * Allows users to drop/choose tracklist files (.txt, .csv) or paste tracklists as text
- */
 export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose }) => {
   const [tracklistText, setTracklistText] = useState('');
   const [parsedTracks, setParsedTracks] = useState<ParsedTrack[]>([]);
@@ -64,7 +58,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Elapsed time and the stall check: one tick a second while the API has not answered.
   useEffect(() => {
     if (importRun?.phase !== 'sending') return undefined;
     let timer: ReturnType<typeof setTimeout>;
@@ -76,14 +69,10 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
     return () => clearTimeout(timer);
   }, [importRun]);
 
-  /**
-   * Parse a single line to extract artist and title
-   */
   const parseTrackLine = (line: string): ParsedTrack | null => {
     const trimmed = line.trim();
     if (!trimmed) return null;
 
-    // Remove track number prefix (e.g., "1.", "01.", "Track 1:")
     const numberPattern = /^(\d+[\.\):]?\s*)/;
     const trackNumberMatch = trimmed.match(numberPattern);
     const trackNumber = trackNumberMatch ? parseInt(trackNumberMatch[1], 10) : undefined;
@@ -94,33 +83,28 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
     let artist = '';
     let title = '';
 
-    // Pattern 1: "Artist - Title" (most common)
     if (withoutNumber.includes(' - ')) {
       const parts = withoutNumber.split(' - ');
       artist = parts[0].trim();
       title = parts.slice(1).join(' - ').trim();
     }
-    // Pattern 2: "Artist / Title"
     else if (withoutNumber.includes(' / ')) {
       const parts = withoutNumber.split(' / ');
       artist = parts[0].trim();
       title = parts.slice(1).join(' / ').trim();
     }
-    // Pattern 3: "Title by Artist"
     else if (withoutNumber.toLowerCase().includes(' by ')) {
       const byIndex = withoutNumber.toLowerCase().indexOf(' by ');
       title = withoutNumber.substring(0, byIndex).trim();
       artist = withoutNumber.substring(byIndex + 4).trim();
     }
-    // Pattern 4: Assume entire line is "Artist - Title" with unicode dash
     else if (withoutNumber.includes('–') || withoutNumber.includes('—')) {
       const dash = withoutNumber.includes('–') ? '–' : '—';
       const parts = withoutNumber.split(dash);
       artist = parts[0].trim();
       title = parts.slice(1).join(dash).trim();
     }
-    // No separator: the artist cannot be told apart from the title, so none is guessed.
-    // The line stays in the preview as not understood and is left out of the import.
+    // See ADR-090: keep lines without separator unparsed in preview instead of guessing
     else {
       title = withoutNumber;
     }
@@ -128,9 +112,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
     return { trackNumber, artist, title, originalLine: line };
   };
 
-  /**
-   * Parse text content into structured track list
-   */
   const processText = (text: string): ParsedTrack[] => {
     const lines = text.split('\n');
     const parsed: ParsedTrack[] = [];
@@ -149,25 +130,16 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
     return parsed;
   };
 
-  /**
-   * Handle text parsing
-   */
   const handleParse = () => {
     processText(tracklistText);
   };
 
-  /**
-   * FileDrop has checked type (.txt, .csv) and size (5 MB); the dialog keeps one file.
-   */
   const handleFilesAdded = (files: File[]) => {
     const file = files[0];
     if (!file) return;
     setActiveFile({ id: 'tracklist-file', name: file.name, size: file.size, state: 'reading' });
   };
 
-  /**
-   * Read the file into the text box and parse it; FileDrop shows the result on the file row.
-   */
   const handleFileSelect = (file: File): Promise<{ summary: string }> => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -195,9 +167,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
     setParsedTracks([]);
   };
 
-  /**
-   * Import parsed tracks to the backend; the stages follow what the request really does.
-   */
   const handleImport = async () => {
     if (importable.length === 0) {
       setErrorMessage(parsedTracks.length
@@ -250,7 +219,7 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
       });
 
       if (counts.failed === 0) {
-        // Keep only the lines that were not understood, so they can be fixed and read again.
+        // See ADR-090: retain only unparsed lines after partial import for user retry
         const left = parsedTracks.filter((t) => !isImportable(t));
         setTracklistText(left.map((t) => t.originalLine).join('\n'));
         setParsedTracks(left);
@@ -311,7 +280,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
           onRemove={removeFile}
         />
 
-        {/* Text Area */}
         <div className="sn-field">
           <label htmlFor="tli-text">Or paste tracklist as text</label>
           <textarea
@@ -341,7 +309,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
           )}
         </div>
 
-        {/* Import stages */}
         {importRun && (
           <StagedProgress
             lead="Tracklist import"
@@ -351,7 +318,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
           />
         )}
 
-        {/* Parsed Preview */}
         {parsedTracks.length > 0 && (
           <section aria-labelledby="tli-preview">
             <h3 className="tli__label" id="tli-preview">Parsed tracks ({parsedTracks.length})</h3>
@@ -377,7 +343,6 @@ export const TracklistImporter: React.FC<TracklistImporterProps> = ({ onClose })
           </section>
         )}
 
-        {/* Inline Feedback Messages */}
         {errorMessage && (
           <p className="sn-inline-message sn-inline-message--boxed" data-status="bad" role="alert">{errorMessage}</p>
         )}

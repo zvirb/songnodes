@@ -75,7 +75,6 @@ describe('TracklistImporter file input', () => {
   });
 });
 
-/** Paste the fixture tracklist, read it, and press Import. */
 function startImport() {
   render(<TracklistImporter onClose={vi.fn<() => void>()} />);
   fireEvent.change(screen.getByLabelText('Or paste tracklist as text'), { target: { value: pastedTracklist } });
@@ -87,7 +86,6 @@ const steps = () => Array.from(document.querySelectorAll<HTMLElement>('.sn-stage
 const stateOf = (i: number) => steps()[i]?.getAttribute('data-state');
 const detailOf = (i: number) => steps()[i]?.querySelector('.sn-staged-progress__detail')?.textContent;
 
-/** A fetch that stays open until the test answers it. */
 function pendingFetch() {
   let answer: (r: unknown) => void = () => {};
   let fail: (e: unknown) => void = () => {};
@@ -188,7 +186,6 @@ describe('TracklistImporter parsing', () => {
     ]);
 
     await screen.findByText('Imported 2 of 2 tracks.');
-    // The lines that were not understood stay, so they can be fixed and read again.
     expect(screen.getByLabelText<HTMLTextAreaElement>('Or paste tracklist as text').value).toBe('2. Some Long Track Name Here\n4. Intro');
     expect(screen.getByRole('button', { name: 'Import tracks' }).hasAttribute('disabled')).toBe(true);
   });

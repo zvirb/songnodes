@@ -20,17 +20,14 @@ export interface TargetTrack {
   playlists_found?: number;
   adjacencies_found?: number;
   archived?: boolean;
-  /** The latest search's scrape jobs; null when never searched. */
   search_jobs?: TargetSearchJobs | null;
 }
 
-/** How often the list refreshes while a search is queued or running. */
 const SEARCH_POLL_MS = 10_000;
 
-/** Target tracks are a queue worked through by position: numbered pages (ShowMore card, Pagination). */
+// See ADR-090: target queue uses numbered Pagination pages (ShowMore card)
 const PAGE_SIZE = 50;
 
-/** Page indexes to show: first, last, current ±1, with null for a gap. */
 export function pageItems(current: number, count: number): (number | null)[] {
   const keep = [...new Set([0, count - 1, current - 1, current, current + 1])].filter((i) => i >= 0 && i < count).sort((a, b) => a - b);
   const out: (number | null)[] = [];
@@ -64,7 +61,6 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
   const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState(0);
 
-  // Form state for add/edit
   const [formData, setFormData] = useState<Partial<TargetTrack>>({
     title: '',
     artist: '',
@@ -74,16 +70,14 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     is_active: true
   });
 
-  // Form helper states
   const [newGenre, setNewGenre] = useState('');
   const [newSearchTerm, setNewSearchTerm] = useState('');
 
-  // Load target tracks
   useEffect(() => {
     loadTracks();
   }, []);
 
-  // While any search is queued or running, refresh quietly so its status moves on its own.
+  // See ADR-090: poll quietly only while any search job is queued or running
   const searching = tracks.some((t) => ['queued', 'running'].includes(targetSearchStatus(t).kind));
   useEffect(() => {
     if (!searching) return undefined;
@@ -138,7 +132,6 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     setIsAddModalOpen(true);
   };
 
-  // Pending destructive action, confirmed in a ConfirmDialog
   const [pendingDelete, setPendingDelete] = useState<{ ids: string[]; label: string; bulk?: boolean } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -367,7 +360,6 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     });
   };
 
-  // Filter tracks based on search, priority, and embedding mode
   const filteredTracks = tracks?.filter(track => {
     if (!showArchived && track.archived) {
       return false;
@@ -389,7 +381,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     return matchesSearch && matchesPriority;
   }) || [];
 
-  // A new filter starts on page 1; a shorter list keeps the reader on its last page.
+  // See ADR-090: reset to page 1 on filter change; clamp to last page on shrink
   useEffect(() => { setPage(0); }, [searchQuery, selectedPriority, showArchived, filterStatus]);
   const pageCount = Math.max(1, Math.ceil(filteredTracks.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);

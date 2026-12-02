@@ -14,8 +14,7 @@ import { API_BASE_URL } from '../lib/apiBase';
 const REST_API_BASE = API_BASE_URL;
 
 export const PathfinderPanel: React.FC = () => {
-  // Use store's graphData which includes any applied filters
-  // This ensures pathfinder and visualization use the SAME filtered node set
+  // See ADR-090: read store graphData so pathfinder and canvas share active filters
   const { graphData, pathfindingState, pathfinding, viewState } = useStore();
 
   const tracks = graphData.nodes;
@@ -25,14 +24,13 @@ export const PathfinderPanel: React.FC = () => {
   const endTrack = tracks.find(t => t.id === pathfindingState.endTrackId) || null;
   const waypoints = tracks.filter(t => pathfindingState.selectedWaypoints.has(t.id));
 
-  // Get currently selected track from graph visualization
   const selectedNodeIds = Array.from(viewState.selectedNodes);
   const currentlySelectedTrack = selectedNodeIds.length > 0
     ? tracks.find(t => t.id === selectedNodeIds[0]) || null
     : null;
 
-  const [targetDuration, setTargetDuration] = useState<number>(120); // minutes
-  const [tolerance, setTolerance] = useState<number>(5); // minutes
+  const [targetDuration, setTargetDuration] = useState<number>(120);
+  const [tolerance, setTolerance] = useState<number>(5);
   const [preferKeyMatching, setPreferKeyMatching] = useState<boolean>(true);
   const [isSearching, setIsSearching] = useState(false);
   const [result, setResult] = useState<PathfinderResult | null>(null);
@@ -60,7 +58,6 @@ export const PathfinderPanel: React.FC = () => {
     }
   };
 
-  /** Set length in words via the design system ("2 h 5 min"); ms in. */
   const formatDuration = (ms: number): string => SN.format.span(Math.max(0, Math.round(ms / 1000)));
 
   const findPath = async () => {
@@ -78,8 +75,6 @@ export const PathfinderPanel: React.FC = () => {
       setIsSearching(true);
       setError(null);
 
-      // Use the store's filtered tracks and edges directly
-      // This ensures pathfinder uses the same data as the visualization
       const tracksData = routeTracksFromNodes(tracks);
 
       const edgesData = edges.map((edge: any) => ({

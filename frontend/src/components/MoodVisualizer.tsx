@@ -12,11 +12,11 @@ import { ChartLine } from 'lucide-react';
 import './MoodVisualizer.css';
 
 interface EnergyPoint {
-  position: number;    // Position in setlist or sequence (0-1)
-  energy: number;      // Energy 1–10 (design-system scale); tracks without energy are left out
-  key: string | null;  // Musical key
-  track: GraphNode;    // Track reference
-  mood: string;        // Energy tier: Low 1–4, Building 5–7, High 8–10
+  position: number;
+  energy: number;
+  key: string | null;
+  track: GraphNode;
+  mood: string;
   transition: 'boost' | 'maintain' | 'drop' | 'unknown';
 }
 
@@ -24,8 +24,8 @@ interface MoodTransition {
   from: EnergyPoint;
   to: EnergyPoint;
   type: 'energy_boost' | 'energy_drop' | 'key_change' | 'mood_shift';
-  strength: number; // 0-1, how dramatic the change is
-  isPlaylistEdge: boolean; // Based on existing edges vs calculated
+  strength: number;
+  isPlaylistEdge: boolean;
 }
 
 interface MoodVisualizerProps {
@@ -34,7 +34,7 @@ interface MoodVisualizerProps {
   showEnergyFlow?: boolean;
   showMoodLabels?: boolean;
   showTransitions?: boolean;
-  usePlaylistData?: boolean; // Prioritize existing edges
+  usePlaylistData?: boolean;
   onPointSelect?: (point: EnergyPoint) => void;
   onTransitionSelect?: (transition: MoodTransition) => void;
   className?: string;
@@ -55,25 +55,23 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
   const [selectedPoints, setSelectedPoints] = useState<number[]>([]);
   const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
 
-  // Store data
   const graphData = useStore(state => state.graphData);
   const currentSetlist = useStore(state => state.currentSetlist);
   const selectedNodes = useStore(state => state.viewState.selectedNodes);
 
-  // Energy tier word from the design system (never an invented mood)
+  // See ADR-090: derive energy tier label from design system, never invented mood
   const classifyMood = useCallback((energy: number, _key: string | null, _genre?: string): string => {
     const tier = SN.tier(energy);
     return tier === 'low' ? 'Low' : tier === 'building' ? 'Building' : tier === 'high' ? 'High' : '–';
   }, []);
 
-  // Energy 1–10 from the stored value and its scale; null when not analysed (never a default)
+  // See ADR-090: convert stored energy to 1-10 or null when unanalysed, never default
   const getTrackEnergy = useCallback((node: GraphNode): number | null => {
     const raw = node.energy ?? node.metadata?.energy ?? node.track?.energy;
     const scale = (node as { energy_scale?: string }).energy_scale ?? node.track?.energy_scale ?? node.metadata?.energy_scale;
     return displayEnergy(raw, scale).value;
   }, []);
 
-  // Get track key
   const getTrackKey = useCallback((node: GraphNode): string | null => {
     return node.key ||
            node.metadata?.key ||
@@ -82,15 +80,12 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
            null;
   }, []);
 
-  // Order nodes by edge connections (playlist adjacency)
   const orderNodesByEdges = useCallback((nodes: GraphNode[], edges: GraphEdge[]): GraphNode[] => {
-    // Handle empty array case
     if (nodes.length === 0) return [];
 
     const nodeSet = new Set(nodes.map(n => n.id));
     const adjacencyMap = new Map<string, string[]>();
 
-    // Build adjacency map from edges
     edges.forEach(edge => {
       if (nodeSet.has(edge.source) && nodeSet.has(edge.target)) {
         if (!adjacencyMap.has(edge.source)) adjacencyMap.set(edge.source, []);
@@ -98,11 +93,9 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       }
     });
 
-    // Try to find a connected path
     const ordered: GraphNode[] = [];
     const visited = new Set<string>();
 
-    // Start with node with highest degree (most connections)
     const startNode = nodes.reduce((best, node) => {
       const degree = (adjacencyMap.get(node.id) || []).length;
       const bestDegree = (adjacencyMap.get(best.id) || []).length;
@@ -116,7 +109,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       const node = nodes.find(n => n.id === nodeId);
       if (node) ordered.push(node);
 
-      // Continue to connected nodes
       const connections = adjacencyMap.get(nodeId) || [];
       connections.forEach(nextId => {
         if (!visited.has(nextId)) traverse(nextId);
@@ -125,7 +117,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
 
     traverse(startNode.id);
 
-    // Add any remaining nodes
     nodes.forEach(node => {
       if (!visited.has(node.id)) ordered.push(node);
     });
@@ -133,12 +124,10 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
     return ordered;
   }, []);
 
-  // Create energy sequence from current data
   const energySequence = useMemo((): EnergyPoint[] => {
     let sequence: EnergyPoint[] = [];
 
     if (usePlaylistData && currentSetlist?.tracks?.length) {
-      // Use setlist order for sequence
       const withEnergy = currentSetlist.tracks
         .map((setlistTrack: SetlistTrack) => graphData.nodes.find(n => n.id === setlistTrack.track.id) ||
           ({ id: setlistTrack.track.id, label: setlistTrack.track.name, energy: setlistTrack.track.energy } as GraphNode))
@@ -152,16 +141,14 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
           key,
           track: node,
           mood: classifyMood(energy, key),
-          transition: 'unknown' // Calculated below
+          transition: 'unknown'
         };
       });
     } else {
-      // Use selected nodes or all nodes with adjacency-based ordering
       const nodes = selectedNodes.size > 0
         ? Array.from(selectedNodes).map(id => graphData.nodes.find(n => n.id === id)).filter(Boolean) as GraphNode[]
-        : graphData.nodes.slice(0, 20); // Limit for performance
+        : graphData.nodes.slice(0, 20);
 
-      // Try to order by existing edge connections
       const orderedNodes = orderNodesByEdges(nodes, graphData.edges);
 
       const withEnergy = orderedNodes
@@ -180,13 +167,11 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       });
     }
 
-    // Calculate transitions
     for (let i = 1; i < sequence.length; i++) {
       const prev = sequence[i - 1];
       const curr = sequence[i];
       const energyDiff = curr.energy - prev.energy;
 
-      // 1–10 scale: a step of 2 or more is a boost or drop
       if (energyDiff >= 2) curr.transition = 'boost';
       else if (energyDiff <= -2) curr.transition = 'drop';
       else curr.transition = 'maintain';
@@ -205,7 +190,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
     orderNodesByEdges
   ]);
 
-  // Calculate mood transitions
   const moodTransitions = useMemo((): MoodTransition[] => {
     const transitions: MoodTransition[] = [];
 
@@ -216,7 +200,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       const energyDiff = Math.abs(to.energy - from.energy);
       const keyChange = from.key !== to.key;
 
-      // Check if this transition exists as a playlist edge
       const hasPlaylistEdge = graphData.edges.some(edge =>
         (edge.source === from.track.id && edge.target === to.track.id) ||
         (edge.target === from.track.id && edge.source === to.track.id)
@@ -238,7 +221,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
     return transitions;
   }, [energySequence, graphData.edges]);
 
-  // Handle point selection
   const handlePointClick = useCallback((index: number) => {
     const point = energySequence[index];
     if (point && onPointSelect) {
@@ -250,7 +232,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
     );
   }, [energySequence, onPointSelect]);
 
-  // Render visualization
   useEffect(() => {
     if (!svgRef.current || energySequence.length === 0) return;
 
@@ -264,7 +245,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
     const g = svg.append('g')
       .attr('transform', `translate(${margin.left}, ${margin.top})`);
 
-    // Scales: position 0–1 across the sequence, energy 1–10
     const xScale = scaleLinear()
       .domain([0, 1])
       .range([0, chartWidth]);
@@ -273,7 +253,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       .domain([1, 10])
       .range([chartHeight, 0]);
 
-    // Energy flow line
     if (showEnergyFlow && energySequence.length > 1) {
       const energyLine = line<EnergyPoint>()
         .x(d => xScale(d.position))
@@ -286,7 +265,7 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
         .attr('class', 'mv__flow');
     }
 
-    // Transition lines: played transitions solid, others dashed (pattern carries type, not colour)
+    // See ADR-090: draw played transitions solid and unplayed dashed
     if (showTransitions) {
       moodTransitions.forEach(transition => {
         const seg = g.append('line')
@@ -304,7 +283,6 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       });
     }
 
-    // Energy points, filled with the energy token for their value
     const pointsGroup = g.append('g').attr('class', 'energy-points');
 
     pointsGroup.selectAll('.energy-point')
@@ -343,7 +321,7 @@ export const MoodVisualizer: React.FC<MoodVisualizerProps> = ({
       .on('mouseover', (event, d) => setHoveredPoint(energySequence.indexOf(d)))
       .on('mouseout', () => setHoveredPoint(null));
 
-    // Axes (energy as integers, never percentages)
+    // See ADR-090: format energy axis ticks as integers, never percentages
     const xAxis = axisBottom(xScale).ticks(0).tickSize(0);
     const yAxis = axisLeft(yScale).tickValues([1, 4, 7, 10]).tickFormat((d) => String(d));
 

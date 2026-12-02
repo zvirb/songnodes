@@ -41,15 +41,12 @@ export const TidalPlaylistManager: React.FC = () => {
   const [oauthData, setOauthData] = useState<{auth_url?: string; user_code?: string; instructions?: string} | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(false);
 
-  // Use existing Tidal authentication from Zustand (Settings Panel)
   const isAuthenticated = !!(musicCredentials.tidal?.accessToken && musicCredentials.tidal?.isConnected);
 
-  // CRITICAL: Add ref to avoid closure issues with polling and setTimeout
+  // See ADR-090: mirror auth status in ref for async polling/timeout closures
   const authStatusRef = useRef<{authenticated: boolean; message?: string; status?: string}>({authenticated: false});
 
-  // Check Tidal authentication status from Zustand
   useEffect(() => {
-    // Update auth status based on Zustand credentials
     const authenticated = !!(musicCredentials.tidal?.accessToken && musicCredentials.tidal?.isConnected);
     const status = {
       authenticated,
@@ -59,19 +56,15 @@ export const TidalPlaylistManager: React.FC = () => {
     };
     authStatusRef.current = status;
 
-    // Auto-load playlists when authenticated
     if (authenticated) {
       loadPlaylists();
     }
   }, [musicCredentials.tidal]);
 
-  // Redirect to Settings Panel for authentication
   const openSettings = () => {
-    // Emit event to open Settings Panel (parent component handles this)
     window.dispatchEvent(new CustomEvent('openSettings'));
   };
 
-  // Load user playlists
   const loadPlaylists = async () => {
     if (!isAuthenticated || !musicCredentials.tidal?.accessToken) return;
 
@@ -99,7 +92,6 @@ export const TidalPlaylistManager: React.FC = () => {
     }
   };
 
-  // Check track availability for current setlist
   useEffect(() => {
     const checkTrackAvailability = async () => {
       if (!currentSetlist || !isAuthenticated || !musicCredentials.tidal?.accessToken) return;
@@ -117,7 +109,7 @@ export const TidalPlaylistManager: React.FC = () => {
             },
             body: JSON.stringify({
               artist: track.artist,
-              title: track.title || track.name, // Support both title and name
+              title: track.title || track.name,
               isrc: track.isrc,
             }),
           });
@@ -142,7 +134,6 @@ export const TidalPlaylistManager: React.FC = () => {
     }
   }, [currentSetlist, isAuthenticated, musicCredentials.tidal?.accessToken]);
 
-  // Create playlist from current setlist
   const createPlaylistFromSetlist = async () => {
     if (!currentSetlist || !isAuthenticated || !musicCredentials.tidal?.accessToken) {
       setError('No setlist selected or not authenticated');
@@ -153,7 +144,6 @@ export const TidalPlaylistManager: React.FC = () => {
       setIsLoading(true);
       const name = playlistName || `${currentSetlist.name} - SongNodes`;
 
-      // Step 1: Create the playlist
       const createResponse = await fetch(`${REST_API_BASE}/api/v1/tidal/playlists/create`, {
         method: 'POST',
         headers: {
@@ -173,7 +163,6 @@ export const TidalPlaylistManager: React.FC = () => {
 
       const newPlaylist = await createResponse.json();
 
-      // Step 2: Search for tracks and collect Tidal IDs
       const tidalTrackIds: string[] = [];
       for (const setlistTrack of currentSetlist.tracks) {
         const track = setlistTrack.track;
@@ -198,7 +187,6 @@ export const TidalPlaylistManager: React.FC = () => {
         }
       }
 
-      // Step 3: Add tracks to playlist
       if (tidalTrackIds.length > 0) {
         await fetch(`${REST_API_BASE}/api/v1/tidal/playlists/${newPlaylist.id}/tracks`, {
           method: 'POST',
@@ -228,7 +216,6 @@ export const TidalPlaylistManager: React.FC = () => {
     }
   };
 
-  // Create empty playlist
   const createEmptyPlaylist = async () => {
     if (!isAuthenticated || !playlistName.trim() || !musicCredentials.tidal?.accessToken) {
       setError('Please enter a playlist name');
@@ -289,7 +276,6 @@ export const TidalPlaylistManager: React.FC = () => {
 
   const stats = getAvailabilityStats();
 
-  // No need to check for credentials since we use OAuth now
 
   return (
     <ServicePlaylistView

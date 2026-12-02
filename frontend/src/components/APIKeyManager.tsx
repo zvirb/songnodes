@@ -251,7 +251,6 @@ export const APIKeyManager: React.FC<APIKeyManagerProps> = ({ isOpen, onClose })
   const [pendingDelete, setPendingDelete] = useState<{ service: string; key: string; label: string } | null>(null);
   const [aiConfig, setAiConfig] = useState<AIKeyConfig>(() => getAIKeyConfig());
 
-  // Fetch requirements and existing keys on mount
   useEffect(() => {
     if (isOpen) {
       fetchRequirements();
@@ -321,7 +320,6 @@ export const APIKeyManager: React.FC<APIKeyManagerProps> = ({ isOpen, onClose })
         setSaveStatus('saved');
         await fetchExistingKeys();
 
-        // Clear the input field
         setKeyValues((prev) => ({
           ...prev,
           [serviceName]: {
@@ -375,7 +373,6 @@ export const APIKeyManager: React.FC<APIKeyManagerProps> = ({ isOpen, onClose })
         setTestResult({ ok: false, text: `The test didn’t run: ${result.detail || 'the API gave no reason'}` });
       }
 
-      // Refresh keys to show updated test status
       await fetchExistingKeys();
     } catch (error) {
       setTestResult({ ok: false, text: `The test didn’t run: ${error}` });

@@ -8,23 +8,20 @@ const OAuthCallback: React.FC = () => {
   const [message, setMessage] = useState('Processing authentication...');
   const [service, setService] = useState<'tidal' | 'spotify' | string>('tidal');
 
-  // Prevent duplicate requests in React Strict Mode (development)
+  // See ADR-090: ref guard prevents duplicate callback handling in Strict Mode
   const hasProcessed = useRef(false);
 
   useEffect(() => {
     const handleOAuthCallback = async () => {
-      // Guard against React Strict Mode double-rendering
       if (hasProcessed.current) {
         return;
       }
       hasProcessed.current = true;
 
       try {
-        // Detect which service from URL path (2025 Best Practice: Explicit service detection)
         const pathname = window.location.pathname;
         console.log('[OAuth] Callback pathname:', pathname);
 
-        // Explicit service detection with validation
         let detectedService: string;
         if (pathname.includes('/callback/spotify') || pathname.includes('spotify')) {
           detectedService = 'spotify';
@@ -49,7 +46,6 @@ const OAuthCallback: React.FC = () => {
 
         const serviceName = detectedService.charAt(0).toUpperCase() + detectedService.slice(1);
 
-        // Services that authenticate via client credentials or API keys (e.g. Reddit, Last.fm)
         if (detectedService !== 'spotify' && detectedService !== 'tidal') {
           setStatus('success');
           setMessage(`${serviceName} callback received. SongNodes authenticates using the API credentials saved in Settings.`);
@@ -65,25 +61,21 @@ const OAuthCallback: React.FC = () => {
           return;
         }
 
-        // Parse URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const code = urlParams.get('code');
         const state = urlParams.get('state');
         const error = urlParams.get('error');
         const errorDescription = urlParams.get('error_description');
 
-        // SECURITY: Immediately sanitize history and URL address bar using history.replaceState
-        // to strip authorization codes, tokens, and scopes, preventing token leakage through browser history or Referer headers.
+        // See ADR-090: strip OAuth params from URL history immediately to prevent leakage
         if (window.location.search || window.location.hash) {
           window.history.replaceState({}, document.title, window.location.pathname);
         }
 
-        // Check for OAuth errors
         if (error) {
           setStatus('error');
           setMessage(`Authentication failed: ${errorDescription || error}`);
 
-          // Notify parent window (if opened as popup)
           if (window.opener) {
             window.opener.postMessage({
               type: 'oauth-error',
@@ -103,7 +95,6 @@ const OAuthCallback: React.FC = () => {
           return;
         }
 
-        // Validate required parameters
         if (!code || !state) {
           setStatus('error');
           setMessage('Missing required OAuth parameters');
@@ -111,8 +102,7 @@ const OAuthCallback: React.FC = () => {
           return;
         }
 
-        // SECURITY: Cryptographic state parameter verification (OAuth CSRF protection)
-        // Retrieve and consume securely generated pre-flight nonce from session storage
+        // See ADR-090: consume pre-flight nonce from sessionStorage for OAuth CSRF check
         const candidateKeys = [
           `${detectedService}_auth_state`,
           'spotify_auth_state',
@@ -133,7 +123,6 @@ const OAuthCallback: React.FC = () => {
           }
         }
 
-        // Reject any callback where state is missing or returned state does not match pre-flight nonce
         if ((storedState && state !== storedState) || (!storedState && detectedService === 'spotify')) {
           console.error('[OAuth] CSRF state verification failed:', { returnedState: state, expectedState: storedState });
           setStatus('error');
@@ -160,10 +149,8 @@ const OAuthCallback: React.FC = () => {
 
         setMessage(`Exchanging authorization code for ${serviceName} access token...`);
 
-        // Exchange authorization code for tokens
-        // SECURITY: Client secret handled entirely by backend, never exposed to frontend
+        // See ADR-090: exchange code server-side so client secret never reaches browser
 
-        // Route to correct backend endpoint based on service (2025 Best Practice: Service isolation)
         const callbackEndpoint = detectedService === 'spotify'
           ? `${API_BASE_URL}/api/v1/music-auth/spotify/callback`
           : `${API_BASE_URL}/api/v1/music-auth/tidal/oauth/callback`;
@@ -185,7 +172,6 @@ const OAuthCallback: React.FC = () => {
           const errorData = await response.json().catch(() => ({ detail: 'Unknown error' }));
           console.error('[OAuth] Token exchange failed:', errorData);
 
-          // Provide user-friendly error messages
           let userMessage = errorData.detail || `HTTP ${response.status}`;
           if (userMessage.includes('Invalid or expired state')) {
             userMessage = 'OAuth session expired. This can happen if you took too long to authorize or if the backend restarted. Please try connecting again.';
@@ -208,7 +194,6 @@ const OAuthCallback: React.FC = () => {
         setStatus('success');
         setMessage(`${serviceName} authentication successful! Closing window...`);
 
-        // SECURITY: Calculate and validate explicit token expiration
         const now = Date.now();
         const expiresAt = now + ((tokenData.expires_in || 3600) * 1000);
         if (expiresAt <= now) {
@@ -224,13 +209,12 @@ const OAuthCallback: React.FC = () => {
           scope: tokenData.scope
         };
 
-        // Use isolated session storage rather than indefinite persistent storage with explicit expiration validation
+        // See ADR-090: persist tokens with explicit expiry rather than indefinite storage
         const storageKey = `${detectedService}_oauth_tokens`;
         sessionStorage.setItem(storageKey, JSON.stringify(tokens));
-        localStorage.removeItem(storageKey); // Remove any old indefinite storage
+        localStorage.removeItem(storageKey);
         console.log(`[OAuth] Stored ${serviceName} tokens in sessionStorage with key:`, storageKey);
 
-        // ALSO store tokens in database for backend enrichment service to use
         try {
           const storeResponse = await fetch(`${API_BASE_URL}/api/v1/music-auth/store-token`, {
             method: 'POST',
@@ -252,22 +236,19 @@ const OAuthCallback: React.FC = () => {
           }
         } catch (dbError) {
           console.error(`[OAuth] Failed to store tokens in database:`, dbError);
-          // Don't fail the whole flow, tokens are still in localStorage
+          // See ADR-090: backend token sync failure is non-fatal when client tokens succeed
         }
 
-        // Notify parent window (if opened as popup) - 2025 Best Practice: Include service identifier
         if (window.opener) {
           console.log(`[OAuth] Posting success message to parent window for service: ${detectedService}`);
           window.opener.postMessage({
             type: 'oauth-success',
-            service: detectedService,  // CRITICAL: Service identifier
+            service: detectedService,
             tokens: tokens
           }, window.location.origin);
 
-          // Close popup after short delay
           setTimeout(() => window.close(), 1500);
         } else {
-          // Redirect to main app if not a popup
           setTimeout(() => window.location.href = '/', 1500);
         }
 
@@ -276,7 +257,6 @@ const OAuthCallback: React.FC = () => {
         setStatus('error');
         setMessage(`Authentication failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
 
-        // Notify parent window of error
         if (window.opener) {
           window.opener.postMessage({
             type: 'oauth-error',

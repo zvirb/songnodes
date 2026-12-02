@@ -10,11 +10,6 @@ interface DualRangeSliderProps {
   formatValue?: (value: number) => string;
 }
 
-/**
- * A dual-handle range slider component for selecting a numeric range.
- * @param {DualRangeSliderProps} props The component props.
- * @returns {React.ReactElement} The rendered dual range slider.
- */
 export const DualRangeSlider: React.FC<DualRangeSliderProps> = ({
   min, max, value, onChange, label, unit = '', formatValue
 }) => {

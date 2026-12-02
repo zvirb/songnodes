@@ -14,21 +14,18 @@ interface GraphFilterPanelProps {
 export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onClose }) => {
   const { graphData, graph } = useStore();
 
-  // Filter state
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [yearRange, setYearRange] = useState<[number, number]>([1990, new Date().getFullYear()]);
   const [minConnectionStrength, setMinConnectionStrength] = useState<number>(1);
   const [maxNodes, setMaxNodes] = useState<number>(15000);
   const [maxEdges, setMaxEdges] = useState<number>(50000);
 
-  // Extract available data
   const { genres, years, connectionStrengths, totalNodes, totalEdges } = useMemo(() => {
     const genreMap = new Map<string, number>();
     const yearSet = new Set<number>();
     const strengthSet = new Set<number>();
     let unclassifiedCount = 0;
 
-    // Count genres and unclassified nodes
     graphData.nodes.forEach(node => {
       const genre = node.metadata?.genre || node.metadata?.category;
       if (genre) {
@@ -43,7 +40,6 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
       }
     });
 
-    // Get connection strengths from edges
     graphData.edges.forEach(edge => {
       if (edge.weight) {
         strengthSet.add(Math.floor(edge.weight));
@@ -53,12 +49,10 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
     const sortedYears = Array.from(yearSet).sort((a, b) => a - b);
     const sortedStrengths = Array.from(strengthSet).sort((a, b) => a - b);
 
-    // Build genres array with classified genres first, then unclassified
     const classifiedGenres = Array.from(genreMap.entries())
       .map(([genre, count]) => ({ genre, count }))
       .sort((a, b) => b.count - a.count);
 
-    // Add unclassified as the last genre if there are any
     const allGenres = unclassifiedCount > 0
       ? [...classifiedGenres, { genre: 'Unclassified', count: unclassifiedCount }]
       : classifiedGenres;
@@ -72,44 +66,36 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
     };
   }, [graphData]);
 
-  // Initialize year range from available data
   useEffect(() => {
     if (years.length > 0) {
       setYearRange([years[0], years[years.length - 1]]);
     }
   }, [years]);
 
-  // Calculate filtered counts
   const { filteredNodeCount, filteredEdgeCount, filteredGenreCounts } = useMemo(() => {
-    // EDGE-FIRST APPROACH: Start with edges, then derive nodes
+    // See ADR-090: edge-first filtering derives survivor nodes before endpoint pruning
 
-    // Step 1: Filter and limit edges first
     const candidateEdges = graphData.edges
       .filter(edge => {
-        // Connection strength filter
         if (edge.weight && edge.weight < minConnectionStrength) {
           return false;
         }
         return true;
       })
-      .slice(0, maxEdges); // Limit edges first
+      .slice(0, maxEdges);
 
-    // Step 2: Get all nodes referenced by these edges
     const edgeNodeIds = new Set<string>();
     candidateEdges.forEach(edge => {
       edgeNodeIds.add(edge.source);
       edgeNodeIds.add(edge.target);
     });
 
-    // Step 3: Filter nodes by genre/year (only from nodes in edges)
     const filteredNodes = graphData.nodes
       .filter(node => {
-        // Must be referenced by an edge
         if (!edgeNodeIds.has(node.id)) {
           return false;
         }
 
-        // Genre filter
         if (selectedGenres.length > 0) {
           const nodeGenre = node.metadata?.genre || node.metadata?.category;
           const hasMatchingGenre = nodeGenre && selectedGenres.includes(nodeGenre);
@@ -121,7 +107,6 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
           }
         }
 
-        // Year filter
         const releaseYear = node.metadata?.release_year;
         if (releaseYear && (releaseYear < yearRange[0] || releaseYear > yearRange[1])) {
           return false;
@@ -129,22 +114,19 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
 
         return true;
       })
-      .slice(0, maxNodes); // Limit nodes after filtering
+      .slice(0, maxNodes);
 
-    // Step 4: Keep only edges where BOTH endpoints survived filtering
     const filteredNodeIds = new Set(filteredNodes.map(n => n.id));
     const filteredEdges = candidateEdges.filter(edge =>
       filteredNodeIds.has(edge.source) && filteredNodeIds.has(edge.target)
     );
 
-    // Count genres in filtered nodes
     const genreCounts = new Map<string, number>();
     filteredNodes.forEach(node => {
       const genre = node.metadata?.genre || node.metadata?.category;
       if (genre) {
         genreCounts.set(genre, (genreCounts.get(genre) || 0) + 1);
       } else {
-        // Count unclassified nodes
         genreCounts.set('Unclassified', (genreCounts.get('Unclassified') || 0) + 1);
       }
     });
@@ -156,11 +138,9 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
     };
   }, [graphData, selectedGenres, yearRange, minConnectionStrength, maxNodes, maxEdges]);
 
-  // Apply filters to store
   const applyFilters = useCallback(() => {
-    // EDGE-FIRST APPROACH: Match the preview logic
+    // See ADR-090: apply store filters using same edge-first pass as preview
 
-    // Step 1: Filter and limit edges first
     const candidateEdges = graphData.edges
       .filter(edge => {
         if (edge.weight && edge.weight < minConnectionStrength) {
@@ -170,22 +150,18 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
       })
       .slice(0, maxEdges);
 
-    // Step 2: Get all nodes referenced by these edges
     const edgeNodeIds = new Set<string>();
     candidateEdges.forEach(edge => {
       edgeNodeIds.add(edge.source);
       edgeNodeIds.add(edge.target);
     });
 
-    // Step 3: Filter nodes by genre/year
     const filteredNodes = graphData.nodes
       .filter(node => {
-        // Must be referenced by an edge
         if (!edgeNodeIds.has(node.id)) {
           return false;
         }
 
-        // Genre filter
         if (selectedGenres.length > 0) {
           const nodeGenre = node.metadata?.genre || node.metadata?.category;
           const hasMatchingGenre = nodeGenre && selectedGenres.includes(nodeGenre);
@@ -197,7 +173,6 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
           }
         }
 
-        // Year filter
         const releaseYear = node.metadata?.release_year;
         if (releaseYear && (releaseYear < yearRange[0] || releaseYear > yearRange[1])) {
           return false;
@@ -207,13 +182,12 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
       })
       .slice(0, maxNodes);
 
-    // Step 4: Keep only edges where BOTH endpoints survived filtering
     const filteredNodeIds = new Set(filteredNodes.map(n => n.id));
     const filteredEdges = candidateEdges.filter(edge =>
       filteredNodeIds.has(edge.source) && filteredNodeIds.has(edge.target)
     );
 
-    // Update store with filtered data using setGraphData to preserve original
+    // See ADR-090: update filtered graph via setGraphData to preserve originalData
     graph.setGraphData({
       nodes: filteredNodes,
       edges: filteredEdges
@@ -223,7 +197,6 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
   }, [graphData, selectedGenres, yearRange, minConnectionStrength, maxNodes, maxEdges, onClose, graph]);
 
   const resetFilters = useCallback(() => {
-    // Reset UI state
     setSelectedGenres([]);
     if (years.length > 0) {
       setYearRange([years[0], years[years.length - 1]]);
@@ -232,7 +205,6 @@ export const GraphFilterPanel: React.FC<GraphFilterPanelProps> = ({ isOpen, onCl
     setMaxNodes(totalNodes);
     setMaxEdges(totalEdges);
 
-    // Reset graph data to original
     graph.resetGraphData();
 
     onClose();

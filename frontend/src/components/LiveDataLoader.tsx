@@ -39,7 +39,7 @@ interface DataUpdateEvent {
 
 export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
   autoStart = true,
-  updateInterval = 30000, // 30 seconds
+  updateInterval = 30000,
   enableWebSocket = true,
   enablePerformanceTracking = true,
   onDataUpdate,
@@ -56,16 +56,13 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [recentUpdates, setRecentUpdates] = useState<DataUpdateEvent[]>([]);
 
-  // Store actions
   const setGraphData = useStore(state => state.graph.setGraphData);
   const updatePerformanceMetrics = useStore(state => state.performance.updatePerformanceMetrics);
   const setError = useStore(state => state.general.setError);
   const setLoading = useStore(state => state.general.setLoading);
 
-  // Watch for authentication changes
   const musicCredentials = useStore(state => state.musicCredentials);
 
-  // Refs for cleanup
   const intervalRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const websocketRef = useRef<WebSocket | undefined>(undefined);
   const retryTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
@@ -78,7 +75,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
   });
   const performanceTrackerRef = useRef<number | undefined>(undefined);
 
-  // Add update to recent updates list
   const addRecentUpdate = useCallback((update: DataUpdateEvent) => {
     setRecentUpdates(prev => {
       const newUpdates = [update, ...prev.slice(0, 9)];
@@ -86,7 +82,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
     });
   }, []);
 
-  // Handle WebSocket messages
   const handleWebSocketMessage = useCallback((message: any) => {
     const updateEvent: DataUpdateEvent = {
       type: message.type,
@@ -129,7 +124,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
     }
   }, [setGraphData, updatePerformanceMetrics, enablePerformanceTracking, onDataUpdate, addRecentUpdate]);
 
-  // WebSocket connection management
   const connectWebSocket = useCallback(() => {
     if (!enableWebSocket) return;
 
@@ -152,7 +146,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
           return newStatus;
         });
 
-        // Send subscription message
         ws.send(JSON.stringify({
           type: 'subscribe',
           topics: ['graph_updates', 'node_changes', 'scraper_status', 'telemetry', 'pipeline_update', 'performance']
@@ -231,7 +224,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
     }
   }, [enableWebSocket, maxRetries, onError, handleWebSocketMessage]);
 
-  // Fetch data from API
   const fetchGraphData = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -268,9 +260,9 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
 
       const nodes: GraphNode[] = validNodesData.map((node: any) => ({
         id: node.id,
-        // No title recorded stays empty; the graph label shows an en dash, never a made-up title.
+        // See ADR-090: keep missing title empty so graph shows en dash, never invented
         title: node.title || node.metadata?.title || '',
-        // hasValidArtist above guarantees one of these is set; never invent a name.
+        // See ADR-090: require hasValidArtist before emit; never invent artist names
         artist: node.artist || node.metadata?.artist,
         label: node.metadata?.label || node.title || '',
         bpm: node.metadata?.bpm,
@@ -341,7 +333,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
     }
   }, [musicCredentials, setGraphData, setLoading, setError, addRecentUpdate, onDataUpdate, onError]);
 
-  // Start performance tracking
   const startPerformanceTracking = useCallback(() => {
     if (!enablePerformanceTracking) return;
 
@@ -367,12 +358,10 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
     performanceTrackerRef.current = window.setInterval(trackPerformance, 1000);
   }, [enablePerformanceTracking, updatePerformanceMetrics]);
 
-  // Manual refresh
   const refresh = useCallback(() => {
     fetchGraphData();
   }, [fetchGraphData]);
 
-  // Initialize
   useEffect(() => {
     if (autoStart) {
       fetchGraphData();
@@ -418,7 +407,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
         boxShadow: 'var(--shadow-2)'
       }}
     >
-      {/* Header */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -455,7 +443,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
         </button>
       </div>
 
-      {/* Connection Status */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -488,7 +475,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
         )}
       </div>
 
-      {/* Error Display */}
       {status.error && (
         <div style={{
           display: 'flex',
@@ -506,7 +492,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
         </div>
       )}
 
-      {/* Last Update */}
       {status.lastUpdate > 0 && (
         <div style={{
           display: 'flex',
@@ -526,7 +511,6 @@ export const LiveDataLoader: React.FC<LiveDataLoaderProps> = ({
         </div>
       )}
 
-      {/* Recent Updates */}
       {recentUpdates.length > 0 && (
         <div style={{ marginTop: 'var(--space-3)' }}>
           <div style={{

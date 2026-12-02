@@ -24,19 +24,14 @@ export const KeyMoodPanel: React.FC<KeyMoodPanelProps> = ({
   const [showHarmonicSuggestions, setShowHarmonicSuggestions] = useState(false);
   const [usePlaylistData, setUsePlaylistData] = useState(true);
 
-  // Store state and actions
   const graphData = useStore(state => state.graphData);
   const selectNode = useStore(state => state.graph.selectNode);
   const addToSetlist = useStore(state => state.setlist.addTrackToSetlist);
   const applyFilters = useStore(state => state.search.applyFilters);
 
-  // Handle key selection from wheel
   const handleKeySelect = useCallback((keys: string[]) => {
 
-    // Apply key-based filters to the graph
     if (keys.length > 0) {
-      // This would need to be implemented in the store
-      // For now, we'll select nodes that match these keys
       const matchingNodes = (graphData.nodes || []).filter(node => {
         const nodeKey = node.key || node.metadata?.key;
         return nodeKey && keys.includes(nodeKey);
@@ -46,9 +41,7 @@ export const KeyMoodPanel: React.FC<KeyMoodPanelProps> = ({
     }
   }, [graphData.nodes, selectNode]);
 
-  // Handle track selection
   const handleTrackSelect = useCallback((track: Track) => {
-    // Find the node and select it
     const node = (graphData.nodes || []).find(n =>
       n.id === track.id ||
       n.label === track.name ||
@@ -60,10 +53,8 @@ export const KeyMoodPanel: React.FC<KeyMoodPanelProps> = ({
     }
   }, [graphData.nodes, selectNode]);
 
-  // Handle transition planning
   const handlePlanTransition = useCallback((fromKey: string, toKey: string) => {
 
-    // Find tracks in these keys and suggest transitions
     const fromTracks = (graphData.nodes || []).filter(node => {
       const nodeKey = node.key || node.metadata?.key;
       return nodeKey === fromKey;
@@ -75,7 +66,6 @@ export const KeyMoodPanel: React.FC<KeyMoodPanelProps> = ({
     });
 
     if (fromTracks.length > 0 && toTracks.length > 0) {
-      // Select some example tracks from each key
       const selectedFrom = fromTracks[0];
       const selectedTo = toTracks[0];
 
@@ -84,7 +74,6 @@ export const KeyMoodPanel: React.FC<KeyMoodPanelProps> = ({
     }
   }, [graphData.nodes, selectNode]);
 
-  // Handle energy point selection from mood visualizer
   const handleEnergyPointSelect = useCallback((point: any) => {
 
     if (point.track) {
@@ -101,7 +90,7 @@ export const KeyMoodPanel: React.FC<KeyMoodPanelProps> = ({
 
   return (
     <div className={`key-mood-panel km ${className}`}>
-      {/* Panel header: the tab names the panel; the view switch sits here */}
+      {/* See ADR-090: tab names panel; header holds view switch only */}
       <div className="km__head">
         {!showInSidePanel && (
           <button

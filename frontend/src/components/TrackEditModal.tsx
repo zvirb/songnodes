@@ -17,7 +17,6 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({ track, onClose, 
   const [mixCueOut, setMixCueOut] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Initialize form with track data
   useEffect(() => {
     if (track) {
       setTransitionNotes(track.transition_notes || '');
@@ -32,7 +31,6 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({ track, onClose, 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    // Validate key shift (-12 to +12 semitones)
     if (keyShift !== '') {
       const keyShiftNum = parseFloat(keyShift);
       if (isNaN(keyShiftNum)) {
@@ -42,7 +40,6 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({ track, onClose, 
       }
     }
 
-    // Validate tempo change (-50% to +50%)
     if (tempoChange !== '') {
       const tempoChangeNum = parseFloat(tempoChange);
       if (isNaN(tempoChangeNum)) {
@@ -52,7 +49,6 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({ track, onClose, 
       }
     }
 
-    // Validate mix cue in (0 to track duration)
     if (mixCueIn !== '') {
       const mixCueInNum = parseFloat(mixCueIn);
       if (isNaN(mixCueInNum)) {
@@ -64,7 +60,6 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({ track, onClose, 
       }
     }
 
-    // Validate mix cue out (0 to track duration)
     if (mixCueOut !== '') {
       const mixCueOutNum = parseFloat(mixCueOut);
       if (isNaN(mixCueOutNum)) {
@@ -76,7 +71,6 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({ track, onClose, 
       }
     }
 
-    // Validate cue in < cue out
     if (mixCueIn !== '' && mixCueOut !== '') {
       const mixCueInNum = parseFloat(mixCueIn);
       const mixCueOutNum = parseFloat(mixCueOut);
