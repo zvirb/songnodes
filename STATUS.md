@@ -3652,3 +3652,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/features/setBuilder && npx tsc --noEmit -p . && npx vitest run src/features/setBuilder` (5 files, 15 passed), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt36-frontend-examples-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT38` (`services/serato-integration/`).
 <!-- SLOT:CMT37 END -->
+
+<!-- SLOT:CMT38 BEGIN -->
+### CMT38 — Comment ratchet cleanup for `services/serato-integration` (completed 2026-12-02)
+- Scope: Cleaned comments across `batch_import.py` and `serato_parser.py`: deleted 59 comment lines (51 tautologies, 1 stale range comment `# Convert to key name (Serato uses 0-25 for keys)` at `serato_parser.py` L270 flagged against `0-23` minor/major logic, and 7 excuse comments across `Markers2` CUE/LOOP stubs L152–156 after filing https://github.com/zvirb/songnodes/issues/65 and `SeratoDatabaseParser.parse` L461–463 after filing https://github.com/zvirb/songnodes/issues/66); moved 9 comment lines into `docs/adr/ADR-036-serato-import-requires-pg-trgm-fuzzy-match.md` and `docs/adr/ADR-037-serato-binary-tag-and-key-encoding.md` with 7 `# See ADR-NNN: ...` pointers; left line-1 `#!/usr/bin/env python3` shebang in `batch_import.py` in place (59 deleted / 9 lines moved / 1 left); added `services/serato-integration` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/serato-integration/batch_import.py services/serato-integration/serato_parser.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt37-frontend-setbuilder-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT39` (`tests/security/`).
+<!-- SLOT:CMT38 END -->

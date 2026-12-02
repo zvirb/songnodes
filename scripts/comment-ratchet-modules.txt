@@ -43,3 +43,4 @@ shared
 sql
 frontend/src/examples
 frontend/src/features/setBuilder
+services/serato-integration

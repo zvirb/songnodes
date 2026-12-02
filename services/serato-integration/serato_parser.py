@@ -23,7 +23,7 @@ class SeratoTrackMetadata:
     file_path: str
     bpm: Optional[float] = None
     key: Optional[str] = None
-    key_text: Optional[str] = None  # Text representation (e.g., "6A", "A Minor")
+    key_text: Optional[str] = None
     auto_gain: Optional[float] = None
     beatgrid: Optional[Dict[str, Any]] = None
     cue_points: Optional[List[Dict[str, Any]]] = None
@@ -38,7 +38,6 @@ class SeratoTrackMetadata:
 class SeratoTagParser:
     """Parser for Serato GEOB (General Encapsulated Object) tags in ID3"""
 
-    # Serato tag names
     SERATO_MARKERS = 'Serato Markers_'
     SERATO_MARKERS2 = 'Serato Markers2'
     SERATO_BEATGRID = 'Serato BeatGrid'
@@ -51,7 +50,7 @@ class SeratoTagParser:
         if len(data) < offset + 4:
             return None, offset
 
-        # Serato uses 0xFF00RRGGBB format
+        # See ADR-037: Serato stores cue colors in 4-byte 0xFF00RRGGBB format
         color_bytes = data[offset:offset+4]
         r, g, b = color_bytes[1], color_bytes[2], color_bytes[3]
         return f"#{r:02x}{g:02x}{b:02x}", offset + 4
@@ -60,7 +59,6 @@ class SeratoTagParser:
     def _decode_utf16_string(data: bytes, offset: int) -> tuple:
         """Decode UTF-16 encoded string"""
         try:
-            # Find null terminator
             end = offset
             while end < len(data) - 1:
                 if data[end] == 0 and data[end+1] == 0:
@@ -80,25 +78,22 @@ class SeratoTagParser:
             if not geob_data or len(geob_data) < 20:
                 return {}
 
-            # Skip header
+            # See ADR-037: skip 16-byte Serato GEOB markers header
             offset = 16
             cue_points = []
 
             while offset < len(geob_data) - 20:
-                # Check for CUE entry (0x00 marker)
+                # See ADR-037: 0x00 marks a Serato CUE entry
                 if geob_data[offset] != 0x00:
                     break
 
                 offset += 1
 
-                # Position (4 bytes)
                 position = struct.unpack('>I', geob_data[offset:offset+4])[0]
                 offset += 4
 
-                # Color
                 color, offset = cls._decode_serato_color(geob_data, offset)
 
-                # Label
                 label, offset = cls._decode_utf16_string(geob_data, offset)
 
                 cue_points.append({
@@ -120,7 +115,6 @@ class SeratoTagParser:
             if not geob_data or len(geob_data) < 20:
                 return {}
 
-            # Markers2 uses base64 encoding
             decoded = base64.b64decode(geob_data)
 
             offset = 0
@@ -129,11 +123,9 @@ class SeratoTagParser:
             bpm = None
 
             while offset < len(decoded) - 10:
-                # Entry type
                 entry_type = decoded[offset:offset+4]
                 offset += 4
 
-                # Entry length
                 if offset + 4 > len(decoded):
                     break
                 entry_len = struct.unpack('>I', decoded[offset:offset+4])[0]
@@ -145,15 +137,12 @@ class SeratoTagParser:
                 entry_data = decoded[offset:offset+entry_len]
                 offset += entry_len
 
-                # Parse based on entry type
-                if entry_type == b'BPMK':  # BPM Lock
+                if entry_type == b'BPMK':
                     if len(entry_data) >= 4:
                         bpm = struct.unpack('>f', entry_data[0:4])[0]
-                elif entry_type == b'CUE\x00':  # Cue point
-                    # Parse cue point data
+                elif entry_type == b'CUE\x00':
                     pass
-                elif entry_type == b'LOOP':  # Loop
-                    # Parse loop data
+                elif entry_type == b'LOOP':
                     pass
 
             result = {}
@@ -177,17 +166,15 @@ class SeratoTagParser:
             if not geob_data or len(geob_data) < 20:
                 return None
 
-            # Skip header (16 bytes)
+            # See ADR-037: skip 16-byte Serato GEOB beatgrid header
             offset = 16
 
-            # Terminal marker count (4 bytes)
             if offset + 4 > len(geob_data):
                 return None
 
             terminal_count = struct.unpack('>I', geob_data[offset:offset+4])[0]
             offset += 4
 
-            # Non-terminal marker count (4 bytes)
             if offset + 4 > len(geob_data):
                 return None
 
@@ -210,10 +197,8 @@ class SeratoTagParser:
                     'beat_number': beat_number
                 })
 
-            # Calculate BPM from beatgrid
             bpm = None
             if len(markers) >= 2:
-                # BPM = (beat_diff / time_diff_seconds) * 60
                 first = markers[0]
                 last = markers[-1]
                 time_diff = last['position'] - first['position']
@@ -240,18 +225,15 @@ class SeratoTagParser:
             if not geob_data or len(geob_data) < 20:
                 return {}
 
-            # Autotags use base64 encoding
             decoded = base64.b64decode(geob_data)
 
             result = {}
             offset = 0
 
             while offset < len(decoded) - 10:
-                # Tag type (4 bytes)
                 tag_type = decoded[offset:offset+4]
                 offset += 4
 
-                # Tag length (4 bytes)
                 if offset + 4 > len(decoded):
                     break
                 tag_len = struct.unpack('>I', decoded[offset:offset+4])[0]
@@ -263,17 +245,15 @@ class SeratoTagParser:
                 tag_data = decoded[offset:offset+tag_len]
                 offset += tag_len
 
-                # Parse based on tag type
-                if tag_type == b'TKEY':  # Musical key
+                if tag_type == b'TKEY':
                     if len(tag_data) >= 2:
                         key_value = struct.unpack('>H', tag_data[0:2])[0]
-                        # Convert to key name (Serato uses 0-25 for keys)
                         result['key_value'] = key_value
-                elif tag_type == b'TGAI':  # Auto gain
+                elif tag_type == b'TGAI':
                     if len(tag_data) >= 4:
                         gain = struct.unpack('>f', tag_data[0:4])[0]
                         result['auto_gain'] = gain
-                elif tag_type == b'TBPM':  # BPM
+                elif tag_type == b'TBPM':
                     if len(tag_data) >= 4:
                         bpm = struct.unpack('>f', tag_data[0:4])[0]
                         result['bpm'] = bpm
@@ -288,7 +268,6 @@ class SeratoTagParser:
 class SeratoFileParser:
     """Extract Serato metadata from audio file ID3 tags"""
 
-    # Camelot to musical key mapping
     CAMELOT_TO_KEY = {
         '1A': 'Ab minor', '1B': 'B major',
         '2A': 'Eb minor', '2B': 'F# major',
@@ -322,39 +301,33 @@ class SeratoFileParser:
                 logger.warning(f"File not found: {file_path}")
                 return None
 
-            # Try to load ID3 tags
             try:
                 tags = ID3(str(file_path))
             except Exception as e:
                 logger.debug(f"No ID3 tags in file {file_path}: {e}")
                 return None
 
-            # Initialize metadata
             metadata = SeratoTrackMetadata(file_path=str(file_path))
 
-            # Extract basic file info using mutagen
             try:
                 audio = MutagenFile(str(file_path))
                 if audio:
                     if hasattr(audio.info, 'length'):
                         metadata.duration_ms = int(audio.info.length * 1000)
 
-                    # Try to get track/artist from tags
-                    if 'TIT2' in tags:  # Title
+                    if 'TIT2' in tags:
                         metadata.track_name = str(tags['TIT2'])
-                    if 'TPE1' in tags:  # Artist
+                    if 'TPE1' in tags:
                         metadata.artist_name = str(tags['TPE1'])
             except Exception as e:
                 logger.debug(f"Failed to extract basic file info: {e}")
 
-            # Look for Serato GEOB tags
             has_serato = False
 
             for key, value in tags.items():
                 if not key.startswith('GEOB:'):
                     continue
 
-                # Extract GEOB description
                 geob_desc = key.split(':', 1)[1] if ':' in key else ''
 
                 if not geob_desc.startswith('Serato '):
@@ -363,7 +336,6 @@ class SeratoFileParser:
                 has_serato = True
                 geob_data = value.data
 
-                # Parse based on tag type
                 if SeratoTagParser.SERATO_MARKERS in geob_desc:
                     markers = self.tag_parser.parse_markers(geob_data)
                     if 'cue_points' in markers:
@@ -382,7 +354,7 @@ class SeratoFileParser:
                     beatgrid = self.tag_parser.parse_beatgrid(geob_data)
                     if beatgrid:
                         metadata.beatgrid = beatgrid
-                        # Prefer beatgrid BPM (more accurate)
+                        # See ADR-037: prefer beatgrid-derived BPM over ID3/autotag BPM
                         if 'bpm' in beatgrid and beatgrid['bpm']:
                             metadata.bpm = beatgrid['bpm']
 
@@ -393,7 +365,6 @@ class SeratoFileParser:
                     if 'auto_gain' in autotags:
                         metadata.auto_gain = autotags['auto_gain']
                     if 'key_value' in autotags:
-                        # Convert Serato key value to key name
                         key_val = autotags['key_value']
                         camelot_key = self._serato_key_to_camelot(key_val)
                         metadata.key_text = camelot_key
@@ -418,16 +389,12 @@ class SeratoFileParser:
         if key_value < 0 or key_value > 25:
             return None
 
-        # Serato uses 0-11 for minor (A), 12-23 for major (B)
-        # 0 = 8A, 1 = 9A, ..., 11 = 7A
-        # 12 = 8B, 13 = 9B, ..., 23 = 7B
+        # See ADR-037: map Serato key index 0-11 (minor A) and 12-23 (major B) to Camelot
 
         if key_value < 12:
-            # Minor keys (A)
             camelot_num = ((key_value + 7) % 12) + 1
             return f"{camelot_num}A"
         else:
-            # Major keys (B)
             camelot_num = ((key_value - 12 + 7) % 12) + 1
             return f"{camelot_num}B"
 
@@ -457,10 +424,6 @@ class SeratoDatabaseParser:
             return []
 
         logger.info(f"Parsing Serato database: {self.database_file}")
-
-        # TODO: Implement database parsing
-        # Note: Serato Database V2 is encrypted/obfuscated
-        # For now, we'll rely on file tag extraction which is more reliable
 
         logger.warning("Serato database parsing not yet implemented - use file tag extraction instead")
         return []
