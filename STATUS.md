@@ -3638,3 +3638,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile sql/migrations/run_migrations.py sql/performance-test.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt34-shared-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT36` (`frontend/src/examples/`).
 <!-- SLOT:CMT35 END -->
+
+<!-- SLOT:CMT36 BEGIN -->
+### CMT36 — Comment ratchet cleanup for `frontend/src/examples` (completed 2026-12-02)
+- Scope: Deleted 115 comments across `GraphVisualizationEnhanced.example.tsx` (70: tautologies, section banners, checklist block, and commented-out `// scheduleFrameUpdate();` at L104/L141) and `spatialIndexUsage.example.tsx` (45: tautologies and section banners); moved both reference-only file header notices into `docs/adr/ADR-034-frontend-example-files-reference-only.md` with single-line `// See ADR-034: ...` pointers (115 deleted / 2 header blocks moved / 0 left); added `frontend/src/examples` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/examples && npx tsc --noEmit -p .` (0 errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt35-sql-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT37` (`frontend/src/features/setBuilder/`).
+<!-- SLOT:CMT36 END -->

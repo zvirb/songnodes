@@ -1,12 +1,4 @@
-/**
- * Spatial Index Usage Examples
- *
- * This file demonstrates practical usage patterns for the spatial index
- * in the SongNodes graph visualization.
- *
- * DO NOT IMPORT THIS FILE IN PRODUCTION CODE
- * This is for reference and documentation only.
- */
+// See ADR-034: reference-only example, do not import in production code
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useGraphInteraction } from '../hooks/useGraphInteraction';
@@ -14,14 +6,10 @@ import { SpatialIndex } from '../utils/spatialIndex';
 import { runComprehensiveBenchmark, printBenchmarkResults } from '../utils/spatialIndexBenchmark';
 import { GraphNode, Point, Bounds } from '../types';
 
-// ============================================================================
-// Example 1: Basic Hover Detection with Spatial Index
-// ============================================================================
-
 export function BasicHoverExample() {
   const graphInteraction = useGraphInteraction({
-    useSpatialIndex: true,  // Enable spatial indexing
-    hoverRadius: 20,        // Detection radius in pixels
+    useSpatialIndex: true,
+    hoverRadius: 20,
   });
 
   const handleMouseMove = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
@@ -32,7 +20,6 @@ export function BasicHoverExample() {
       y: event.clientY - rect.top,
     };
 
-    // O(log n) hover detection instead of O(n)
     const hoveredNode = graphInteraction.findNodeAtPoint(point, 20);
 
     if (hoveredNode) {
@@ -50,10 +37,6 @@ export function BasicHoverExample() {
     />
   );
 }
-
-// ============================================================================
-// Example 2: Box Selection with Spatial Index
-// ============================================================================
 
 export function BoxSelectionExample() {
   const graphInteraction = useGraphInteraction({
@@ -97,14 +80,12 @@ export function BoxSelectionExample() {
 
     setSelectionBox(bounds);
 
-    // Preview nodes in selection (O(log n + k))
     const nodesInBox = graphInteraction.findNodesInRectangle(bounds);
     console.log(`Selecting ${nodesInBox.length} nodes`);
   }, [isDragging, dragStart, graphInteraction]);
 
   const handleMouseUp = useCallback(() => {
     if (selectionBox) {
-      // O(log n + k) box selection
       graphInteraction.handleBoxSelect(selectionBox);
       console.log('Selection complete');
     }
@@ -143,10 +124,6 @@ export function BoxSelectionExample() {
   );
 }
 
-// ============================================================================
-// Example 3: Radius-Based Node Discovery
-// ============================================================================
-
 export function RadiusDiscoveryExample() {
   const graphInteraction = useGraphInteraction({ useSpatialIndex: true });
   const [centerNode, setCenterNode] = useState<GraphNode | null>(null);
@@ -155,13 +132,11 @@ export function RadiusDiscoveryExample() {
   const discoverNearbyNodes = useCallback((node: GraphNode, radius: number = 100) => {
     if (typeof node.x !== 'number' || typeof node.y !== 'number') return;
 
-    // O(log n + k) radius query
     const nearby = graphInteraction.findNodesInRadius(
       { x: node.x, y: node.y },
       radius
     );
 
-    // Filter out the center node itself
     const filtered = nearby.filter(n => n.id !== node.id);
 
     setCenterNode(node);
@@ -187,16 +162,11 @@ export function RadiusDiscoveryExample() {
   );
 }
 
-// ============================================================================
-// Example 4: Performance Monitoring Dashboard
-// ============================================================================
-
 export function PerformanceMonitorExample() {
   const graphInteraction = useGraphInteraction({ useSpatialIndex: true });
   const [stats, setStats] = useState<any>(null);
 
   useEffect(() => {
-    // Update stats every second
     const interval = setInterval(() => {
       const currentStats = graphInteraction.getSpatialIndexStats();
       setStats(currentStats);
@@ -250,15 +220,10 @@ export function PerformanceMonitorExample() {
   );
 }
 
-// ============================================================================
-// Example 5: Manual Index Management
-// ============================================================================
-
 export function ManualIndexManagementExample() {
   const graphInteraction = useGraphInteraction({ useSpatialIndex: true });
   const spatialIndexRef = useRef(new SpatialIndex());
 
-  // Build index from graph data
   const buildIndex = useCallback((nodes: GraphNode[]) => {
     const startTime = performance.now();
     spatialIndexRef.current.buildIndex(nodes);
@@ -267,23 +232,17 @@ export function ManualIndexManagementExample() {
     console.log(`Index built in ${duration.toFixed(2)}ms for ${nodes.length} nodes`);
   }, []);
 
-  // Update node position after drag
   const handleNodeDrag = useCallback((nodeId: string, x: number, y: number) => {
-    // Update position in graph state
     graphInteraction.handleDrag(nodeId, x, y);
 
-    // Spatial index is automatically updated by useGraphInteraction
-    // But if you're managing your own index:
     spatialIndexRef.current.updateNode(nodeId, x, y);
   }, [graphInteraction]);
 
-  // Batch update multiple nodes (e.g., after layout animation)
   const handleLayoutComplete = useCallback((updates: Array<{id: string; x: number; y: number}>) => {
     spatialIndexRef.current.updateNodes(updates);
     console.log(`Updated ${updates.length} nodes in spatial index`);
   }, []);
 
-  // Rebuild index when graph structure changes significantly
   const handleGraphReset = useCallback(() => {
     graphInteraction.rebuildSpatialIndex();
     console.log('Spatial index rebuilt');
@@ -298,10 +257,6 @@ export function ManualIndexManagementExample() {
   );
 }
 
-// ============================================================================
-// Example 6: Running Benchmarks
-// ============================================================================
-
 export function BenchmarkExample() {
   const [benchmarkResults, setBenchmarkResults] = useState<any>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -310,13 +265,11 @@ export function BenchmarkExample() {
     setIsRunning(true);
     console.log('Starting comprehensive benchmark...');
 
-    // Run benchmark on different graph sizes
     const results = runComprehensiveBenchmark(
-      [50, 100, 200, 500, 1000, 2000],  // Node counts to test
-      50                                 // Iterations per test
+      [50, 100, 200, 500, 1000, 2000],
+      50
     );
 
-    // Print results to console
     printBenchmarkResults(results);
 
     setBenchmarkResults(results);
@@ -377,19 +330,14 @@ export function BenchmarkExample() {
   );
 }
 
-// ============================================================================
-// Example 7: Adaptive Performance Mode
-// ============================================================================
-
 export function AdaptivePerformanceModeExample() {
   const [nodeCount, setNodeCount] = useState(100);
 
-  // Automatically choose spatial index based on graph size
   const useSpatialIndex = nodeCount >= 100;
 
   const graphInteraction = useGraphInteraction({
     useSpatialIndex,
-    hoverRadius: useSpatialIndex ? 15 : 25,  // Smaller radius for large graphs
+    hoverRadius: useSpatialIndex ? 15 : 25,
   });
 
   return (
@@ -415,10 +363,6 @@ export function AdaptivePerformanceModeExample() {
     </div>
   );
 }
-
-// ============================================================================
-// Example 8: K-Nearest Neighbors
-// ============================================================================
 
 export function KNearestNeighborsExample() {
   const spatialIndex = useRef(new SpatialIndex());

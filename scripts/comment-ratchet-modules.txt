@@ -41,3 +41,4 @@ services/library
 tests/unit
 shared
 sql
+frontend/src/examples
