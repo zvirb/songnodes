@@ -3596,3 +3596,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile tests/utils/generate_test_report.py`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt28-frontend-shell-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT30` (`frontend/src/features/trackDetail/`).
 <!-- SLOT:CMT29 END -->
+
+<!-- SLOT:CMT30 BEGIN -->
+### CMT30 — Comment ratchet cleanup for `frontend/src/features/trackDetail` (completed 2026-12-02)
+- Scope: Deleted all 22 tautology comments across `TrackDetailPage.test.tsx` (3) and `TrackDetailPage.tsx` (19), left 1 `/** @vitest-environment jsdom */` pragma in `TrackDetailPage.test.tsx` in place (22 deleted / 0 moved / 1 left), and added `frontend/src/features/trackDetail` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/trackDetail && npx tsc --noEmit -p . && npx vitest run src/features/trackDetail` (2 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt29-tests-utils-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT31` (`services/health-monitor/`).
+<!-- SLOT:CMT30 END -->

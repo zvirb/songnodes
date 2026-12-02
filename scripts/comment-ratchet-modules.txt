@@ -35,3 +35,4 @@ assign_proper_artists.py
 commitlint.config.js
 frontend/src/shell
 tests/utils
+frontend/src/features/trackDetail

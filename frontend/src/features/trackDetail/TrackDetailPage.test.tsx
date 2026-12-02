@@ -94,16 +94,13 @@ describe('TrackDetailPage', () => {
       </MemoryRouter>
     );
 
-    // Header with artist and title
     expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*Bicep – Glue/ })).toBeTruthy();
 
-    // Key, BPM and energy
     expect(screen.getByText('8A')).toBeTruthy();
     expect(screen.getByText('A minor')).toBeTruthy();
     expect(screen.getByText('130')).toBeTruthy();
     expect(screen.getByText('7 / 10')).toBeTruthy();
 
-    // Connected tracks section
     expect(screen.getByText(/Overmono –/)).toBeTruthy();
     expect(screen.getByText(/So U Kno/)).toBeTruthy();
     expect(screen.getByText('3.5')).toBeTruthy();
