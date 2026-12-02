@@ -3568,3 +3568,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/gold-to-operational-etl/gold_to_operational_etl.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q` (passed), `python scripts/check_comments.py --check` (exit 0), `python scripts/check_comments.py --check --diff cmt24-frontend-pathfinder-comment-ratchet` (exit 0), `python scripts/scope_guard.py --title "CMT25: clean comments in services/gold-to-operational-etl" --base cmt24-frontend-pathfinder-comment-ratchet` (exit 0).
 - Next task: `CMT26` (`frontend/src/features/auth/`).
 <!-- SLOT:CMT25 END -->
+
+<!-- SLOT:CMT26 BEGIN -->
+### CMT26 — Comment ratchet cleanup for `frontend/src/features/auth` (completed 2026-12-02)
+- Scope: Deleted 1 tautology comment in `frontend/src/features/auth/AuthContext.tsx` (L135), moved 3 workaround comments (L39, L53, L163) to `docs/adr/ADR-020-auth-swallow-storage-and-logout-errors.md` (`// See ADR-020: ...`), left 1 `/** @vitest-environment jsdom */` pragma in `LoginPage.test.tsx` in place (1 deleted / 3 moved / 1 left), and added `frontend/src/features/auth` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx vitest run src/features/auth && npx oxlint src/features/auth` (8 passed, 0 lint errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt25-gold-to-operational-etl-comment-ratchet...HEAD`, `python scripts/scope_guard.py --title "CMT26: clean comments in frontend/src/features/auth" --base cmt25-gold-to-operational-etl-comment-ratchet --head HEAD --branch cmt26-frontend-auth-comment-ratchet`.
+- Next task: `CMT27` (repo-root scripts: `analyze-adjacency-problem.js`, `assign_proper_artists.py`, `commitlint.config.js`).
+<!-- SLOT:CMT26 END -->
