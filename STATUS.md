@@ -3701,3 +3701,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 7 `.py` files in `services/nlp-processor`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt43-websocket-api-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT45` (`services/api-gateway-internal`).
 <!-- SLOT:CMT44 END -->
+
+<!-- SLOT:CMT45 BEGIN -->
+### CMT45 — Comment ratchet cleanup for `services/api-gateway-internal` (completed 2026-12-02)
+- Scope: Deleted 65 disallowed comments across `adapters/acousticbrainz.py` (2), `adapters/base.py` (9), `adapters/discogs.py` (1), `adapters/lastfm.py` (1 tautology + 2 excuse lines, Refs #79), `adapters/musicbrainz.py` (2), `adapters/spotify.py` (2 tautologies + 2 excuse lines, Refs #79), and `main.py` (40 tautologies + 4 excuse lines, Refs #80, Refs #81); moved `sys.path` bootstrap (`main.py` L38, `adapters/{lastfm,musicbrainz,spotify}.py` L15), Spotify `[result]` list wrapping (`adapters/spotify.py` L90), plaintext internal Tempo OTLP (`main.py` L83), MusicBrainz 1 req/s limit (`main.py` L199), and non-fatal startup cache warming (`main.py` L256) into `docs/adr/ADR-046-api-gateway-internal-runtime-constraints.md` with 8 `# See ADR-046: ...` pointers (65 deleted / 8 moved / 0 left); added `services/api-gateway-internal` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 9 `.py` files in `services/api-gateway-internal`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt44-nlp-processor-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT46` (`services/data-validator`).
+<!-- SLOT:CMT45 END -->

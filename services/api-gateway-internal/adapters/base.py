@@ -86,10 +86,8 @@ class BaseAPIAdapter(ABC):
         url = f"{self.base_url}{endpoint}"
 
         async def _execute_request():
-            # Acquire rate limit token
             await self.rate_limiter.acquire(self.provider_name)
 
-            # Make request
             async with self.session.request(
                 method=method,
                 url=url,
@@ -98,13 +96,11 @@ class BaseAPIAdapter(ABC):
                 json=json_data,
                 timeout=aiohttp.ClientTimeout(total=timeout)
             ) as response:
-                # Update rate limiter from response headers
                 self.rate_limiter.update_from_headers(
                     self.provider_name,
                     dict(response.headers)
                 )
 
-                # Check status code
                 if response.status >= 400:
                     error = aiohttp.ClientResponseError(
                         request_info=response.request_info,
@@ -115,10 +111,8 @@ class BaseAPIAdapter(ABC):
                     error.headers = dict(response.headers)
                     raise error
 
-                # Parse JSON response
                 return await response.json()
 
-        # Execute with retry strategy and circuit breaker
         result = await self.retry_strategy.execute_with_retry(
             lambda: self.circuit_breaker.call(_execute_request),
             provider=self.provider_name
@@ -145,7 +139,6 @@ class BaseAPIAdapter(ABC):
         Returns:
             Data from cache or API
         """
-        # Try cache first
         cached = await self.cache_manager.get(
             self.provider_name,
             data_type,
@@ -155,10 +148,8 @@ class BaseAPIAdapter(ABC):
         if cached is not None:
             return cached
 
-        # Fetch from API
         data = await fetch_func()
 
-        # Cache result
         await self.cache_manager.set(
             self.provider_name,
             data_type,

@@ -12,7 +12,7 @@ import asyncio
 from typing import Dict, List, Optional, Any
 import structlog
 
-# Add parent directory for common imports
+# See ADR-046: add services parent to sys.path for common imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from common.api_gateway import MusicBrainzClient
 
@@ -72,7 +72,6 @@ class MusicBrainzAdapter:
         Returns:
             Recording metadata or None
         """
-        # Run synchronous client method in thread pool
         return await asyncio.to_thread(
             self.client.search_by_isrc,
             isrc=isrc,
@@ -94,7 +93,6 @@ class MusicBrainzAdapter:
         Returns:
             Recording metadata or None
         """
-        # Run synchronous client method in thread pool
         return await asyncio.to_thread(
             self.client.search_recording,
             artist=artist,
