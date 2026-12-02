@@ -25,27 +25,23 @@ export default function AISetlistsPage() {
   const [activeTab, setActiveTab] = useState<'prompt' | 'api'>('prompt');
   const methodTabsId = `import-method-${useId().replace(/:/g, '')}`;
 
-  // Prompt builder state
   const [genre, setGenre] = useState('');
   const [djsOrEvents, setDjsOrEvents] = useState('');
   const [dateRange, setDateRange] = useState('');
   const [count, setCount] = useState(5);
   const [userExtra, setUserExtra] = useState('');
 
-  // Paste / Review State
   const [pastedJson, setPastedJson] = useState('');
   const [reviewResult, setReviewResult] = useState<DedupeResult | null>(null);
   const [parseErrors, setParseErrors] = useState<string[]>([]);
   const [selectedSetlists, setSelectedSetlists] = useState<Set<string>>(new Set());
 
-  // Provider / API State
   const [providers, setProviders] = useState<AIProvider[]>([]);
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>(() => getPreferredAIProvider());
   const [isCallingAPI, setIsCallingAPI] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [useWebSearch, setUseWebSearch] = useState(true);
 
-  // Import State
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importStats, setImportStats] = useState<{created: number, replayed: number, failed: number} | null>(null);

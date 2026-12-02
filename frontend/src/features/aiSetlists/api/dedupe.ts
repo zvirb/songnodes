@@ -46,7 +46,6 @@ export function dedupe(
   const inPayloadSetlists = new Set<string>();
 
   for (const sl of setlists) {
-    // Check in-payload duplicates (by same tracklist order or same dj+event+date)
     const tracklistKey = sl.tracks.map(t => normalizeArtistTitle(t.artist, t.title)).join('|');
     const metaKey = `${normalizeStr(sl.dj)}|${normalizeStr(sl.event)}|${normalizeStr(sl.date)}`;
     const ledgerKey = `${sl.dj} @ ${sl.event} (${sl.date})`;
@@ -59,13 +58,11 @@ export function dedupe(
     inPayloadSetlists.add(tracklistKey);
     inPayloadSetlists.add(metaKey);
 
-    // Check against local ledger
     if (localLedgerKeys.includes(ledgerKey)) {
         existingSetlists.push({ setlist: sl, reason: 'Already imported in this browser.' });
         continue;
     }
 
-    // Check against catalog
     const isCatalogMatch = catalogSetlists.some(c =>
       normalizeStr(c.dj_artist_name) === normalizeStr(sl.dj) &&
       normalizeStr(c.event_name) === normalizeStr(sl.event) &&
@@ -77,17 +74,16 @@ export function dedupe(
        continue;
     }
 
-    // New setlist
     newSetlists.push(sl);
 
-    // Count tracks
     sl.tracks.forEach(t => {
        const tk = normalizeArtistTitle(t.artist, t.title);
        if (existingTrackKeys.has(tk)) {
          tracksExisting++;
        } else {
          tracksNew++;
-         existingTrackKeys.add(tk); // don't count duplicate new tracks twice
+         // See ADR-042: prevent double-counting new tracks across setlists in one batch
+         existingTrackKeys.add(tk);
        }
     });
   }

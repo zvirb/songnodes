@@ -3680,3 +3680,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/dlq-manager/main.py services/dlq-manager/rabbitmq_setup.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt40-frontend-types-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT42` (next smallest unratcheted modules: `frontend/src/features/aiSetlists`, `services/websocket-api`, `services/nlp-processor`, `services/api-gateway-internal`, etc.).
 <!-- SLOT:CMT41 END -->
+
+<!-- SLOT:CMT42 BEGIN -->
+### CMT42 — Comment ratchet cleanup for `frontend/src/features/aiSetlists` (completed 2026-12-02)
+- Scope: Deleted 24 comments across `AISetlistsPage.tsx` (4), `api/config.ts` (1 Excuse, Refs #72), `api/dedupe.ts` (5), `api/importRun.ts` (1), `api/parser.ts` (4), `api/prompt.ts` (4), `api/proxyRun.ts` (1), `components/ui.tsx` (1 Excuse, Refs #73 + 1 Tautology), and `tests/aiSetlists.test.ts` (2); moved 3 decision/contract blocks (`dedupe.ts`, `importRun.ts`, `proxyRun.ts`) into `docs/adr/ADR-042-ai-setlists-import-and-proxy-contracts.md` with single-line `// See ADR-042: ...` pointers (24 deleted / 3 moved / 0 left); added `frontend/src/features/aiSetlists` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/aiSetlists && npx tsc --noEmit -p . && npx vitest run src/features/aiSetlists` (14 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt41-dlq-manager-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT43` (`services/websocket-api`).
+<!-- SLOT:CMT42 END -->

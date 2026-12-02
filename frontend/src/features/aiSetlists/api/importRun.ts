@@ -4,17 +4,12 @@ export interface ImportOutcome {
   created: number;
   replayed: number;
   failed: AISetlist[];
-  /** Ledger entries for setlists the server accepted. */
   ledger: string[];
 }
 
 export const ledgerKey = (sl: AISetlist): string => `${sl.dj} @ ${sl.event} (${sl.date})`;
 
-/**
- * Imports setlists one by one. A setlist counts as created or replayed only when
- * the server answers 2xx; anything else is failed, kept for retry and left out
- * of the ledger.
- */
+// See ADR-042: record ledger entries only on 2xx responses so failures remain retryable
 export async function importSetlists(
   setlists: AISetlist[],
   onProgress: (percent: number) => void = () => {},

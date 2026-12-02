@@ -8,10 +8,7 @@ export const PROVIDER_NAMES: Record<AIProvider, string> = {
   gemini: 'Gemini',
 };
 
-/**
- * Runs the setlist prompt through the server AI proxy. The provider key stays on
- * the server; web search is only honoured by Gemini.
- */
+// See ADR-042: keep provider keys server-side and gate web_search to Gemini
 export async function runProxyQuery(
   provider: AIProvider,
   prompt: string,
@@ -28,7 +25,6 @@ export async function runProxyQuery(
   return res.text || '';
 }
 
-/** Plain en-AU message for a failed proxy call. */
 export function proxyErrorMessage(error: unknown, provider: AIProvider): string {
   const name = PROVIDER_NAMES[provider] ?? provider;
   if (error instanceof AIProxyError) {

@@ -47,3 +47,4 @@ services/serato-integration
 tests/security
 frontend/src/types
 services/dlq-manager
+frontend/src/features/aiSetlists

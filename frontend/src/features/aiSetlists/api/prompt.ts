@@ -4,8 +4,8 @@ export interface PromptParams {
   dateRange: string;
   count: number;
   exclusions: {
-    existingSetlists: string[]; // DJ + Event + Date
-    existingTracks: string[]; // Artist - Title
+    existingSetlists: string[];
+    existingTracks: string[];
     localLedger: string[];
     userExtra: string;
   };
@@ -17,13 +17,11 @@ export function buildPrompt(params: PromptParams): string {
   let exclusionsBlock = '';
   const totalExistingSetlists = exclusions.existingSetlists.length + exclusions.localLedger.length;
 
-  // Truncate existing setlists for prompt if too long
   const MAX_SETLIST_EXCLUSIONS = 200;
   const allSetlistExclusions = [...exclusions.existingSetlists, ...exclusions.localLedger];
   const truncatedSetlists = allSetlistExclusions.slice(0, MAX_SETLIST_EXCLUSIONS);
   const setlistsTruncatedBy = Math.max(0, allSetlistExclusions.length - MAX_SETLIST_EXCLUSIONS);
 
-  // Truncate existing tracks for prompt if too long
   const MAX_TRACK_EXCLUSIONS = 500;
   const truncatedTracks = exclusions.existingTracks.slice(0, MAX_TRACK_EXCLUSIONS);
   const tracksTruncatedBy = Math.max(0, exclusions.existingTracks.length - MAX_TRACK_EXCLUSIONS);

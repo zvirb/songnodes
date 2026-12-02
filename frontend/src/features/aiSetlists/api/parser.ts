@@ -3,13 +3,11 @@ import type { AISetlistsResponse, AISetlist } from './schema';
 export function parseAndValidate(raw: string): { data: AISetlistsResponse | null, errors: string[] } {
   const errors: string[] = [];
 
-  // 1. Size limit (2 MB)
   if (raw.length > 2 * 1024 * 1024) {
     errors.push('Response exceeds 2 MB limit.');
     return { data: null, errors };
   }
 
-  // 2. Extract first balanced JSON object
   let jsonString = raw;
   const firstBrace = raw.indexOf('{');
   if (firstBrace !== -1) {
@@ -30,7 +28,6 @@ export function parseAndValidate(raw: string): { data: AISetlistsResponse | null
     }
   }
 
-  // 3. Parse safely
   let data: any;
   try {
     data = JSON.parse(jsonString);
@@ -39,7 +36,6 @@ export function parseAndValidate(raw: string): { data: AISetlistsResponse | null
     return { data: null, errors };
   }
 
-  // 4. Validate schema
   if (data?.schema !== 'songnodes.setlists.v1') {
     errors.push('Missing or invalid schema version. Expected songnodes.setlists.v1.');
     return { data: null, errors };

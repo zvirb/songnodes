@@ -19,7 +19,6 @@ export const CopyButton: React.FC<{ label: string; what: string; value: string; 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
     }
   };
 
@@ -31,7 +30,6 @@ export const CopyButton: React.FC<{ label: string; what: string; value: string; 
   );
 };
 
-// Simplified DataTable for this feature
 export interface DataTableColumn<T> {
   id: string;
   header: string;
