@@ -48,7 +48,7 @@ class LiveContracts(unittest.IsolatedAsyncioTestCase):
             for label, seconds in OBSERVED_SECONDS.items():
                 if not any(abs(d - seconds) <= 2 for d in durations):
                     report('tidal', f'DRIFT_{label}_{seconds}s_not_seen', True)
-            # Which array encoding does the API accept? Both are tried and reported.
+            # See ADR-008: probe both comma and repeat array encodings for API drift
             for style in ('comma', 'repeat'):
                 probe = tidal.TidalClient(os.environ['TIDAL_CLIENT_ID'], os.environ['TIDAL_CLIENT_SECRET'],
                                           os.getenv('TIDAL_COUNTRY_CODE', 'AU'), array_style=style)
