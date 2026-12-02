@@ -74,3 +74,4 @@ frontend/src/lib
 tests/rest_api
 services/audio-analysis
 scrapers/middlewares
+services/api-gateway

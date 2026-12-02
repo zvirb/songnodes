@@ -8,12 +8,10 @@ class UserModel {
     this.emailIndexPrefix = 'email_index:';
   }
 
-  // Generate user ID
   generateId() {
     return uuidv4();
   }
 
-  // Create user
   async create(userData) {
     const userId = this.generateId();
     const user = {
@@ -33,10 +31,8 @@ class UserModel {
     };
 
     try {
-      // Store user data
       await redisClient.hSet(`${this.redisPrefix}${userId}`, user);
       
-      // Create email index for quick lookups
       await redisClient.set(`${this.emailIndexPrefix}${user.email}`, userId);
       
       logger.info(`User created: ${user.email} (${userId})`);
@@ -47,7 +43,6 @@ class UserModel {
     }
   }
 
-  // Find user by ID
   async findById(userId) {
     try {
       const userData = await redisClient.hGetAll(`${this.redisPrefix}${userId}`);
@@ -56,12 +51,10 @@ class UserModel {
         return null;
       }
 
-      // Convert string booleans back to actual booleans
       userData.isActive = userData.isActive === 'true';
       userData.emailVerified = userData.emailVerified === 'true';
       userData.failedLoginAttempts = parseInt(userData.failedLoginAttempts) || 0;
       
-      // Parse permissions array
       if (userData.permissions) {
         userData.permissions = JSON.parse(userData.permissions);
       }
@@ -73,7 +66,6 @@ class UserModel {
     }
   }
 
-  // Find user by email
   async findByEmail(email) {
     try {
       const normalizedEmail = email.toLowerCase();
@@ -90,7 +82,6 @@ class UserModel {
     }
   }
 
-  // Update user
   async update(userId, updateData) {
     try {
       const existingUser = await this.findById(userId);
@@ -104,14 +95,12 @@ class UserModel {
         updatedAt: new Date().toISOString()
       };
 
-      // Ensure permissions is stringified for Redis storage
       if (updatedUser.permissions && Array.isArray(updatedUser.permissions)) {
         updatedUser.permissions = JSON.stringify(updatedUser.permissions);
       }
 
       await redisClient.hSet(`${this.redisPrefix}${userId}`, updatedUser);
       
-      // Update email index if email changed
       if (updateData.email && updateData.email !== existingUser.email) {
         await redisClient.del(`${this.emailIndexPrefix}${existingUser.email}`);
         await redisClient.set(`${this.emailIndexPrefix}${updateData.email.toLowerCase()}`, userId);
@@ -125,7 +114,6 @@ class UserModel {
     }
   }
 
-  // Update password
   async updatePassword(userId, hashedPassword) {
     try {
       await redisClient.hSet(`${this.redisPrefix}${userId}`, {
@@ -141,7 +129,6 @@ class UserModel {
     }
   }
 
-  // Update last login
   async updateLastLogin(userId) {
     try {
       await redisClient.hSet(`${this.redisPrefix}${userId}`, {
@@ -156,7 +143,6 @@ class UserModel {
     }
   }
 
-  // Increment failed login attempts
   async incrementFailedLogins(userId) {
     try {
       const user = await this.findById(userId);
@@ -178,7 +164,6 @@ class UserModel {
     }
   }
 
-  // Reset failed login attempts
   async resetFailedLogins(userId) {
     try {
       await redisClient.hSet(`${this.redisPrefix}${userId}`, {
@@ -194,7 +179,6 @@ class UserModel {
     }
   }
 
-  // Delete user (soft delete by setting isActive to false)
   async delete(userId) {
     try {
       const user = await this.findById(userId);
@@ -215,7 +199,6 @@ class UserModel {
     }
   }
 
-  // Hard delete user (completely remove from Redis)
   async hardDelete(userId) {
     try {
       const user = await this.findById(userId);
@@ -223,10 +206,8 @@ class UserModel {
         throw new Error('User not found');
       }
 
-      // Delete user data
       await redisClient.del(`${this.redisPrefix}${userId}`);
       
-      // Delete email index
       await redisClient.del(`${this.emailIndexPrefix}${user.email}`);
 
       logger.info(`User hard deleted: ${user.email} (${userId})`);
@@ -237,7 +218,6 @@ class UserModel {
     }
   }
 
-  // Verify email
   async verifyEmail(userId) {
     try {
       await redisClient.hSet(`${this.redisPrefix}${userId}`, {
@@ -253,7 +233,6 @@ class UserModel {
     }
   }
 
-  // Update user role
   async updateRole(userId, newRole) {
     try {
       await redisClient.hSet(`${this.redisPrefix}${userId}`, {
@@ -269,7 +248,6 @@ class UserModel {
     }
   }
 
-  // Update user permissions
   async updatePermissions(userId, permissions) {
     try {
       await redisClient.hSet(`${this.redisPrefix}${userId}`, {
@@ -285,12 +263,10 @@ class UserModel {
     }
   }
 
-  // Get all users (admin function)
   async findAll(options = {}) {
     try {
       const { limit = 100, offset = 0, active = true } = options;
       
-      // This is a simple implementation - in production, you might want pagination
       const keys = await redisClient.keys(`${this.redisPrefix}*`);
       const users = [];
 
@@ -298,22 +274,18 @@ class UserModel {
         const userData = await redisClient.hGetAll(key);
         
         if (Object.keys(userData).length > 0) {
-          // Filter by active status if specified
           if (active !== undefined && userData.isActive !== active.toString()) {
             continue;
           }
 
-          // Convert string booleans back to actual booleans
           userData.isActive = userData.isActive === 'true';
           userData.emailVerified = userData.emailVerified === 'true';
           userData.failedLoginAttempts = parseInt(userData.failedLoginAttempts) || 0;
           
-          // Parse permissions array
           if (userData.permissions) {
             userData.permissions = JSON.parse(userData.permissions);
           }
 
-          // Don't include password in results
           delete userData.password;
           users.push(userData);
         }
@@ -326,7 +298,6 @@ class UserModel {
     }
   }
 
-  // User exists check
   async exists(email) {
     try {
       const normalizedEmail = email.toLowerCase();
@@ -338,7 +309,6 @@ class UserModel {
     }
   }
 
-  // Get user count
   async count() {
     try {
       const keys = await redisClient.keys(`${this.redisPrefix}*`);

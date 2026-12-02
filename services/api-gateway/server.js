@@ -18,17 +18,14 @@ const app = express();
 const server = createServer(app);
 const PORT = process.env.PORT || 8080;
 
-// Trust proxy for accurate client IPs
 app.set('trust proxy', 1);
 
-// Basic security
 app.use(helmet({
   contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false
 }));
 
-// CORS configuration
-// ✅ FIX: Allow both localhost and 127.0.0.1 origins for browser compatibility
+// See ADR-070: allow both localhost and 127.0.0.1 CORS origins
 app.use(cors({
   origin: [
     'http://localhost:3000',
@@ -41,27 +38,21 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key']
 }));
 
-// Compression and parsing
 app.use(compression());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Logging
 app.use(morgan('combined', {
   stream: { write: (message) => logger.info(message.trim()) }
 }));
 
-// Health check (simple, no authentication)
 app.use('/health', healthRoutes);
 app.use('/api/health', healthRoutes);
 
-// Prometheus metrics endpoint
 app.get('/metrics', metricsEndpoint);
 
-// Apply metrics middleware to track all requests
 app.use(metricsMiddleware);
 
-// API documentation
 app.get('/api', (req, res) => {
   res.json({
     name: 'MusicDB API Gateway',
@@ -74,12 +65,11 @@ app.get('/api', (req, res) => {
   });
 });
 
-// Proxy configurations for microservices
 const serviceProxies = {
   '/api/v1/tracks': {
     target: 'http://rest-api:8082',
     pathRewrite: { '^/api/v1/tracks': '/api/v1/tracks' },
-    timeout: 120000  // 2 minutes for large tracklist imports
+    timeout: 120000
   },
   '/api/v1/artists': {
     target: 'http://rest-api:8082',
@@ -104,7 +94,7 @@ const serviceProxies = {
   '/api/v1/scrapers': {
     target: 'http://scraper-orchestrator:8001',
     pathRewrite: { '^/api/v1/scrapers': '' },
-    timeout: 120000  // 2 minutes for background task initiation
+    timeout: 120000
   },
   '/api/v1/scraping': {
     target: 'http://scraper-orchestrator:8001',
@@ -116,14 +106,13 @@ const serviceProxies = {
   }
 };
 
-// Setup proxy middleware for each service
 Object.entries(serviceProxies).forEach(([path, config]) => {
-  // pathFilter (not app.use(path, ...)) keeps the full URL so pathRewrite still matches the prefix
+  // See ADR-070: use pathFilter instead of app.use(path, ...) so pathRewrite sees the prefix
   app.use(createProxyMiddleware({
     pathFilter: path,
     changeOrigin: true,
     secure: false,
-    ...config,  // Config last so it can override defaults
+    ...config, // See ADR-070: spread per-service config last so it overrides default proxy options
     on: {
       error: (err, req, res) => {
         logger.error(`Proxy error for ${path}:`, err.message);
@@ -140,11 +129,9 @@ Object.entries(serviceProxies).forEach(([path, config]) => {
   }));
 });
 
-// Database backup/restore routes
 const backupRoutes = require('./backup');
 app.use('/api/v1/backup', backupRoutes);
 
-// Catch-all for unknown routes
 app.use((req, res) => {
   res.status(404).json({
     error: 'Not Found',
@@ -153,7 +140,6 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
 app.use((err, req, res, next) => {
   logger.error('Unhandled error:', err);
   
@@ -163,7 +149,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Initialize Socket.io for real-time updates
 const io = new Server(server, {
   cors: {
     origin: [
@@ -176,7 +161,6 @@ const io = new Server(server, {
   }
 });
 
-// Redis adapter for Socket.io clustering
 const redisHost = process.env.REDIS_HOST || 'redis';
 const redisPort = process.env.REDIS_PORT || 6379;
 const redisPassword = process.env.REDIS_PASSWORD;
@@ -207,17 +191,14 @@ Promise.all([redisClient.connect(), subClient.connect()]).then(() => {
   logger.error('Failed to connect to Redis for Socket.io:', err);
 });
 
-// Socket.io connection handling
 io.on('connection', (socket) => {
   logger.info(`Client connected: ${socket.id}`);
   
-  // Join scraper monitoring room
   socket.on('join-scraper-monitoring', () => {
     socket.join('scraper-monitoring');
     logger.info(`Client ${socket.id} joined scraper monitoring`);
   });
   
-  // Leave scraper monitoring room
   socket.on('leave-scraper-monitoring', () => {
     socket.leave('scraper-monitoring');
     logger.info(`Client ${socket.id} left scraper monitoring`);
@@ -228,13 +209,11 @@ io.on('connection', (socket) => {
   });
 });
 
-// Middleware to attach io to requests for broadcasting
 app.use((req, res, next) => {
   req.io = io;
   next();
 });
 
-// Start server
 server.listen(PORT, '0.0.0.0', () => {
   logger.info(`API Gateway with WebSocket running on port ${PORT}`);
   logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);

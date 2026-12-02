@@ -12,16 +12,13 @@ const logger = require('./utils/logger');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
-// Trust proxy for accurate client IPs
 app.set('trust proxy', 1);
 
-// Basic security
 app.use(helmet({
   contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false
 }));
 
-// CORS configuration
 app.use(cors({
   origin: ['http://localhost:3000', 'http://localhost:3006'],
   credentials: true,
@@ -29,21 +26,17 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key']
 }));
 
-// Compression and parsing
 app.use(compression());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Logging
 app.use(morgan('combined', {
   stream: { write: (message) => logger.info(message.trim()) }
 }));
 
-// Health check (simple, no authentication)
 app.use('/health', healthRoutes);
 app.use('/api/health', healthRoutes);
 
-// API documentation
 app.get('/api', (req, res) => {
   res.json({
     name: 'MusicDB API Gateway',
@@ -56,7 +49,6 @@ app.get('/api', (req, res) => {
   });
 });
 
-// Proxy configurations for microservices
 const serviceProxies = {
   '/api/v1/tracks': {
     target: 'http://rest-api:8082',
@@ -76,9 +68,8 @@ const serviceProxies = {
   }
 };
 
-// Setup proxy middleware for each service
 Object.entries(serviceProxies).forEach(([path, config]) => {
-  // pathFilter (not app.use(path, ...)) keeps the full URL so pathRewrite still matches the prefix
+  // See ADR-070: use pathFilter instead of app.use(path, ...) so pathRewrite sees the prefix
   app.use(createProxyMiddleware({
     pathFilter: path,
     ...config,
@@ -101,7 +92,6 @@ Object.entries(serviceProxies).forEach(([path, config]) => {
   }));
 });
 
-// Catch-all for unknown routes
 app.use((req, res) => {
   res.status(404).json({
     error: 'Not Found',
@@ -110,7 +100,6 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
 app.use((err, req, res, next) => {
   logger.error('Unhandled error:', err);
   
@@ -120,7 +109,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
 app.listen(PORT, '0.0.0.0', () => {
   logger.info(`API Gateway running on port ${PORT}`);
   logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
