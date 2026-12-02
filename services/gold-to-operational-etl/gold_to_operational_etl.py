@@ -46,7 +46,6 @@ from typing import Optional, Dict, List, Set
 from datetime import datetime
 from decimal import Decimal
 
-# Add common directory to path
 sys.path.insert(0, '/app/common')
 try:
     from secrets_manager import get_database_config
@@ -54,14 +53,13 @@ try:
 except ImportError:
     SECRETS_AVAILABLE = False
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Invalid artist names per CLAUDE.md Critical Data Quality Requirement
+# See ADR-018: reject placeholder artist names instead of creating fake rows
 INVALID_ARTIST_PATTERNS = {
     'unknown', 'unknown artist', 'unknown artist @',
     'various', 'various artists', 'various artist', 'va', 'va @',
@@ -137,11 +135,9 @@ class GoldToOperationalETL:
 
         normalized = artist_name.lower().strip()
 
-        # Check exact matches
         if normalized in INVALID_ARTIST_PATTERNS:
             return False
 
-        # Check prefixes
         for pattern in INVALID_ARTIST_PATTERNS:
             if normalized.startswith(pattern + ' ') or normalized.startswith(pattern + '@'):
                 return False
@@ -175,7 +171,6 @@ class GoldToOperationalETL:
         """
 
         if self.dry_run:
-            # Count only
             count_query = query.replace("INSERT INTO", "SELECT COUNT(*) FROM (SELECT").replace("RETURNING id, name", ") AS subquery")
             result = await self.pool.fetchval(count_query, batch_size)
             logger.info(f"[DRY RUN] Would create {result} artists")
@@ -189,12 +184,10 @@ class GoldToOperationalETL:
                 logger.info("No new artists to migrate (all already exist in gold)")
                 return 0
 
-            # Filter out invalid artist names
             valid_artists = [r for r in results if self.is_valid_artist_name(r['name'])]
             invalid_count = count - len(valid_artists)
 
             if invalid_count > 0:
-                # Log which artists were invalid
                 invalid_names = [r['name'] for r in results if not self.is_valid_artist_name(r['name'])]
                 logger.warning(
                     f"⚠️ Filtered out {invalid_count} invalid artist names: {', '.join(invalid_names[:10])}" +
@@ -205,7 +198,6 @@ class GoldToOperationalETL:
 
             self.stats['artists_created'] += len(valid_artists)
 
-            # Log sample of created artists
             if valid_artists:
                 sample = [r['name'] for r in valid_artists[:5]]
                 logger.info(
@@ -409,7 +401,6 @@ class GoldToOperationalETL:
             return result
 
         try:
-            # First, log potential transitions that might be filtered out
             filtered_count_query = """
                 SELECT COUNT(*) FROM silver_track_transitions stt
                 WHERE NOT EXISTS (
@@ -446,7 +437,6 @@ class GoldToOperationalETL:
 
             self.stats['adjacencies_created'] += count
 
-            # Log sample of created adjacencies
             sample = results[:3]
             logger.info(
                 f"✅ Created {count} song adjacencies. Sample edges: {[(r['song_id_1'], r['song_id_2']) for r in sample]}",
@@ -483,7 +473,6 @@ class GoldToOperationalETL:
         start_time = datetime.utcnow()
 
         try:
-            # Phase 1: Artists
             logger.info("\n📋 Phase 1/4: Migrating Artists")
             while True:
                 count = await self.migrate_artists(batch_size)
@@ -492,7 +481,6 @@ class GoldToOperationalETL:
                     break
                 logger.info(f"Processed batch of {count}, continuing...")
 
-            # Phase 2: Tracks
             logger.info("\n📋 Phase 2/4: Migrating Tracks")
             while True:
                 count = await self.migrate_tracks(batch_size)
@@ -500,7 +488,6 @@ class GoldToOperationalETL:
                     break
                 logger.info(f"Processed batch of {count}, continuing...")
 
-            # Phase 3: Track-Artist relationships
             logger.info("\n📋 Phase 3/4: Creating Track-Artist Relationships")
             while True:
                 count = await self.migrate_track_artists(batch_size)
@@ -508,10 +495,9 @@ class GoldToOperationalETL:
                     break
                 logger.info(f"Processed batch of {count}, continuing...")
 
-            # Phase 4: Song Adjacencies
             logger.info("\n📋 Phase 4/4: Building Song Adjacency Graph")
             while True:
-                count = await self.migrate_song_adjacencies(batch_size // 2)  # Smaller batches for complex joins
+                count = await self.migrate_song_adjacencies(batch_size // 2)  # See ADR-019: halve batch size for multi-join adjacency inserts
                 if count < (batch_size // 2):
                     break
                 logger.info(f"Processed batch of {count}, continuing...")

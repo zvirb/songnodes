@@ -3561,3 +3561,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `npx tsc --noEmit -p .` (0 errors), `npx oxlint src/features/pathfinder` (0 errors), `npx vitest run src/features/pathfinder` (7 passed), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt23-frontend-camelot-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT25` (`services/gold-to-operational-etl/`).
 <!-- SLOT:CMT24 END -->
+
+<!-- SLOT:CMT25 BEGIN -->
+### CMT25 — Comment ratchet cleanup for `services/gold-to-operational-etl` (completed 2026-12-02)
+- Scope: Deleted 14 tautology comments in `services/gold-to-operational-etl/gold_to_operational_etl.py`, moved 2 Decision Records to `docs/adr/ADR-018-etl-reject-placeholder-artist-names.md` (`# See ADR-018: reject placeholder artist names instead of creating fake rows`) and `docs/adr/ADR-019-etl-half-batch-size-for-adjacencies.md` (`# See ADR-019: halve batch size for multi-join adjacency inserts`), left line-1 `#!/usr/bin/env python3` shebang in place (14 deleted / 2 moved / 1 left), and added `services/gold-to-operational-etl` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/gold-to-operational-etl/gold_to_operational_etl.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q` (passed), `python scripts/check_comments.py --check` (exit 0), `python scripts/check_comments.py --check --diff cmt24-frontend-pathfinder-comment-ratchet` (exit 0), `python scripts/scope_guard.py --title "CMT25: clean comments in services/gold-to-operational-etl" --base cmt24-frontend-pathfinder-comment-ratchet` (exit 0).
+- Next task: `CMT26` (`frontend/src/features/auth/`).
+<!-- SLOT:CMT25 END -->
