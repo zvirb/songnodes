@@ -6,8 +6,8 @@ export interface UnifiedTrack {
   title: string;
   mix: string | null;
   durationSec: number | null;
-  bpm: number | null; /* one decimal */
-  key: string | null; /* Camelot '8A' */
+  bpm: number | null;
+  key: string | null;
   energy: number | null;
   genre: string | null;
   label: string | null;

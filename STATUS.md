@@ -3666,3 +3666,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m pytest tests/security -q -p no:cacheprovider --no-cov` (40 passed), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt38-serato-integration-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT40` (`frontend/src/types/`).
 <!-- SLOT:CMT39 END -->
+
+<!-- SLOT:CMT40 BEGIN -->
+### CMT40 — Comment ratchet cleanup for `frontend/src/types` (completed 2026-12-02)
+- Scope: Deleted 142 tautology/misaligned comments across `dj.ts` (31), `index.ts` (50, including stale `// DJ cue points for track navigation` at L52 on `metadata`), `pathfinding.ts` (59), and `unifiedTrack.ts` (2); moved 3 API/boundary contract notes (`StoredTrackMetadata`, `APIKeyRequirement`, `ServerPathResult`) to `docs/adr/ADR-040-frontend-type-boundary-contracts.md` with single-line `// See ADR-040: ...` pointers (142 deleted / 3 moved / 0 left); added `frontend/src/types` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/types && npx tsc --noEmit -p .` (0 errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt39-tests-security-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT41` (`services/dlq-manager/`).
+<!-- SLOT:CMT40 END -->

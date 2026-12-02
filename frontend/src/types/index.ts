@@ -1,6 +1,6 @@
 export type { DJMode, TrackRecommendation } from './dj';
 
-// Stored values are transported as-is; energy is not implicitly calibrated.
+// See ADR-040: transport stored track metadata as-is without implicit energy calibration
 export interface StoredTrackMetadata {
   duration_ms?: number;
   musical_key?: string;
@@ -14,14 +14,13 @@ export interface StoredTrackMetadata {
   release_date?: string;
 }
 
-// Core music data types
 export interface Track extends StoredTrackMetadata {
   id: string;
   name: string;
   artist: string;
   album?: string;
   duration?: number;
-  duration_seconds?: number; // Alias for duration
+  duration_seconds?: number;
   bpm?: number;
   key?: string;
   camelotKey?: string;
@@ -30,38 +29,36 @@ export interface Track extends StoredTrackMetadata {
   valence?: number;
   genre?: string;
   year?: number;
-  release_year?: number; // Alias for year
+  release_year?: number;
   popularity?: number;
   preview_url?: string;
   spotify_id?: string;
   apple_music_id?: string;
   beatport_id?: string;
   isrc?: string;
-  title?: string; // Alias for name for compatibility
-  intro?: number; // Intro length in beats
-  outro?: number; // Outro length in beats
-  status?: 'unplayed' | 'playing' | 'played' | 'queued'; // DJ status
-  waveform?: number[]; // Waveform data for visualization
-  beatgrid?: number[]; // Beatgrid data
-  lastPlayed?: Date | number; // Last time track was played
-  playCount?: number; // Number of times track was played
-  tags?: string[]; // User tags for filtering
-  mood?: string; // Mood descriptor
-  notes?: string; // User notes
+  title?: string;
+  intro?: number;
+  outro?: number;
+  status?: 'unplayed' | 'playing' | 'played' | 'queued';
+  waveform?: number[];
+  beatgrid?: number[];
+  lastPlayed?: Date | number;
+  playCount?: number;
+  tags?: string[];
+  mood?: string;
+  notes?: string;
   cuePoints?: CuePoint[];
-  metadata?: { remix?: string; [key: string]: unknown }; // DJ cue points for track navigation
+  metadata?: { remix?: string; [key: string]: unknown };
 }
 
-// Cue point interface for DJ navigation
 export interface CuePoint {
   id: string;
-  position: number; // in seconds
+  position: number;
   label: string;
   color: string;
   type: 'intro' | 'buildup' | 'drop' | 'breakdown' | 'outro' | 'custom';
 }
 
-// Graph visualization types
 export interface GraphNode extends StoredTrackMetadata {
   id: string;
   track_id?: string;
@@ -82,7 +79,6 @@ export interface GraphNode extends StoredTrackMetadata {
   opacity?: number;
   weight?: number;
   degree?: number;
-  // Legacy compatibility properties for components
   title?: string;
   artist?: string;
   artistId?: string;
@@ -96,8 +92,7 @@ export interface GraphNode extends StoredTrackMetadata {
   popularity?: number;
   duration?: number;
   camelot_key?: string;
-  hidden?: boolean; // For visibility filtering
-  // Include raw metadata for transformation functions
+  hidden?: boolean;
   metadata?: any;
 }
 
@@ -106,7 +101,7 @@ export interface GraphEdge {
   source: string;
   target: string;
   weight: number;
-  hidden?: boolean; // For visibility filtering
+  hidden?: boolean;
   type: 'adjacency' | 'similarity' | 'collaboration' | 'genre' | 'key_compatibility';
   strength?: number;
   color?: string;
@@ -119,7 +114,6 @@ export interface GraphData {
   edges: GraphEdge[];
 }
 
-// DJ/Performance types
 export interface SetlistTrack {
   id: string;
   track: Track;
@@ -143,7 +137,6 @@ export interface Setlist {
   tags?: string[];
 }
 
-// Search and filtering types
 export interface SearchFilters {
   genre?: string[];
   keyRange?: string[];
@@ -165,7 +158,6 @@ export interface SearchResult {
   }>;
 }
 
-// UI state types
 export interface NavigationRequest {
   nodeId: string;
   timestamp: number;
@@ -189,12 +181,12 @@ export interface ViewState {
   colorBy?: 'genre' | 'bpm' | 'energy' | 'key' | 'artist';
   sizeBy?: 'degree' | 'popularity' | 'energy' | 'uniform';
   edgeDisplay?: 'all' | 'strong' | 'selected' | 'none';
-  hiddenEdgeTypes?: Set<GraphEdge['type']>; // Track which edge types are hidden
+  hiddenEdgeTypes?: Set<GraphEdge['type']>;
   performanceMode?: 'high' | 'balanced' | 'low';
   showStats?: boolean;
   navigationRequest?: NavigationRequest | null;
-  viewMode?: '2d' | '3d' | '3d-helix'; // Graph visualization mode
-  activeGenreFilter?: string | null; // New: Filter nodes by genre
+  viewMode?: '2d' | '3d' | '3d-helix';
+  activeGenreFilter?: string | null;
 }
 
 export interface PanelState {
@@ -206,7 +198,6 @@ export interface PanelState {
   bottomPanelHeight: number;
 }
 
-// Performance and analytics types
 export interface PerformanceMetrics {
   frameRate: number;
   renderTime: number;
@@ -228,7 +219,6 @@ export interface UserInteraction {
   duration?: number;
 }
 
-// API response types
 export interface ApiResponse<T> {
   data: T;
   status: 'success' | 'error';
@@ -256,7 +246,6 @@ export interface TrackSearchResponse extends ApiResponse<SearchResult[]> {
   };
 }
 
-// Event types for inter-component communication
 export type GraphEvent =
   | { type: 'node_selected'; nodeId: string }
   | { type: 'node_deselected'; nodeId: string }
@@ -280,7 +269,6 @@ export type SetlistEvent =
   | { type: 'setlist_loaded'; setlist: Setlist }
   | { type: 'setlist_cleared' };
 
-// Configuration types
 export interface AppConfig {
   api: {
     baseUrl: string;
@@ -313,7 +301,6 @@ export interface AppConfig {
   };
 }
 
-// Utility types
 export type DeepPartial<T> = {
   [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
 };
@@ -343,26 +330,25 @@ export type Color = {
   a?: number;
 };
 
-// Camelot Wheel types
 export interface CamelotKey {
-  id: string;           // '1A', '2B', etc.
-  musical: string;      // 'C Major', 'A Minor', etc.
-  openKey: string;      // '1d', '2m', etc. (alternative notation)
-  position: number;     // 0-11 around circle
+  id: string;
+  musical: string;
+  openKey: string;
+  position: number;
   mode: 'major' | 'minor';
-  energy: number;       // 1-10 energy level
-  mood: string;         // 'uplifting', 'melancholic', etc.
-  color: string;        // Base color
-  energyColor: string;  // Energy-based color
-  compatible: string[]; // Adjacent and opposite keys for harmonic mixing
+  energy: number;
+  mood: string;
+  color: string;
+  energyColor: string;
+  compatible: string[];
 }
 
 export interface TrackConnection {
   sourceKey: string;
   targetKey: string;
   weight: number;
-  isPlaylistEdge: boolean; // True if from existing graph edges
-  isHarmonicSuggestion: boolean; // True if harmonic compatibility
+  isPlaylistEdge: boolean;
+  isHarmonicSuggestion: boolean;
   trackPairs: Array<{
     source: GraphNode;
     target: GraphNode;
@@ -370,7 +356,6 @@ export interface TrackConnection {
   }>;
 }
 
-// Export default app configuration
 export const DEFAULT_CONFIG: AppConfig = {
   api: {
     baseUrl: '/api',
@@ -381,9 +366,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   graph: {
     maxNodes: 5000,
     maxEdges: 10000,
-    defaultRadius: 16,  // Increased from 8 to 16 for better label background
-    minRadius: 8,       // Increased from 4 to 8
-    maxRadius: 32,      // Increased from 20 to 32
+    defaultRadius: 16,
+    minRadius: 8,
+    maxRadius: 32,
     edgeThreshold: 0.1,
     animationDuration: 300,
   },
@@ -402,7 +387,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     debounceDelay: 300,
   },
 };
-// Public API-key metadata; secret values are never returned by these endpoints.
+// See ADR-040: APIKeyRequirement exposes public metadata only; secrets are never returned
 export interface APIKeyRequirement {
   service_name: string; key_name: string; display_name: string; description: string;
   required: boolean; documentation_url: string; display_order: number;
@@ -413,7 +398,6 @@ export interface APIKey {
   test_error: string | null; created_at: string; updated_at: string;
 }
 
-// AI Provider API Key configuration types
 export type AIProvider = 'claude' | 'openai' | 'gemini';
 export type AIKeyStatus = 'unconfigured' | 'valid' | 'invalid';
 

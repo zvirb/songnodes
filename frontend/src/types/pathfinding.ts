@@ -1,44 +1,43 @@
 import { Track } from './index';
 
-// Path building and DJ mixing types
 export interface PathOptions {
   startTrackId: string;
   endTrackId: string;
-  waypoints: Set<string>; // UNORDERED - tracks that MUST be included
-  avoidNodes?: Set<string>; // Nodes to avoid in path
-  preferredKeys?: string[]; // Harmonic compatibility preferences
-  maxBpmChange?: number; // Maximum BPM difference between adjacent tracks
-  maxPathLength?: number; // Maximum number of tracks in path
+  waypoints: Set<string>;
+  avoidNodes?: Set<string>;
+  preferredKeys?: string[];
+  maxBpmChange?: number;
+  maxPathLength?: number;
   energyFlow?: 'ascending' | 'descending' | 'plateau' | 'wave' | 'any';
-  genreConstraints?: string[]; // Allowed genres
+  genreConstraints?: string[];
   timeConstraints?: {
-    minDuration?: number; // Minimum total path duration
-    maxDuration?: number; // Maximum total path duration
+    minDuration?: number;
+    maxDuration?: number;
   };
 }
 
 export interface PathNode {
   id: string;
   track: Track;
-  position: number; // Position in the final path (0-based)
-  isWaypoint: boolean; // True if this was a required waypoint
-  transitionScore: number; // How well this fits in the path
-  cumulativeWeight: number; // Total path weight up to this point
-  parentId: string | null; // Previous node in path (for reconstruction)
-  distanceFromStart: number; // Dijkstra distance from start
+  position: number;
+  isWaypoint: boolean;
+  transitionScore: number;
+  cumulativeWeight: number;
+  parentId: string | null;
+  distanceFromStart: number;
 }
 
 export interface PathEdgeWeight {
   edgeId: string;
   sourceId: string;
   targetId: string;
-  baseWeight: number; // Original edge weight
-  harmonic: number; // Key compatibility score (0-1)
-  bpmCompatibility: number; // BPM transition score (0-1)
-  energyFlow: number; // Energy transition score (0-1)
-  genreCompatibility: number; // Genre transition score (0-1)
-  timeCompatibility: number; // Timing/duration score (0-1)
-  totalWeight: number; // Final weighted score for pathfinding
+  baseWeight: number;
+  harmonic: number;
+  bpmCompatibility: number;
+  energyFlow: number;
+  genreCompatibility: number;
+  timeCompatibility: number;
+  totalWeight: number;
   factors: {
     harmonicWeight: number;
     bpmWeight: number;
@@ -52,7 +51,7 @@ export interface PathResult {
   success: boolean;
   path: PathNode[];
   totalWeight: number;
-  totalDuration: number; // Total duration in seconds
+  totalDuration: number;
   averageTransitionScore: number;
   keyTransitions: Array<{
     fromKey: string;
@@ -75,18 +74,18 @@ export interface PathResult {
     toGenre: string;
     compatibility: number;
   }>;
-  waypointsIncluded: string[]; // IDs of waypoints that were successfully included
-  waypointsSkipped: string[]; // IDs of waypoints that couldn't be included
-  alternativePaths?: PathResult[]; // Alternative paths if requested
+  waypointsIncluded: string[];
+  waypointsSkipped: string[];
+  alternativePaths?: PathResult[];
   metadata: {
-    searchTime?: number; // Time taken to find path (ms), when reported
-    nodesExplored?: number; // Nodes explored during search, when reported
-    algorithmsUsed: string[]; // Algorithms used (Dijkstra, A*, etc.)
-    optimizationPasses: number; // Number of optimization iterations
+    searchTime?: number;
+    nodesExplored?: number;
+    algorithmsUsed: string[];
+    optimizationPasses: number;
   };
 }
 
-// REST pathfinder response. Durations use milliseconds at this boundary.
+// See ADR-040: ServerPathResult uses millisecond durations at the REST boundary
 export interface ServerPathResult {
   success: boolean;
   path: Array<{
@@ -110,47 +109,47 @@ export interface ServerPathResult {
 export interface PathConstraints {
   harmonicCompatibility: {
     enabled: boolean;
-    weight: number; // 0-1, importance in pathfinding
-    strictMode: boolean; // Require compatible keys
-    allowedKeyJumps?: number; // Max semitone jumps allowed
+    weight: number;
+    strictMode: boolean;
+    allowedKeyJumps?: number;
   };
   bpmCompatibility: {
     enabled: boolean;
     weight: number;
-    maxChange: number; // Maximum BPM change allowed
-    preferredChange: number; // Preferred maximum change
-    allowAcceleration: boolean; // Allow tempo increases
-    allowDeceleration: boolean; // Allow tempo decreases
+    maxChange: number;
+    preferredChange: number;
+    allowAcceleration: boolean;
+    allowDeceleration: boolean;
   };
   energyFlow: {
     enabled: boolean;
     weight: number;
     flowType: 'ascending' | 'descending' | 'plateau' | 'wave' | 'any';
-    maxEnergyJump: number; // Maximum energy level jump
-    preferredEnergyJump: number; // Preferred energy change
+    maxEnergyJump: number;
+    preferredEnergyJump: number;
   };
   genreCompatibility: {
     enabled: boolean;
     weight: number;
     allowedGenres?: string[];
     genreTransitionMatrix?: Record<string, Record<string, number>>;
-    strictMode: boolean; // Only allow compatible genres
+    strictMode: boolean;
   };
   timing: {
     enabled: boolean;
     weight: number;
-    targetDuration?: number; // Target total duration
-    minTrackDuration?: number; // Minimum track duration
-    maxTrackDuration?: number; // Maximum track duration
-    considerMixPoints: boolean; // Factor in cue points for mixing
+    targetDuration?: number;
+    minTrackDuration?: number;
+    maxTrackDuration?: number;
+    considerMixPoints: boolean;
   };
 }
 
 export interface PathfindingAlgorithm {
   name: 'dijkstra' | 'astar' | 'bidirectional' | 'genetic' | 'hybrid';
   description: string;
-  bestFor: string[]; // What scenarios this works best for
-  config?: Record<string, any>; // Algorithm-specific configuration
+  bestFor: string[];
+  config?: Record<string, any>;
 }
 
 export interface PathfindingState {
@@ -161,7 +160,7 @@ export interface PathfindingState {
   selectedWaypoints: Set<string>;
   startTrackId: string | null;
   endTrackId: string | null;
-  previewPath: PathNode[]; // Real-time preview during selection
+  previewPath: PathNode[];
   algorithm: PathfindingAlgorithm;
   optimizationLevel: 'fast' | 'balanced' | 'thorough';
   error: string | null;
@@ -170,18 +169,18 @@ export interface PathfindingState {
 export interface WaypointValidation {
   waypointId: string;
   isReachable: boolean;
-  reachabilityScore: number; // 0-1, how well connected this waypoint is
-  alternativeSuggestions?: string[]; // Alternative tracks if unreachable
-  conflictsWith?: string[]; // Other waypoints this conflicts with
-  reason?: string; // Why it might be unreachable
+  reachabilityScore: number;
+  alternativeSuggestions?: string[];
+  conflictsWith?: string[];
+  reason?: string;
 }
 
 export interface PathOptimization {
   type: 'reorder_waypoints' | 'substitute_tracks' | 'adjust_constraints' | 'split_path';
   description: string;
-  improvement: number; // Expected improvement in path quality (0-1)
-  tradeoffs: string[]; // What might be sacrificed for this optimization
-  apply: () => PathResult; // Function to apply this optimization
+  improvement: number;
+  tradeoffs: string[];
+  apply: () => PathResult;
 }
 
 export interface PathAnalysis {
@@ -214,25 +213,24 @@ export interface PathAnalysis {
     energyProfile: 'ascending' | 'descending' | 'plateau' | 'wave' | 'chaotic';
     averageEnergy: number;
     energyRange: [number, number];
-    energyConsistency: number; // 0-1, how smooth the energy flow is
+    energyConsistency: number;
     peakEnergy: { position: number; energy: number };
     lowEnergy: { position: number; energy: number };
   };
   genreAnalysis: {
     genreDistribution: Record<string, number>;
-    genreDiversity: number; // 0-1, how diverse the genres are
-    genreTransitionQuality: number; // 0-1, how well genres flow
+    genreDiversity: number;
+    genreTransitionQuality: number;
     dominantGenre: string;
   };
   overallQuality: {
-    score: number; // 0-1, overall path quality
+    score: number;
     strengths: string[];
     weaknesses: string[];
     recommendations: string[];
   };
 }
 
-// Export default constraints for different DJ styles
 export const DEFAULT_CONSTRAINTS: Record<string, PathConstraints> = {
   strict_harmonic: {
     harmonicCompatibility: {
