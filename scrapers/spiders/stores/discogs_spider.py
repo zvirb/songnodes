@@ -47,7 +47,6 @@ try:
     from ..item_loaders import TrackLoader, ArtistLoader
     from ..items import EnhancedTrackItem, EnhancedArtistItem
 except ImportError:
-    # Fallback for standalone execution
     import sys
     sys.path.append(os.path.dirname(os.path.dirname(__file__)))
     from item_loaders import TrackLoader, ArtistLoader
@@ -72,43 +71,36 @@ class DiscogsAPISpider(scrapy.Spider):
     name = 'discogs'
     allowed_domains = ['api.discogs.com', 'discogs.com']
 
-    # API Configuration
     api_base_url = 'https://api.discogs.com'
 
-    # Rate limiting: 60 req/min authenticated = 1 req/sec
-    # Conservative approach: 1.2 seconds between requests
+    # See ADR-084: 1.2s delay stays under 60 req/min quota; API skips robots.txt and requires User-Agent
     download_delay = 1.2
 
     custom_settings = {
-        'ROBOTSTXT_OBEY': False,  # API doesn't use robots.txt
-        'DOWNLOAD_DELAY': 1.2,  # Conservative rate limiting
-        'RANDOMIZE_DOWNLOAD_DELAY': 0.2,  # Slight randomization (1.0-1.4s)
+        'ROBOTSTXT_OBEY': False,
+        'DOWNLOAD_DELAY': 1.2,
+        'RANDOMIZE_DOWNLOAD_DELAY': 0.2,
         'CONCURRENT_REQUESTS': 1,
         'CONCURRENT_REQUESTS_PER_DOMAIN': 1,
 
-        # AutoThrottle for dynamic rate limiting
         'AUTOTHROTTLE_ENABLED': True,
         'AUTOTHROTTLE_START_DELAY': 1.2,
         'AUTOTHROTTLE_MAX_DELAY': 10.0,
         'AUTOTHROTTLE_TARGET_CONCURRENCY': 0.5,
         'AUTOTHROTTLE_DEBUG': True,
 
-        # Retry settings
         'RETRY_TIMES': 3,
         'RETRY_HTTP_CODES': [429, 500, 502, 503, 504, 522, 524, 408],
 
-        # User-Agent (required by Discogs API)
         'USER_AGENT': 'SongNodes/1.0 +https://github.com/songnodes/songnodes',
 
-        # Pipeline
         'ITEM_PIPELINES': {
-            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,  # Raw data archive
-            'pipelines.validation_pipeline.ValidationPipeline': 100,  # Validation
-            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,  # Enrichment
-            'pipelines.persistence_pipeline.PersistencePipeline': 300,  # Modern async persistence
+            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,
+            'pipelines.validation_pipeline.ValidationPipeline': 100,
+            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,
+            'pipelines.persistence_pipeline.PersistencePipeline': 300,
         },
 
-        # Logging
         'LOG_LEVEL': 'INFO',
     }
 
@@ -134,11 +126,9 @@ class DiscogsAPISpider(scrapy.Spider):
         self.artist_id = artist_id
         self.label_id = label_id
 
-        # Authentication token
         self.token = None
         self.authenticated = False
 
-        # Statistics
         self.stats = {
             'requests_made': 0,
             'releases_found': 0,
@@ -148,13 +138,11 @@ class DiscogsAPISpider(scrapy.Spider):
             'rate_limit_hits': 0
         }
 
-        # Load token from database or environment
         self._load_discogs_token()
 
     def _load_discogs_token(self):
         """Load Discogs Personal Access Token from database or environment"""
         try:
-            # Try loading from database using async API key system
             token = self._load_token_from_db()
             if token:
                 self.token = token
@@ -164,7 +152,6 @@ class DiscogsAPISpider(scrapy.Spider):
         except Exception as e:
             self.logger.debug(f"Database token load failed (will try environment): {e}")
 
-        # Fallback to environment variable
         self.token = os.getenv('DISCOGS_TOKEN')
         if self.token:
             self.authenticated = True
@@ -178,7 +165,6 @@ class DiscogsAPISpider(scrapy.Spider):
     def _load_token_from_db(self) -> Optional[str]:
         """Load Discogs token from encrypted database storage"""
         try:
-            # Get database connection details
             db_host = os.getenv('DB_HOST', 'db-connection-pool')
             db_port = int(os.getenv('DB_PORT', '6432'))
             db_name = os.getenv('DB_NAME', 'musicdb')
@@ -186,7 +172,6 @@ class DiscogsAPISpider(scrapy.Spider):
             db_password = (os.getenv('POSTGRES_PASSWORD') or os.getenv('DATABASE_PASSWORD'))
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
 
-            # Create connection and fetch token
             async def fetch_token():
                 conn = await asyncpg.connect(
                     host=db_host,
@@ -197,7 +182,6 @@ class DiscogsAPISpider(scrapy.Spider):
                     timeout=5.0
                 )
                 try:
-                    # Fetch token (pass encryption secret explicitly)
                     token = await conn.fetchval(
                         "SELECT get_api_key($1, $2, $3)",
                         'discogs', 'token', encryption_secret
@@ -206,7 +190,6 @@ class DiscogsAPISpider(scrapy.Spider):
                 finally:
                     await conn.close()
 
-            # Run async function in event loop
             loop = asyncio.new_event_loop()
             try:
                 token = loop.run_until_complete(fetch_token())
@@ -222,7 +205,6 @@ class DiscogsAPISpider(scrapy.Spider):
         """Generate initial API requests based on spider arguments"""
         headers = self._get_api_headers()
 
-        # Priority 1: Specific resource IDs (most efficient)
         if self.release_id:
             url = f"{self.api_base_url}/releases/{self.release_id}"
             yield scrapy.Request(
@@ -256,7 +238,6 @@ class DiscogsAPISpider(scrapy.Spider):
             )
             return
 
-        # Priority 2: Targeted artist + title search
         if self.artist and self.title:
             search_query = f"{self.artist} {self.title}"
             url = self._build_search_url(search_query, type='release')
@@ -269,7 +250,6 @@ class DiscogsAPISpider(scrapy.Spider):
             )
             return
 
-        # Priority 3: Free-form query search
         if self.query:
             url = self._build_search_url(self.query, type='release')
             yield scrapy.Request(
@@ -281,7 +261,6 @@ class DiscogsAPISpider(scrapy.Spider):
             )
             return
 
-        # No search parameters provided
         self.logger.error(
             "No search parameters provided. Use -a query='...', "
             "-a artist='...' -a title='...', or -a release_id='...'"
@@ -320,8 +299,6 @@ class DiscogsAPISpider(scrapy.Spider):
             'page': page
         }
 
-        # Add format filter for electronic music (optional)
-        # params['format'] = 'Vinyl'
 
         return f"{self.api_base_url}/database/search?{urlencode(params)}"
 
@@ -345,13 +322,11 @@ class DiscogsAPISpider(scrapy.Spider):
 
         self.stats['releases_found'] += len(results)
 
-        # Process each search result
-        for result in results[:20]:  # Limit to top 20 results per search
+        for result in results[:20]:
             resource_url = result.get('resource_url')
             if not resource_url:
                 continue
 
-            # Follow link to get full release details
             yield scrapy.Request(
                 resource_url,
                 headers=self._get_api_headers(),
@@ -363,10 +338,6 @@ class DiscogsAPISpider(scrapy.Spider):
                 }
             )
 
-        # Optional: Handle pagination (be mindful of rate limits)
-        # next_page = pagination.get('page', 1) + 1
-        # if next_page <= min(pagination.get('pages', 1), 3):  # Limit to 3 pages
-        #     yield scrapy.Request(...)
 
     def parse_release(self, response):
         """Parse detailed release information"""
@@ -378,27 +349,22 @@ class DiscogsAPISpider(scrapy.Spider):
             self.logger.error(f"Failed to parse release JSON: {response.url}")
             return
 
-        # Extract release metadata
         release_id = release.get('id')
         title = release.get('title')
         year = release.get('year')
-        released = release.get('released')  # Full date (YYYY-MM-DD)
+        released = release.get('released')
         country = release.get('country')
 
-        # Label information
         labels = release.get('labels', [])
         label_name = labels[0].get('name') if labels else None
         catalog_number = labels[0].get('catno') if labels else None
 
-        # Genre and styles (detailed classification)
         genres = release.get('genres', [])
         styles = release.get('styles', [])
 
-        # Artists
         artists = release.get('artists', [])
         primary_artist = artists[0].get('name') if artists else 'Unknown Artist'
 
-        # Tracklist
         tracklist = release.get('tracklist', [])
 
         self.logger.info(
@@ -406,7 +372,6 @@ class DiscogsAPISpider(scrapy.Spider):
             f"({year}) [{label_name} {catalog_number}]"
         )
 
-        # Process each track in the release
         for track_data in tracklist:
             yield from self._process_track(
                 track_data=track_data,
@@ -422,7 +387,6 @@ class DiscogsAPISpider(scrapy.Spider):
                 artists=artists
             )
 
-        # Extract artist information
         for artist_data in artists:
             yield from self._process_artist(artist_data, release_id=release_id)
 
@@ -450,55 +414,44 @@ class DiscogsAPISpider(scrapy.Spider):
         Yields:
             EnhancedTrackItem
         """
-        # Create ItemLoader for structured data extraction
         loader = TrackLoader(item=EnhancedTrackItem())
 
-        # Basic track information
         track_position = track_data.get('position', '')
         track_title = track_data.get('title', '')
-        duration = track_data.get('duration', '')  # Format: "MM:SS"
+        duration = track_data.get('duration', '')
 
-        # Combine artist + title for track_name
         primary_artist = artists[0].get('name') if artists else 'Unknown Artist'
         track_name = f"{primary_artist} - {track_title}"
 
         loader.add_value('track_name', track_name)
         loader.add_value('normalized_title', track_title)
 
-        # Duration (convert MM:SS to milliseconds)
         if duration:
             duration_ms = self._parse_duration_to_ms(duration)
             if duration_ms:
                 loader.add_value('duration_ms', duration_ms)
 
-        # Discogs ID (for canonical reference)
         loader.add_value('discogs_id', str(release_id))
 
-        # Release information
         if release_date:
             loader.add_value('release_date', release_date)
         elif release_year:
             loader.add_value('release_date', f"{release_year}-01-01")
 
-        # Label and catalog
         if label_name:
             loader.add_value('record_label', label_name)
 
-        # Genre classification
         if genres:
-            loader.add_value('genre', genres[0].lower())  # Primary genre
+            loader.add_value('genre', genres[0].lower())
 
         if styles:
-            loader.add_value('subgenre', styles[0].lower())  # Primary style/subgenre
+            loader.add_value('subgenre', styles[0].lower())
 
-        # Track characteristics
         loader.add_value('is_remix', self._is_remix(track_title))
         loader.add_value('is_live', self._is_live(track_title))
 
-        # NOTE: Remix parsing is now handled by enrichment_pipeline._parse_remix_info()
-        # which uses the sophisticated TrackTitleParser (2025 Best Practice)
+        # See ADR-084: remix parsing is delegated to enrichment_pipeline._parse_remix_info
 
-        # Metadata (rich context for future analysis)
         metadata = {
             'discogs_release_id': release_id,
             'discogs_url': f"https://www.discogs.com/release/{release_id}",
@@ -513,13 +466,11 @@ class DiscogsAPISpider(scrapy.Spider):
         }
         loader.add_value('metadata', json.dumps(metadata))
 
-        # External URLs
         external_urls = {
             'discogs': f"https://www.discogs.com/release/{release_id}"
         }
         loader.add_value('external_urls', json.dumps(external_urls))
 
-        # System fields
         loader.add_value('data_source', self.name)
         loader.add_value('scrape_timestamp', datetime.utcnow().isoformat())
         loader.add_value('created_at', datetime.utcnow().isoformat())
@@ -546,17 +497,14 @@ class DiscogsAPISpider(scrapy.Spider):
         if not artist_name:
             return
 
-        # Create ItemLoader
         loader = ArtistLoader(item=EnhancedArtistItem())
 
         loader.add_value('artist_name', artist_name)
         loader.add_value('normalized_name', artist_name.lower())
 
-        # Discogs ID
         if artist_id:
             loader.add_value('discogs_id', str(artist_id))
 
-        # Metadata
         metadata = {
             'discogs_artist_id': artist_id,
             'discogs_url': f"https://www.discogs.com/artist/{artist_id}" if artist_id else None,
@@ -566,14 +514,12 @@ class DiscogsAPISpider(scrapy.Spider):
         }
         loader.add_value('metadata', json.dumps(metadata))
 
-        # External URLs
         if artist_id:
             external_urls = {
                 'discogs': f"https://www.discogs.com/artist/{artist_id}"
             }
             loader.add_value('external_urls', json.dumps(external_urls))
 
-        # System fields
         loader.add_value('data_source', self.name)
         loader.add_value('scrape_timestamp', datetime.utcnow().isoformat())
         loader.add_value('created_at', datetime.utcnow().isoformat())
@@ -597,25 +543,21 @@ class DiscogsAPISpider(scrapy.Spider):
         profile = artist.get('profile')
         urls = artist.get('urls', [])
 
-        # Create ItemLoader
         loader = ArtistLoader(item=EnhancedArtistItem())
 
         loader.add_value('artist_name', artist_name)
         loader.add_value('normalized_name', artist_name.lower())
         loader.add_value('discogs_id', str(artist_id))
 
-        # Bio (profile text)
         if profile:
             loader.add_value('bio', profile)
 
-        # External URLs (social media, websites)
         if urls:
             external_urls = {'discogs': f"https://www.discogs.com/artist/{artist_id}"}
-            for url in urls[:5]:  # Limit to first 5 URLs
+            for url in urls[:5]:
                 external_urls[f"url_{urls.index(url)}"] = url
             loader.add_value('external_urls', json.dumps(external_urls))
 
-        # Metadata
         metadata = {
             'discogs_artist_id': artist_id,
             'discogs_url': f"https://www.discogs.com/artist/{artist_id}",
@@ -624,7 +566,6 @@ class DiscogsAPISpider(scrapy.Spider):
         }
         loader.add_value('metadata', json.dumps(metadata))
 
-        # System fields
         loader.add_value('data_source', self.name)
         loader.add_value('scrape_timestamp', datetime.utcnow().isoformat())
         loader.add_value('created_at', datetime.utcnow().isoformat())
@@ -650,8 +591,6 @@ class DiscogsAPISpider(scrapy.Spider):
         self.logger.info(f"Label: {label_name} (ID: {label_id})")
         self.logger.info(f"Profile: {profile[:200]}..." if profile else "No profile")
 
-        # TODO: Create LabelItem if needed for label tracking
-        # For now, just log the information
 
     def _parse_duration_to_ms(self, duration_str: str) -> Optional[int]:
         """
@@ -665,10 +604,10 @@ class DiscogsAPISpider(scrapy.Spider):
         """
         try:
             parts = duration_str.split(':')
-            if len(parts) == 2:  # MM:SS
+            if len(parts) == 2:
                 minutes, seconds = map(int, parts)
                 return (minutes * 60 + seconds) * 1000
-            elif len(parts) == 3:  # HH:MM:SS
+            elif len(parts) == 3:
                 hours, minutes, seconds = map(int, parts)
                 return (hours * 3600 + minutes * 60 + seconds) * 1000
         except (ValueError, AttributeError):
@@ -699,22 +638,18 @@ class DiscogsAPISpider(scrapy.Spider):
             if response is not None:
                 status = response.status
 
-                # Handle rate limiting (429 Too Many Requests)
                 if status == 429:
                     self.stats['rate_limit_hits'] += 1
                     self.logger.warning(
                         f"Rate limit hit (429). Consider increasing download_delay. "
                         f"Current: {self.download_delay}s"
                     )
-                    # Scrapy will automatically retry with exponential backoff
                     return
 
-                # Handle not found (404)
                 elif status == 404:
                     self.logger.warning(f"Resource not found (404): {failure.request.url}")
                     return
 
-                # Handle authentication errors (401)
                 elif status == 401:
                     self.logger.error(
                         "Authentication failed (401). Check DISCOGS_TOKEN validity. "
@@ -722,7 +657,6 @@ class DiscogsAPISpider(scrapy.Spider):
                     )
                     return
 
-                # Other HTTP errors
                 else:
                     self.logger.error(
                         f"API request failed (status {status}): {failure.request.url}"

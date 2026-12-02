@@ -46,9 +46,9 @@ class MusicBrainzSpider(scrapy.Spider):
     name = 'musicbrainz'
     allowed_domains = ['musicbrainz.org']
 
-    # STRICT rate limiting - 1 request per second as per MusicBrainz policy
+    # See ADR-084: enforce strict 1 req/s rate limit per MusicBrainz policy
     download_delay = 1.0
-    randomize_download_delay = 0.1  # 0.9-1.1 seconds
+    randomize_download_delay = 0.1
 
     custom_settings = {
         'DOWNLOAD_DELAY': 1.0,
@@ -64,17 +64,17 @@ class MusicBrainzSpider(scrapy.Spider):
         'DOWNLOAD_TIMEOUT': 30,
         'USER_AGENT': 'SongNodes/1.0 (https://songnodes.com; contact@songnodes.com)',
         'ITEM_PIPELINES': {
-            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,  # Raw data archive
-            'pipelines.validation_pipeline.ValidationPipeline': 100,  # Validation
-            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,  # Enrichment
-            'pipelines.persistence_pipeline.PersistencePipeline': 300,  # Modern async persistence
+            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,
+            'pipelines.validation_pipeline.ValidationPipeline': 100,
+            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,
+            'pipelines.persistence_pipeline.PersistencePipeline': 300,
         }
     }
 
     def __init__(self, search_tracks=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.api_base = 'https://musicbrainz.org/ws/2'
-        self.search_tracks = search_tracks  # JSON list of {artist, title, isrc?}
+        self.search_tracks = search_tracks
         self.redis_client = None
         self._initialize_redis()
 
@@ -94,7 +94,6 @@ class MusicBrainzSpider(scrapy.Spider):
             self.redis_client = None
             self.logger.warning(f"Redis not available for MusicBrainz caching: {e}")
 
-        # Load User-Agent from database API key storage
         self._load_user_agent()
 
     def _load_user_agent(self):
@@ -103,14 +102,12 @@ class MusicBrainzSpider(scrapy.Spider):
         import asyncio
         import asyncpg
 
-        # Try environment variable first
         user_agent = os.getenv('MUSICBRAINZ_USER_AGENT')
         if user_agent:
             self.custom_settings['USER_AGENT'] = user_agent
             self.logger.info(f"Using MusicBrainz User-Agent from environment")
             return
 
-        # Try database
         try:
             db_host = os.getenv('DATABASE_HOST', 'postgres')
             db_port = int(os.getenv('DATABASE_PORT', '5432'))
@@ -154,7 +151,6 @@ class MusicBrainzSpider(scrapy.Spider):
     def start(self):
         """Generate initial requests based on search tracks"""
         if self.search_tracks:
-            # Parse search tracks from JSON
             try:
                 tracks = json.loads(self.search_tracks)
                 for track in tracks:
@@ -162,7 +158,6 @@ class MusicBrainzSpider(scrapy.Spider):
             except json.JSONDecodeError as e:
                 self.logger.error(f"Failed to parse search_tracks JSON: {e}")
         else:
-            # Load from target tracks file
             yield from self._load_target_tracks()
 
     def _load_target_tracks(self):
@@ -179,12 +174,11 @@ class MusicBrainzSpider(scrapy.Spider):
 
             priority_tracks = data.get('scraper_targets', {}).get('priority_tracks', [])
 
-            # Limit to first 50 for initial run (prevent timeout)
             for track in priority_tracks[:50]:
                 track_data = {
                     'artist': track.get('primary_artist'),
                     'title': track.get('track_title'),
-                    'isrc': track.get('isrc')  # May be None
+                    'isrc': track.get('isrc')
                 }
                 yield from self._search_track(track_data)
 
@@ -197,13 +191,11 @@ class MusicBrainzSpider(scrapy.Spider):
         title = track_data.get('title')
         isrc = track_data.get('isrc')
 
-        # Check cache first
         cache_key = self._get_cache_key(artist, title, isrc)
         if self._check_cache(cache_key):
             self.logger.debug(f"Cache hit for: {artist} - {title}")
             return
 
-        # Priority 1: Search by ISRC (exact match)
         if isrc:
             yield scrapy.Request(
                 url=f"{self.api_base}/isrc/{isrc}?fmt=json&inc=artist-credits+releases",
@@ -211,7 +203,6 @@ class MusicBrainzSpider(scrapy.Spider):
                 errback=self.handle_error,
                 meta={'track_data': track_data, 'cache_key': cache_key}
             )
-        # Priority 2: Search by artist + title (fuzzy match)
         elif artist and title:
             query = f'artist:"{artist}" AND recording:"{title}"'
             params = {
@@ -234,16 +225,13 @@ class MusicBrainzSpider(scrapy.Spider):
 
             if not recordings:
                 self.logger.debug(f"No recordings found for ISRC: {response.meta['track_data'].get('isrc')}")
-                # Fallback to artist+title search
                 track_data = response.meta['track_data']
                 yield from self._search_track({'artist': track_data['artist'], 'title': track_data['title']})
                 return
 
-            # Use first recording (ISRC is unique identifier)
             recording = recordings[0]
             yield from self._create_items_from_recording(recording, response.meta['track_data'])
 
-            # Cache result
             self._cache_result(response.meta['cache_key'], recording)
 
         except Exception as e:
@@ -259,7 +247,6 @@ class MusicBrainzSpider(scrapy.Spider):
                 self.logger.debug(f"No recordings found for: {response.meta['track_data']}")
                 return
 
-            # Find best match using similarity scoring
             best_match = self._find_best_match(
                 recordings,
                 response.meta['track_data']['artist'],
@@ -267,7 +254,6 @@ class MusicBrainzSpider(scrapy.Spider):
             )
 
             if best_match:
-                # Fetch full recording details with relationships
                 recording_id = best_match['id']
                 yield scrapy.Request(
                     url=f"{self.api_base}/recording/{recording_id}?fmt=json&inc=artist-credits+releases+isrcs",
@@ -285,7 +271,6 @@ class MusicBrainzSpider(scrapy.Spider):
             recording = json.loads(response.text)
             yield from self._create_items_from_recording(recording, response.meta['track_data'])
 
-            # Cache result
             self._cache_result(response.meta['cache_key'], recording)
 
         except Exception as e:
@@ -293,20 +278,16 @@ class MusicBrainzSpider(scrapy.Spider):
 
     def _create_items_from_recording(self, recording: Dict, original_track_data: Dict):
         """Create EnhancedTrackItem and EnhancedArtistItem from MusicBrainz recording"""
-        # Extract canonical data
         mbid = recording.get('id')
         title = recording.get('title')
-        duration_ms = recording.get('length')  # MusicBrainz stores in milliseconds
+        duration_ms = recording.get('length')
 
-        # Extract ISRC (may have multiple)
         isrcs = recording.get('isrcs', [])
         isrc = isrcs[0] if isrcs else None
 
-        # Extract artist credits
         artist_credits = recording.get('artist-credit', [])
         primary_artist = artist_credits[0].get('artist', {}).get('name') if artist_credits else None
 
-        # Extract release information
         releases = recording.get('releases', [])
         release_date = None
         label = None
@@ -317,9 +298,8 @@ class MusicBrainzSpider(scrapy.Spider):
                 label_info = first_release['label-info'][0]
                 label = label_info.get('label', {}).get('name')
 
-        # Create enhanced track item
         track_item = EnhancedTrackItem(
-            track_id=original_track_data.get('track_id'),  # Preserve existing ID if present
+            track_id=original_track_data.get('track_id'),
             track_name=title,
             normalized_title=title.lower().strip(),
             musicbrainz_id=mbid,
@@ -349,7 +329,6 @@ class MusicBrainzSpider(scrapy.Spider):
         self.logger.info(f"✓ MusicBrainz matched: {primary_artist} - {title} (MBID: {mbid})")
         yield track_item
 
-        # Create artist items
         for credit in artist_credits:
             artist_data = credit.get('artist', {})
             artist_item = EnhancedArtistItem(
@@ -382,7 +361,6 @@ class MusicBrainzSpider(scrapy.Spider):
         best_match = None
 
         for recording in recordings:
-            # Calculate artist similarity
             recording_artists = recording.get('artist-credit', [])
             if not recording_artists:
                 continue
@@ -390,18 +368,15 @@ class MusicBrainzSpider(scrapy.Spider):
             recording_artist = recording_artists[0].get('artist', {}).get('name', '')
             artist_sim = SequenceMatcher(None, artist.lower(), recording_artist.lower()).ratio()
 
-            # Calculate title similarity
             recording_title = recording.get('title', '')
             title_sim = SequenceMatcher(None, title.lower(), recording_title.lower()).ratio()
 
-            # Weighted score (artist 60%, title 40%)
             score = (artist_sim * 0.6) + (title_sim * 0.4)
 
             if score > best_score:
                 best_score = score
                 best_match = recording
 
-        # Only return if confidence is high (>0.7)
         if best_score >= 0.7:
             self.logger.debug(f"Match score {best_score:.2f}: {artist} - {title}")
             return best_match
@@ -432,7 +407,6 @@ class MusicBrainzSpider(scrapy.Spider):
         if not self.redis_client:
             return
         try:
-            # Cache for 30 days
             self.redis_client.setex(
                 f"musicbrainz:{cache_key}",
                 30 * 86400,
@@ -448,7 +422,6 @@ class MusicBrainzSpider(scrapy.Spider):
         if hasattr(failure.value, 'response') and failure.value.response:
             response = failure.value.response
 
-            # Handle rate limiting (503 with specific message)
             if response.status == 503:
                 self.logger.warning("MusicBrainz rate limit hit. Backing off...")
                 return

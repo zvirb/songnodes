@@ -37,7 +37,6 @@ try:
     from ..item_loaders import TrackLoader, ArtistLoader, SetlistLoader, PlaylistLoader
     from ..track_id_generator import generate_track_id
 except ImportError:
-    # Fallback for standalone execution
     import sys
     sys.path.append(os.path.dirname(os.path.dirname(__file__)))
     from items import (
@@ -59,13 +58,13 @@ class SpotifySpider(scrapy.Spider):
     name = 'spotify'
     allowed_domains = ['api.spotify.com', 'accounts.spotify.com']
 
-    # Conservative rate limiting (Spotify allows 180 requests/minute = 3/second, we use 0.05/second)
+    # See ADR-084: conservative 20s delay stays far below Spotify 180 req/min limit
     download_delay = 20.0
     randomize_download_delay = 0.2
 
     custom_settings = {
-        'DOWNLOAD_DELAY': 20.0,  # 20 seconds between requests - very conservative
-        'RANDOMIZE_DOWNLOAD_DELAY': 0.2,  # Range: 16-24 seconds
+        'DOWNLOAD_DELAY': 20.0,
+        'RANDOMIZE_DOWNLOAD_DELAY': 0.2,
         'CONCURRENT_REQUESTS': 1,
         'CONCURRENT_REQUESTS_PER_DOMAIN': 1,
         'AUTOTHROTTLE_ENABLED': True,
@@ -76,10 +75,10 @@ class SpotifySpider(scrapy.Spider):
         'RETRY_HTTP_CODES': [429, 500, 502, 503, 504, 522, 524, 408],
         'DOWNLOAD_TIMEOUT': 30,
         'ITEM_PIPELINES': {
-            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,  # Raw data archive
-            'pipelines.validation_pipeline.ValidationPipeline': 100,  # Validation
-            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,  # Enrichment
-            'pipelines.persistence_pipeline.PersistencePipeline': 300,  # Modern async persistence
+            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,
+            'pipelines.validation_pipeline.ValidationPipeline': 100,
+            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,
+            'pipelines.persistence_pipeline.PersistencePipeline': 300,
         },
         'DEFAULT_REQUEST_HEADERS': {
             'Accept': 'application/json',
@@ -87,7 +86,6 @@ class SpotifySpider(scrapy.Spider):
         }
     }
 
-    # DJ-focused search queries (electronic music genres)
     DJ_SEARCH_QUERIES = [
         'DJ Mix', 'Tech House', 'Melodic Techno', 'Progressive House',
         'Deep House', 'Techno Mix', 'House Music', 'Electronic Mix',
@@ -104,13 +102,10 @@ class SpotifySpider(scrapy.Spider):
         self.source_ttl_seconds = int(os.getenv('SCRAPER_SOURCE_TTL_DAYS', '30')) * 86400
         self.processed_playlists = set()
 
-        # Load credentials
         self._load_credentials()
 
-        # Initialize Redis for token caching
         self._initialize_redis()
 
-        # Support for custom search or specific playlists
         self.custom_search = search_query
         self.playlist_ids = playlist_ids.split(',') if playlist_ids else []
 
@@ -119,13 +114,11 @@ class SpotifySpider(scrapy.Spider):
         self.client_id = None
         self.client_secret = None
 
-        # Try loading from database first (encrypted storage)
         try:
             self._load_credentials_from_db()
         except Exception as e:
             self.logger.warning(f"Failed to load Spotify credentials from database: {e}")
 
-        # Fallback to environment variables
         if not self.client_id:
             self.client_id = os.getenv('SPOTIFY_CLIENT_ID')
         if not self.client_secret:
@@ -145,7 +138,6 @@ class SpotifySpider(scrapy.Spider):
             import asyncpg
             import asyncio
 
-            # Get database connection details
             db_host = os.getenv('DB_HOST', 'postgres')
             db_port = int(os.getenv('DB_PORT', '5432'))
             db_name = os.getenv('DB_NAME', 'musicdb')
@@ -163,12 +155,10 @@ class SpotifySpider(scrapy.Spider):
                     timeout=5.0
                 )
                 try:
-                    # Fetch client ID
                     client_id = await conn.fetchval(
                         "SELECT get_api_key($1, $2, $3)",
                         'spotify', 'client_id', encryption_secret
                     )
-                    # Fetch client secret
                     client_secret = await conn.fetchval(
                         "SELECT get_api_key($1, $2, $3)",
                         'spotify', 'client_secret', encryption_secret
@@ -177,7 +167,6 @@ class SpotifySpider(scrapy.Spider):
                 finally:
                     await conn.close()
 
-            # Run async function
             loop = asyncio.new_event_loop()
             try:
                 client_id, client_secret = loop.run_until_complete(fetch_credentials())
@@ -204,7 +193,6 @@ class SpotifySpider(scrapy.Spider):
             self.redis_client = client
             self.logger.info(f"Using Redis for Spotify token cache at {host}:{port}")
 
-            # Try to load cached token
             self._load_cached_token()
         except Exception as e:
             self.redis_client = None
@@ -240,7 +228,7 @@ class SpotifySpider(scrapy.Spider):
             token_key = f"{self.redis_prefix}:access_token"
             expiry_key = f"{self.redis_prefix}:token_expiry"
 
-            expiry_time = datetime.utcnow() + timedelta(seconds=expires_in - 60)  # 60s buffer
+            expiry_time = datetime.utcnow() + timedelta(seconds=expires_in - 60)  # See ADR-084: 60s expiry buffer refreshes token ahead of expiration
 
             self.redis_client.setex(token_key, expires_in - 60, token)
             self.redis_client.setex(expiry_key, expires_in - 60, expiry_time.isoformat())
@@ -251,7 +239,6 @@ class SpotifySpider(scrapy.Spider):
 
     def start(self):
         """Generate initial requests - authenticate first, then search playlists"""
-        # First, get access token
         yield scrapy.Request(
             url='https://accounts.spotify.com/api/token',
             method='POST',
@@ -281,19 +268,14 @@ class SpotifySpider(scrapy.Spider):
 
             self.logger.info(f"✓ Spotify authentication successful (expires in {expires_in}s)")
 
-            # Cache token
             self._cache_token(self.access_token, expires_in)
 
-            # Now search for DJ playlists
             if self.custom_search:
-                # Use custom search query
                 yield from self._search_playlists(self.custom_search)
             elif self.playlist_ids:
-                # Use specific playlist IDs
                 for playlist_id in self.playlist_ids:
                     yield from self._fetch_playlist(playlist_id)
             else:
-                # Search for DJ playlists using predefined queries
                 for query in self.DJ_SEARCH_QUERIES:
                     yield from self._search_playlists(query)
 
@@ -305,7 +287,7 @@ class SpotifySpider(scrapy.Spider):
         params = {
             'q': query,
             'type': 'playlist',
-            'limit': 20,  # Conservative limit
+            'limit': 20,
             'market': 'US'
         }
 
@@ -348,7 +330,7 @@ class SpotifySpider(scrapy.Spider):
 
             self.logger.info(f"Found {len(playlists)} playlists for query: {response.meta.get('search_query')}")
 
-            for playlist in playlists[:10]:  # Limit to 10 playlists per search
+            for playlist in playlists[:10]:
                 playlist_id = playlist.get('id')
                 if playlist_id and not self._is_playlist_processed(playlist_id):
                     yield from self._fetch_playlist(playlist_id)
@@ -365,7 +347,6 @@ class SpotifySpider(scrapy.Spider):
             if self._is_playlist_processed(playlist_id):
                 return
 
-            # Extract playlist metadata using ItemLoader
             loader = PlaylistLoader(item=PlaylistItem(), response=response)
             loader.add_value('item_type', 'playlist')
             loader.add_value('name', playlist_data.get('name'))
@@ -402,31 +383,25 @@ class SpotifySpider(scrapy.Spider):
 
                     track_id = track.get('id')
 
-                    # Use ItemLoader for consistent data transformation
                     loader = TrackLoader(item=EnhancedTrackItem(), response=response)
 
-                    # Basic track info
                     loader.add_value('track_name', track.get('name'))
                     loader.add_value('normalized_title', track.get('name'))
                     loader.add_value('duration_ms', track.get('duration_ms'))
                     loader.add_value('spotify_id', track_id)
                     loader.add_value('isrc', track.get('external_ids', {}).get('isrc'))
 
-                    # Track metadata
                     loader.add_value('release_date', track.get('album', {}).get('release_date'))
                     loader.add_value('popularity_score', track.get('popularity'))
                     loader.add_value('is_explicit', track.get('explicit'))
 
-                    # Context
                     loader.add_value('track_type', 'Playlist')
                     loader.add_value('source_context', playlist_data.get('name'))
                     loader.add_value('position_in_source', i + 1)
 
-                    # System fields
                     loader.add_value('data_source', self.name)
                     loader.add_value('scrape_timestamp', datetime.utcnow())
 
-                    # Metadata
                     loader.add_value('metadata', json.dumps({
                         'spotify_popularity': track.get('popularity'),
                         'preview_url': track.get('preview_url'),
@@ -441,7 +416,6 @@ class SpotifySpider(scrapy.Spider):
                     track_names.append(track_item_obj.get('track_name'))
                     yield track_item_obj
 
-                    # Extract artist relationships
                     artists = track.get('artists', [])
                     for j, artist in enumerate(artists):
                         yield from self._create_artist_items(artist, track_item_obj, j)
@@ -450,7 +424,6 @@ class SpotifySpider(scrapy.Spider):
                     self.logger.error(f"Error processing track {i}: {e}")
                     continue
 
-            # Yield playlist item with track list
             playlist_item['tracks'] = track_names
             yield playlist_item
 
@@ -459,7 +432,6 @@ class SpotifySpider(scrapy.Spider):
 
     def _create_artist_items(self, artist_data: Dict, track_item: EnhancedTrackItem, position: int):
         """Create artist and relationship items"""
-        # Create artist item using ItemLoader
         loader = ArtistLoader(item=EnhancedArtistItem())
         loader.add_value('artist_name', artist_data.get('name'))
         loader.add_value('normalized_name', artist_data.get('name'))
@@ -472,7 +444,6 @@ class SpotifySpider(scrapy.Spider):
 
         yield loader.load_item()
 
-        # Create track-artist relationship
         yield EnhancedTrackArtistItem(
             track_name=track_item.get('track_name'),
             track_id=track_item.get('spotify_id'),
@@ -523,14 +494,11 @@ class SpotifySpider(scrapy.Spider):
         if hasattr(failure.value, 'response') and failure.value.response:
             response = failure.value.response
 
-            # Handle rate limiting (429)
             if response.status == 429:
                 retry_after = response.headers.get('Retry-After', 60)
                 self.logger.warning(f"Spotify API rate limit hit. Retry after {retry_after}s")
-                # Scrapy will handle retry automatically
                 return
 
-            # Handle unauthorized (401) - token expired
             if response.status == 401:
                 self.logger.warning("Spotify token expired, re-authenticating...")
                 self.access_token = None

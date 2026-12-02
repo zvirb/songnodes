@@ -105,7 +105,6 @@ class BaseNextPageSpider(scrapy.Spider):
                     }
     """
 
-    # Configuration attributes (override in subclasses)
     next_link_selector: Optional[str] = None
     next_link_xpath: Optional[str] = None
     max_pages: Optional[int] = None
@@ -117,9 +116,8 @@ class BaseNextPageSpider(scrapy.Spider):
         super().__init__(*args, **kwargs)
         self.pages_scraped = 0
         self.seen_urls = set()
-        self.page_content_hashes = set()  # For duplicate detection
+        self.page_content_hashes = set()
 
-        # Validate configuration
         if not self.next_link_selector and not self.next_link_xpath:
             self.logger.warning(
                 f"{self.__class__.__name__}: No next_link_selector or next_link_xpath configured. "
@@ -141,7 +139,6 @@ class BaseNextPageSpider(scrapy.Spider):
 
         self.logger.info(f"Parsing page {current_page}: {response.url}")
 
-        # Check for duplicate content if enabled
         if self.stop_on_duplicate:
             content_hash = hash(response.text)
             if content_hash in self.page_content_hashes:
@@ -151,25 +148,20 @@ class BaseNextPageSpider(scrapy.Spider):
                 return
             self.page_content_hashes.add(content_hash)
 
-        # Extract content from current page
         try:
             yield from self.parse_page_content(response)
         except Exception as e:
             self.logger.error(f"Error parsing page content on {response.url}: {e}", exc_info=True)
 
-        # Check if we've reached max pages
         if self.max_pages and current_page >= self.max_pages:
             self.logger.info(f"Reached max_pages limit ({self.max_pages}). Stopping pagination.")
             return
 
-        # Find and follow next page link
         next_url = self._extract_next_page_url(response)
 
         if next_url:
-            # Make URL absolute
             next_url = urljoin(response.url, next_url)
 
-            # Check for duplicate URLs (circular pagination)
             if next_url in self.seen_urls:
                 self.logger.warning(f"Circular pagination detected: {next_url}. Stopping.")
                 return
@@ -178,7 +170,6 @@ class BaseNextPageSpider(scrapy.Spider):
 
             self.logger.info(f"Following next page: {next_url}")
 
-            # Create next page request
             yield scrapy.Request(
                 url=next_url,
                 callback=self.parse,
@@ -205,7 +196,6 @@ class BaseNextPageSpider(scrapy.Spider):
         """
         next_url = None
 
-        # Try CSS selector first
         if self.next_link_selector:
             try:
                 next_url = response.css(self.next_link_selector).get()
@@ -215,7 +205,6 @@ class BaseNextPageSpider(scrapy.Spider):
             except Exception as e:
                 self.logger.debug(f"CSS selector failed: {e}")
 
-        # Fallback to XPath
         if self.next_link_xpath:
             try:
                 next_url = response.xpath(self.next_link_xpath).get()
@@ -303,17 +292,14 @@ class BaseJsonApiSpider(scrapy.Spider):
                     }
     """
 
-    # Configuration attributes
     api_base_url: Optional[str] = None
     api_params: Dict[str, Any] = {}
-    pagination_style: str = 'offset'  # 'offset', 'next_url', 'page_number'
+    pagination_style: str = 'offset'
 
-    # Parameter names
     offset_param: str = 'offset'
     limit_param: str = 'limit'
     page_param: str = 'page'
 
-    # Response keys
     next_url_key: str = 'next'
     results_key: str = 'results'
 
@@ -327,7 +313,6 @@ class BaseJsonApiSpider(scrapy.Spider):
         self.current_offset = 0
         self.current_page = 1
 
-        # Validate configuration
         if not self.api_base_url:
             raise ValueError(
                 f"{self.__class__.__name__}: api_base_url must be configured"
@@ -346,7 +331,6 @@ class BaseJsonApiSpider(scrapy.Spider):
         Yields:
             First API request with configured parameters
         """
-        # Build initial URL with parameters
         url = self._build_api_url(self.api_base_url, self.api_params)
 
         self.logger.info(f"Starting API requests with URL: {url}")
@@ -374,7 +358,6 @@ class BaseJsonApiSpider(scrapy.Spider):
 
         self.logger.info(f"Processing API request {request_number}: {response.url}")
 
-        # Parse JSON response
         try:
             data = response.json()
         except json.JSONDecodeError as e:
@@ -382,18 +365,15 @@ class BaseJsonApiSpider(scrapy.Spider):
             self.logger.debug(f"Response body: {response.text[:500]}")
             return
 
-        # Extract items from response
         try:
             yield from self.parse_api_response(response)
         except Exception as e:
             self.logger.error(f"Error parsing API response: {e}", exc_info=True)
 
-        # Check if we've reached max requests
         if self.max_requests and request_number >= self.max_requests:
             self.logger.info(f"Reached max_requests limit ({self.max_requests}). Stopping.")
             return
 
-        # Determine next request based on pagination style
         next_request = self._create_next_api_request(response, data)
 
         if next_request:
@@ -458,26 +438,21 @@ class BaseJsonApiSpider(scrapy.Spider):
 
     def _handle_offset_pagination(self, response, data: Dict) -> Optional[scrapy.Request]:
         """Handle offset/limit style pagination."""
-        # Extract results to check if there are more items
         results = data.get(self.results_key, [])
 
         if not results:
             self.logger.info("No results in response. Stopping pagination.")
             return None
 
-        # Get limit from current request params
         current_params = parse_qs(urlparse(response.url).query)
         limit = int(current_params.get(self.limit_param, [50])[0])
 
-        # If results count is less than limit, we've reached the end
         if len(results) < limit:
             self.logger.info(f"Received {len(results)} results (less than limit {limit}). No more pages.")
             return None
 
-        # Increment offset
         self.current_offset += limit
 
-        # Build next request with updated offset
         next_params = {**self.api_params, self.offset_param: self.current_offset}
         next_url = self._build_api_url(self.api_base_url, next_params)
 
@@ -493,16 +468,13 @@ class BaseJsonApiSpider(scrapy.Spider):
 
     def _handle_page_number_pagination(self, response, data: Dict) -> Optional[scrapy.Request]:
         """Handle page number style pagination."""
-        # Extract results to check if there are more items
         results = data.get(self.results_key, [])
 
         if not results:
             return None
 
-        # Increment page number
         self.current_page += 1
 
-        # Build next request with updated page
         next_params = {**self.api_params, self.page_param: self.current_page}
         next_url = self._build_api_url(self.api_base_url, next_params)
 
@@ -601,39 +573,32 @@ class BaseOfficialApiSpider(scrapy.Spider):
                     yield {'name': playlist['name']}
     """
 
-    # API configuration
     api_base_url: Optional[str] = None
-    auth_type: str = 'bearer'  # 'bearer', 'api_key', 'basic', 'oauth2'
+    auth_type: str = 'bearer'
 
-    # Authentication credentials (from environment)
     auth_token_env_var: Optional[str] = None
     api_key_env_var: Optional[str] = None
     api_secret_env_var: Optional[str] = None
 
-    # API key configuration
     api_key_header_name: str = 'X-API-Key'
     api_key_query_param: str = 'api_key'
     use_api_key_in_header: bool = True
 
-    # Rate limiting
     rate_limit_requests_per_second: Optional[float] = None
     rate_limit_requests_per_minute: Optional[float] = None
     retry_on_rate_limit: bool = True
     max_rate_limit_retries: int = 3
 
-    # Additional headers
     additional_headers: Dict[str, str] = {}
 
     def __init__(self, *args, **kwargs):
         """Initialize authentication and rate limiting."""
         super().__init__(*args, **kwargs)
 
-        # Load credentials from environment
         self.auth_token = self._load_env_var(self.auth_token_env_var)
         self.api_key = self._load_env_var(self.api_key_env_var)
         self.api_secret = self._load_env_var(self.api_secret_env_var)
 
-        # Validate authentication configuration
         if self.auth_type == 'bearer' and not self.auth_token:
             raise ValueError(
                 f"{self.__class__.__name__}: Bearer auth requires auth_token_env_var to be set"
@@ -644,7 +609,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
                 f"{self.__class__.__name__}: API key auth requires api_key_env_var to be set"
             )
 
-        # Rate limiting tracking
         self.request_timestamps: List[float] = []
         self.rate_limit_retry_counts: Dict[str, int] = {}
 
@@ -693,24 +657,18 @@ class BaseOfficialApiSpider(scrapy.Spider):
         Returns:
             Authenticated Scrapy Request
         """
-        # Build authentication headers
         headers = self._build_auth_headers()
 
-        # Merge with additional headers
         headers.update(self.additional_headers)
         headers.update(kwargs.get('headers', {}))
 
-        # Handle API key in query params
         if self.auth_type == 'api_key' and not self.use_api_key_in_header:
             url = self._add_api_key_to_url(url)
 
-        # Wait for rate limit if needed
         self._wait_for_rate_limit()
 
-        # Track request timestamp
         self.request_timestamps.append(time.time())
 
-        # Build request
         request_kwargs = {
             'url': url,
             'callback': callback,
@@ -775,7 +733,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
         """
         current_time = time.time()
 
-        # Clean old timestamps
         if self.rate_limit_requests_per_minute:
             cutoff = current_time - 60
             self.request_timestamps = [t for t in self.request_timestamps if t > cutoff]
@@ -783,7 +740,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
             cutoff = current_time - 1
             self.request_timestamps = [t for t in self.request_timestamps if t > cutoff]
 
-        # Check per-second rate limit
         if self.rate_limit_requests_per_second:
             recent_requests = len([
                 t for t in self.request_timestamps
@@ -796,7 +752,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
                     self.logger.debug(f"Rate limit: waiting {wait_time:.2f}s")
                     time.sleep(wait_time)
 
-        # Check per-minute rate limit
         if self.rate_limit_requests_per_minute:
             recent_requests = len([
                 t for t in self.request_timestamps
@@ -822,12 +777,10 @@ class BaseOfficialApiSpider(scrapy.Spider):
             response = failure.value.response
             status = response.status
 
-            # Handle rate limiting (429 Too Many Requests)
             if status == 429 and self.retry_on_rate_limit:
                 retry_count = self.rate_limit_retry_counts.get(request.url, 0)
 
                 if retry_count < self.max_rate_limit_retries:
-                    # Extract retry-after header if available
                     retry_after = response.headers.get('Retry-After', b'60').decode()
                     try:
                         wait_time = int(retry_after)
@@ -841,7 +794,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
 
                     self.rate_limit_retry_counts[request.url] = retry_count + 1
 
-                    # Wait and retry
                     time.sleep(wait_time)
 
                     return request.copy()
@@ -850,11 +802,9 @@ class BaseOfficialApiSpider(scrapy.Spider):
                         f"Max rate limit retries ({self.max_rate_limit_retries}) exceeded for {request.url}"
                     )
 
-            # Handle authentication errors (401 Unauthorized)
             elif status == 401:
                 self.logger.error(f"Authentication failed (401) for {request.url}")
 
-                # Attempt token refresh if method is implemented
                 if hasattr(self, 'refresh_token'):
                     try:
                         self.refresh_token()
@@ -863,7 +813,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
                     except Exception as e:
                         self.logger.error(f"Token refresh failed: {e}")
 
-            # Handle forbidden (403)
             elif status == 403:
                 self.logger.error(f"Access forbidden (403) for {request.url}")
 
@@ -896,7 +845,6 @@ class BaseOfficialApiSpider(scrapy.Spider):
             self.logger.info(f"Rate limit retries: {sum(self.rate_limit_retry_counts.values())}")
 
 
-# Export all base spider classes
 __all__ = [
     'BaseNextPageSpider',
     'BaseJsonApiSpider',

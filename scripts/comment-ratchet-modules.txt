@@ -95,3 +95,4 @@ frontend/src/features/musicLibrary
 frontend/src/utils
 documentation
 services/common
+scrapers/spiders
