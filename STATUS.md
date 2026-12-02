@@ -3540,3 +3540,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile scrapers/scripts/verify_isrc_uniqueness.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt20-db-connection-pool-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT22` (`tests/enrichment_local/`).
 <!-- SLOT:CMT21 END -->
+
+<!-- SLOT:CMT22 BEGIN -->
+### CMT22 — Comment ratchet cleanup for `tests/enrichment_local` (completed 2026-12-02)
+- Scope: Deleted 10 tautology comments across `tests/enrichment_local/{replay/run.py,test_provider.py,test_web_call_log.py}`, left 4 `# noqa: E402` pragmas in `test_web_call_log.py` lines 47–50 in place (10 deleted / 0 moved / 4 left), and added `tests/enrichment_local` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `PYTHONPATH=services python -m pytest tests/enrichment_local tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (16 passed: 9 + 7), `python3 scripts/check_comments.py --check --diff cmt21-scrapers-scripts-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT23` (`frontend/src/features/camelot/`).
+<!-- SLOT:CMT22 END -->

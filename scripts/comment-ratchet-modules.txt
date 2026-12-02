@@ -25,3 +25,4 @@ docs
 tests/performance
 services/db-connection-pool
 scrapers/scripts
+tests/enrichment_local
