@@ -5,11 +5,9 @@ from fastapi import HTTPException
 from catalog import track_uuid, node_from_row, neighborhood_ids, nodes, edges, graph, search, statistics
 
 def test_track_uuid():
-    # Valid
     assert track_uuid('song_12345678-1234-5678-1234-567812345678') == UUID('12345678-1234-5678-1234-567812345678')
     assert track_uuid('12345678-1234-5678-1234-567812345678') == UUID('12345678-1234-5678-1234-567812345678')
 
-    # Invalid
     with pytest.raises(HTTPException) as exc:
         track_uuid('invalid_uuid')
     assert exc.value.status_code == 422

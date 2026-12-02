@@ -62,7 +62,7 @@ class GraphAPIPerformanceTester:
                     end_time = time.time()
                     return {
                         'success': True,
-                        'response_time': (end_time - start_time) * 1000,  # Convert to milliseconds
+                        'response_time': (end_time - start_time) * 1000,
                         'status_code': response.status,
                         'data': response_data
                     }
@@ -106,7 +106,6 @@ class GraphAPIPerformanceTester:
         end_time = time.time()
         total_time = end_time - start_time
         
-        # Analyze results
         successful_results = [r for r in results if r['success']]
         failed_results = [r for r in results if not r['success']]
         
@@ -182,7 +181,6 @@ class GraphAPIPerformanceTester:
         """Run comprehensive performance tests on all endpoints."""
         print("Starting comprehensive performance tests...")
         
-        # Check if API is healthy
         if not await self.health_check():
             print("ERROR: API health check failed. Make sure the service is running.")
             return {}
@@ -262,7 +260,6 @@ class GraphAPIPerformanceTester:
                 print(f"  Min:                {result.min_response_time:.1f}")
                 print(f"  Max:                {result.max_response_time:.1f}")
                 
-                # Performance target validation
                 if result.p95_response_time <= 50:
                     print(f"  ✓ P95 Response Time: PASSED (<50ms target)")
                 else:
@@ -273,7 +270,6 @@ class GraphAPIPerformanceTester:
                 else:
                     print(f"  ✗ Avg Response Time: FAILED (>{result.avg_response_time:.1f}ms > 100ms target)")
         
-        # Overall assessment
         print(f"\n" + "="*80)
         print("OVERALL PERFORMANCE ASSESSMENT")
         print("="*80)
@@ -281,7 +277,7 @@ class GraphAPIPerformanceTester:
         graph_endpoint_result = results.get('/api/v1/visualization/graph')
         if graph_endpoint_result:
             meets_latency_target = graph_endpoint_result.p95_response_time <= 50
-            meets_throughput_target = graph_endpoint_result.requests_per_second >= 5.5  # 20,000/hour = 5.5/sec
+            meets_throughput_target = graph_endpoint_result.requests_per_second >= 5.5
             
             print(f"Latency Target (<50ms P95):     {'✓ PASSED' if meets_latency_target else '✗ FAILED'}")
             print(f"Throughput Target (>5.5 RPS):   {'✓ PASSED' if meets_throughput_target else '✗ FAILED'}")
