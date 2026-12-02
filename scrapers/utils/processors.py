@@ -16,13 +16,10 @@ from datetime import datetime
 from typing import Optional, Union
 from urllib.parse import urlparse, urljoin
 
-# Import from local copy in scrapers directory
+# See ADR-050: import artist_name_cleaner from local scrapers directory copy
 from artist_name_cleaner import normalize_artist_name as _normalize_artist_name
 
 
-# ============================================================================
-# TEXT CLEANING PROCESSORS
-# ============================================================================
 
 def strip_text(value: str) -> str:
     """
@@ -71,9 +68,6 @@ def normalize_whitespace(value: str) -> str:
     return re.sub(r'\s+', ' ', str(value)).strip()
 
 
-# ============================================================================
-# NUMERIC PROCESSORS
-# ============================================================================
 
 def clean_price(value: str) -> Optional[str]:
     """
@@ -89,14 +83,11 @@ def clean_price(value: str) -> Optional[str]:
     if not value:
         return None
 
-    # Remove currency symbols, commas, and spaces
     cleaned = re.sub(r'[£$€¥,\s]', '', str(value))
 
-    # Handle European format (99,99 -> 99.99)
     if ',' in cleaned and '.' not in cleaned:
         cleaned = cleaned.replace(',', '.')
 
-    # Validate numeric format
     if re.match(r'^\d+(\.\d{1,2})?$', cleaned):
         return cleaned
 
@@ -147,31 +138,24 @@ def clean_bpm(value: str) -> Optional[str]:
 
     value_str = str(value).upper()
 
-    # Extract numeric BPM value
     match = re.search(r'(\d+)\s*BPM', value_str)
     if match:
         return match.group(1)
 
-    # Handle range (e.g., "120-128")
     range_match = re.search(r'(\d+)\s*-\s*(\d+)', value_str)
     if range_match:
         low, high = int(range_match.group(1)), int(range_match.group(2))
-        return str((low + high) // 2)  # Return average
+        return str((low + high) // 2)
 
-    # Just a number
     num_match = re.search(r'\d+', value_str)
     if num_match:
         bpm = int(num_match.group())
-        # Validate reasonable BPM range (40-300)
         if 40 <= bpm <= 300:
             return str(bpm)
 
     return None
 
 
-# ============================================================================
-# DATE/TIME PROCESSORS
-# ============================================================================
 
 def parse_datetime(value: str, format: str = '%Y-%m-%d') -> Optional[datetime]:
     """
@@ -214,15 +198,14 @@ def parse_flexible_date(value: str) -> Optional[str]:
 
     value_str = str(value).strip()
 
-    # Try multiple formats
     formats = [
-        '%Y-%m-%d',  # ISO
-        '%m/%d/%Y',  # US
-        '%d.%m.%Y',  # EU (dot)
-        '%d/%m/%Y',  # EU (slash)
-        '%b %d, %Y',  # Jan 15, 2025
-        '%B %d, %Y',  # January 15, 2025
-        '%Y-%m-%dT%H:%M:%S',  # ISO with time
+        '%Y-%m-%d',
+        '%m/%d/%Y',
+        '%d.%m.%Y',
+        '%d/%m/%Y',
+        '%b %d, %Y',
+        '%B %d, %Y',
+        '%Y-%m-%dT%H:%M:%S',
     ]
 
     for fmt in formats:
@@ -252,7 +235,6 @@ def parse_duration_seconds(value: str) -> Optional[int]:
 
     value_str = str(value).strip()
 
-    # Format: MM:SS or HH:MM:SS
     time_match = re.match(r'^(?:(\d+):)?(\d+):(\d+)$', value_str)
     if time_match:
         hours = int(time_match.group(1) or 0)
@@ -260,7 +242,6 @@ def parse_duration_seconds(value: str) -> Optional[int]:
         seconds = int(time_match.group(3))
         return hours * 3600 + minutes * 60 + seconds
 
-    # Format: "2h 30m 15s" or "2h30m"
     hours_match = re.search(r'(\d+)\s*h', value_str, re.I)
     mins_match = re.search(r'(\d+)\s*m', value_str, re.I)
     secs_match = re.search(r'(\d+)\s*s', value_str, re.I)
@@ -278,9 +259,6 @@ def parse_duration_seconds(value: str) -> Optional[int]:
     return None
 
 
-# ============================================================================
-# URL PROCESSORS
-# ============================================================================
 
 def absolute_url(value: str, base_url: str) -> str:
     """
@@ -312,7 +290,6 @@ def normalize_url(value: str) -> str:
         return value
 
     parsed = urlparse(str(value))
-    # Reconstruct URL without fragment
     return f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
 
 
@@ -329,16 +306,12 @@ def extract_domain(value: str) -> Optional[str]:
     parsed = urlparse(str(value))
     domain = parsed.netloc or parsed.path
 
-    # Remove 'www.' prefix
     if domain.startswith('www.'):
         domain = domain[4:]
 
     return domain if domain else None
 
 
-# ============================================================================
-# MUSIC-SPECIFIC PROCESSORS
-# ============================================================================
 
 def normalize_artist_name(value: str) -> str:
     """
@@ -384,7 +357,6 @@ def clean_track_title(value: str) -> str:
 
     cleaned = str(value)
 
-    # Remove common YouTube/streaming artifacts
     artifacts = [
         r'\[Official Video\]',
         r'\[Official Audio\]',
@@ -415,7 +387,6 @@ def parse_musical_key(value: str) -> Optional[str]:
 
     value_str = str(value).strip().upper()
 
-    # Camelot wheel conversion (simplified)
     camelot_to_key = {
         '1A': 'Abm', '1B': 'B', '2A': 'Ebm', '2B': 'Gb',
         '3A': 'Bbm', '3B': 'Db', '4A': 'Fm', '4B': 'Ab',
@@ -428,7 +399,6 @@ def parse_musical_key(value: str) -> Optional[str]:
     if value_str in camelot_to_key:
         return camelot_to_key[value_str]
 
-    # Standard notation
     match = re.match(r'([A-G][#b]?)\s*(MAJ|MIN|MAJOR|MINOR)?', value_str)
     if match:
         note = match.group(1)
@@ -444,9 +414,6 @@ def parse_musical_key(value: str) -> Optional[str]:
     return None
 
 
-# ============================================================================
-# LIST/ARRAY PROCESSORS
-# ============================================================================
 
 def split_comma(value: str) -> list:
     """
@@ -483,9 +450,6 @@ def unique_list(values: list) -> list:
     return result
 
 
-# ============================================================================
-# VALIDATION PROCESSORS (Return None to filter out invalid data)
-# ============================================================================
 
 def validate_email(value: str) -> Optional[str]:
     """Validate email format, return None if invalid."""

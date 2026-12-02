@@ -25,17 +25,14 @@ class MemoryMonitor:
         self.spider_name = spider_name
         self.logger = logger or logging.getLogger(f'{spider_name}.memory')
 
-        # Counters
         self.pages_opened = 0
         self.pages_closed = 0
         self.pages_errored = 0
 
-        # Memory tracking
         self.process = psutil.Process(os.getpid())
         self.initial_memory_mb = self._get_memory_mb()
         self.peak_memory_mb = self.initial_memory_mb
 
-        # Logging frequency
         self.log_frequency = int(os.getenv('PLAYWRIGHT_LOG_FREQUENCY', '10'))
 
         self.logger.info(
@@ -47,7 +44,7 @@ class MemoryMonitor:
         """Get current process memory usage in MB."""
         try:
             memory_info = self.process.memory_info()
-            return memory_info.rss / 1024 / 1024  # Convert bytes to MB
+            return memory_info.rss / 1024 / 1024
         except Exception as e:
             self.logger.warning(f"Failed to get memory info: {e}")
             return 0.0
@@ -56,7 +53,6 @@ class MemoryMonitor:
         """Track Playwright page opened."""
         self.pages_opened += 1
 
-        # Log stats every N pages
         if self.pages_opened % self.log_frequency == 0:
             self.log_stats()
 
@@ -64,7 +60,6 @@ class MemoryMonitor:
         """Track Playwright page closed."""
         self.pages_closed += 1
 
-        # Update peak memory
         current_memory = self._get_memory_mb()
         if current_memory > self.peak_memory_mb:
             self.peak_memory_mb = current_memory
@@ -88,15 +83,13 @@ class MemoryMonitor:
             f"peak={self.peak_memory_mb:.1f}MB"
         )
 
-        # Warn if potential leak detected
         if open_pages > 5:
             self.logger.warning(
                 f"Potential page leak detected: {open_pages} pages still open! "
                 f"Ensure all Playwright pages are closed in finally blocks."
             )
 
-        # Warn if memory growing significantly
-        if memory_delta > 500:  # 500MB growth
+        if memory_delta > 500:
             self.logger.warning(
                 f"Significant memory growth: {memory_delta:.1f}MB | "
                 f"Consider reviewing page cleanup logic"
@@ -120,7 +113,6 @@ class MemoryMonitor:
         self.logger.info(f"Memory delta: {memory_delta:+.1f} MB")
         self.logger.info(f"Peak memory: {self.peak_memory_mb:.1f} MB")
 
-        # Leak detection
         if open_pages > 0:
             self.logger.warning(
                 f"MEMORY LEAK DETECTED: {open_pages} Playwright pages were not closed!"

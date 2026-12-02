@@ -40,7 +40,7 @@ class RemixType(str, Enum):
 class TrackTitleParser:
     """Parse track titles to extract remix, version, and label information"""
 
-    # Known record labels (to avoid mistaking them for remix info)
+    # See ADR-050: match known record labels first to avoid misclassifying them as remixes
     KNOWN_LABELS = {
         'spinnin', 'armada', 'ultra', 'defected', 'anjunabeats', 'anjunadeep',
         'mau5trap', 'monstercat', 'owsla', 'mad decent', 'dim mak',
@@ -61,7 +61,6 @@ class TrackTitleParser:
         'big beat', 'astralwerks', 'confession', 'heldeep'
     }
 
-    # Remix/version keywords
     REMIX_KEYWORDS = [
         'remix', 'rmx', 'rework', 'edit', 'bootleg', 'flip', 'vip',
         'extended mix', 'extended', 'radio edit', 'radio mix', 'club mix',
@@ -69,7 +68,6 @@ class TrackTitleParser:
         'original mix', 'club edit', 'festival mix', 'festival edit'
     ]
 
-    # Words that indicate it's NOT a remix (even if parentheses/brackets present)
     NON_REMIX_INDICATORS = [
         'feat', 'featuring', 'ft', 'with', 'vs', 'versus', 'pres', 'presents',
         'original', 'official', 'audio', 'video', 'lyric', 'lyrics', 'hd', 'hq',
@@ -81,14 +79,11 @@ class TrackTitleParser:
 
     def _compile_patterns(self):
         """Compile regex patterns for performance"""
-        # Match content in square brackets [...]
         self.bracket_pattern = re.compile(r'\[([^\]]+)\]')
 
-        # Match content in parentheses (...)
         self.paren_pattern = re.compile(r'\(([^\)]+)\)')
 
-        # Match remix artist pattern: "Artist Name Remix/Edit/Rework"
-        # Support Unicode characters for international artist names (Tiësto, etc.)
+        # See ADR-050: preserve Unicode ranges for international artist names (e.g. Tiësto)
         remix_keywords_str = '|'.join(self.REMIX_KEYWORDS)
         self.remix_artist_pattern = re.compile(
             rf'([A-Z\u00C0-\u017F][a-zA-Z\u00C0-\u017F\s&]+?)\s+(?:{remix_keywords_str})',
@@ -131,62 +126,48 @@ class TrackTitleParser:
 
         working_title = title
 
-        # Step 1: Extract and classify bracketed content [...]
         brackets = self.bracket_pattern.findall(title)
         for bracket_content in brackets:
             bracket_lower = bracket_content.lower().strip()
 
-            # Check if it's a known label
             if any(label in bracket_lower for label in self.KNOWN_LABELS):
                 result['label'] = bracket_content.strip()
-                # Remove from working title
                 working_title = working_title.replace(f'[{bracket_content}]', '')
-            # Check if it contains remix keywords (less common but possible)
             elif any(keyword in bracket_lower for keyword in self.REMIX_KEYWORDS):
                 remix_info = self._parse_remix_string(bracket_content)
                 result.update(remix_info)
                 working_title = working_title.replace(f'[{bracket_content}]', '')
 
-        # Step 2: Extract and classify parenthesized content (...)
         parens = self.paren_pattern.findall(working_title)
         for paren_content in parens:
             paren_lower = paren_content.lower().strip()
 
-            # Skip if it's a non-remix indicator
             if any(indicator in paren_lower for indicator in self.NON_REMIX_INDICATORS):
                 working_title = working_title.replace(f'({paren_content})', '')
                 continue
 
-            # Check if it contains remix information
             if any(keyword in paren_lower for keyword in self.REMIX_KEYWORDS):
                 remix_info = self._parse_remix_string(paren_content)
                 result.update(remix_info)
                 working_title = working_title.replace(f'({paren_content})', '')
 
-        # Step 3: Check for inline remix artist at end of title (without parentheses/brackets)
-        # E.g., "Track Name Artist Name Remix"
         if not result['is_remix']:
             remix_match = self.remix_artist_pattern.search(working_title)
             if remix_match:
                 result['is_remix'] = True
                 result['remixer'] = remix_match.group(1).strip()
                 result['remix_type'] = RemixType.REMIX
-                # Remove from working title
                 working_title = working_title[:remix_match.start()].strip()
 
-        # Step 4: Check for mashup indicators
         if 'mashup' in title.lower() or 'mash up' in title.lower() or ' x ' in title:
             result['is_mashup'] = True
 
-        # Step 5: Check for live indicators
         if re.search(r'\b(live|live at|live from)\b', title, re.IGNORECASE):
             result['is_live'] = True
 
-        # Step 6: Check for cover indicators
         if re.search(r'\b(cover|covering)\b', title, re.IGNORECASE):
             result['is_cover'] = True
 
-        # Clean up the working title
         result['clean_title'] = ' '.join(working_title.split()).strip()
 
         return result
@@ -209,7 +190,6 @@ class TrackTitleParser:
 
         remix_lower = remix_str.lower().strip()
 
-        # Determine remix type
         if 'extended' in remix_lower:
             result['remix_type'] = RemixType.EXTENDED
         elif 'radio' in remix_lower:
@@ -235,8 +215,6 @@ class TrackTitleParser:
             result['remix_type'] = RemixType.ORIGINAL
             return result
 
-        # Extract remixer name if present
-        # Pattern: "Artist Name Remix/Edit/etc."
         remix_match = self.remix_artist_pattern.search(remix_str)
         if remix_match:
             result['remixer'] = remix_match.group(1).strip()
@@ -244,7 +222,6 @@ class TrackTitleParser:
         return result
 
 
-# Convenience function for use in ItemLoaders
 def parse_track_remix_info(title: str) -> Dict[str, any]:
     """
     Parse track title for remix information (ItemLoader processor).
@@ -262,7 +239,6 @@ def parse_track_remix_info(title: str) -> Dict[str, any]:
     return parser.parse(title)
 
 
-# Example usage
 if __name__ == "__main__":
     parser = TrackTitleParser()
 

@@ -53,3 +53,4 @@ services/nlp-processor
 services/api-gateway-internal
 services/data-validator
 scrapers/tests
+scrapers/utils

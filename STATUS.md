@@ -3722,3 +3722,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 14 `.py` files in `scrapers/tests`, `python -m pytest scrapers/tests -q -p no:cacheprovider --no-cov` (47 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt46-data-validator-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT48` (`scrapers/utils`).
 <!-- SLOT:CMT47 END -->
+
+<!-- SLOT:CMT48 BEGIN -->
+### CMT48 — Comment ratchet cleanup for `scrapers/utils` (completed 2026-12-02)
+- Scope: Deleted 142 tautology comments across `memory_monitor.py` (10), `playwright_helpers.py` (64), `processors.py` (44), and `remix_parser.py` (24); moved allowlist-before-blocklist and route-first constraints in `playwright_helpers.py` into `docs/adr/ADR-049-playwright-request-blocking-order-and-allowlist.md` (2 pointers) and local `artist_name_cleaner` import, `KNOWN_LABELS`-first precedence, and Unicode remixer matching into `docs/adr/ADR-050-scraper-processors-and-remix-parser-rules.md` (3 pointers) (142 deleted / 5 moved / 0 left); added `scrapers/utils` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 5 `.py` files in `scrapers/utils`, `python -m pytest scrapers/tests/test_1001tracklists_search.py scrapers/tests/test_1001tracklists_spider.py -q -p no:cacheprovider --no-cov` (6 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt47-scrapers-tests-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT49` (`frontend/src/features/pipeline`).
+<!-- SLOT:CMT48 END -->
