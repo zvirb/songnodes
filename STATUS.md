@@ -3533,3 +3533,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/db-connection-pool/main.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt19-tests-performance-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT21` (`scrapers/scripts/`).
 <!-- SLOT:CMT20 END -->
+
+<!-- SLOT:CMT21 BEGIN -->
+### CMT21 — Comment ratchet cleanup for `scrapers/scripts` (completed 2026-12-02)
+- Scope: Deleted all 32 tautology comments in `scrapers/scripts/verify_isrc_uniqueness.py`, kept line-1 `#!/usr/bin/env python3` shebang in place (32 deleted / 0 moved / 1 left), and added `scrapers/scripts` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile scrapers/scripts/verify_isrc_uniqueness.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt20-db-connection-pool-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT22` (`tests/enrichment_local/`).
+<!-- SLOT:CMT21 END -->
