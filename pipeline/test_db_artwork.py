@@ -57,7 +57,6 @@ def test_insert_track_without_artwork_url(memory_db, tmp_path):
         "title": "So U Kno",
         "mix": "Original Mix",
         "bpm": 130,
-        # artwork_url key is absent
     }
     insert_track(memory_db, track_data)
 

@@ -3743,3 +3743,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/store && npx tsc --noEmit -p . && npx vitest run src/store` (2 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt49-frontend-pipeline-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT51` (`pipeline`).
 <!-- SLOT:CMT50 END -->
+
+<!-- SLOT:CMT51 BEGIN -->
+### CMT51 — Comment ratchet cleanup for `pipeline` (completed 2026-12-02)
+- Scope: Deleted 15 disallowed comments (+2 subsumed lines of the NFKD note in `djlib/normalise.py`) across `djlib/cover_art_archive.py` (2), `djlib/dsp_analyzer.py` (3), `djlib/normalise.py` (1 tautology + 2 subsumed), `djlib/ref_mb_resolver.py` (2), `run_weekly.py` (2), `test_cover_art_archive.py` (1), `test_db_artwork.py` (1), and `test_dsp_analyzer.py` (1 stale + 2 tautologies); moved in-place SQLite column upgrade (`build_db.py` L47), NFKD ASCII folding (`djlib/normalise.py` L17–19), `_PASSWORD_FILE_PATH` non-secret path convention (`djlib/ref_mb_resolver.py` L16), and script `sys.path` bootstrap (`run_weekly.py` L11) into `docs/adr/ADR-054-pipeline-schema-normalisation-and-bootstrap.md` (4 pointers) (15 deleted / 6 lines moved (4 pointers) / 0 left); added `pipeline` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): `PLAN_9_PREVIEW_URL` in `pipeline/test_dsp_analyzer.py` is an expired signed Deezer preview URL returning HTTP 403 (`test_analyze_preview_live_plan_9` fails at baseline and after cleanup).
+- Checks passed: `python -m py_compile` on all 14 `.py` files in `pipeline`, `python -m pytest pipeline -k "not test_analyze_preview_live_plan_9" -q -p no:cacheprovider --no-cov` (51 passed, 1 skipped), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt50-frontend-store-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: Wave 8 next smallest unratcheted modules.
+<!-- SLOT:CMT51 END -->

@@ -45,7 +45,6 @@ class TestCoverArtArchive(unittest.TestCase):
         release_id = resolve_release_from_recording(recording_gid)
         self.assertEqual(release_id, expected_release_id)
 
-        # Verify URL and User-Agent header
         mock_urlopen.assert_called_once()
         req = mock_urlopen.call_args[0][0]
         self.assertIn("musicbrainz.org/ws/2/recording/rec-87e8e006-a7f3-43fc?inc=releases&fmt=json", req.full_url)

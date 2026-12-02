@@ -44,7 +44,7 @@ def init_db(conn: sqlite3.Connection) -> None:
         )
         """
     )
-    # Databases built before these columns existed get them added in place.
+    # See ADR-054: add newer columns in place for pre-existing SQLite databases
     existing = {row[1] for row in conn.execute("PRAGMA table_info(tracks)")}
     for column in ("isrc", "mbid", "camelot_key", "preview"):
         if column not in existing:

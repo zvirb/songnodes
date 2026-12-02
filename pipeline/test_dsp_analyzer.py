@@ -3,7 +3,6 @@ import pytest
 from unittest.mock import patch, MagicMock
 from pipeline.djlib.dsp_analyzer import analyze_preview
 
-# Real active Deezer preview URL for 808 State - Plan 9 (obtained via Deezer Search API)
 PLAN_9_PREVIEW_URL = (
     "https://cdnt-preview.dzcdn.net/api/1/1/2/3/0/0/230e8063fdb7d9cc93908dcab672c36c.mp3"
     "?hdnea=exp=1793172287~acl=/api/1/1/2/3/0/0/230e8063fdb7d9cc93908dcab672c36c.mp3*"
@@ -60,9 +59,7 @@ def test_analyze_preview_live_plan_9():
     assert "camelot_key" in result
     assert "confidence" in result
 
-    # Verify BPM is ~123-124
     assert 120.0 <= result["bpm"] <= 126.0, f"Unexpected BPM: {result['bpm']}"
 
-    # Verify Camelot key pattern (e.g. "10A", "10B", etc.)
     assert re.match(r"^(1[0-2]|[1-9])[AB]$", result["camelot_key"]), f"Invalid Camelot key: {result['camelot_key']}"
     assert isinstance(result["confidence"], float)

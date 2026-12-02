@@ -8,12 +8,11 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
-# Add repo root to sys.path if missing
+# See ADR-054: add repo root to sys.path when invoked as a script
 repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if repo_root not in sys.path:
     sys.path.insert(0, repo_root)
 
-# Import dsp_analyzer and ref_mb_resolver defensively
 try:
     from pipeline.djlib.dsp_analyzer import analyze_preview
 except ImportError:
@@ -143,7 +142,6 @@ def build_record(tv: Optional[Dict[str, Any]], dz: Optional[Dict[str, Any]]) -> 
 
     v["artwork_url"] = artwork_url if artwork_url else None
 
-    # Also extract Deezer preview URL if available
     if dz and dz.get("preview"):
         v["preview"] = dz.get("preview")
 

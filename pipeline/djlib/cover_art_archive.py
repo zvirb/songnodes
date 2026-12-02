@@ -41,7 +41,6 @@ def resolve_release_from_recording(recording_gid: str) -> Optional[str]:
 
     ref_mb_url = os.getenv("REF_MB_URL")
 
-    # If REF_MB_URL specifies a postgres connection string, attempt local DB lookup
     if ref_mb_url and (ref_mb_url.startswith("postgres://") or ref_mb_url.startswith("postgresql://")):
         try:
             import psycopg2
@@ -66,7 +65,6 @@ def resolve_release_from_recording(recording_gid: str) -> Optional[str]:
         except Exception as e:
             logger.warning(f"Failed Postgres lookup via REF_MB_URL for recording {recording_gid}: {e}")
 
-    # Default or fallback HTTP API lookup
     if ref_mb_url and not (ref_mb_url.startswith("postgres://") or ref_mb_url.startswith("postgresql://")):
         base_url = ref_mb_url.rstrip("/")
     else:

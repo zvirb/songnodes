@@ -11,11 +11,8 @@ def combined_lookup(artist_credit_name: str, recording_name: str) -> str:
     title = recording_name or ""
     combined = artist + title
 
-    # Strip non-word characters and lowercase
     stripped = re.sub(r'[^\w]+', '', combined).lower()
 
-    # Use unicodedata for stdlib normalization.
-    # Note: NFKD + encode('ascii', 'ignore') is a close approximation of unidecode
-    # for Latin character accents, though it fails on complex transliterations.
+    # See ADR-054: approximate unidecode with stdlib NFKD ASCII folding
     normalized = unicodedata.normalize('NFKD', stripped).encode('ascii', 'ignore').decode('utf-8')
     return normalized

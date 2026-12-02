@@ -56,3 +56,4 @@ scrapers/tests
 scrapers/utils
 frontend/src/features/pipeline
 frontend/src/store
+pipeline
