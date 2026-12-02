@@ -3554,3 +3554,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `npx tsc --noEmit -p .` (0 errors), `npx oxlint src/features/camelot` (0 errors), `npx vitest run src/features/camelot` (13 passed: 9 + 4), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt22-tests-enrichment-local-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT24` (`frontend/src/features/pathfinder/`).
 <!-- SLOT:CMT23 END -->
+
+<!-- SLOT:CMT24 BEGIN -->
+### CMT24 — Comment ratchet cleanup for `frontend/src/features/pathfinder` (completed 2026-12-02)
+- Scope: Deleted 13 comments across `PathfinderPage.test.tsx` (3 tautologies) and `PathfinderPage.tsx` (9 tautologies + 1 inline excuse `// approximate mapping` on line 43 after filing https://github.com/zvirb/songnodes/issues/45), moved Decision Record on `PathfinderPage.tsx` line 91 to `docs/adr/ADR-017-pathfinder-strip-song-prefix-for-track-matching.md` (`// See ADR-017: normalize song_ prefix across unified and pathfinder track IDs`), left 4 bare tooling pragmas in place (`// @vitest-environment jsdom` and 3 `/* eslint-disable ... */` rule directives) and allowlisted those bare pragmas in `scripts/check_comments.py` + `tests/unit/test_check_comments.py` (13 deleted / 1 moved / 4 left), and added `frontend/src/features/pathfinder` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `npx tsc --noEmit -p .` (0 errors), `npx oxlint src/features/pathfinder` (0 errors), `npx vitest run src/features/pathfinder` (7 passed), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt23-frontend-camelot-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT25` (`services/gold-to-operational-etl/`).
+<!-- SLOT:CMT24 END -->

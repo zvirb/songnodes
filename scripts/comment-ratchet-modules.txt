@@ -27,3 +27,4 @@ services/db-connection-pool
 scrapers/scripts
 tests/enrichment_local
 frontend/src/features/camelot
+frontend/src/features/pathfinder

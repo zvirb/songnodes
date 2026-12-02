@@ -36,6 +36,13 @@ ADR_PY_RE = re.compile(r"^#\s*See ADR-\d+(?::\s*\S.*)?$")
 
 TS_REF_RE = re.compile(r"^///\s*<reference\s+[^>]+\/>$")
 VITEST_ENV_RE = re.compile(r"^@vitest-environment\s+[A-Za-z0-9_-]+$")
+VITEST_ENV_LINE_RE = re.compile(r"^//\s*@vitest-environment\s+[A-Za-z0-9_-]+$")
+JS_LINT_DISABLE_BLOCK_RE = re.compile(
+    r"^/\*\s*(?:eslint|oxlint)-disable(?:-next-line|-line)?\s+[A-Za-z0-9_@/-]+(?:,\s*[A-Za-z0-9_@/-]+)*\s*\*/$"
+)
+JS_LINT_DISABLE_LINE_RE = re.compile(
+    r"^//\s*(?:eslint|oxlint)-disable(?:-next-line|-line)?\s+[A-Za-z0-9_@/-]+(?:,\s*[A-Za-z0-9_@/-]+)*$"
+)
 PY_DIRECTIVE_RE = re.compile(
     r"^#\s*(?:noqa(?::\s*[A-Z0-9,\s]+)?|type:\s*ignore(?:\[[A-Za-z0-9_,\s-]+\])?|pragma:\s*no cover)\s*$"
 )
@@ -88,7 +95,12 @@ def is_allowed_comment(text: str, start_line: int, ext: str) -> bool:
     if ext in JS_TS_EXTS:
         if is_single_line and (ADR_JS_LINE_RE.match(stripped) or ADR_JS_BLOCK_RE.match(stripped)):
             return True
-        if is_single_line and TS_REF_RE.match(stripped):
+        if is_single_line and (
+            TS_REF_RE.match(stripped)
+            or VITEST_ENV_LINE_RE.match(stripped)
+            or JS_LINT_DISABLE_BLOCK_RE.match(stripped)
+            or JS_LINT_DISABLE_LINE_RE.match(stripped)
+        ):
             return True
         if stripped.startswith("/*") and stripped.endswith("*/"):
             inner = stripped[2:-2]

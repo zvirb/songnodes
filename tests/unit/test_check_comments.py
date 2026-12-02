@@ -63,6 +63,9 @@ def test_directives_allowlist(tmp_path: Path) -> None:
         tmp_path,
         "ok/a.test.tsx",
         "/**\n * @vitest-environment jsdom\n */\n"
+        "// @vitest-environment node\n"
+        "/* eslint-disable jsx-a11y/prefer-tag-over-role, @typescript-eslint/no-unsafe-type-assertion */\n"
+        "// oxlint-disable-next-line no-unused-vars\n"
         '/// <reference types="vite/client" />\n'
         "export const x = 1;\n",
     )
@@ -79,14 +82,16 @@ def test_directives_allowlist(tmp_path: Path) -> None:
     bad_ts = _write(
         tmp_path,
         "bad/a.test.tsx",
-        "/** @vitest-environment jsdom because window */\n",
+        "/** @vitest-environment jsdom because window */\n"
+        "// @vitest-environment jsdom needed here\n"
+        "/* eslint-disable no-unused-vars because lazy */\n",
     )
     bad_py = _write(
         tmp_path,
         "bad/b.py",
         "import x  # noqa: E402 circular hack\n",
     )
-    assert len(cc.check_file_comments(bad_ts, "bad/a.test.tsx")) == 1
+    assert len(cc.check_file_comments(bad_ts, "bad/a.test.tsx")) == 3
     assert len(cc.check_file_comments(bad_py, "bad/b.py")) == 1
 
 
