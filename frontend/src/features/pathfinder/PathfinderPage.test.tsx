@@ -4,7 +4,6 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-// Setup basic window.SongNodes for vitest before any imports
 beforeAll(() => {
   if (typeof window !== 'undefined') {
     Object.assign(window, { SongNodes: {
@@ -23,7 +22,6 @@ const view = vi.hoisted(() => ({
   availableTracks: [{ id: '1', name: 'Start', artist: 'Artist' }] as Array<Record<string, unknown>>,
 }));
 
-// Mock the hooks
 vi.mock('../../hooks/useUnifiedTracks', () => ({
   useUnifiedTracks: () => ({
     tracks: view.emptyLibrary ? [] : [
@@ -104,7 +102,6 @@ describe('PathfinderPage', () => {
     const input = screen.getByRole('combobox', { name: 'End track (optional)' });
     fireEvent.change(input, { target: { value: 'Track' } });
     const options = screen.getAllByRole('option');
-    // Track 2 has no key, so it cannot be routed and is not suggested.
     expect(options).toHaveLength(1);
     expect(options[0].textContent).toContain('Artist 1 – Track 1');
     expect(options[0].textContent).toContain('8A');
