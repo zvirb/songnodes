@@ -3462,3 +3462,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile tests/live/test_provider_contracts.py` (exit 0), `python -m pytest tests/live tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed, 4 skipped), `python3 scripts/check_comments.py --check --diff cmt9-tests-library-model-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT11` (`scrapers/parser_configs/`).
 <!-- SLOT:CMT10 END -->
+
+<!-- SLOT:CMT11 BEGIN -->
+### CMT11 — Comment ratchet cleanup for `scrapers/parser_configs` (completed 2026-12-02)
+- Scope: Deleted all 14 tautology comments in `scrapers/parser_configs/validate_configs.py` (lines 30, 34, 44, 59, 66, 79, 90, 99, 106, 131, 133, 136, 150, 159), kept line-1 `#!/usr/bin/env python3` in place (14 deleted / 0 moved / 1 left), and added `scrapers/parser_configs` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile scrapers/parser_configs/validate_configs.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt10-tests-live-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT12` (`scraper-orchestrator/`).
+<!-- SLOT:CMT11 END -->

@@ -14,3 +14,4 @@ tests/library_reconcile
 tests/fakes
 tests/library_model
 tests/live
+scrapers/parser_configs
