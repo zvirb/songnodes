@@ -3659,3 +3659,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/serato-integration/batch_import.py services/serato-integration/serato_parser.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt37-frontend-setbuilder-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT39` (`tests/security/`).
 <!-- SLOT:CMT38 END -->
+
+<!-- SLOT:CMT39 BEGIN -->
+### CMT39 — Comment ratchet cleanup for `tests/security` (completed 2026-12-02)
+- Scope: Deleted 13 tautology comments across `test_rest_auth.py` (11) and `test_youtube_api_security.py` (2); moved 3 comment lines in `test_rest_auth.py` (L8 and L103–104) to `docs/adr/ADR-038-security-test-rest-api-sys-path-bootstrap.md` and `docs/adr/ADR-039-x-api-token-precedence-over-authorization-header.md` with single-line `# See ADR-NNN: ...` pointers; left 3 `# noqa: E402` pragmas in `test_music_auth_security.py` and `test_tidal_playlists_security.py` in place (13 deleted / 3 lines moved / 3 left); added `tests/security` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/security -q -p no:cacheprovider --no-cov` (40 passed), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt38-serato-integration-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT40` (`frontend/src/types/`).
+<!-- SLOT:CMT39 END -->
