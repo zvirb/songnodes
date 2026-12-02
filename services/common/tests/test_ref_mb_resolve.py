@@ -183,7 +183,7 @@ def test_combined_lookup_transliterates_with_unidecode():
     pytest.importorskip('unidecode')
     from unidecode import unidecode
 
-    # CJK letters are word characters, so they survive the strip and unidecode maps them to Pinyin.
+    # See ADR-083: CJK word characters survive strip and transliterate to Pinyin
     assert combined_lookup('周杰伦', '晴天') == unidecode('周杰伦晴天')
 
 
@@ -528,7 +528,6 @@ async def test_enrichment_does_not_auto_accept_a_review_bucket(monkeypatch):
         independent_group = 'musicbrainz'
 
         async def lookup(self, target, genres=None):
-            # Identical text and duration would be an automatic fuzzy match without the review flag.
             return [ProviderTrack(
                 'musicbrainz_local',
                 Track('Strobe', 'deadmau5', duration_ms=634000, ref=MBID_A),

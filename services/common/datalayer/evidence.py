@@ -15,7 +15,7 @@ from common.metadata import camelot, consensus, energy, field_resolution as fr
 from . import outbox
 from .errors import CatalogError
 
-RESOLVED_FIELDS = {  # evidence field -> silver column
+RESOLVED_FIELDS = {
     'isrc': 'isrc', 'duration_ms': 'duration_ms', 'mix_name': 'mix_name', 'genre': 'genre',
     'record_label': 'record_label', 'tidal_id': 'tidal_id', 'deezer_id': 'deezer_id', 'musicbrainz_id': 'musicbrainz_id',
 }
@@ -80,7 +80,7 @@ async def apply_consensus(conn, track_id: UUID, trust: Sequence[str] = consensus
     reasons: List[str] = []
 
     def items(rows, field):
-        # `legacy` snapshots are kept for rollback and as the weakest candidate, but are not an independent measurement.
+        # See ADR-083: legacy snapshots are rollback-only and never count as independent measurements
         rows = [r for r in rows if r['source'] != LEGACY]
         return [consensus.Evidence(field, decoded(r['value']), r['source'], r['method'], r['method_version'] or None,
                                    r['independent_group'], float(r['confidence']) if r['confidence'] is not None else None)
@@ -92,7 +92,7 @@ async def apply_consensus(conn, track_id: UUID, trust: Sequence[str] = consensus
         outcome[name] = {'status': result.status, 'value': result.value, 'review': result.review,
                          'supporting_groups': list(result.supporting_groups), 'near_groups': list(result.near_groups)}
         if result.status == 'manual':
-            continue  # a person decided; provider disagreement stays in the evidence but needs no review
+            continue  # See ADR-083: human edits supersede review while preserving disagreeing provider evidence
         if result.status == 'unresolved':
             reasons.append(f'{name}_unresolved')
         if result.conflicting:
@@ -128,7 +128,7 @@ async def apply_field(conn, track_id: UUID, field: str, priorities=None) -> fr.R
     candidates = [fr.Candidate(r['source'], decoded(r['value']), float(r['confidence']) if r['confidence'] is not None else None)
                   for r in rows]
     if field in IDENTIFIER_FIELDS:
-        # Provider ids are only recorded for confirmed matches; disagreement between sources is a review item.
+        # See ADR-083: store provider IDs only on confirmed matches
         known = [c for c in candidates if fr.is_known(c.value)]
         if not known:
             resolution = fr.Resolution(field, 'none')

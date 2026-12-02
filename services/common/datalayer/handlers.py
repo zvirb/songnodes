@@ -54,7 +54,7 @@ def after(kind: str, payload: Dict[str, Any], extra: Optional[Dict[str, Any]] = 
     return follow(kind, f'{tag}:{payload.get("job_id", "manual")}', extra)
 
 
-SCRAPE_TIMEOUT_SECONDS = 960   # the unified scraper itself gives a spider up to 900 s
+SCRAPE_TIMEOUT_SECONDS = 960  # See ADR-083: 900s spider timeout pairs with 15-min job lease
 
 
 @handler('scrape')
@@ -74,7 +74,7 @@ async def scrape(conn, ctx: Context, payload: Dict[str, Any]) -> Dict[str, Any]:
     if payload.get('limit') is not None:
         body['limit'] = int(payload['limit'])
     if payload.get('job_id'):
-        body['job_id'] = str(payload['job_id'])  # the scraper keys its live progress record by it
+        body['job_id'] = str(payload['job_id'])  # See ADR-083: job_id keys live scraper progress record
     client = ctx.http or httpx.AsyncClient(timeout=SCRAPE_TIMEOUT_SECONDS)
     try:
         response = await client.post(f'{ctx.scraper_url.rstrip("/")}/scrape', json=body)
@@ -109,7 +109,7 @@ async def ingest_pending(conn, ctx: Context, payload: Dict[str, Any]) -> Dict[st
         follow_ups += [after('projection_consume', payload, tag='proj-after-ingest'),
                        after('graph_projection_consume', payload, tag='graph-proj-after-ingest'),
                        after('enrichment_backfill', payload, tag='backfill-after-ingest')]
-    if summary['playlists']['examined'] >= limit:  # more may be waiting
+    if summary['playlists']['examined'] >= limit:
         follow_ups.append(after('ingest_pending', payload, {k: v for k, v in payload.items() if k != 'job_id'}, tag='ingest-next'))
     return {**summary, 'enqueue': follow_ups}
 
@@ -128,7 +128,7 @@ async def enrichment_backfill(conn, ctx: Context, payload: Dict[str, Any]) -> Di
     if payload.get('restart'):
         await backfill.reset(conn, name)
     elif (await backfill.checkpoint(conn, name))['status'] == 'complete':
-        await backfill.reset(conn, name)   # a new pass over whatever is still missing and out of cooldown
+        await backfill.reset(conn, name)
     result = await backfill.run_batch(conn, ctx.providers(), int(payload.get('batch_size', 25)), name)
     if result['status'] == 'throttled':
         raise RetryableError(f"providers throttled at track {result['unavailable_for']}")

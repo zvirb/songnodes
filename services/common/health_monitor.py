@@ -17,10 +17,10 @@ logger = logging.getLogger(__name__)
 @dataclass
 class HealthThresholds:
     """Configurable health check thresholds"""
-    memory_percent: float = 95.0  # Maximum memory usage percentage (relaxed for dev)
-    db_pool_usage: float = 0.9  # Maximum database pool usage (90%, relaxed)
-    redis_memory_mb: Optional[float] = None  # Optional Redis memory limit in MB
-    connection_timeout: float = 5.0  # Connection health check timeout in seconds
+    memory_percent: float = 95.0
+    db_pool_usage: float = 0.9
+    redis_memory_mb: Optional[float] = None
+    connection_timeout: float = 5.0
 
 
 class HealthCheckStatus(BaseModel):
@@ -124,7 +124,6 @@ class ResourceMonitor:
             }
 
         try:
-            # Support different pool implementations
             pool_usage = self._calculate_pool_usage()
 
             status = "ok" if pool_usage <= self.thresholds.db_pool_usage else "critical"
@@ -135,7 +134,6 @@ class ResourceMonitor:
                 "threshold": self.thresholds.db_pool_usage
             }
 
-            # Add pool-specific metrics if available
             if hasattr(self.db_pool, 'size'):
                 result["size"] = self.db_pool.size()
             if hasattr(self.db_pool, 'get_size'):
@@ -171,31 +169,26 @@ class ResourceMonitor:
         Calculate pool usage as a ratio between 0 and 1
         Supports multiple pool implementations (asyncpg, SQLAlchemy, etc.)
         """
-        # asyncpg pool
         if hasattr(self.db_pool, 'get_size') and hasattr(self.db_pool, 'get_max_size'):
             size = self.db_pool.get_size()
             max_size = self.db_pool.get_max_size()
             if max_size > 0:
                 return size / max_size
 
-        # SQLAlchemy engine pool
         if hasattr(self.db_pool, 'pool'):
             pool = self.db_pool.pool
             if hasattr(pool, 'size') and hasattr(pool, '_max_overflow'):
-                # Calculate current vs maximum possible connections
                 size = pool.size()
                 max_size = pool.size() + pool._max_overflow
                 if max_size > 0:
                     return size / max_size
 
-        # Generic size/overflow pattern
         if hasattr(self.db_pool, 'size') and hasattr(self.db_pool, 'max_overflow'):
             size = self.db_pool.size
             max_size = size + self.db_pool.max_overflow
             if max_size > 0:
                 return size / max_size
 
-        # Fallback: unable to determine usage
         logger.warning(f"[{self.service_name}] Unable to calculate pool usage for pool type: {type(self.db_pool)}")
         return 0.0
 
@@ -216,7 +209,6 @@ class ResourceMonitor:
             }
 
         try:
-            # Check connectivity
             self.redis_client.ping()
 
             result = {
@@ -224,7 +216,6 @@ class ResourceMonitor:
                 "connected": True
             }
 
-            # Check memory if threshold configured
             if self.thresholds.redis_memory_mb is not None:
                 try:
                     info = self.redis_client.info('memory')
@@ -323,7 +314,6 @@ class ResourceMonitor:
         """
         checks = {}
 
-        # Run standard checks
         try:
             checks["memory"] = self.check_memory()
         except HTTPException:
@@ -339,7 +329,6 @@ class ResourceMonitor:
         except HTTPException:
             raise
 
-        # Run custom checks if provided
         if custom_checks:
             for check_name, check_func in custom_checks.items():
                 try:
@@ -353,7 +342,6 @@ class ResourceMonitor:
                         "error": str(e)
                     }
 
-        # Determine overall status
         statuses = [check.get("status", "unknown") for check in checks.values()]
 
         if "critical" in statuses or "error" in statuses:
@@ -370,7 +358,6 @@ class ResourceMonitor:
         )
 
 
-# Convenience function for simple health check endpoint
 def create_health_check_endpoint(
     service_name: str,
     db_pool: Optional[Any] = None,
@@ -427,5 +414,4 @@ def create_health_check_endpoint(
     return health_check_handler
 
 
-# For async compatibility
 import asyncio

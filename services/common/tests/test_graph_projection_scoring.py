@@ -90,13 +90,12 @@ class ObservedEdges(unittest.TestCase):
         self.assertEqual((props['bpm_relation'], props['bpm_gap'], props['bpm_level']), ('direct', 3, 'compatible'))
         self.assertEqual((props['compat_score'], props['compat_coverage']), (0.8, 1.0))
         self.assertEqual((props['energy_from'], props['energy_to'], props['energy_delta']), (6.0, 7.0, 1.0))
-        self.assertIsInstance(props['energy_delta'], float)   # Decimal is not a Bolt type
+        self.assertIsInstance(props['energy_delta'], float)
         self.assertEqual((props['energy_move'], props['move_version'], props['energy_contract']),
                          ('step_up', 'energy-move-1', 'energy-1'))
         self.assertEqual((props['energy_from_source'], props['energy_to_calibrated']), ('essentia', True))
         self.assertEqual(props['scoring_version'], 'harmonic-1')
         self.assertEqual(props['scored_at'], SCORED_AT.isoformat())
-        # The old invented properties are gone.
         for legacy in ('key_compatibility', 'energy_step'):
             self.assertNotIn(legacy, props)
 
@@ -132,14 +131,12 @@ class ObservedEdges(unittest.TestCase):
 class NoInferredEdges(unittest.TestCase):
     def test_track_without_observed_transition_gets_no_edges(self):
         lonely = uuid.uuid4()
-        conn = FakeConn([scored_row()])   # an unrelated observed edge
+        conn = FakeConn([scored_row()])
         fake = run(lambda c: gp.project_transitions(c, lonely), conn)
         self.assertEqual(fake.edges(), [])
-        # Its stale edges (for example inferred ones from earlier projections) are cleared.
         [(query, params)] = fake.writes
         self.assertIn('DELETE r', query)
         self.assertEqual(params, {'id': str(lonely)})
-        # Only the observed-transition query ran; no all-tracks scan by BPM.
         self.assertEqual([sql for sql, _ in conn.queries], [gp.TRANSITIONS_FOR_TRACK_SQL])
 
     def test_rebuild_walk_writes_exactly_the_observed_rows(self):

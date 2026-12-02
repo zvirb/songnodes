@@ -25,9 +25,8 @@ from typing import Optional, Dict, Any
 
 logger = logging.getLogger(__name__)
 
-# Docker Secrets directories (in priority order)
 DOCKER_SECRETS_DIR = Path("/run/secrets")
-LOCAL_SECRETS_DIR = Path(__file__).parent.parent.parent / "secrets"  # Project root secrets/
+LOCAL_SECRETS_DIR = Path(__file__).parent.parent.parent / "secrets"
 
 
 def get_secret(
@@ -56,11 +55,9 @@ def get_secret(
     Raises:
         ValueError: If required=True and secret not found
     """
-    # Determine secret file name
     if secret_file_name is None:
         secret_file_name = key.lower()
 
-    # 1. Try Docker Secret (/run/secrets/)
     docker_secret_path = DOCKER_SECRETS_DIR / secret_file_name
     if docker_secret_path.exists():
         try:
@@ -72,7 +69,6 @@ def get_secret(
         except Exception as e:
             logger.warning(f"Failed to read Docker Secret '{key}': {e}")
 
-    # 2. Try Local Secrets (./secrets/ - for development)
     local_secret_path = LOCAL_SECRETS_DIR / secret_file_name
     if local_secret_path.exists():
         try:
@@ -84,18 +80,15 @@ def get_secret(
         except Exception as e:
             logger.warning(f"Failed to read local secret '{key}': {e}")
 
-    # 3. Try environment variable
     value = os.getenv(key)
     if value:
         logger.debug(f"Loaded secret '{key}' from environment variable")
         return value
 
-    # 4. Use default
     if default is not None:
         logger.debug(f"Using default value for secret '{key}'")
         return default
 
-    # 5. Handle required secrets
     if required:
         raise ValueError(
             f"Required secret '{key}' not found in Docker Secrets or environment variables. "
@@ -150,11 +143,9 @@ def get_database_url(
     Returns:
         Connection URL string
     """
-    # Check if DATABASE_URL is already set in environment or secrets
-    # This allows Kubernetes secrets or environment variables to override the constructed URL
+    # See ADR-083: prefer env/secret DATABASE_URL and normalize asyncpg scheme when async_driver=True
     existing_url = get_secret("DATABASE_URL", required=False)
     if existing_url:
-        # CRITICAL FIX: If async_driver=True is requested, ensure the URL has the asyncpg driver
         if async_driver and '+asyncpg' not in existing_url:
             existing_url = existing_url.replace('postgresql://', 'postgresql+asyncpg://')
             existing_url = existing_url.replace('postgresql+psycopg2://', 'postgresql+asyncpg://')
@@ -164,11 +155,9 @@ def get_database_url(
 
     config = get_database_config(host_override, port_override)
 
-    # Determine driver
     if async_driver and '+' not in driver:
         driver = f"{driver}+asyncpg"
 
-    # Determine host (use connection pool if specified)
     host = "db-connection-pool" if use_connection_pool else config["host"]
     port = 6432 if use_connection_pool else config["port"]
 
@@ -286,7 +275,6 @@ def validate_secrets() -> bool:
     return True
 
 
-# Convenience exports
 __all__ = [
     'get_secret',
     'get_database_config',

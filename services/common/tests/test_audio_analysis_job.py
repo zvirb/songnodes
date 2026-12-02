@@ -80,7 +80,7 @@ class AudioAnalysisJobTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(seen, [{'url': 'https://cdnt-preview.dzcdn.net/x.mp3'}])
         calls = {c.args[2]: c for c in self.record.await_args_list}
         self.assertEqual(calls['bpm'].args[3], 124.0)
-        self.assertEqual(calls['key'].args[3], 'A minor')   # the key name, as providers record it
+        self.assertEqual(calls['key'].args[3], 'A minor')
         self.assertEqual(camelot.to_camelot(calls['key'].args[3]), '8A')
         for call in calls.values():
             self.assertEqual(call.args[1], track['id'])
@@ -90,7 +90,7 @@ class AudioAnalysisJobTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(call.kwargs['independent_group'], 'audio_analysis')
             self.assertTrue(0 <= call.kwargs['confidence'] <= 1)
         self.assertEqual(calls['key'].kwargs['confidence'], 0.81)
-        self.apply_all.assert_awaited_once_with(conn, track['id'])   # consensus writes the columns, not this job
+        self.apply_all.assert_awaited_once_with(conn, track['id'])
 
     async def test_only_missing_fields_are_recorded(self):
         conn = connection([row('111', bpm=128.0)])

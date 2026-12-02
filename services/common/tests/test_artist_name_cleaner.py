@@ -35,7 +35,6 @@ def test_clean_artist_name_combined():
 def test_clean_artist_name_edge_cases():
     assert clean_artist_name("") == ""
     assert clean_artist_name(None) is None
-    # Safety: if cleaning removes all characters, return original
     assert clean_artist_name("[40:54]") == "[40:54]"
 
 
@@ -72,12 +71,10 @@ def test_memoization_cache_hits():
     clean_artist_name.cache_clear()
     normalize_artist_name.cache_clear()
 
-    # Initial call (cache miss)
     res1 = clean_artist_name("[40:54] Test Artist")
     info1 = clean_artist_name.cache_info()
     assert info1.hits == 0
 
-    # Repeated call (cache hit)
     res2 = clean_artist_name("[40:54] Test Artist")
     info2 = clean_artist_name.cache_info()
     assert res1 == res2 == "Test Artist"

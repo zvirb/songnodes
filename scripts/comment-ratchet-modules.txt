@@ -94,3 +94,4 @@ services/enhanced-visualization-service
 frontend/src/features/musicLibrary
 frontend/src/utils
 documentation
+services/common

@@ -7,7 +7,6 @@ import asyncpg
 
 logger = logging.getLogger(__name__)
 
-# The specific keys we look up, mapped to the env variable name they satisfy
 _MAPPING = {
     ('discogs', 'token'): 'DISCOGS_TOKEN',
     ('lastfm', 'api_key'): 'LASTFM_API_KEY',
@@ -30,7 +29,7 @@ async def load(conn: asyncpg.Connection, secret: str) -> Dict[str, str]:
                 if val and not val.upper().startswith('CHANGE_ME'):
                     results[env_key] = val
         except Exception as e:
-            # Log only the service and exception type: the message may echo the secret or DSN.
+            # See ADR-083: log service and exception class only to avoid leaking secrets or DSNs
             logger.warning("failed to load saved key for %s: %s", service, e.__class__.__name__)
     return results
 
@@ -68,7 +67,6 @@ def load_sync(dsn: str, secret: str) -> Dict[str, str]:
             conn = loop.run_until_complete(asyncpg.connect(dsn, timeout=5.0))
             return loop.run_until_complete(asyncio.wait_for(load(conn, secret), timeout=5.0))
         except Exception as e:
-            # We don't want to log the DSN or secrets on error
             logger.warning(f"failed to load saved keys from database: {e.__class__.__name__}")
             return {}
         finally:

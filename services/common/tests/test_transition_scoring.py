@@ -81,9 +81,9 @@ class BpmVerdict(unittest.TestCase):
     def test_octave_is_capped_at_compatible(self):
         self.assertEqual(ts.bpm_verdict(87, 174).level, 'compatible')
         self.assertEqual(ts.bpm_verdict(87, 174).label, 'double time')
-        v = ts.bpm_verdict(140, 75)  # 2 x 75 = 150: gap 10, beyond 8, stays direct
+        v = ts.bpm_verdict(140, 75)
         self.assertEqual((v.relation, v.level), ('direct', 'clash'))
-        v = ts.bpm_verdict(128, 67)  # half time gap 6: possible, not raised
+        v = ts.bpm_verdict(128, 67)
         self.assertEqual((v.relation, v.gap, v.level), ('half_time', 6, 'possible'))
 
     def test_unknown_bpm(self):
@@ -131,7 +131,7 @@ class CompatAndCost(unittest.TestCase):
                 costs = [ts.path_cost(compat, n) for n in (0, 1, 2, 5, 50)]
                 self.assertTrue(all(c > 0 for c in costs))
                 self.assertEqual(costs, sorted(costs, reverse=True))
-                self.assertGreater(costs[0], costs[1])  # inferred costs more than observed once
+                self.assertGreater(costs[0], costs[1])
                 self.assertTrue(all(a > b for a, b in zip(costs[1:], costs[2:])))
         for n in (0, 1, 10):
             scores = [ts.path_cost(ts.Compat(s, 1.0, s), n) for s in (0.0, 0.3, 0.66, 0.91, 1.0)]

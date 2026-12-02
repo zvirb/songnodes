@@ -26,7 +26,7 @@ from .errors import CatalogError
 INGEST_MARKER = 'datalayer-ingest-v1'
 MAX_ENTRIES = 5000
 _SCORED = ', '.join(transition_scores.NAMES)
-# One directed N -> N+1 edge; its harmonic scoring (HS4) is recomputed from the two tracks on every write.
+# See ADR-083: directed N->N+1 edge recomputes HS4 on every write
 TRANSITION_UPSERT = f"""
     INSERT INTO silver_track_transitions (from_track_id, to_track_id, playlist_occurrences, {_SCORED}, scored_at)
     VALUES ($1, $2, $3::jsonb, {transition_scores.placeholders(4)}, NOW())
@@ -216,7 +216,7 @@ async def ingest_playlist(conn, bronze_playlist_id: UUID) -> Dict[str, Any]:
         entries = await load_entries(conn, bronze_playlist_id, raw)
         declared = as_int(raw.get('total_tracks') or raw.get('track_count'))
         errors = completeness_errors(entries, declared)
-        flag = raw.get('bronze_incomplete')  # BRZ1: a track row could not be saved to bronze
+        flag = raw.get('bronze_incomplete')
         if not errors and isinstance(flag, dict):
             errors = {'reason': 'bronze_incomplete', 'failed_positions': flag.get('failed_positions') or []}
         dj_raw = clean_name(bronze['artist_name'])

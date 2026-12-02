@@ -50,8 +50,7 @@ def stored_metadata(record):
 
     duration_ms = number('duration_ms', authoritative=True)
     key = field('key', authoritative=True)
-    # Canonical 1-10 energy (versioned contract). Legacy 0-1 `energy` is never relabelled as this; the band is only
-    # present for calibrated values, so unknown or uncalibrated energy has no band.
+    # See ADR-083: canonical 1-10 energy contract omits uncalibrated legacy values and band
     canonical = number('energy_canonical', authoritative=True)
     calibrated = record.get('energy_calibrated') if canonical is not None else None
     reasons = record.get('metadata_review_reasons')

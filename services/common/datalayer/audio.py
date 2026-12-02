@@ -26,7 +26,7 @@ logger = logging.getLogger('songnodes.audio_analysis')
 SOURCE = 'audio_analysis'
 METHOD = 'audio'
 COOLDOWN_DAYS = 30
-ESSENTIA_RHYTHM_MAX_CONFIDENCE = 5.32   # RhythmExtractor2013 multifeature confidence runs 0 to 5.32
+ESSENTIA_RHYTHM_MAX_CONFIDENCE = 5.32  # See ADR-083: RhythmExtractor2013 multifeature confidence spans 0 to 5.32
 
 SELECT_SQL = """
     SELECT t.id, t.deezer_id, t.bpm, t.key
@@ -83,7 +83,7 @@ async def analyse(http: httpx.AsyncClient, preview: str) -> Optional[Dict[str, A
     if response.status_code in (429, 500, 503):
         raise AnalyserUnavailable(f'audio-analysis returned HTTP {response.status_code}')
     if response.status_code != 200:
-        return None   # 4xx, or 502/504 for a clip download that failed: a problem with this clip only
+        return None  # See ADR-083: treat 4xx/502/504 clip downloads as per-clip failures vs quota/network
     return response.json()
 
 
@@ -98,9 +98,7 @@ async def record_result(conn, row, result: Dict[str, Any]) -> int:
         await evidence.record(conn, row['id'], 'bpm', round(float(bpm), 2), SOURCE, method=METHOD, method_version=method_version,
                               independent_group=SOURCE, confidence=unit_confidence(result.get('bpm_confidence')), raw=raw)
         usable += 1
-    # Record the key name (e.g. "A minor"), as the providers do: consensus stores it in `key` and derives
-    # camelot_key. The analyser image cannot import common.metadata, so key_camelot may be empty; fall back to it
-    # only when the name is missing or unreadable.
+    # See ADR-083: record key name for consensus derivation since analyser lacks common.metadata
     name = result.get('key_name')
     value = name if camelot.to_camelot(name) else camelot.to_camelot(result.get('key_camelot'))
     if row['key'] is None and value:
@@ -121,8 +119,7 @@ async def run(conn, providers: Sequence[Any] = (), http: Optional[httpx.AsyncCli
     if not rows:
         logger.info('audio_analysis run: selected=0 analysed=0 no_preview=0 failed=0')
         return summary
-    # A Deezer client from the enrichment registry if it is enabled there, otherwise one of our own: this job's
-    # Deezer calls are governed by AUDIO_ANALYSIS_ENABLED, not ENRICHMENT_PROVIDERS.
+    # See ADR-083: Deezer audio analysis is governed by AUDIO_ANALYSIS_ENABLED, not ENRICHMENT_PROVIDERS
     own_deezer = deezer is None and not any(getattr(p, 'name', '') == 'deezer' for p in providers)
     deezer = deezer or next((p for p in providers if getattr(p, 'name', '') == 'deezer'), None) or DeezerClient()
     own_http = http is None
@@ -131,7 +128,7 @@ async def run(conn, providers: Sequence[Any] = (), http: Optional[httpx.AsyncCli
         for row in rows:
             try:
                 found = await deezer.detail(str(row['deezer_id']))
-            except ProviderUnavailable as error:   # quota (error code 4) after the client's own backoff, or network
+            except ProviderUnavailable as error:
                 summary['stopped'] = f'deezer unavailable: {error}'
                 break
             except ProviderError:
@@ -149,10 +146,10 @@ async def run(conn, providers: Sequence[Any] = (), http: Optional[httpx.AsyncCli
                 summary['stopped'] = str(error)
                 break
             async with conn.transaction():
-                await evidence.snapshot_legacy(conn, row['id'])   # as enrichment does, before any new evidence
+                await evidence.snapshot_legacy(conn, row['id'])
                 usable = await record_result(conn, row, result) if result else 0
                 if usable:
-                    await evidence.apply_all(conn, row['id'])   # consensus sets bpm/key/camelot_key from evidence
+                    await evidence.apply_all(conn, row['id'])
                 await mark_attempt(conn, row['id'], 'analysed' if usable else 'failed')
             summary['analysed' if usable else 'failed'] += 1
     finally:

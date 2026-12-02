@@ -33,7 +33,6 @@ class FakeUpsertConn:
         return None
 
     async def execute(self, query, *args):
-        # locks or updates
         return 'OK'
 
     async def fetchval(self, query, *args):
@@ -87,7 +86,6 @@ class TestIngestCollaboratorVariants(unittest.TestCase):
     def test_collaborator_variant_matches_canonical(self):
         tid = uuid.uuid4()
         conn = FakeUpsertConn([{'id': tid, 'artist_name': 'lifelike, Kris Menace', 'track_title': 'Discopolis 2.0', 'isrc': None}])
-        # Incoming scraped track lists only primary artist "Lifelike"
         res = asyncio.run(ingest.upsert_track(conn, 'Lifelike', 'Discopolis 2.0', None, 'test'))
         self.assertEqual(res['id'], tid)
         self.assertEqual(res['status'], 'updated')
@@ -95,7 +93,6 @@ class TestIngestCollaboratorVariants(unittest.TestCase):
     def test_remix_variant_does_not_falsely_match_original(self):
         tid = uuid.uuid4()
         conn = FakeUpsertConn([{'id': tid, 'artist_name': 'Lifelike', 'track_title': 'Discopolis 2.0', 'isrc': None}])
-        # Incoming scraped track is a different remix version
         res = asyncio.run(ingest.upsert_track(conn, 'Lifelike', 'Discopolis 2.0 (Club Mix)', None, 'test'))
         self.assertNotEqual(res['id'], tid)
         self.assertEqual(res['status'], 'created')

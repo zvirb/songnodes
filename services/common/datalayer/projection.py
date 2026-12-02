@@ -73,7 +73,7 @@ async def handle_event(conn, event) -> None:
     kind, aggregate = event['event_type'], event['aggregate_id']
     payload = event['payload'] if isinstance(event['payload'], dict) else json.loads(event['payload'])
     if event['aggregate_type'] == 'track':
-        await project_track(conn, aggregate)                     # created/updated/deleted/merged: re-read truth
+        await project_track(conn, aggregate)
         if kind == 'merged' and payload.get('survivor_id'):
             await project_track(conn, UUID(payload['survivor_id']))
     elif event['aggregate_type'] == 'artist':

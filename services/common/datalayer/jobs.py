@@ -19,8 +19,7 @@ from .errors import CatalogError
 
 MAX_BACKOFF_SECONDS = 3600
 DEFAULT_LEASE_SECONDS = 300
-# A scrape is one synchronous request of up to 15 minutes, so it needs a longer lease than ordinary jobs; otherwise a
-# second worker would reclaim a still-running scrape and run it twice.
+# See ADR-083: scrape jobs take longer lease to prevent duplicate reclamation
 KIND_LEASES = {'scrape': 1800.0}
 
 

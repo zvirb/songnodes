@@ -89,10 +89,10 @@ class MemoryCache:
 class ProviderTrack:
     """One provider candidate normalised for matching, plus the metadata it carries."""
     provider: str
-    track: Track                                 # title (with version), artist, isrc, duration_ms, ref=provider id
+    track: Track
     fields: Dict[str, Any] = field(default_factory=dict)
     raw: Dict[str, Any] = field(default_factory=dict)
-    field_sources: Dict[str, str] = field(default_factory=dict)   # field -> evidence source when not `provider`
+    field_sources: Dict[str, str] = field(default_factory=dict)
     confidence: Optional[float] = None
 
 
@@ -120,8 +120,7 @@ class HttpProvider:
         self._owns_client = client is None
         self.client = client or httpx.AsyncClient(timeout=timeout, headers={'User-Agent': USER_AGENT})
         if self._owns_client:
-            # Every provider client is built here, so this is where outside calls get recorded in web_call_log.
-            # An injected client belongs to the caller (and may be shared by several providers), so it is left alone.
+            # See ADR-083: log web calls only on internally constructed httpx clients, never caller-injected shared ones
             sink = call_log or default_sink()
             if sink is not None:
                 attach_web_call_wrapper(self.client, WebCallLogger(self.name, log_callback=sink))

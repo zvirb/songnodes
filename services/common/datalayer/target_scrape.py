@@ -9,8 +9,7 @@ from . import jobs
 
 logger = logging.getLogger('songnodes.target_scrape')
 
-# DS24B: the owner's scheduled-scrape window (table scrape_window, migration 260). Melbourne calendar days,
-# both ends inclusive; a null end is open. No table or no row means no window. Manual scrapes never read it.
+# See ADR-083: DS24B inclusive Melbourne-day scrape window (manual scrapes exempt)
 TIMEZONE = 'Australia/Melbourne'
 Window = Tuple[Optional[date], Optional[date]]
 WINDOW_SQL = 'SELECT starts_on, ends_on, updated_at FROM scrape_window LIMIT 1'
@@ -70,9 +69,7 @@ async def scrape_targets(conn) -> Dict[str, Any]:
     days = int(os.getenv('TARGET_RESEARCH_DAYS', '7'))
     sources = [s.strip() for s in os.getenv('SCRAPE_TARGET_SOURCES', 'mixesdb,1001tracklists').split(',') if s.strip()]
 
-    # Query with priority ordering: high = 1, medium = 2, low = 3 (or standard string order if enum not used, wait)
-    # The table defines priority IN ('low', 'medium', 'high')
-    # So CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END
+    # See ADR-083: explicit priority CASE order matches high/medium/low CHECK constraint
     query = f"""
         WITH next_targets AS (
             SELECT track_id, artist, title
@@ -154,7 +151,7 @@ async def record_playlists_found(conn, payload: Dict[str, Any], bronze_playlists
     try:
         target_id = UUID(str(payload['target_track_id']))
     except (KeyError, ValueError):
-        return None   # not a target scrape (or a hand-made payload with a bad id): nothing to record
+        return None
     job_id = payload.get('job_id')
     job_id = UUID(str(job_id)) if job_id else None
     async with conn.transaction():

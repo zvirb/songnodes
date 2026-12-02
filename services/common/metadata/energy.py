@@ -22,8 +22,8 @@ PRECISION = Decimal('0.1')
 class Band:
     key: str
     label: str
-    low: Decimal   # inclusive
-    high: Decimal  # inclusive; adjacent bands differ by exactly PRECISION so no value falls in a gap
+    low: Decimal
+    high: Decimal  # See ADR-083: contiguous PRECISION-stepped energy bands leave no boundary gaps
 
 
 BANDS: Tuple[Band, ...] = (
@@ -32,7 +32,7 @@ BANDS: Tuple[Band, ...] = (
     Band('peak', 'Peak', Decimal('7.0'), Decimal('10.0')),
 )
 
-# Higher wins when readings disagree. `legacy_linear` and `provider` are uncalibrated unless stated.
+# See ADR-083: precedence order treats legacy_linear/provider as uncalibrated unless stated
 SOURCE_PRECEDENCE: Dict[str, int] = {'legacy_linear': 1, 'provider': 2, 'calibrated_extractor': 3, 'manual_rating': 4}
 CALIBRATED_SOURCES = {'manual_rating', 'calibrated_extractor'}
 CONFLICT_THRESHOLD = Decimal('1.0')
@@ -42,8 +42,8 @@ KNOWN_SCALES = {'1-10': (Decimal('1'), Decimal('10')), '0-1': (Decimal('0'), Dec
 
 @dataclass(frozen=True)
 class EnergyReading:
-    value: Optional[Decimal]          # canonical 1-10, one decimal; None = unknown
-    source: str                       # key of SOURCE_PRECEDENCE
+    value: Optional[Decimal]
+    source: str
     method: str
     method_version: Optional[str] = None
     calibration_version: Optional[str] = None

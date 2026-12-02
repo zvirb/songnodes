@@ -41,7 +41,7 @@ class LastFmClient(HttpProvider):
             'method': 'track.gettoptags', 'artist': target.artist, 'track': target.title, 'autocorrect': 1,
             'api_key': self.api_key, 'format': 'json'})
         if 'error' in body:
-            if body['error'] in (6, 7):   # invalid parameters / resource not found: no tags for this track
+            if body['error'] in (6, 7):
                 return []
             raise ProviderError(self.name, f"API error {body['error']}: {body.get('message')}")
         tags = body.get('toptags', {}).get('tag', [])

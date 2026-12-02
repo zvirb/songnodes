@@ -19,9 +19,9 @@ MOVE_VERSION = 'energy-move-1'
 LEVEL_SCORE = {'perfect': 1.0, 'compatible': 0.8, 'possible': 0.5, 'clash': 0.0}
 KEY_WEIGHT, BPM_WEIGHT = 0.6, 0.4
 UNKNOWN_COST, EPSILON, W_COMPAT, W_EVIDENCE = 0.5, 0.05, 1.0, 1.0
-MINUS = '−'  # the design system writes minus signs as U+2212
+MINUS = '−'  # See ADR-083: design system formats minus signs with Unicode U+2212
 
-# Same-letter Camelot moves by d = (n_to - n_from) mod 12; anything not listed is a clash.
+# See ADR-083: same-letter mod-12 Camelot table flags unlisted moves as clash
 SAME_LETTER = {
     0: ('same', 'perfect', 'same key'),
     1: ('plus_one', 'compatible', '+1 key'),
@@ -30,7 +30,7 @@ SAME_LETTER = {
     10: ('minus_two', 'possible', MINUS + '2 energy drop'),
     7: ('plus_seven', 'possible', '+7 lift'),
 }
-OCTAVE_LABEL = {'double_time': 'double time', 'half_time': 'half time'}  # final words: design system (Q-B1)
+OCTAVE_LABEL = {'double_time': 'double time', 'half_time': 'half time'}
 
 
 @dataclass(frozen=True)
@@ -59,9 +59,9 @@ class EnergyMove:
 
 @dataclass(frozen=True)
 class Compat:
-    score: Optional[float]      # shown and stored only at full coverage
+    score: Optional[float]  # See ADR-083: require full coverage for display/storage while using partial inputs for cost
     coverage: float
-    partial: Optional[float]    # same formula over the known parts; for cost only
+    partial: Optional[float]
 
 
 def round_half_up(value) -> int:
@@ -101,7 +101,7 @@ def bpm_verdict(from_bpm, to_bpm) -> BpmVerdict:
     if gap < direct and gap <= 8:
         level = bpm_level(gap)
         if level == 'perfect':
-            level = 'compatible'  # Q-B1: an octave move is never perfect
+            level = 'compatible'  # See ADR-083: Q-B1 octave move is never classified as perfect
         return BpmVerdict(relation, gap, level, OCTAVE_LABEL[relation], LEVEL_SCORE[level])
     level = bpm_level(direct)
     label = 'same BPM' if signed == 0 else f'{"+" if signed > 0 else MINUS}{direct} BPM'
@@ -131,7 +131,7 @@ def energy_move(from_energy, to_energy) -> EnergyMove:
     elif -4 <= n <= -2:
         move = 'reset_drop'
     else:
-        move = 'jarring'  # rises of 4 or more, drops of 5 or more
+        move = 'jarring'
     return EnergyMove(move, delta, n)
 
 

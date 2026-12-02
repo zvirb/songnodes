@@ -6,7 +6,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.metadata import camelot as c  # noqa: E402
 
-# (key name, camelot) for all 24 keys, standard Camelot wheel.
 MAJOR = {'B': '1B', 'F#': '2B', 'Db': '3B', 'Ab': '4B', 'Eb': '5B', 'Bb': '6B',
          'F': '7B', 'C': '8B', 'G': '9B', 'D': '10B', 'A': '11B', 'E': '12B'}
 MINOR = {'Ab': '1A', 'Eb': '2A', 'Bb': '3A', 'F': '4A', 'C': '5A', 'G': '6A',
@@ -64,7 +63,7 @@ class CamelotSpec(unittest.TestCase):
         self.assertEqual(c.to_camelot('A minor'), c.relative_camelot(c.to_camelot('C major')))
 
     def test_legacy_minor_tables_were_shifted_by_seven_and_are_correctable(self):
-        # The retired tables put A minor at 1A, E minor at 2A ... D minor at 12A.
+        # See ADR-083: guard against retired non-standard Camelot wheel mapping
         legacy = {'A minor': '1A', 'E minor': '2A', 'B minor': '3A', 'F# minor': '4A', 'C# minor': '5A',
                   'G# minor': '6A', 'D# minor': '7A', 'A# minor': '8A', 'F minor': '9A', 'C minor': '10A',
                   'G minor': '11A', 'D minor': '12A'}

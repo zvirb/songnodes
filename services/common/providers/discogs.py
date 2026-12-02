@@ -20,7 +20,7 @@ class DiscogsClient(HttpProvider):
     independent_group = 'discogs'
 
     def __init__(self, token: Optional[str], **kwargs):
-        kwargs.setdefault('rate_interval', 1.0)   # 60 requests/minute when authenticated
+        kwargs.setdefault('rate_interval', 1.0)  # See ADR-083: cap authenticated Discogs calls at 60 req/min
         super().__init__(**kwargs)
         self.token = token
 
@@ -39,7 +39,7 @@ class DiscogsClient(HttpProvider):
             fields['genre'] = genres
         if labels:
             fields['record_label'] = labels[0]
-        # The search was filtered by track name, so the target's own title stands in for the release track.
+        # See ADR-083: substitute filtered target title for missing release track title
         return ProviderTrack(self.name, Track(target.title, artist, None, None, str(item.get('id'))), fields,
                              {'release': title, 'year': item.get('year')}, confidence=CONFIDENCE)
 

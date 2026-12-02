@@ -41,7 +41,8 @@ async def run_one(conn, ctx: Context, kinds: Optional[List[str]] = None, lease_s
                 await jobs.enqueue(conn, item['kind'], item['key'], item.get('payload') or {})
             await jobs.complete(conn, job['id'], result)
         outcome.update(status='succeeded', result=result, enqueued=[f['kind'] for f in follow_ups])
-    except Exception as error:  # noqa: BLE001 - every handler failure goes through the retry/dead-letter policy
+    # See ADR-083: catch all handler failures to drive retry and dead-letter policy
+    except Exception as error:  # noqa: BLE001
         final = await jobs.fail(conn, job['id'], f'{error.__class__.__name__}: {error}',
                                 BACKOFF_SECONDS * (4 if isinstance(error, TRANSIENT) else 1), permanent=is_permanent(error))
         outcome.update(status=final['status'], error=str(error), transient=isinstance(error, TRANSIENT))

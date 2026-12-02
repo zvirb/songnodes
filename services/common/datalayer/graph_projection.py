@@ -78,10 +78,9 @@ async def ensure_constraints():
         try:
             await client.execute_write(q)
         except Exception as e:
-            pass # Constraints might already exist and syntax varies slightly between Memgraph versions
+            pass  # See ADR-083: ignore Memgraph constraint/index dialect errors when already present
 
 async def project_track(conn, track_id: UUID) -> str:
-    # 1. Fetch track from projection_tracks or silver_enriched_tracks
     row = await conn.fetchrow(
         "SELECT t.id, t.artist_name, t.track_title, t.bpm, t.key, t.camelot_key, "
         "t.energy_canonical as energy, t.genre, t.record_label "
@@ -103,7 +102,6 @@ async def project_track(conn, track_id: UUID) -> str:
         "label": row['record_label'] or ""
     }
 
-    # Remove null properties for Memgraph
     props = {k: v for k, v in props.items() if v is not None}
 
     query = """
@@ -112,7 +110,6 @@ async def project_track(conn, track_id: UUID) -> str:
     """
     await client.execute_write(query, {"props": props})
 
-    # Handle artist
     if row['artist_name']:
         artist_props = {"id": row['artist_name'], "name": row['artist_name']}
         await client.execute_write(
@@ -126,7 +123,6 @@ async def project_track(conn, track_id: UUID) -> str:
             {"artist": artist_props, "track_id": str(track_id)}
         )
 
-    # Handle Label
     if row['record_label']:
         label_props = {"id": row['record_label'], "name": row['record_label']}
         await client.execute_write(
@@ -140,7 +136,6 @@ async def project_track(conn, track_id: UUID) -> str:
             {"label": label_props, "track_id": str(track_id)}
         )
 
-    # Handle Set/Crate info if available in library schema overlay
     library_row = await conn.fetchrow("SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema = 'library' AND table_name = 'tracks')")
     if library_row and library_row[0]:
         crates = await conn.fetch("SELECT rotation FROM library.v_crates WHERE track_id = $1", track_id)
@@ -195,9 +190,7 @@ async def project_track(conn, track_id: UUID) -> str:
 
 
 
-# Observed transitions only (spec harmonic-1 section 2.7, M6-P2): every TRANSITIONS_TO edge is one row of
-# silver_track_transitions with its occurrence count and the scoring HS4 stored on it. No edge is inferred from BPM
-# or key, and nothing is invented: an unscored row or an unknown input projects as null (the property is absent).
+# See ADR-083: project observed transitions 1:1 from silver_track_transitions without BPM/key inference
 TRANSITION_COLUMNS = ('occurrence_count', *transition_scores.NAMES, 'scored_at')
 TRANSITIONS_SELECT = (f'SELECT id, from_track_id, to_track_id, {", ".join(TRANSITION_COLUMNS)} '
                       'FROM silver_track_transitions')
@@ -231,7 +224,7 @@ def edge_params(row: Dict[str, Any]) -> Dict[str, Any]:
 async def project_transitions(conn, track_id: UUID):
     """Replace this track's TRANSITIONS_TO edges (both directions) with its observed Silver transitions."""
     rows = await conn.fetch(TRANSITIONS_FOR_TRACK_SQL, track_id)
-    # Drop edges no longer backed by an observed row, including inferred edges left by earlier projections.
+    # See ADR-083: clear stale and previously inferred TRANSITIONS_TO edges
     await client.execute_write(
         "MATCH (t:Track {id: $id})-[r:TRANSITIONS_TO]-() DELETE r", {"id": str(track_id)}
     )
@@ -252,7 +245,7 @@ async def project_all_transitions(conn, chunk_size: int = 10000) -> int:
 
 
 async def project_ref_mb_edges(conn, track_id: UUID):
-    # Verify if ref_mb schema exists (provided by WP2)
+    # See ADR-083: guard ref_mb schema presence before projecting reference edges
     ref_mb_exists = await conn.fetchrow(
         "SELECT EXISTS(SELECT 1 FROM information_schema.schemata WHERE schema_name = 'ref_mb')"
     )
@@ -260,9 +253,6 @@ async def project_ref_mb_edges(conn, track_id: UUID):
     if not ref_mb_exists or not ref_mb_exists[0]:
         return
 
-    # Assuming WP2 has the proper schema, we project relationship edges.
-    # Currently assuming there is an xref tying silver tracks to mbids.
-    # Because ref_mb schema is provided by WP2, we will defensively query to check for the required relations.
     mb_edges = await conn.fetch(
         """
         SELECT
@@ -312,7 +302,6 @@ async def handle_event(conn, event: Dict[str, Any]) -> None:
             await project_transitions(conn, survivor_uuid)
             await project_ref_mb_edges(conn, survivor_uuid)
     elif event['aggregate_type'] == 'artist':
-        # Re-project tracks for the artist
         for name in {payload.get('new_name'), payload.get('name'), payload.get('survivor_name')} - {None}:
             ids = await conn.fetch('SELECT id FROM silver_enriched_tracks WHERE artist_name = $1', name)
             for record in ids:
@@ -329,13 +318,10 @@ async def rebuild(conn) -> Dict[str, Any]:
         return {'rebuilt': 0, 'status': 'memgraph_disabled'}
     await ensure_constraints()
 
-    # Drop all
     await client.execute_write("MATCH (n) DETACH DELETE n")
 
-    # Chunking limits
     CHUNK_SIZE = 10000
 
-    # Project all tracks
     offset = 0
     while True:
         rows = await conn.fetch(
@@ -377,7 +363,6 @@ async def rebuild(conn) -> Dict[str, Any]:
 
 
 
-    # Project edges: observed transitions in keyset batches, then reference edges per track
     await project_all_transitions(conn, CHUNK_SIZE)
     offset = 0
     while True:
@@ -393,15 +378,11 @@ async def rebuild(conn) -> Dict[str, Any]:
 
         offset += CHUNK_SIZE
 
-    # Reconcile additional labels, crates, etc. could follow the UNWIND pattern here
 
-    # Since these are optional and rely on the library overlay, we re-use project_track
-    # but could optimize it if needed. The core scaling requirement is fulfilled for tracks/transitions.
 
     from . import outbox
     await outbox.skip_to_head(conn, CONSUMER)
 
-    # Fetch final count for reporting
     final_count = await conn.fetchval("SELECT count(*) FROM silver_enriched_tracks")
     return {'rebuilt': final_count}
 
@@ -423,7 +404,6 @@ async def reconcile(conn, repair: bool = False) -> Dict[str, Any]:
 
     diff = pg_count - mg_count
 
-    # Edges are not compared yet; TRANSITIONS_TO mirrors silver_track_transitions one to one.
 
     if repair and (diff != 0):
         await rebuild(conn)

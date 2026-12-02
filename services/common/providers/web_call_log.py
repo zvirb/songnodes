@@ -19,7 +19,7 @@ never are. Recording is best effort: a failing sink is logged and never fails th
 log = logging.getLogger(__name__)
 
 REDACTED = 'REDACTED'
-# Query parameter names (case-insensitive substrings) whose values are credentials, e.g. Last.fm `api_key`.
+# See ADR-083: redact credential-bearing query parameters before logging URLs
 SECRET_PARAM_PARTS = ('key', 'token', 'secret', 'password', 'passwd', 'signature', 'sig', 'auth', 'credential')
 INSERT_SQL = ('INSERT INTO web_call_log (provider, endpoint, field, run_id, status, duration_ms) '
               'VALUES ($1, $2, $3, $4, $5, $6)')
@@ -51,14 +51,14 @@ class WebCallLogger:
         entry = {
             "provider": self.provider_name,
             "endpoint": redact_url(request.url),
-            "field": None,  # Can be augmented by callers if needed
+            "field": None,
             "run_id": self.run_id,
             "status": status,
             "duration_ms": duration_ms
         }
 
         if self.log_callback:
-            result = self.log_callback(entry)  # plain function, coroutine function or async callable object
+            result = self.log_callback(entry)
             if inspect.isawaitable(result):
                 await result
 
@@ -102,14 +102,12 @@ def attach_web_call_wrapper(client: httpx.AsyncClient, logger: WebCallLogger) ->
             start_time = getattr(request, "start_time", time.time())
             duration_ms = int((time.time() - start_time) * 1000)
             await logger.log_request(request, response, duration_ms)
-        except Exception as error:  # recording must never break the provider call
-            # Class name only: a driver error message can echo the DSN.
+        except Exception as error:  # See ADR-083: web call logging failures and DSN echoes must never break provider requests
             log.warning('web call for %s not recorded: %s', logger.provider_name, error.__class__.__name__)
 
     async def add_start_time_hook(request: httpx.Request):
         request.start_time = time.time()
 
-    # Append to existing hooks
     client.event_hooks["request"].append(add_start_time_hook)
     client.event_hooks["response"].append(log_response_hook)
 
