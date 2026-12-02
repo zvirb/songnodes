@@ -72,3 +72,4 @@ common
 frontend/src/hooks
 frontend/src/lib
 tests/rest_api
+services/audio-analysis

@@ -53,27 +53,22 @@ class BreakdownDetector:
             List of dicts with 'timestamp', 'duration', 'depth', 'type' keys
         """
         try:
-            # Calculate RMS energy
             rms = librosa.feature.rms(
                 y=audio_data,
                 frame_length=self.frame_length,
                 hop_length=self.hop_length
             )[0]
 
-            # Smooth energy curve
             rms_smooth = self._smooth_curve(rms, window_size=10)
 
-            # Normalize
             rms_normalized = rms_smooth / np.max(rms_smooth) if np.max(rms_smooth) > 0 else rms_smooth
 
-            # Convert to time
             times = librosa.frames_to_time(
                 np.arange(len(rms_normalized)),
                 sr=sample_rate,
                 hop_length=self.hop_length
             )
 
-            # Detect energy drops
             breakdowns = self._detect_energy_drops(rms_normalized, times)
 
             logger.info(f"Detected {len(breakdowns)} breakdown sections")
@@ -118,44 +113,35 @@ class BreakdownDetector:
         """
         breakdowns = []
 
-        # Find local maxima (energy peaks)
         peaks, _ = find_peaks(energy, distance=20, prominence=0.1)
 
-        # Find local minima (energy valleys)
         valleys, _ = find_peaks(-energy, distance=20, prominence=0.1)
 
         if len(peaks) == 0 or len(valleys) == 0:
             return breakdowns
 
-        # For each valley, check if it's a significant drop from nearby peaks
         for valley_idx in valleys:
             valley_time = times[valley_idx]
             valley_energy = energy[valley_idx]
 
-            # Find nearby peaks before and after
             peaks_before = peaks[peaks < valley_idx]
             peaks_after = peaks[peaks > valley_idx]
 
             if len(peaks_before) == 0 and len(peaks_after) == 0:
                 continue
 
-            # Get closest peaks
             peak_before_energy = energy[peaks_before[-1]] if len(peaks_before) > 0 else 0
             peak_after_energy = energy[peaks_after[0]] if len(peaks_after) > 0 else 0
 
-            # Calculate energy drop
             reference_energy = max(peak_before_energy, peak_after_energy)
             energy_drop = reference_energy - valley_energy
 
-            # Check if drop is significant
             if energy_drop >= self.energy_drop_threshold:
-                # Estimate breakdown duration
                 duration = self._estimate_breakdown_duration(
                     valley_idx, energy, times
                 )
 
                 if duration >= self.min_breakdown_duration:
-                    # Classify breakdown type
                     breakdown_type = self._classify_breakdown(energy_drop)
 
                     breakdowns.append({
@@ -185,9 +171,8 @@ class BreakdownDetector:
             Estimated duration in seconds
         """
         valley_energy = energy[valley_idx]
-        threshold = valley_energy + 0.1  # Energy must stay below this
+        threshold = valley_energy + 0.1
 
-        # Find start of breakdown (going backward)
         start_idx = valley_idx
         for i in range(valley_idx - 1, -1, -1):
             if energy[i] > threshold:
@@ -196,7 +181,6 @@ class BreakdownDetector:
         else:
             start_idx = 0
 
-        # Find end of breakdown (going forward)
         end_idx = valley_idx
         for i in range(valley_idx + 1, len(energy)):
             if energy[i] > threshold:

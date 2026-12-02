@@ -3,7 +3,6 @@ import numpy as np
 import sys
 import os
 
-# Ensure the root of the project is in the path to import services.common...
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..')))
 
 from analysis_modules.key_bpm import analyse
@@ -13,20 +12,18 @@ from tests.synthetic_audio import generate_synthetic_audio
 def test_synthetic_clips():
     sample_rate = 44100
     test_cases = [
-        # bpm, key, expected_camelot, max_bpm_err
         (124, "A minor", "8A", 2.0),
         (128, "C major", "8B", 2.0),
         (174, "F minor", "4A", 2.0),
         (122, "Db major", "3B", 2.0),
-        (120, "C major", "8B", 3.0), # Drift case handling, larger err margin
-        (64, "C major", "8B", 2.0) # Fold case
+        (120, "C major", "8B", 3.0),
+        (64, "C major", "8B", 2.0)
     ]
 
     for target_bpm, key_name, expected_camelot, max_bpm_err in test_cases:
         actual_bpm = target_bpm
-        # apply drift to the 120 bpm case
         if target_bpm == 120:
-            actual_bpm = 120 * 1.02 # 2% drift -> ~122.4
+            actual_bpm = 120 * 1.02
 
         audio = generate_synthetic_audio(actual_bpm, key_name, duration=30.0, sample_rate=sample_rate)
 
@@ -45,8 +42,8 @@ def test_synthetic_clips():
         assert bpm_diff <= max_bpm_err, f"BPM difference {bpm_diff} exceeded max {max_bpm_err} for {target_bpm} BPM"
 
         if target_bpm == 120:
-            # Allow relative major/minor for drift clip
-            allowed = [expected_camelot, "8A"] # C major relative is A minor
+            # See ADR-067: accept relative minor alongside major on the 2% drift clip
+            allowed = [expected_camelot, "8A"]
             assert result['key_camelot'] in allowed, f"Key {result['key_camelot']} not in {allowed}"
         else:
             assert result['key_camelot'] == expected_camelot, f"Key mismatch for {key_name}"

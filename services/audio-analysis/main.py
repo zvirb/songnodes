@@ -34,14 +34,12 @@ from analysis_modules.audio_fetcher import AudioFetcher
 from analysis_modules.advanced_features import analyze_advanced_features
 from analysis_modules import key_bpm
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Import secrets manager for unified credential management
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -53,14 +51,12 @@ except ImportError as e:
     logger.warning("Falling back to environment variables")
     ResourceMonitor = None
 
-# Prometheus metrics
 TRACKS_ANALYZED = Counter('audio_analysis_tracks_analyzed_total', 'Total tracks analyzed')
 TRACKS_FAILED = Counter('audio_analysis_tracks_failed_total', 'Total tracks failed')
 ANALYSIS_DURATION = Histogram('audio_analysis_duration_seconds', 'Audio analysis duration')
 QUEUE_SIZE = Gauge('audio_analysis_queue_size', 'Current queue size')
 ACTIVE_ANALYSES = Gauge('audio_analysis_active_count', 'Active analysis tasks')
 
-# Global state
 db_pool: Optional[asyncpg.Pool] = None
 rabbitmq_connection: Optional[aio_pika.Connection] = None
 rabbitmq_channel: Optional[aio_pika.Channel] = None
@@ -82,12 +78,10 @@ class AudioAnalysisResult(BaseModel):
     energy_curve: list
     beat_grid: list
     bpm: Optional[float]
-    # Advanced features
     timbre: Optional[Dict[str, Any]] = None
     rhythm: Optional[Dict[str, Any]] = None
     mood: Optional[Dict[str, Any]] = None
     genre: Optional[Dict[str, Any]] = None
-    # Spotify-equivalent features (NEW - replaces deprecated Spotify API)
     spotify_features: Optional[Dict[str, Any]] = None
     analysis_version: str
     analyzed_at: datetime
@@ -100,7 +94,6 @@ async def lifespan(app: FastAPI):
     """Initialize and cleanup resources"""
     global db_pool, rabbitmq_connection, rabbitmq_channel, resource_monitor
 
-    # Validate secrets on startup
     try:
         if os.getenv('POSTGRES_PASSWORD') and not validate_secrets():
             logger.error("❌ Required secrets missing - exiting")
@@ -108,26 +101,22 @@ async def lifespan(app: FastAPI):
     except NameError:
         logger.warning("⚠️ Secrets manager not available - skipping validation")
 
-    # Initialize database connection pool. Optional: POST /analyze-url needs neither the database nor RabbitMQ,
-    # so the service starts (and stays healthy) without them; the queue consumer and /analyze need both.
+    # See ADR-068: DB pool and RabbitMQ are optional so /analyze-url runs standalone
     database_url = os.getenv('DATABASE_URL')
     try:
         if not database_url:
             raise RuntimeError('DATABASE_URL is not set')
-        # Memory leak prevention per CLAUDE.md Section 5.3.1:
-        # - max_queries: Recycle connections after 50,000 queries (equivalent to SQLAlchemy pool_recycle)
-        # - max_inactive_connection_lifetime: Close idle connections after 30 minutes
+        # See ADR-068: recycle asyncpg connections after 50k queries or 30m idle to prevent leaks
         db_pool = await asyncpg.create_pool(
             database_url,
             min_size=5,
             max_size=15,
             command_timeout=30,
-            max_queries=50000,  # Recycle connections after 50k queries
-            max_inactive_connection_lifetime=1800  # Close idle connections after 30 min
+            max_queries=50000,
+            max_inactive_connection_lifetime=1800
         )
         logger.info("Database connection pool created successfully")
 
-        # Initialize resource monitor
         if ResourceMonitor:
             resource_monitor = ResourceMonitor(
                 service_name="audio-analysis",
@@ -139,7 +128,6 @@ async def lifespan(app: FastAPI):
         db_pool = None
         logger.warning(f"Database unavailable, continuing without it: {e}")
 
-    # Initialize RabbitMQ - use secrets_manager if available
     try:
         rabbitmq_config = get_rabbitmq_config()
         rabbitmq_host = rabbitmq_config['host']
@@ -163,14 +151,12 @@ async def lifespan(app: FastAPI):
         rabbitmq_channel = await rabbitmq_connection.channel()
         await rabbitmq_channel.set_qos(prefetch_count=1)
 
-        # Declare queue
         queue = await rabbitmq_channel.declare_queue(
             'audio_analysis_queue',
             durable=True
         )
         logger.info("RabbitMQ connection established")
 
-        # Start consuming messages
         asyncio.create_task(consume_analysis_requests(queue))
 
     except Exception as e:
@@ -179,7 +165,6 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Cleanup
     if db_pool:
         await db_pool.close()
         logger.info("Database pool closed")
@@ -206,16 +191,12 @@ async def health_check():
     from fastapi.responses import JSONResponse
 
     try:
-        # Check resource thresholds first (memory, DB pool)
         if resource_monitor and ResourceMonitor:
             try:
-                # Check system memory
                 memory_check = resource_monitor.check_memory()
 
-                # Check database pool
                 pool_check = resource_monitor.check_database_pool()
 
-                # If any critical threshold exceeded, return 503
                 if memory_check.get("status") == "critical" or pool_check.get("status") == "critical":
                     return JSONResponse(
                         status_code=503,
@@ -231,7 +212,6 @@ async def health_check():
                         }
                     )
             except HTTPException as he:
-                # Resource threshold exceeded - return 503
                 raise he
 
         health = {
@@ -242,7 +222,6 @@ async def health_check():
             "rabbitmq": "unknown"
         }
 
-        # Check database
         if db_pool:
             try:
                 async with db_pool.acquire() as conn:
@@ -252,7 +231,6 @@ async def health_check():
                 health["database"] = f"unhealthy: {str(e)}"
                 health["status"] = "degraded"
 
-        # Check RabbitMQ
         if rabbitmq_connection is None:
             health["rabbitmq"] = "not connected (queue consumer off; /analyze-url works without it)"
         elif not rabbitmq_connection.is_closed:
@@ -261,7 +239,6 @@ async def health_check():
             health["rabbitmq"] = "unhealthy"
             health["status"] = "degraded"
 
-        # Add resource monitoring checks
         if resource_monitor:
             health['resources'] = {
                 'memory': resource_monitor.check_memory(),
@@ -274,7 +251,6 @@ async def health_check():
         return health
 
     except HTTPException:
-        # Re-raise 503 errors from resource checks
         raise
     except Exception as e:
         logger.error(f"Health check failed: {str(e)}")
@@ -295,12 +271,9 @@ async def metrics():
     return Response(content=generate_latest(), media_type="text/plain")
 
 
-# POST /analyze-url (AA2): key and BPM of a short clip at a URL (a Deezer preview). The clip lives only in a
-# temporary file for the length of the request.
 ANALYZE_URL_MAX_BYTES = int(os.getenv('ANALYZE_URL_MAX_BYTES', str(5 * 1024 * 1024)))
 ANALYZE_URL_TIMEOUT_SECONDS = float(os.getenv('ANALYZE_URL_TIMEOUT_SECONDS', '20'))
-# The only hosts the service downloads from: Deezer's preview CDN. Fixed in code (no environment override), and
-# the request URL is rebuilt on the matched constant host, so a caller cannot point the service anywhere else.
+# See ADR-068: hardcode Deezer preview CDN hosts with no env override to prevent SSRF
 PREVIEW_HOSTS = (
     'cdnt-preview.dzcdn.net',
     'cdns-preview-0.dzcdn.net', 'cdns-preview-1.dzcdn.net', 'cdns-preview-2.dzcdn.net', 'cdns-preview-3.dzcdn.net',
@@ -424,7 +397,6 @@ async def consume_analysis_requests(queue: aio_pika.Queue):
                 ACTIVE_ANALYSES.inc()
 
                 try:
-                    # Parse message
                     import json
                     data = json.loads(message.body.decode())
                     track_id = data.get('track_id')
@@ -433,10 +405,9 @@ async def consume_analysis_requests(queue: aio_pika.Queue):
 
                     logger.info(f"Processing analysis request for track {track_id}")
 
-                    # Process analysis with timeout
                     result = await asyncio.wait_for(
                         process_track_analysis(track_id, spotify_preview_url, audio_file_path),
-                        timeout=60.0  # 60 second timeout per track
+                        timeout=60.0
                     )
 
                     TRACKS_ANALYZED.inc()
@@ -475,12 +446,10 @@ async def process_track_analysis(
     """
     logger.info(f"Starting analysis for track {track_id}")
 
-    # Check if already analyzed
     if await is_track_analyzed(track_id):
         logger.info(f"Track {track_id} already analyzed, skipping")
         return await get_existing_analysis(track_id)
 
-    # Fetch audio
     audio_fetcher = AudioFetcher()
     audio_data, sample_rate = await audio_fetcher.fetch_audio(
         spotify_preview_url=spotify_preview_url,
@@ -490,26 +459,21 @@ async def process_track_analysis(
     if audio_data is None:
         raise ValueError("Failed to fetch audio from any source")
 
-    # Initialize analyzers
     intro_outro_detector = IntroOutroDetector()
     vocal_detector = VocalDetector()
     breakdown_detector = BreakdownDetector()
     beat_grid_analyzer = BeatGridAnalyzer()
 
-    # Run analysis modules
     intro_duration, outro_duration = intro_outro_detector.detect(audio_data, sample_rate)
     vocal_segments = vocal_detector.detect(audio_data, sample_rate)
     breakdown_timestamps = breakdown_detector.detect(audio_data, sample_rate)
     beat_grid, bpm = beat_grid_analyzer.analyze(audio_data, sample_rate)
 
-    # Calculate energy curve
     energy_curve = intro_outro_detector.calculate_energy_curve(audio_data, sample_rate)
 
-    # Run advanced feature analysis (NEW)
     logger.info(f"Running advanced feature analysis for track {track_id}")
     advanced_features = analyze_advanced_features(audio_data, sample_rate, bpm)
 
-    # Build result
     result = AudioAnalysisResult(
         track_id=track_id,
         intro_duration_seconds=intro_duration,
@@ -519,19 +483,16 @@ async def process_track_analysis(
         energy_curve=energy_curve,
         beat_grid=beat_grid,
         bpm=bpm,
-        # Add advanced features
         timbre=advanced_features.get('timbre'),
         rhythm=advanced_features.get('rhythm'),
         mood=advanced_features.get('mood'),
         genre=advanced_features.get('genre'),
-        # Add Spotify-equivalent features (NEW)
         spotify_features=advanced_features.get('spotify_features'),
-        analysis_version="2.0.0",  # Updated version
+        analysis_version="2.0.0",
         analyzed_at=datetime.utcnow(),
         status="completed"
     )
 
-    # Store in database
     await store_analysis_result(result)
 
     logger.info(f"Completed analysis for track {track_id}")

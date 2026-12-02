@@ -22,7 +22,7 @@ class AdvancedAudioAnalyzer:
     """
 
     def __init__(self):
-        self.sample_rate = 22050  # librosa default
+        self.sample_rate = 22050
 
     def analyze_timbre(self, audio_data: np.ndarray, sr: int) -> Dict[str, Any]:
         """
@@ -46,22 +46,16 @@ class AdvancedAudioAnalyzer:
         logger.info("Analyzing timbre features")
 
         try:
-            # Spectral Centroid - indicates "brightness"
             spectral_centroids = librosa.feature.spectral_centroid(y=audio_data, sr=sr)[0]
 
-            # Zero Crossing Rate - indicates percussiveness
             zcr = librosa.feature.zero_crossing_rate(audio_data)[0]
 
-            # MFCCs - compact representation of spectral envelope
             mfccs = librosa.feature.mfcc(y=audio_data, sr=sr, n_mfcc=13)
 
-            # Spectral Rolloff - frequency below which 85% of energy is contained
             spectral_rolloff = librosa.feature.spectral_rolloff(y=audio_data, sr=sr)[0]
 
-            # Spectral Contrast - difference between peaks and valleys
             spectral_contrast = librosa.feature.spectral_contrast(y=audio_data, sr=sr)
 
-            # Spectral Flatness - how noise-like vs tone-like the sound is
             spectral_flatness = librosa.feature.spectral_flatness(y=audio_data)[0]
 
             return {
@@ -120,16 +114,13 @@ class AdvancedAudioAnalyzer:
         logger.info("Analyzing rhythm features")
 
         try:
-            # Onset strength envelope - percussive events
             onset_env = librosa.onset.onset_strength(y=audio_data, sr=sr)
 
-            # Tempogram - tempo variations over time
             tempogram = librosa.feature.tempogram(
                 onset_envelope=onset_env,
                 sr=sr
             )
 
-            # Detect tempo if not provided
             if bpm is None:
                 tempo, beats = librosa.beat.beat_track(
                     onset_envelope=onset_env,
@@ -137,7 +128,6 @@ class AdvancedAudioAnalyzer:
                 )
                 bpm = float(tempo)
 
-            # Beat histogram - distribution of beat strengths
             beat_frames = librosa.util.peak_pick(
                 onset_env,
                 pre_max=3,
@@ -148,13 +138,10 @@ class AdvancedAudioAnalyzer:
                 wait=10
             )
 
-            # Calculate rhythm complexity (entropy of onset strength)
             rhythm_complexity = float(self._calculate_rhythm_complexity(onset_env))
 
-            # Pulse clarity - how clear the beat is
             pulse_clarity = float(self._calculate_pulse_clarity(tempogram))
 
-            # Syncopation - off-beat emphasis
             syncopation = float(self._calculate_syncopation(onset_env, bpm, sr))
 
             return {
@@ -201,32 +188,25 @@ class AdvancedAudioAnalyzer:
         logger.info("Analyzing mood features")
 
         try:
-            # RMS Energy - overall loudness/intensity
             rms = librosa.feature.rms(y=audio_data)[0]
             energy = float(np.mean(rms))
 
-            # Spectral features for valence estimation
             spectral_centroids = librosa.feature.spectral_centroid(y=audio_data, sr=sr)[0]
             chroma = librosa.feature.chroma_stft(y=audio_data, sr=sr)
 
-            # Dynamic range - variation in loudness
             dynamic_range = float(np.std(rms))
 
-            # Estimate valence from spectral brightness and harmony
             valence = self._estimate_valence(spectral_centroids, chroma)
 
-            # Arousal from energy and tempo
             arousal = self._estimate_arousal(energy, bpm, dynamic_range)
 
-            # Mode detection (major/minor) for emotional context
             chroma_mean = np.mean(chroma, axis=1)
             mode = self._detect_mode(chroma_mean)
 
-            # Classify mood based on valence-arousal model
             mood_category = self._classify_mood(valence, arousal, energy)
 
             return {
-                "energy": float(np.clip(energy * 10, 0, 1)),  # Normalized to 0-1
+                "energy": float(np.clip(energy * 10, 0, 1)),
                 "valence": float(valence),
                 "arousal": float(arousal),
                 "dynamic_range": dynamic_range,
@@ -265,40 +245,31 @@ class AdvancedAudioAnalyzer:
         logger.info("Classifying genre")
 
         try:
-            # Extract additional features for genre classification
             chroma = librosa.feature.chroma_stft(y=audio_data, sr=sr)
             tonnetz = librosa.feature.tonnetz(y=audio_data, sr=sr)
 
-            # Genre heuristics based on audio characteristics
             genre_scores = {}
 
-            # Techno/House: High rhythm complexity, repetitive, high energy
             if rhythm.get('rhythm_complexity', 0) > 0.5 and rhythm.get('beat_regularity', 0) > 0.7:
                 genre_scores['techno/house'] = 0.8
 
-            # Ambient/Downtempo: Low rhythm complexity, low energy
             if rhythm.get('rhythm_complexity', 0) < 0.3 and timbre.get('spectral_centroid', {}).get('mean', 0) < 2000:
                 genre_scores['ambient/downtempo'] = 0.7
 
-            # Drum & Bass/Breakbeat: High rhythm complexity, fast tempo, high syncopation
             if rhythm.get('syncopation', 0) > 0.6 and rhythm.get('rhythm_complexity', 0) > 0.6:
                 genre_scores['drum_and_bass/breakbeat'] = 0.75
 
-            # Trance/Progressive: Moderate rhythm complexity, melodic
             harmonic_complexity = float(np.std(chroma))
             if harmonic_complexity > 0.15 and rhythm.get('pulse_clarity', 0) > 0.6:
                 genre_scores['trance/progressive'] = 0.7
 
-            # Dubstep/Bass Music: High spectral contrast, high bass energy
             if timbre.get('spectral_contrast', {}).get('means', [0])[0] > 20:
                 genre_scores['dubstep/bass'] = 0.65
 
-            # Normalize scores
             if genre_scores:
                 max_score = max(genre_scores.values())
                 genre_scores = {k: v/max_score for k, v in genre_scores.items()}
 
-            # Get top prediction
             top_genre = max(genre_scores.items(), key=lambda x: x[1]) if genre_scores else ("unknown", 0.0)
 
             return {
@@ -312,7 +283,6 @@ class AdvancedAudioAnalyzer:
             logger.error(f"Genre classification failed: {e}")
             return {"primary_genre": "unknown", "confidence": 0.0, "genre_scores": {}}
 
-    # Helper methods
 
     def _classify_timbre(self, spectral_centroids: np.ndarray, zcr: np.ndarray, flatness: np.ndarray) -> str:
         """Classify overall timbre character"""
@@ -333,17 +303,13 @@ class AdvancedAudioAnalyzer:
 
     def _calculate_rhythm_complexity(self, onset_env: np.ndarray) -> float:
         """Calculate rhythm complexity using entropy"""
-        # Normalize onset envelope
         onset_norm = onset_env / (np.sum(onset_env) + 1e-10)
-        # Calculate entropy
         entropy = -np.sum(onset_norm * np.log2(onset_norm + 1e-10))
-        # Normalize to 0-1 range
         max_entropy = np.log2(len(onset_env))
         return entropy / max_entropy if max_entropy > 0 else 0.0
 
     def _calculate_pulse_clarity(self, tempogram: np.ndarray) -> float:
         """Calculate how clear/steady the pulse is"""
-        # Higher std means more tempo variation (less clarity)
         tempo_std = np.std(tempogram, axis=1)
         clarity = 1.0 / (1.0 + np.mean(tempo_std))
         return clarity
@@ -353,13 +319,11 @@ class AdvancedAudioAnalyzer:
         if bpm == 0:
             return 0.0
 
-        # Calculate beat positions
-        beat_length = int(60.0 / bpm * sr / 512)  # hop_length = 512
+        beat_length = int(60.0 / bpm * sr / 512)
 
         if beat_length == 0:
             return 0.0
 
-        # Compare on-beat vs off-beat energy
         on_beat_energy = []
         off_beat_energy = []
 
@@ -374,7 +338,6 @@ class AdvancedAudioAnalyzer:
         on_beat_mean = np.mean(on_beat_energy)
         off_beat_mean = np.mean(off_beat_energy)
 
-        # Syncopation is high when off-beat energy approaches on-beat energy
         if on_beat_mean == 0:
             return 0.0
 
@@ -385,13 +348,11 @@ class AdvancedAudioAnalyzer:
         if len(beat_frames) < 2:
             return 0.0
 
-        # Calculate inter-beat intervals
         intervals = np.diff(beat_frames)
 
         if len(intervals) == 0:
             return 0.0
 
-        # Regularity is inverse of coefficient of variation
         cv = np.std(intervals) / (np.mean(intervals) + 1e-10)
         regularity = 1.0 / (1.0 + cv)
 
@@ -402,26 +363,21 @@ class AdvancedAudioAnalyzer:
         Estimate valence (positivity) from spectral features.
         Brighter, more harmonic content tends to be more positive.
         """
-        brightness = np.mean(spectral_centroids) / 4000.0  # Normalize
-        harmonic_clarity = np.max(chroma, axis=0).mean()  # Strong harmonic content
+        brightness = np.mean(spectral_centroids) / 4000.0
+        harmonic_clarity = np.max(chroma, axis=0).mean()
 
-        # Simple combination (in production, use trained model)
         valence = (brightness * 0.6 + harmonic_clarity * 0.4)
 
-        # Map to -1 to 1 range (negative = sad, positive = happy)
         return np.clip(valence * 2 - 1, -1, 1)
 
     def _estimate_arousal(self, energy: float, bpm: Optional[float], dynamic_range: float) -> float:
         """
         Estimate arousal (excitement) from energy and tempo.
         """
-        # Normalize energy
         energy_norm = np.clip(energy * 10, 0, 1)
 
-        # Normalize BPM (typical range 60-180)
         bpm_norm = 0.5 if bpm is None else np.clip((bpm - 60) / 120, 0, 1)
 
-        # Dynamic range contributes to arousal
         dynamic_norm = np.clip(dynamic_range * 10, 0, 1)
 
         arousal = energy_norm * 0.5 + bpm_norm * 0.3 + dynamic_norm * 0.2
@@ -430,9 +386,8 @@ class AdvancedAudioAnalyzer:
 
     def _detect_mode(self, chroma_mean: np.ndarray) -> str:
         """Detect major vs minor mode from chroma"""
-        # Simple heuristic: check relative strength of major vs minor third
-        major_third_idx = 4  # E in C major
-        minor_third_idx = 3  # Eb in C minor
+        major_third_idx = 4
+        minor_third_idx = 3
 
         if chroma_mean[major_third_idx] > chroma_mean[minor_third_idx]:
             return "major"
@@ -489,27 +444,20 @@ class AdvancedAudioAnalyzer:
         logger.info("Analyzing Spotify-equivalent features")
 
         try:
-            # Detect BPM if not provided
             if bpm is None:
                 tempo, _ = librosa.beat.beat_track(y=audio_data, sr=sr)
                 bpm = float(tempo)
 
-            # DANCEABILITY: Rhythm regularity + beat strength + tempo suitability
             danceability = self._calculate_danceability(audio_data, sr, bpm)
 
-            # ACOUSTICNESS: Acoustic instrument detection via HPSS
             acousticness = self._calculate_acousticness(audio_data, sr)
 
-            # INSTRUMENTALNESS: Inverse of vocal presence
             instrumentalness = self._calculate_instrumentalness(audio_data, sr)
 
-            # LIVENESS: Audience/crowd noise detection
             liveness = self._calculate_liveness(audio_data, sr)
 
-            # SPEECHINESS: Speech-like content detection
             speechiness = self._calculate_speechiness(audio_data, sr)
 
-            # KEY DETECTION: Pitch class (0-11) and mode (0=minor, 1=major)
             key, mode, key_confidence = self._detect_key(audio_data, sr)
 
             return {
@@ -537,7 +485,6 @@ class AdvancedAudioAnalyzer:
         - Tempo suitability for dancing (90-140 BPM ideal)
         - Rhythm stability
         """
-        # Beat tracking
         onset_env = librosa.onset.onset_strength(y=audio_data, sr=sr)
         beat_frames = librosa.util.peak_pick(
             onset_env,
@@ -545,7 +492,6 @@ class AdvancedAudioAnalyzer:
             delta=0.5, wait=10
         )
 
-        # Beat regularity (coefficient of variation of inter-beat intervals)
         if len(beat_frames) > 2:
             intervals = np.diff(beat_frames)
             cv = np.std(intervals) / (np.mean(intervals) + 1e-10)
@@ -553,20 +499,16 @@ class AdvancedAudioAnalyzer:
         else:
             beat_regularity = 0.0
 
-        # Beat strength (mean onset strength)
         beat_strength = np.mean(onset_env) / (np.max(onset_env) + 1e-10)
 
-        # Tempo suitability (peak at 120 BPM, fall off outside 90-140)
         if 90 <= bpm <= 140:
-            tempo_score = 1.0 - abs(bpm - 120) / 30  # Peak at 120, linear decay
+            tempo_score = 1.0 - abs(bpm - 120) / 30
         else:
-            tempo_score = max(0, 1.0 - abs(bpm - 115) / 100)  # Penalize extreme tempos
+            tempo_score = max(0, 1.0 - abs(bpm - 115) / 100)
 
-        # Pulse clarity from tempogram
         tempogram = librosa.feature.tempogram(onset_envelope=onset_env, sr=sr)
         pulse_clarity = self._calculate_pulse_clarity(tempogram)
 
-        # Weighted combination
         danceability = (
             beat_regularity * 0.35 +
             beat_strength * 0.25 +
@@ -585,31 +527,25 @@ class AdvancedAudioAnalyzer:
         - Natural spectral envelope (vs synthetic)
         - Absence of electronic timbres
         """
-        # HPSS - separate harmonic and percussive components
         harmonic, percussive = librosa.effects.hpss(audio_data)
 
-        # Harmonic-to-percussive energy ratio
         harmonic_energy = np.sum(harmonic ** 2)
         percussive_energy = np.sum(percussive ** 2)
         total_energy = harmonic_energy + percussive_energy + 1e-10
 
         harmonic_ratio = harmonic_energy / total_energy
 
-        # Spectral flatness (low = tonal/acoustic, high = noisy/electronic)
         flatness = librosa.feature.spectral_flatness(y=audio_data)[0]
         tonality = 1 - np.mean(flatness)
 
-        # Spectral rolloff (acoustic instruments have lower rolloff)
         rolloff = librosa.feature.spectral_rolloff(y=audio_data, sr=sr)[0]
         rolloff_score = 1 - np.clip(np.mean(rolloff) / (sr / 2), 0, 1)
 
-        # Zero-crossing rate (acoustic has moderate ZCR, electronic can be very low or high)
         zcr = librosa.feature.zero_crossing_rate(audio_data)[0]
         zcr_mean = np.mean(zcr)
-        zcr_score = 1 - abs(zcr_mean - 0.1) / 0.1  # Peak at ~0.1
+        zcr_score = 1 - abs(zcr_mean - 0.1) / 0.1
         zcr_score = np.clip(zcr_score, 0, 1)
 
-        # Weighted combination
         acousticness = (
             harmonic_ratio * 0.4 +
             tonality * 0.3 +
@@ -628,27 +564,21 @@ class AdvancedAudioAnalyzer:
         - Absence of pitch-tracked melodic lines
         - Low spectral centroid variance (vocals vary)
         """
-        # HPSS to separate harmonic (melodic/vocal) from percussive
         harmonic, _ = librosa.effects.hpss(audio_data)
 
-        # Vocal frequency range analysis (80 Hz - 1100 Hz for human voice)
         stft = librosa.stft(audio_data)
         freqs = librosa.fft_frequencies(sr=sr)
         vocal_freq_mask = (freqs >= 80) & (freqs <= 1100)
 
-        # Energy in vocal frequency range
         vocal_band_energy = np.sum(np.abs(stft[vocal_freq_mask, :]) ** 2)
         total_energy = np.sum(np.abs(stft) ** 2) + 1e-10
         vocal_ratio = vocal_band_energy / total_energy
 
-        # Spectral centroid variance (vocals have high variance)
         centroid = librosa.feature.spectral_centroid(y=audio_data, sr=sr)[0]
         centroid_variance = np.std(centroid) / (np.mean(centroid) + 1e-10)
 
-        # Harmonic energy in harmonic component (vocals are very harmonic)
         harmonic_energy_ratio = np.sum(harmonic ** 2) / (np.sum(audio_data ** 2) + 1e-10)
 
-        # Inverse of vocal indicators
         instrumentalness = (
             (1 - np.clip(vocal_ratio * 3, 0, 1)) * 0.4 +
             (1 - np.clip(centroid_variance / 0.5, 0, 1)) * 0.3 +
@@ -666,15 +596,12 @@ class AdvancedAudioAnalyzer:
         - Reverberation (large venue acoustics)
         - Background noise level
         """
-        # Spectral flatness - live recordings have more ambient noise
         flatness = librosa.feature.spectral_flatness(y=audio_data)[0]
         noise_floor = np.mean(flatness)
 
-        # RMS energy variance - live has more dynamic variation
         rms = librosa.feature.rms(y=audio_data)[0]
         energy_variance = np.std(rms) / (np.mean(rms) + 1e-10)
 
-        # High-frequency content (crowd noise, applause)
         stft = librosa.stft(audio_data)
         freqs = librosa.fft_frequencies(sr=sr)
         high_freq_mask = freqs > 4000
@@ -682,10 +609,8 @@ class AdvancedAudioAnalyzer:
         total_energy = np.mean(np.abs(stft)) + 1e-10
         high_freq_ratio = high_freq_energy / total_energy
 
-        # Spectral flux (live recordings have more abrupt spectral changes)
         spectral_flux = np.mean(np.diff(np.abs(stft), axis=1) ** 2)
 
-        # Weighted combination
         liveness = (
             np.clip(noise_floor * 5, 0, 1) * 0.3 +
             np.clip(energy_variance / 2, 0, 1) * 0.3 +
@@ -705,35 +630,28 @@ class AdvancedAudioAnalyzer:
         - Low harmonic stability (speech is less tonal than singing)
         - Rhythmic patterns (syllabic)
         """
-        # Spectral centroid - speech peaks around 1000-3000 Hz
         centroid = librosa.feature.spectral_centroid(y=audio_data, sr=sr)[0]
         centroid_mean = np.mean(centroid)
 
-        # Speech typically 1000-3000 Hz
         if 1000 <= centroid_mean <= 3000:
             centroid_score = 1.0
         else:
             centroid_score = max(0, 1.0 - abs(centroid_mean - 2000) / 2000)
 
-        # Zero-crossing rate - speech has higher ZCR than music
         zcr = librosa.feature.zero_crossing_rate(audio_data)[0]
         zcr_score = np.clip(np.mean(zcr) / 0.15, 0, 1)
 
-        # Harmonic stability - speech is less stable than singing
         tonnetz = librosa.feature.tonnetz(y=audio_data, sr=sr)
         harmonic_instability = np.std(tonnetz)
         instability_score = np.clip(harmonic_instability / 0.5, 0, 1)
 
-        # Spectral flatness - speech is flatter than music
         flatness = librosa.feature.spectral_flatness(y=audio_data)[0]
         flatness_score = np.mean(flatness)
 
-        # MFCC variance - speech has distinct MFCC patterns
         mfccs = librosa.feature.mfcc(y=audio_data, sr=sr, n_mfcc=13)
         mfcc_variance = np.mean(np.std(mfccs, axis=1))
         mfcc_score = np.clip(mfcc_variance / 50, 0, 1)
 
-        # Weighted combination
         speechiness = (
             centroid_score * 0.25 +
             zcr_score * 0.25 +
@@ -754,34 +672,27 @@ class AdvancedAudioAnalyzer:
             - mode: 0 (minor) or 1 (major)
             - confidence: 0-1
         """
-        # Compute chromagram
         chroma = librosa.feature.chroma_cqt(y=audio_data, sr=sr)
 
-        # Average chroma over time
         chroma_mean = np.mean(chroma, axis=1)
 
-        # Normalize
         chroma_mean = chroma_mean / (np.sum(chroma_mean) + 1e-10)
 
-        # Major and minor key profiles (Krumhansl-Schmuckler)
+        # See ADR-067: Krumhansl-Schmuckler major and minor key profile weights
         major_profile = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
         minor_profile = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
 
-        # Normalize profiles
         major_profile = major_profile / np.sum(major_profile)
         minor_profile = minor_profile / np.sum(minor_profile)
 
-        # Correlate with all 12 keys in major and minor
         max_correlation = -1
         best_key = 0
         best_mode = 1
 
         for shift in range(12):
-            # Rotate profiles
             major_rotated = np.roll(major_profile, shift)
             minor_rotated = np.roll(minor_profile, shift)
 
-            # Correlation
             major_corr = np.corrcoef(chroma_mean, major_rotated)[0, 1]
             minor_corr = np.corrcoef(chroma_mean, minor_rotated)[0, 1]
 
@@ -795,8 +706,7 @@ class AdvancedAudioAnalyzer:
                 best_key = shift
                 best_mode = 0
 
-        # Confidence is the correlation strength
-        confidence = np.clip((max_correlation + 1) / 2, 0, 1)  # Map [-1,1] to [0,1]
+        confidence = np.clip((max_correlation + 1) / 2, 0, 1)
 
         return best_key, best_mode, confidence
 
@@ -820,7 +730,6 @@ def analyze_advanced_features(audio_data: np.ndarray, sr: int, bpm: Optional[flo
     mood = analyzer.analyze_mood(audio_data, sr, bpm)
     genre = analyzer.classify_genre(audio_data, sr, timbre, rhythm)
 
-    # NEW: Add Spotify-equivalent features
     spotify_features = analyzer.analyze_spotify_equivalent_features(audio_data, sr, bpm)
 
     return {
@@ -828,5 +737,5 @@ def analyze_advanced_features(audio_data: np.ndarray, sr: int, bpm: Optional[flo
         "rhythm": rhythm,
         "mood": mood,
         "genre": genre,
-        "spotify_features": spotify_features  # NEW
+        "spotify_features": spotify_features
     }

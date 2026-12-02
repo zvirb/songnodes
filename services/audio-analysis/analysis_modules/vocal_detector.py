@@ -52,13 +52,10 @@ class VocalDetector:
             List of dicts with 'start_time', 'end_time', 'confidence', 'type' keys
         """
         try:
-            # Perform harmonic-percussive source separation
             harmonic, percussive = librosa.effects.hpss(audio_data)
 
-            # Analyze harmonic component for vocal characteristics
             vocal_segments = self._analyze_harmonic_component(harmonic, sample_rate)
 
-            # Classify track type
             track_type = self._classify_track_type(vocal_segments, sample_rate)
 
             logger.info(f"Detected {len(vocal_segments)} vocal segments, track type: {track_type}")
@@ -83,7 +80,6 @@ class VocalDetector:
         Returns:
             List of vocal segments
         """
-        # Calculate spectral centroid (brightness indicator)
         spectral_centroid = librosa.feature.spectral_centroid(
             y=harmonic,
             sr=sample_rate,
@@ -91,40 +87,30 @@ class VocalDetector:
             hop_length=self.hop_length
         )[0]
 
-        # Calculate RMS energy of harmonic component
         harmonic_rms = librosa.feature.rms(
             y=harmonic,
             frame_length=self.frame_length,
             hop_length=self.hop_length
         )[0]
 
-        # Normalize
         harmonic_rms_norm = harmonic_rms / np.max(harmonic_rms) if np.max(harmonic_rms) > 0 else harmonic_rms
 
-        # Convert to time
         times = librosa.frames_to_time(
             np.arange(len(harmonic_rms)),
             sr=sample_rate,
             hop_length=self.hop_length
         )
 
-        # Detect vocal-like segments
-        # Vocals typically have higher spectral centroid and sustained harmonic energy
         vocal_mask = (harmonic_rms_norm > self.harmonic_threshold)
 
-        # Find contiguous segments
         segments = self._extract_segments(vocal_mask, times)
 
-        # Add confidence scores based on spectral characteristics
         for segment in segments:
             start_idx = np.argmin(np.abs(times - segment['start_time']))
             end_idx = np.argmin(np.abs(times - segment['end_time']))
 
-            # Calculate average spectral centroid for this segment
             avg_centroid = np.mean(spectral_centroid[start_idx:end_idx])
 
-            # Human voice typically has centroid between 1000-4000 Hz
-            # Higher confidence if in this range
             confidence = self._calculate_vocal_confidence(avg_centroid, sample_rate)
             segment['confidence'] = confidence
             segment['type'] = 'vocal' if confidence > 0.5 else 'melodic'
@@ -148,11 +134,9 @@ class VocalDetector:
 
         for i, is_vocal in enumerate(mask):
             if is_vocal and not in_segment:
-                # Start new segment
                 start_time = times[i]
                 in_segment = True
             elif not is_vocal and in_segment:
-                # End segment
                 end_time = times[i - 1]
                 duration = end_time - start_time
 
@@ -164,7 +148,6 @@ class VocalDetector:
                     })
                 in_segment = False
 
-        # Handle case where segment extends to end
         if in_segment:
             end_time = times[-1]
             duration = end_time - start_time
@@ -188,14 +171,10 @@ class VocalDetector:
         Returns:
             Confidence score between 0 and 1
         """
-        # Typical vocal range: 1000-4000 Hz
-        # Map centroid to confidence score
-        optimal_centroid = 2500.0  # Hz, rough center of vocal range
+        optimal_centroid = 2500.0
 
-        # Calculate distance from optimal
         distance = abs(centroid - optimal_centroid)
 
-        # Convert to confidence (exponential decay)
         confidence = np.exp(-distance / 2000.0)
 
         return float(np.clip(confidence, 0.0, 1.0))
@@ -218,11 +197,9 @@ class VocalDetector:
         if not vocal_segments:
             return 'instrumental'
 
-        # Calculate total duration of vocal segments
         total_vocal_duration = sum(seg['duration'] for seg in vocal_segments)
 
-        # Rough estimate: tracks are typically 30 seconds (Spotify preview)
-        # If >50% has vocals, classify as vocal-heavy
+        # See ADR-067: 15s vocal-heavy threshold assumes 30s preview clips (>50% vocal)
         if total_vocal_duration > 15.0:
             return 'vocal'
         elif total_vocal_duration > 5.0:
