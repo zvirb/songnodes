@@ -15,39 +15,32 @@ logger = structlog.get_logger(__name__)
 
 class AttributionMethod(str, Enum):
     """Attribution methods in order of confidence tier"""
-    # Tier 1: Deterministic, Authoritative (0.99)
     EXACT_API_MATCH = "exact_api_match"
 
-    # Tier 2: Heuristically-Assisted (0.90)
     DISAMBIGUATED_API_MATCH = "disambiguated_api_match"
 
-    # Tier 3: Community-Verified (0.85)
     COMMUNITY_DATABASE_MATCH = "community_database_match"
 
-    # Tier 4: Algorithmic Similarity (0.60-0.80)
     FUZZY_STRING_MATCH = "fuzzy_string_match"
 
-    # Tier 5: Predictive Model (model probability)
     ML_PREDICTION = "ml_prediction"
 
-    # Tier 6: Purely Inferential (0.40)
     CONTEXTUAL_INFERENCE = "contextual_inference"
 
-    # Special: Manual verification (1.0)
     MANUAL_VERIFICATION = "manual_verification"
 
 
 @dataclass
 class ConfidenceScore:
     """Structured confidence score with metadata"""
-    score: float  # 0.0 to 1.0
+    score: float
     method: AttributionMethod
-    source_api: Optional[str] = None  # Which API provided the match
-    disambiguation_factors: Optional[Dict] = None  # Factors used in disambiguation
-    fuzzy_score: Optional[int] = None  # Raw fuzzy match score (0-100)
-    ml_probability: Optional[float] = None  # Raw ML model probability
-    contextual_boost: float = 0.0  # Adjustment from contextual analysis
-    final_score: Optional[float] = None  # Score after adjustments
+    source_api: Optional[str] = None
+    disambiguation_factors: Optional[Dict] = None
+    fuzzy_score: Optional[int] = None
+    ml_probability: Optional[float] = None
+    contextual_boost: float = 0.0
+    final_score: Optional[float] = None
 
 
 class ConfidenceScorer:
@@ -60,17 +53,15 @@ class ConfidenceScorer:
     - Transparent scoring for data quality management
     """
 
-    # Base confidence scores for each tier
     TIER_SCORES = {
         AttributionMethod.EXACT_API_MATCH: 0.99,
         AttributionMethod.DISAMBIGUATED_API_MATCH: 0.90,
         AttributionMethod.COMMUNITY_DATABASE_MATCH: 0.85,
-        AttributionMethod.ML_PREDICTION: None,  # Uses model probability
+        AttributionMethod.ML_PREDICTION: None,
         AttributionMethod.CONTEXTUAL_INFERENCE: 0.40,
         AttributionMethod.MANUAL_VERIFICATION: 1.0,
     }
 
-    # API authority weights for disambiguation
     API_AUTHORITY = {
         'discogs': 1.0,
         'beatport': 0.95,
@@ -101,7 +92,6 @@ class ConfidenceScorer:
         """
         base_score = self.TIER_SCORES[AttributionMethod.EXACT_API_MATCH]
 
-        # Adjust for partial matches
         if match_quality == "partial":
             base_score = 0.95
 
@@ -130,13 +120,11 @@ class ConfidenceScorer:
         """
         base_score = self.TIER_SCORES[AttributionMethod.DISAMBIGUATED_API_MATCH]
 
-        # Penalty for large number of candidates (more ambiguous)
         if num_candidates > 5:
             base_score -= 0.05
         elif num_candidates > 10:
             base_score -= 0.10
 
-        # Boost for strong disambiguation factors
         strong_factors = sum(1 for k, v in disambiguation_factors.items()
                            if k in ['genre_match', 'label_match', 'year_match'] and v)
         if strong_factors >= 2:
@@ -168,11 +156,9 @@ class ConfidenceScorer:
         """
         base_score = self.TIER_SCORES[AttributionMethod.COMMUNITY_DATABASE_MATCH]
 
-        # Boost if has external verification link
         if has_external_link:
             base_score += 0.05
 
-        # Boost based on DJ support (popularity heuristic)
         if dj_support_count:
             if dj_support_count > 100:
                 base_score += 0.05
@@ -209,12 +195,10 @@ class ConfidenceScorer:
             ConfidenceScore with score 0.60-0.80 based on match quality
         """
         if fuzzy_score < threshold:
-            # Below threshold - not a valid match
             score = 0.0
         elif fuzzy_score >= 100:
             score = 0.80
         else:
-            # Linear interpolation: threshold -> 0.60, 100 -> 0.80
             score = 0.60 + ((fuzzy_score - threshold) / (100 - threshold)) * 0.20
 
         return ConfidenceScore(
@@ -262,7 +246,6 @@ class ConfidenceScorer:
         """
         base_score = self.TIER_SCORES[AttributionMethod.CONTEXTUAL_INFERENCE]
 
-        # Adjust by inference strength
         adjusted_score = base_score + (inference_strength * 0.20)
 
         return ConfidenceScore(
@@ -291,7 +274,6 @@ class ConfidenceScorer:
         """
         boost = 0.0
 
-        # DJ affinity boost (max +0.10)
         if dj_affinity > 0.8:
             boost += 0.10
         elif dj_affinity > 0.6:
@@ -299,7 +281,6 @@ class ConfidenceScorer:
         elif dj_affinity > 0.4:
             boost += 0.02
 
-        # Coherence boost (max +0.10)
         if coherence_score > 0.8:
             boost += 0.10
         elif coherence_score > 0.6:
@@ -307,7 +288,6 @@ class ConfidenceScorer:
         elif coherence_score > 0.4:
             boost += 0.02
 
-        # Penalty for poor coherence
         if coherence_score < 0.3:
             boost -= 0.10
 
@@ -344,15 +324,15 @@ class ConfidenceScorer:
             Quality tier name
         """
         if confidence_score >= 0.95:
-            return "VERIFIED"  # Highest quality, production-ready
+            return "VERIFIED"
         elif confidence_score >= 0.85:
-            return "HIGH"  # High quality, suitable for most use cases
+            return "HIGH"
         elif confidence_score >= 0.70:
-            return "MEDIUM"  # Moderate quality, use with caution
+            return "MEDIUM"
         elif confidence_score >= 0.50:
-            return "LOW"  # Low quality, exploratory use only
+            return "LOW"
         else:
-            return "UNCERTAIN"  # Very low quality, likely incorrect
+            return "UNCERTAIN"
 
     def should_flag_for_review(
         self,

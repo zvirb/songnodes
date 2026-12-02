@@ -141,7 +141,7 @@ async def search_tracks(request: Request, service: str, q: str, limit: int) -> D
                     response.raise_for_status()
                     data = await response.json()
 
-                    # fake_music_services returns items directly, real tidal might return tracks.items or items directly
+                    # See ADR-087: accept both flat items and nested tracks.items Tidal response shapes
                     tracks = data.get("tracks", {}).get("items")
                     if tracks is None:
                         tracks = data.get("items", [])

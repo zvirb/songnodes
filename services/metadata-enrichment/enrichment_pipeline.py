@@ -62,21 +62,18 @@ class MetadataEnrichmentPipeline:
         self.db_session_factory = db_session_factory
         self.redis_client = redis_client
 
-        # Initialize fuzzy matcher for Unknown artist detection
         self.fuzzy_matcher = LabelAwareFuzzyMatcher(
             spotify_client=spotify_client,
             musicbrainz_client=musicbrainz_client,
             discogs_client=discogs_client,
-            tidal_client=tidal_client  # Now integrated
+            tidal_client=tidal_client
         )
 
-        # Initialize artist populator
         self.artist_populator = ArtistPopulator(
             db_session_factory=db_session_factory,
             spotify_client=spotify_client
         )
 
-        # Initialize framework components
         self.title_normalizer = TitleNormalizer()
         self.fuzzy_title_matcher = FuzzyTitleMatcher(threshold=85)
         self.dj_profiler = DJProfiler(db_session_factory=db_session_factory)
@@ -105,7 +102,6 @@ class MetadataEnrichmentPipeline:
             title=task.track_title
         )
 
-        # Check if we should use cache
         if not task.force_refresh:
             cache_key = self._get_cache_key(task.track_id)
             cached_result = await self.redis_client.get(cache_key)
@@ -128,7 +124,6 @@ class MetadataEnrichmentPipeline:
                 )
 
         try:
-            # STEP 0: Parse and normalize title (Framework Section III/IV)
             parsed_title = self.title_normalizer.parse_title(task.track_title)
             normalized_title = parsed_title.normalized_title
 
@@ -141,7 +136,6 @@ class MetadataEnrichmentPipeline:
                 label=parsed_title.label
             )
 
-            # Store parsed information for downstream use
             metadata['parsed_title'] = {
                 'normalized': normalized_title,
                 'clean': parsed_title.clean_title,
@@ -151,9 +145,6 @@ class MetadataEnrichmentPipeline:
                 'label': parsed_title.label
             }
 
-            # STEP 0.05: Serato file-based enrichment (if file_path available)
-            # Extract BPM, key, and other metadata directly from Serato tags in audio file
-            # This is FAST (local file read) and ACCURATE (DJ-grade analysis)
             if self.serato_client and self.serato_client.is_available() and task.file_path:
                 logger.info("Step 0.05: Serato file extraction", file_path=task.file_path)
                 try:
@@ -178,7 +169,6 @@ class MetadataEnrichmentPipeline:
                     )
                     errors.append(f"Serato extraction error: {str(e)}")
 
-            # STEP 0.1: Check ISRC availability (CRITICAL for deduplication)
             isrc = task.existing_isrc or metadata.get('isrc')
             if not isrc:
                 logger.warning(
@@ -188,7 +178,6 @@ class MetadataEnrichmentPipeline:
                     title=task.track_title
                 )
 
-            # STEP 0.5: Fuzzy match for tracks with Unknown/missing artists
             unknown_artist_indicators = ['unknown', 'various artists', 'various', 'unknown artist', None, '']
             artist_is_unknown = (
                 not task.artist_name or
@@ -202,7 +191,6 @@ class MetadataEnrichmentPipeline:
                 )
 
                 try:
-                    # Run fuzzy matcher
                     match = await self.fuzzy_matcher.match_track(
                         scraped_title=task.track_title,
                         scraped_artist=task.artist_name,
@@ -220,7 +208,6 @@ class MetadataEnrichmentPipeline:
                             service=match.service
                         )
 
-                        # Populate artists from the matched track
                         if match.service == 'spotify' and match.service_id:
                             populated = await self.artist_populator.populate_artists_from_spotify(
                                 track_id=UUID(task.track_id),
@@ -233,12 +220,10 @@ class MetadataEnrichmentPipeline:
                                     track_id=task.track_id,
                                     artists=match.artists
                                 )
-                                # Update metadata with fuzzy match results
                                 metadata['fuzzy_matched'] = True
                                 metadata['fuzzy_match_confidence'] = match.confidence_score
                                 metadata['fuzzy_match_service'] = match.service
 
-                                # Use the spotify_id for enrichment
                                 if not task.existing_spotify_id:
                                     task.existing_spotify_id = match.service_id
                                     logger.info("Using fuzzy-matched spotify_id for enrichment")
@@ -256,7 +241,6 @@ class MetadataEnrichmentPipeline:
                     )
                     errors.append(f"Fuzzy matching error: {str(e)}")
 
-            # STEP 1: Primary enrichment via Spotify (if spotify_id available) - INDEPENDENT
             if task.existing_spotify_id:
                 logger.info("Step 1: Enriching from Spotify ID", spotify_id=task.existing_spotify_id)
                 try:
@@ -267,7 +251,6 @@ class MetadataEnrichmentPipeline:
                         metadata.update(spotify_data)
                         logger.info("✓ Spotify enrichment successful")
 
-                        # CRITICAL: Check if ISRC was obtained from Spotify
                         if spotify_data.get('isrc') and not isrc:
                             isrc = spotify_data['isrc']
                             logger.info("✓ ISRC populated from Spotify", isrc=isrc)
@@ -280,14 +263,12 @@ class MetadataEnrichmentPipeline:
                     )
                     errors.append(f"Spotify enrichment error: {str(e)}")
 
-            # STEP 2: Enrichment via ISRC (if available or obtained from Spotify)
             if not isrc:
-                isrc = metadata.get('isrc')  # Check again in case Spotify provided it
+                isrc = metadata.get('isrc')
 
             if isrc:
                 logger.info("Step 2: Enriching from ISRC", isrc=isrc)
 
-                # Try Spotify ISRC search if we don't have Spotify data yet - only if client exists
                 if self.spotify_client and EnrichmentSource.SPOTIFY not in sources_used:
                     try:
                         spotify_isrc_data = await self.spotify_client.search_by_isrc(isrc)
@@ -302,7 +283,6 @@ class MetadataEnrichmentPipeline:
                         )
                         errors.append(f"Spotify ISRC search error: {str(e)}")
 
-                # Tidal enrichment via ISRC - INDEPENDENT (business critical)
                 logger.info(f"🔍 Tidal client check: client={self.tidal_client is not None}, TIDAL in sources={EnrichmentSource.TIDAL in sources_used}")
                 if self.tidal_client and EnrichmentSource.TIDAL not in sources_used:
                     logger.info("🎵 Attempting Tidal ISRC enrichment", isrc=isrc)
@@ -327,7 +307,6 @@ class MetadataEnrichmentPipeline:
                     if EnrichmentSource.TIDAL in sources_used:
                         logger.info("ℹ️ Skipping Tidal ISRC enrichment - already enriched")
 
-                # MusicBrainz enrichment via ISRC - INDEPENDENT (fails gracefully)
                 try:
                     mb_data = await self.musicbrainz_client.search_by_isrc(isrc)
                     if mb_data:
@@ -342,7 +321,6 @@ class MetadataEnrichmentPipeline:
                     )
                     errors.append(f"MusicBrainz ISRC error: {str(e)}")
 
-            # STEP 3: Text-based search fallback - INDEPENDENT
             if EnrichmentSource.SPOTIFY not in sources_used:
                 logger.info(
                     "Step 3: Text-based search fallback",
@@ -350,7 +328,6 @@ class MetadataEnrichmentPipeline:
                     title=task.track_title
                 )
 
-                # Try Spotify search - only if client exists
                 if self.spotify_client:
                     try:
                         spotify_search = await self.spotify_client.search_track(
@@ -370,7 +347,6 @@ class MetadataEnrichmentPipeline:
                         )
                         errors.append(f"Spotify text search error: {str(e)}")
 
-                # Try Tidal search - INDEPENDENT (business critical)
                 if self.tidal_client and EnrichmentSource.TIDAL not in sources_used:
                     try:
                         tidal_search = await self.tidal_client.search_track(
@@ -393,11 +369,9 @@ class MetadataEnrichmentPipeline:
                     if not self.tidal_client and EnrichmentSource.TIDAL not in sources_used:
                         logger.debug("Skipping Tidal text search - no client available (missing token)")
 
-                # Update ISRC if we got it from search
                 if metadata.get('isrc') and not isrc:
                     isrc = metadata['isrc']
 
-            # STEP 4: MusicBrainz text search - INDEPENDENT (always runs if not already enriched)
             if EnrichmentSource.MUSICBRAINZ not in sources_used:
                 logger.info("Step 4: MusicBrainz text search")
 
@@ -411,7 +385,6 @@ class MetadataEnrichmentPipeline:
                         metadata.update(mb_search)
                         logger.info("✓ MusicBrainz text search successful")
 
-                        # CRITICAL: Check if ISRC was obtained from MusicBrainz
                         if mb_search.get('isrc') and not isrc:
                             isrc = mb_search['isrc']
                             logger.info("✓ ISRC populated from MusicBrainz", isrc=isrc)
@@ -424,7 +397,6 @@ class MetadataEnrichmentPipeline:
                     )
                     errors.append(f"MusicBrainz text search error: {str(e)}")
 
-            # STEP 5: Discogs for release-specific metadata
             logger.info("Step 5: Discogs enrichment")
             if self.discogs_client:
                 discogs_data = await self.discogs_client.search(
@@ -438,7 +410,6 @@ class MetadataEnrichmentPipeline:
             else:
                 logger.debug("Skipping Discogs enrichment - no client available (missing credentials)")
 
-            # STEP 6: Last.fm for tags and popularity
             logger.info("Step 6: Last.fm enrichment")
             if self.lastfm_client:
                 lastfm_data = await self.lastfm_client.get_track_info(
@@ -452,10 +423,8 @@ class MetadataEnrichmentPipeline:
             else:
                 logger.debug("Skipping Last.fm enrichment - no client available (missing credentials)")
 
-            # STEP 7: Audio features (BPM, key) enrichment
             logger.info("Step 7: Audio features enrichment (BPM, key)")
 
-            # Try AcousticBrainz if we have MusicBrainz ID (free, good coverage for older tracks)
             musicbrainz_id = metadata.get('musicbrainz_id')
             if musicbrainz_id and self.acousticbrainz_client:
                 ab_features = await self.acousticbrainz_client.get_audio_features(musicbrainz_id)
@@ -467,7 +436,6 @@ class MetadataEnrichmentPipeline:
                         metadata['key_confidence'] = ab_features.get('key_confidence')
                     logger.info("✓ AcousticBrainz audio features retrieved", **ab_features)
 
-            # Fallback: GetSongBPM if no BPM/key yet (free with attribution)
             if (not metadata.get('bpm') or not metadata.get('key')) and self.getsongbpm_client:
                 gsbpm_features = await self.getsongbpm_client.search(task.artist_name, task.track_title)
                 if gsbpm_features:
@@ -477,12 +445,11 @@ class MetadataEnrichmentPipeline:
                         metadata['key'] = gsbpm_features['key']
                     logger.info("✓ GetSongBPM audio features retrieved", **gsbpm_features)
 
-            # Derive Camelot key from the original key name (shared spec; None when unparseable)
+            # See ADR-087: derive Camelot key via shared spec; None when unparseable
             camelot_key = to_camelot(metadata['key']) if isinstance(metadata.get('key'), str) else None
             if camelot_key:
                 metadata['camelot_key'] = camelot_key
 
-            # FINAL ISRC CHECK: Log warning if still missing
             final_isrc = metadata.get('isrc')
             if not final_isrc:
                 logger.warning(
@@ -499,7 +466,6 @@ class MetadataEnrichmentPipeline:
                     isrc=final_isrc
                 )
 
-            # Calculate confidence score based on enrichment method (Framework Section VII)
             confidence_score = await self._calculate_confidence_score(
                 task=task,
                 metadata=metadata,
@@ -507,7 +473,6 @@ class MetadataEnrichmentPipeline:
                 parsed_title=parsed_title
             )
 
-            # Store confidence score in metadata
             metadata['confidence_score'] = confidence_score.score
             metadata['confidence_method'] = confidence_score.method.value
             metadata['confidence_tier'] = self.confidence_scorer.get_quality_tier(
@@ -522,28 +487,23 @@ class MetadataEnrichmentPipeline:
                 tier=metadata['confidence_tier']
             )
 
-            # Update database with enriched metadata
             await self._update_track_in_database(task.track_id, metadata, sources_used)
 
-            # CRITICAL FIX: Create artist relationships if we have artist data
+            # See ADR-087: populate artist links from Spotify ID first before metadata fallback
             if metadata.get('spotify_id'):
-                # ALWAYS try to populate artists from Spotify ID first
                 await self.artist_populator.populate_artists_from_spotify(
                     track_id=UUID(task.track_id),
                     spotify_track_id=metadata['spotify_id']
                 )
             elif metadata.get('artists') and isinstance(metadata['artists'], list):
-                # Fallback to metadata artists if no Spotify ID
                 await self._create_artist_relationships(task.track_id, metadata['artists'])
 
-            # Update enrichment status
             await self._update_enrichment_status(
                 task.track_id,
                 "completed" if sources_used else "failed",
                 len(sources_used)
             )
 
-            # Determine final status
             if len(sources_used) >= 2:
                 status = EnrichmentStatus.COMPLETED
             elif len(sources_used) == 1:
@@ -565,7 +525,6 @@ class MetadataEnrichmentPipeline:
                 timestamp=datetime.now()
             )
 
-            # Cache the result (cache for 7 days)
             cache_key = self._get_cache_key(task.track_id)
             cache_data = {
                 'status': status.value,
@@ -599,7 +558,6 @@ class MetadataEnrichmentPipeline:
                 duration=f"{duration:.2f}s"
             )
 
-            # Update enrichment status as failed
             await self._update_enrichment_status(task.track_id, "failed", 0, error_msg)
 
             return EnrichmentResult(
@@ -632,7 +590,6 @@ class MetadataEnrichmentPipeline:
         """Update track in database with enriched metadata"""
         try:
             async with self.db_session_factory() as session:
-                # Build update query dynamically based on available metadata
                 updates = []
                 params = {'track_id': track_id}
 
@@ -660,24 +617,20 @@ class MetadataEnrichmentPipeline:
                     updates.append("key = :key")
                     params['key'] = metadata['key']
 
-                # Release date
                 album = metadata.get('album', {})
                 if album.get('release_date'):
                     updates.append("release_date = :release_date")
-                    # Handle different date formats - convert to date object
                     from datetime import date
                     date_str = album['release_date']
-                    if len(date_str) == 4:  # Year only
+                    if len(date_str) == 4:
                         params['release_date'] = date(int(date_str), 1, 1)
                     else:
-                        # Parse YYYY-MM-DD or YYYY-MM format
                         parts = date_str.split('-')
                         year = int(parts[0])
                         month = int(parts[1]) if len(parts) > 1 else 1
                         day = int(parts[2]) if len(parts) > 2 else 1
                         params['release_date'] = date(year, month, day)
 
-                # Genre from Discogs or Last.fm
                 if metadata.get('genre'):
                     updates.append("genre = :genre")
                     if isinstance(metadata['genre'], list):
@@ -685,7 +638,6 @@ class MetadataEnrichmentPipeline:
                     else:
                         params['genre'] = metadata['genre']
 
-                # Album artwork URLs from Spotify/Tidal/MusicBrainz
                 if metadata.get('album_artwork_small'):
                     updates.append("album_artwork_small = :album_artwork_small")
                     params['album_artwork_small'] = metadata['album_artwork_small']
@@ -698,7 +650,6 @@ class MetadataEnrichmentPipeline:
                     updates.append("album_artwork_large = :album_artwork_large")
                     params['album_artwork_large'] = metadata['album_artwork_large']
 
-                # Update metadata JSONB with all enrichment data
                 enrichment_data = {
                     'musicbrainz_id': metadata.get('musicbrainz_id'),
                     'discogs_id': metadata.get('discogs_id'),
@@ -711,7 +662,6 @@ class MetadataEnrichmentPipeline:
                     'enriched_at': datetime.now().isoformat()
                 }
 
-                # Use named parameters for SQLAlchemy text()
                 updates.append("metadata = COALESCE(metadata, '{}'::jsonb) || CAST(:enrichment_data AS jsonb)")
                 params['enrichment_data'] = json.dumps(enrichment_data)
 
@@ -741,7 +691,6 @@ class MetadataEnrichmentPipeline:
     ):
         """Update or create enrichment status record"""
         try:
-            # Determine if this is a retriable error (circuit breaker)
             is_retriable = False
             if error_message and 'Circuit breaker' in error_message and 'is OPEN' in error_message:
                 is_retriable = True
@@ -803,14 +752,13 @@ class MetadataEnrichmentPipeline:
 
             for position, artist_data in enumerate(artists):
                 artist_name = artist_data.get('name')
-                # Handle both 'spotify_id' and 'id' field names from different API responses
+                # See ADR-087: accept both spotify_id and id keys across provider payloads
                 artist_spotify_id = artist_data.get('spotify_id') or artist_data.get('id')
 
                 if not artist_name:
                     logger.warning("Artist missing name - skipping", artist_data=artist_data)
                     continue
 
-                # Get or create artist record
                 artist_id = await self.artist_populator.get_or_create_artist(
                     name=artist_name,
                     spotify_id=artist_spotify_id,
@@ -825,7 +773,6 @@ class MetadataEnrichmentPipeline:
                     )
                     continue
 
-                # Link artist to track
                 await self.artist_populator.link_artist_to_track(
                     track_id=track_uuid,
                     artist_id=artist_id,
@@ -876,10 +823,8 @@ class MetadataEnrichmentPipeline:
         """
         from main import EnrichmentSource
 
-        # Determine primary attribution method
         confidence_score = None
 
-        # Tier 1: Exact API match via ISRC or Spotify ID
         if task.existing_spotify_id or task.existing_isrc:
             if EnrichmentSource.SPOTIFY in sources_used:
                 confidence_score = self.confidence_scorer.score_exact_api_match(
@@ -892,18 +837,14 @@ class MetadataEnrichmentPipeline:
                     match_quality='exact'
                 )
 
-        # Tier 2: Disambiguated match (if we did fuzzy matching)
         elif metadata.get('fuzzy_matched'):
-            # Fuzzy match confidence already stored
             fuzzy_confidence = metadata.get('fuzzy_match_confidence', 85)
             confidence_score = self.confidence_scorer.score_fuzzy_match(
                 fuzzy_score=fuzzy_confidence,
                 threshold=85
             )
 
-        # Tier 3: Text search with normalization
         elif EnrichmentSource.SPOTIFY in sources_used or EnrichmentSource.MUSICBRAINZ in sources_used:
-            # Text-based search - lower confidence than exact match
             api_name = 'spotify' if EnrichmentSource.SPOTIFY in sources_used else 'musicbrainz'
             confidence_score = self.confidence_scorer.score_disambiguated_match(
                 api_name=api_name,
@@ -911,10 +852,9 @@ class MetadataEnrichmentPipeline:
                     'title_normalized': True,
                     'label_match': parsed_title.label is not None
                 },
-                num_candidates=1  # We only take best match
+                num_candidates=1
             )
 
-        # Tier 4: Community database
         elif EnrichmentSource.DISCOGS in sources_used or EnrichmentSource.LASTFM in sources_used:
             api_name = 'discogs' if EnrichmentSource.DISCOGS in sources_used else 'lastfm'
             confidence_score = self.confidence_scorer.score_community_match(
@@ -922,33 +862,27 @@ class MetadataEnrichmentPipeline:
                 has_external_link=metadata.get('discogs_id') is not None
             )
 
-        # Fallback: Low confidence if no good matches
         else:
             confidence_score = self.confidence_scorer.score_contextual_inference(
                 inference_strength=0.3
             )
 
-        # Apply contextual boost if we have DJ and setlist information
         if hasattr(task, 'dj_name') and hasattr(task, 'playlist_id') and hasattr(task, 'track_position'):
             try:
-                # Build DJ profile for affinity calculation
                 dj_profile = await self.dj_profiler.build_profile(task.dj_name)
 
-                # Get setlist context
                 setlist_context = await self.dj_profiler.get_setlist_context(
                     task.playlist_id,
                     task.track_position
                 )
 
                 if dj_profile and setlist_context and metadata.get('artists'):
-                    # Calculate artist affinity
                     primary_artist = metadata['artists'][0]['name'] if isinstance(metadata['artists'], list) else metadata.get('artist_name', '')
                     dj_affinity = self.dj_profiler.calculate_artist_affinity(
                         dj_profile,
                         primary_artist
                     )
 
-                    # Check contextual coherence
                     coherence_scores = self.dj_profiler.check_contextual_coherence(
                         setlist_context,
                         {
@@ -959,7 +893,6 @@ class MetadataEnrichmentPipeline:
                         }
                     )
 
-                    # Apply boost
                     confidence_score = self.confidence_scorer.apply_contextual_boost(
                         confidence_score,
                         dj_affinity=dj_affinity,

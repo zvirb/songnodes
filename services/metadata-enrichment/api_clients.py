@@ -15,7 +15,6 @@ import aiohttp
 import redis.asyncio as aioredis
 import structlog
 
-# Use shared circuit breaker from common module
 from common.api_gateway.circuit_breaker import CircuitBreaker
 
 from retry_handler import fetch_with_exponential_backoff, RetryExhausted
@@ -23,16 +22,10 @@ from abbreviation_expander import get_abbreviation_expander
 
 logger = structlog.get_logger(__name__)
 
-# ===================
-# RETRY CONFIGURATION
-# ===================
 API_MAX_RETRIES = int(os.getenv('API_MAX_RETRIES', '5'))
 API_INITIAL_DELAY = float(os.getenv('API_INITIAL_DELAY', '1.0'))
 API_MAX_DELAY = float(os.getenv('API_MAX_DELAY', '60.0'))
 
-# ===================
-# SPOTIFY CLIENT
-# ===================
 class SpotifyClient:
     """Spotify Web API client with OAuth 2.0 and rate limiting"""
 
@@ -40,12 +33,12 @@ class SpotifyClient:
         self.client_id = client_id
         self.client_secret = client_secret
         self.redis_client = redis_client
-        self.db_session_factory = db_session_factory  # For user token retrieval
+        self.db_session_factory = db_session_factory
         self.base_url = "https://api.spotify.com/v1"
         self.token_url = "https://accounts.spotify.com/api/token"
         self.access_token = None
         self.token_expires_at = 0
-        self.user_token_mode = db_session_factory is not None  # Use user tokens if DB available
+        self.user_token_mode = db_session_factory is not None
         self.circuit_breaker = CircuitBreaker(
             failure_threshold=5,
             timeout=60,
@@ -63,7 +56,6 @@ class SpotifyClient:
             from datetime import datetime, timedelta, timezone
 
             async with self.db_session_factory() as session:
-                # Get token with refresh capability
                 result = await session.execute(
                     text("""
                         SELECT access_token, refresh_token, expires_at
@@ -79,18 +71,16 @@ class SpotifyClient:
                     logger.warning("⚠️ No Spotify user token found in database")
                     return None
 
-                # Check if token is still valid (with 24-hour buffer for proactive refresh)
+                # See ADR-087: proactively refresh Spotify user tokens within 24h using timezone-aware timestamps
                 expires_at = row.expires_at
-                # Ensure both datetimes are timezone-aware for comparison
                 now_utc = datetime.now(timezone.utc) if expires_at.tzinfo else datetime.now()
 
-                # Proactive refresh: refresh if expiring within 24 hours
                 time_until_expiry = expires_at - now_utc
 
-                if time_until_expiry.total_seconds() > 24 * 3600:  # More than 24 hours remaining
+                if time_until_expiry.total_seconds() > 24 * 3600:
                     logger.debug("✅ Retrieved valid Spotify user token from database")
                     return row.access_token
-                elif time_until_expiry.total_seconds() > 0:  # Expiring within 24 hours but not expired
+                elif time_until_expiry.total_seconds() > 0:
                     logger.info(f"⚠️ Spotify token expiring in {time_until_expiry.total_seconds() / 3600:.1f} hours, proactively refreshing...")
                     if row.refresh_token:
                         new_token = await self._refresh_user_token(row.refresh_token)
@@ -99,12 +89,11 @@ class SpotifyClient:
                             return new_token
                         else:
                             logger.warning("⚠️ Failed to refresh token, using existing token until expiry")
-                            return row.access_token  # Use existing token until it expires
+                            return row.access_token
                     else:
                         logger.warning("⚠️ No refresh token available, using existing token until expiry")
                         return row.access_token
 
-                # Token expired - try to refresh
                 if row.refresh_token:
                     logger.warning("❌ Spotify user token EXPIRED, attempting refresh...")
                     new_token = await self._refresh_user_token(row.refresh_token)
@@ -128,7 +117,6 @@ class SpotifyClient:
             from sqlalchemy import text
             from datetime import datetime, timedelta, timezone
 
-            # Request new access token using refresh token
             auth_str = f"{self.client_id}:{self.client_secret}"
             auth_bytes = auth_str.encode('utf-8')
             auth_base64 = base64.b64encode(auth_bytes).decode('utf-8')
@@ -148,11 +136,10 @@ class SpotifyClient:
                     if response.status == 200:
                         token_data = await response.json()
                         new_access_token = token_data['access_token']
-                        new_refresh_token = token_data.get('refresh_token', refresh_token)  # Spotify may not return new refresh token
+                        new_refresh_token = token_data.get('refresh_token', refresh_token)
                         expires_in = token_data['expires_in']
                         expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
 
-                        # Update database with new token
                         if self.db_session_factory:
                             async with self.db_session_factory() as db_session:
                                 await db_session.execute(
@@ -185,7 +172,6 @@ class SpotifyClient:
 
     async def _get_access_token(self) -> str:
         """Get Spotify access token - prefers user tokens over client credentials"""
-        # Try user token first
         if self.user_token_mode:
             user_token = await self._get_user_token_from_db()
             if user_token:
@@ -194,11 +180,9 @@ class SpotifyClient:
             else:
                 logger.info("No user token available, falling back to client credentials")
 
-        # Fallback to client credentials flow
         if self.access_token and time.time() < self.token_expires_at:
             return self.access_token
 
-        # Check cache
         cache_key = f"spotify:token:{self.client_id}"
         cached_token = await self.redis_client.get(cache_key)
         if cached_token:
@@ -207,7 +191,6 @@ class SpotifyClient:
             self.token_expires_at = token_data['expires_at']
             return self.access_token
 
-        # Request new token
         auth_str = f"{self.client_id}:{self.client_secret}"
         auth_bytes = auth_str.encode('utf-8')
         auth_base64 = base64.b64encode(auth_bytes).decode('utf-8')
@@ -225,9 +208,8 @@ class SpotifyClient:
                     token_data = await response.json()
                     self.access_token = token_data['access_token']
                     expires_in = token_data['expires_in']
-                    self.token_expires_at = time.time() + expires_in - 60  # 60s buffer
+                    self.token_expires_at = time.time() + expires_in - 60  # See ADR-087: 60s expiry buffer for Spotify client-credentials token cache
 
-                    # Cache token
                     cache_data = {
                         'access_token': self.access_token,
                         'expires_at': self.token_expires_at
@@ -249,7 +231,6 @@ class SpotifyClient:
         query = f"artist:{artist} track:{title}"
         cache_key = f"spotify:search:{hashlib.md5(query.encode()).hexdigest()}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("Spotify search cache hit", query=query)
@@ -270,7 +251,6 @@ class SpotifyClient:
                             track = data['tracks']['items'][0]
                             result = self._extract_track_metadata(track)
 
-                            # Cache for 7 days
                             await self.redis_client.setex(
                                 cache_key,
                                 7 * 24 * 3600,
@@ -316,7 +296,6 @@ class SpotifyClient:
         """
         await self.rate_limiter.wait()
 
-        # Build search query
         if artist and artist.lower() not in ['unknown', 'various artists']:
             query = f"track:{title} artist:{artist}"
         else:
@@ -324,7 +303,6 @@ class SpotifyClient:
 
         cache_key = f"spotify:search_multi:{hashlib.md5(query.encode()).hexdigest()}:{limit}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("Spotify multi-search cache hit", query=query)
@@ -344,10 +322,8 @@ class SpotifyClient:
 
                         results = []
                         for track in data['tracks']['items']:
-                            # Extract basic metadata
                             metadata = self._extract_track_metadata(track)
 
-                            # Get album details for label info
                             album_id = track['album']['id']
                             album_details = await self._get_album_label(album_id)
                             if album_details:
@@ -355,7 +331,6 @@ class SpotifyClient:
 
                             results.append(metadata)
 
-                        # Cache for 7 days
                         await self.redis_client.setex(
                             cache_key,
                             7 * 24 * 3600,
@@ -402,7 +377,6 @@ class SpotifyClient:
         all_results = []
         seen_ids = set()
 
-        # Get search variants for artist (if provided)
         artist_variants = [artist] if artist else [None]
         if artist and expander.is_abbreviation(artist):
             artist_variants = await expander.get_search_variants(
@@ -415,7 +389,6 @@ class SpotifyClient:
                 variants=artist_variants
             )
 
-        # Search with each artist variant
         for artist_variant in artist_variants:
             results = await self.search_track_multiple(
                 artist=artist_variant,
@@ -423,7 +396,6 @@ class SpotifyClient:
                 limit=limit
             )
 
-            # Deduplicate by track ID
             for result in results:
                 track_id = result.get('id')
                 if track_id and track_id not in seen_ids:
@@ -438,7 +410,7 @@ class SpotifyClient:
             unique_results=len(all_results)
         )
 
-        return all_results[:limit * 2]  # Allow more results when using expansions
+        return all_results[:limit * 2]
 
     async def _get_album_label(self, album_id: str) -> Optional[Dict[str, Any]]:
         """
@@ -449,7 +421,6 @@ class SpotifyClient:
         """
         cache_key = f"spotify:album_label:{album_id}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             return json.loads(cached)
@@ -470,7 +441,6 @@ class SpotifyClient:
                         'release_date': album.get('release_date')
                     }
 
-                    # Cache for 30 days (labels don't change)
                     await self.redis_client.setex(
                         cache_key,
                         30 * 24 * 3600,
@@ -488,7 +458,6 @@ class SpotifyClient:
 
         cache_key = f"spotify:track:{spotify_id}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("Spotify track cache hit", spotify_id=spotify_id)
@@ -507,7 +476,6 @@ class SpotifyClient:
                         track = await response.json()
                         result = self._extract_track_metadata(track)
 
-                        # Cache for 30 days
                         await self.redis_client.setex(
                             cache_key,
                             30 * 24 * 3600,
@@ -536,7 +504,6 @@ class SpotifyClient:
 
         cache_key = f"spotify:isrc:{isrc}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             return json.loads(cached)
@@ -556,7 +523,6 @@ class SpotifyClient:
                             track = data['tracks']['items'][0]
                             result = self._extract_track_metadata(track)
 
-                            # Cache for 90 days
                             await self.redis_client.setex(
                                 cache_key,
                                 90 * 24 * 3600,
@@ -582,21 +548,19 @@ class SpotifyClient:
 
     def _extract_track_metadata(self, track: Dict) -> Dict[str, Any]:
         """Extract metadata from Spotify track object including album artwork"""
-        # Extract album artwork URLs in different sizes
-        # Spotify provides images in descending size order (largest first)
+        # See ADR-087: Spotify returns album images largest-first with single-image fallback
         images = track.get('album', {}).get('images', [])
         album_artwork_large = None
         album_artwork_medium = None
         album_artwork_small = None
 
         if len(images) >= 1:
-            album_artwork_large = images[0].get('url')  # Typically 640x640
+            album_artwork_large = images[0].get('url')
         if len(images) >= 2:
-            album_artwork_medium = images[1].get('url')  # Typically 300x300
+            album_artwork_medium = images[1].get('url')
         if len(images) >= 3:
-            album_artwork_small = images[2].get('url')  # Typically 64x64
+            album_artwork_small = images[2].get('url')
         elif len(images) >= 1:
-            # Fallback: use large image for all sizes if fewer images available
             album_artwork_small = album_artwork_medium = album_artwork_large
 
         return {
@@ -612,15 +576,11 @@ class SpotifyClient:
             'duration_ms': track['duration_ms'],
             'popularity': track.get('popularity'),
             'preview_url': track.get('preview_url'),
-            # Album artwork URLs
             'album_artwork_small': album_artwork_small,
             'album_artwork_medium': album_artwork_medium,
             'album_artwork_large': album_artwork_large
         }
 
-# ===================
-# MUSICBRAINZ CLIENT
-# ===================
 class MusicBrainzClient:
     """MusicBrainz API client with 1 req/sec rate limit"""
 
@@ -633,7 +593,7 @@ class MusicBrainzClient:
             timeout=120,
             name="musicbrainz"
         )
-        self.rate_limiter = RateLimiter(requests_per_second=0.9)  # Slightly under 1/sec
+        self.rate_limiter = RateLimiter(requests_per_second=0.9)  # See ADR-087: keep MusicBrainz requests under 1 req/s
 
     async def search_by_isrc(self, isrc: str) -> Optional[Dict[str, Any]]:
         """Search recording by ISRC"""
@@ -641,7 +601,6 @@ class MusicBrainzClient:
 
         cache_key = f"musicbrainz:isrc:{isrc}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             return json.loads(cached)
@@ -659,9 +618,7 @@ class MusicBrainzClient:
                             recording = data['recordings'][0]
                             result = self._extract_recording_metadata(recording)
 
-                            # Only cache and return if extraction succeeded
                             if result:
-                                # Cache for 90 days
                                 await self.redis_client.setex(
                                     cache_key,
                                     90 * 24 * 3600,
@@ -691,7 +648,6 @@ class MusicBrainzClient:
         query = f'artist:"{artist}" AND recording:"{title}"'
         cache_key = f"musicbrainz:search:{hashlib.md5(query.encode()).hexdigest()}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             return json.loads(cached)
@@ -709,9 +665,7 @@ class MusicBrainzClient:
                             recording = data['recordings'][0]
                             result = self._extract_recording_metadata(recording)
 
-                            # Only cache and return if extraction succeeded
                             if result:
-                                # Cache for 30 days
                                 await self.redis_client.setex(
                                     cache_key,
                                     30 * 24 * 3600,
@@ -740,7 +694,7 @@ class MusicBrainzClient:
 
         Returns None if recording doesn't have required 'id' field.
         """
-        # MusicBrainz sometimes returns results without 'id' - skip these
+        # See ADR-087: skip MusicBrainz results missing id
         if not recording.get('id'):
             logger.warning(
                 "MusicBrainz recording missing 'id' field, skipping",
@@ -755,7 +709,7 @@ class MusicBrainzClient:
             'artists': [
                 {
                     'name': artist.get('name', 'Unknown'),
-                    'musicbrainz_id': artist.get('id'),  # May be None
+                    'musicbrainz_id': artist.get('id'),
                     'country': artist.get('country')
                 }
                 for artist in recording.get('artist-credit', [])
@@ -771,9 +725,6 @@ class MusicBrainzClient:
             ]
         }
 
-# ===================
-# DISCOGS CLIENT
-# ===================
 class DiscogsClient:
     """Discogs API client with 60 req/min limit"""
 
@@ -786,7 +737,7 @@ class DiscogsClient:
             timeout=60,
             name="discogs"
         )
-        self.rate_limiter = RateLimiter(requests_per_second=0.9)  # 60/min = 1/sec
+        self.rate_limiter = RateLimiter(requests_per_second=0.9)  # See ADR-087: cap Discogs requests at 60/min
 
     async def search(self, artist: str, title: str) -> Optional[Dict[str, Any]]:
         """Search Discogs for release"""
@@ -795,7 +746,6 @@ class DiscogsClient:
         query = f"{artist} {title}"
         cache_key = f"discogs:search:{hashlib.md5(query.encode()).hexdigest()}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             return json.loads(cached)
@@ -824,7 +774,6 @@ class DiscogsClient:
                                 'country': release.get('country')
                             }
 
-                            # Cache for 30 days
                             await self.redis_client.setex(
                                 cache_key,
                                 30 * 24 * 3600,
@@ -848,9 +797,6 @@ class DiscogsClient:
             logger.error("Discogs search failed", error=str(e), query=query)
             return None
 
-# ===================
-# BEATPORT CLIENT
-# ===================
 class BeatportClient:
     """Beatport scraper for electronic music metadata (no official API)"""
 
@@ -866,14 +812,9 @@ class BeatportClient:
 
     async def search(self, artist: str, title: str) -> Optional[Dict[str, Any]]:
         """Search Beatport (basic implementation - would need web scraping)"""
-        # Note: This is a placeholder. Real implementation would require
-        # web scraping or unofficial API endpoints
         logger.warning("Beatport search not fully implemented")
         return None
 
-# ===================
-# LAST.FM CLIENT
-# ===================
 class LastFMClient:
     """Last.fm API client for tags and popularity"""
 
@@ -894,7 +835,6 @@ class LastFMClient:
 
         cache_key = f"lastfm:track:{hashlib.md5(f'{artist}{track}'.encode()).hexdigest()}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             return json.loads(cached)
@@ -921,7 +861,6 @@ class LastFMClient:
                                 'listeners': int(track_data.get('listeners', 0))
                             }
 
-                            # Cache for 7 days
                             await self.redis_client.setex(
                                 cache_key,
                                 7 * 24 * 3600,
@@ -945,9 +884,6 @@ class LastFMClient:
             logger.error("Last.fm track info failed", error=str(e), artist=artist, track=track)
             return None
 
-# ===================
-# ACOUSTICBRAINZ CLIENT
-# ===================
 class AcousticBrainzClient:
     """AcousticBrainz API client for BPM and key detection via MusicBrainz IDs"""
 
@@ -967,7 +903,6 @@ class AcousticBrainzClient:
 
         cache_key = f"acousticbrainz:{musicbrainz_id}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("AcousticBrainz cache hit", mbid=musicbrainz_id)
@@ -986,7 +921,6 @@ class AcousticBrainzClient:
                         response.raise_for_status()
                         data = await response.json()
 
-                        # Extract BPM and key
                         result = {}
 
                         if 'rhythm' in data and 'bpm' in data['rhythm']:
@@ -995,13 +929,11 @@ class AcousticBrainzClient:
                         if 'tonal' in data:
                             key_data = data['tonal']
                             if 'key_key' in key_data and 'key_scale' in key_data:
-                                # Combine key and scale (e.g., "C# minor")
                                 result['key'] = f"{key_data['key_key']} {key_data['key_scale']}"
                             if 'key_strength' in key_data:
                                 result['key_confidence'] = round(key_data['key_strength'], 3)
 
                         if result:
-                            # Cache for 90 days (data doesn't change)
                             await self.redis_client.setex(
                                 cache_key,
                                 90 * 24 * 3600,
@@ -1026,9 +958,6 @@ class AcousticBrainzClient:
             logger.debug("AcousticBrainz lookup failed", error=str(e), mbid=musicbrainz_id)
             return None
 
-# ===================
-# GETSONGBPM CLIENT
-# ===================
 class GetSongBPMClient:
     """GetSongBPM API client for BPM and key lookups"""
 
@@ -1041,7 +970,7 @@ class GetSongBPMClient:
             timeout=60,
             name="getsongbpm"
         )
-        self.rate_limiter = RateLimiter(requests_per_second=1)  # Conservative rate
+        self.rate_limiter = RateLimiter(requests_per_second=1)
 
     async def search(self, artist: str, title: str) -> Optional[Dict[str, Any]]:
         """Search for BPM and key by artist and title"""
@@ -1054,7 +983,6 @@ class GetSongBPMClient:
         query = f"{artist} {title}"
         cache_key = f"getsongbpm:search:{hashlib.md5(query.encode()).hexdigest()}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("GetSongBPM cache hit", query=query)
@@ -1063,7 +991,7 @@ class GetSongBPMClient:
         async def _search():
             params = {
                 'api_key': self.api_key,
-                'type': 'both',  # Search both artist and title
+                'type': 'both',
                 'lookup': query
             }
 
@@ -1077,7 +1005,6 @@ class GetSongBPMClient:
                         response.raise_for_status()
                         data = await response.json()
 
-                        # Parse response (format depends on their API structure)
                         if data and 'search' in data and len(data['search']) > 0:
                             first_result = data['search'][0]
                             result = {}
@@ -1088,7 +1015,6 @@ class GetSongBPMClient:
                                 result['key'] = first_result['song_key']
 
                             if result:
-                                # Cache for 30 days
                                 await self.redis_client.setex(
                                     cache_key,
                                     30 * 24 * 3600,
@@ -1113,9 +1039,6 @@ class GetSongBPMClient:
             logger.debug("GetSongBPM search failed", error=str(e), query=query)
             return None
 
-# ===================
-# RATE LIMITER
-# ===================
 class RateLimiter:
     """Simple token bucket rate limiter"""
 
@@ -1134,9 +1057,6 @@ class RateLimiter:
 
         self.last_call = time.time()
 
-# ===================
-# TIDAL CLIENT
-# ===================
 class TidalClient:
     """Tidal API client for metadata enrichment with OAuth token support"""
 
@@ -1154,7 +1074,7 @@ class TidalClient:
             timeout=60,
             name="tidal"
         )
-        self.rate_limiter = RateLimiter(requests_per_second=1)  # Conservative rate
+        self.rate_limiter = RateLimiter(requests_per_second=1)
 
     async def _get_user_token_from_db(self) -> Optional[str]:
         """Get user OAuth token from database with automatic refresh"""
@@ -1166,7 +1086,6 @@ class TidalClient:
             from datetime import datetime, timedelta
 
             async with self.db_session_factory() as session:
-                # Get token with refresh capability
                 result = await session.execute(
                     text("""
                         SELECT access_token, refresh_token, expires_at
@@ -1182,14 +1101,13 @@ class TidalClient:
                     logger.warning("⚠️ No Tidal user token found in database")
                     return None
 
-                # Check if token is still valid (with 5-minute buffer)
+                # See ADR-087: refresh Tidal user tokens with 5-minute buffer before client-credentials fallback
                 expires_at = row.expires_at
                 now_utc = datetime.now(expires_at.tzinfo) if expires_at.tzinfo else datetime.now()
                 if expires_at > now_utc + timedelta(minutes=5):
                     logger.debug("✅ Retrieved valid Tidal user token from database")
                     return row.access_token
 
-                # Token expired or expiring soon - try to refresh
                 if row.refresh_token:
                     logger.info("🔄 Tidal user token expired/expiring, attempting refresh...")
                     new_token = await self._refresh_user_token(row.refresh_token)
@@ -1213,7 +1131,6 @@ class TidalClient:
             from sqlalchemy import text
             from datetime import datetime, timedelta
 
-            # Tidal OAuth token refresh endpoint
             token_url = "https://auth.tidal.com/v1/oauth2/token"
 
             headers = {
@@ -1223,8 +1140,8 @@ class TidalClient:
             data = {
                 'grant_type': 'refresh_token',
                 'refresh_token': refresh_token,
-                'client_id': os.getenv('TIDAL_CLIENT_ID'),  # From environment
-                'client_secret': os.getenv('TIDAL_CLIENT_SECRET')  # From environment
+                'client_id': os.getenv('TIDAL_CLIENT_ID'),
+                'client_secret': os.getenv('TIDAL_CLIENT_SECRET')
             }
 
             async with aiohttp.ClientSession() as session:
@@ -1236,7 +1153,6 @@ class TidalClient:
                         expires_in = token_data['expires_in']
                         expires_at = datetime.now() + timedelta(seconds=expires_in)
 
-                        # Update database with new token
                         if self.db_session_factory:
                             async with self.db_session_factory() as db_session:
                                 await db_session.execute(
@@ -1273,7 +1189,6 @@ class TidalClient:
             logger.warning("⚠️ Tidal client credentials not configured")
             return None
 
-        # Check if existing token is still valid
         if self.client_access_token and time.time() < self.client_token_expires_at:
             return self.client_access_token
 
@@ -1297,7 +1212,6 @@ class TidalClient:
 
                     token_data = await response.json()
                     self.client_access_token = token_data['access_token']
-                    # Set expiry with 5-minute buffer
                     self.client_token_expires_at = time.time() + token_data.get('expires_in', 3600) - 300
                     logger.info("✅ Successfully obtained Tidal client credentials token")
                     return self.client_access_token
@@ -1308,13 +1222,11 @@ class TidalClient:
 
     async def _get_token(self) -> Optional[str]:
         """Get the best available token (user token preferred, client credentials as fallback)"""
-        # Try user token first (for user-specific operations)
         user_token = await self._get_user_token_from_db()
         if user_token:
             logger.debug("Using Tidal user OAuth token")
             return user_token
 
-        # Fall back to client credentials for public catalog access
         client_token = await self._get_client_credentials_token()
         if client_token:
             logger.debug("Using Tidal client credentials token (public catalog access)")
@@ -1329,7 +1241,6 @@ class TidalClient:
 
         cache_key = f"tidal:isrc:{isrc}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("Tidal ISRC cache hit", isrc=isrc)
@@ -1347,7 +1258,7 @@ class TidalClient:
                 'Accept': 'application/vnd.tidal.v1+json'
             }
 
-            # Tidal API endpoint for ISRC search (requires countryCode)
+            # See ADR-087: Tidal catalog endpoints require countryCode and return duration in seconds
             url = f"{self.base_url}/tracks?filter[isrc]={isrc}&countryCode=US"
 
             async def _api_call():
@@ -1370,7 +1281,6 @@ class TidalClient:
                             track = data['data'][0]
                             result = self._extract_track_metadata(track)
 
-                            # Cache for 90 days
                             await self.redis_client.setex(
                                 cache_key,
                                 90 * 24 * 3600,
@@ -1401,7 +1311,6 @@ class TidalClient:
         query = f"{artist} {title}"
         cache_key = f"tidal:search:{hashlib.md5(query.encode()).hexdigest()}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("Tidal search cache hit", query=query)
@@ -1419,7 +1328,6 @@ class TidalClient:
                 'Accept': 'application/vnd.tidal.v1+json'
             }
 
-            # Tidal API requires countryCode parameter
             url = f"{self.base_url}/search?query={quote(query)}&limit=1&offset=0&countryCode=US"
 
             async def _api_call():
@@ -1432,7 +1340,6 @@ class TidalClient:
                             track = data['tracks']['items'][0]
                             result = self._extract_track_metadata(track)
 
-                            # Cache for 30 days
                             await self.redis_client.setex(
                                 cache_key,
                                 30 * 24 * 3600,
@@ -1462,7 +1369,6 @@ class TidalClient:
 
         cache_key = f"tidal:track:{tidal_id}"
 
-        # Check cache
         cached = await self.redis_client.get(cache_key)
         if cached:
             logger.debug("Tidal track cache hit", tidal_id=tidal_id)
@@ -1491,7 +1397,6 @@ class TidalClient:
                         track = await response.json()
                         result = self._extract_track_metadata(track)
 
-                        # Cache for 30 days
                         await self.redis_client.setex(
                             cache_key,
                             30 * 24 * 3600,
@@ -1516,16 +1421,13 @@ class TidalClient:
 
     def _extract_track_metadata(self, track: Dict) -> Dict[str, Any]:
         """Extract metadata from Tidal track object including album artwork"""
-        # Extract album artwork URLs
-        # Tidal provides imageCover array with different sizes or uses resource.images
+        # See ADR-087: handle Tidal imageCover, resource.images, and cover-URL template formats
         album_artwork_large = None
         album_artwork_medium = None
         album_artwork_small = None
 
-        # Try to get album artwork from various Tidal response formats
         album_data = track.get('album', {})
 
-        # Format 1: imageCover array with different sizes
         image_cover = album_data.get('imageCover', [])
         if image_cover:
             for img in image_cover:
@@ -1539,11 +1441,9 @@ class TidalClient:
                     elif width >= 64:
                         album_artwork_small = url
 
-        # Format 2: Tidal's resource.images format (used in some endpoints)
         resource = album_data.get('resource', {})
         images = resource.get('images', {})
         if images:
-            # Tidal image sizes: SMALL (80x80), MEDIUM (320x320), LARGE (640x640)
             if images.get('LARGE'):
                 for img in images['LARGE']:
                     album_artwork_large = img.get('url')
@@ -1557,10 +1457,7 @@ class TidalClient:
                     album_artwork_small = img.get('url')
                     break
 
-        # Format 3: Fallback to album cover URL (if available as single URL)
         if not album_artwork_large and album_data.get('cover'):
-            # Tidal cover format: base URL + size parameter
-            # Example: https://resources.tidal.com/images/{uuid}/{width}x{height}.jpg
             cover = album_data.get('cover')
             if cover:
                 album_artwork_large = f"{cover}/640x640.jpg"
@@ -1583,10 +1480,9 @@ class TidalClient:
                 'tidal_id': track.get('album', {}).get('id'),
                 'release_date': track.get('streamStartDate')
             },
-            'duration_ms': track.get('duration', 0) * 1000,  # Tidal returns seconds
+            'duration_ms': track.get('duration', 0) * 1000,
             'explicit': track.get('explicit', False),
             'url': track.get('url'),
-            # Album artwork URLs
             'album_artwork_small': album_artwork_small,
             'album_artwork_medium': album_artwork_medium,
             'album_artwork_large': album_artwork_large

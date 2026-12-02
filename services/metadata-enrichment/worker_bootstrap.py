@@ -25,7 +25,6 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-# Import API clients
 from api_clients import (
     SpotifyClient,
     MusicBrainzClient,
@@ -60,7 +59,6 @@ class WorkerBootstrap:
         self.redis_client = None
         self.http_client = None
 
-        # API clients
         self.spotify_client = None
         self.musicbrainz_client = None
         self.discogs_client = None
@@ -69,7 +67,6 @@ class WorkerBootstrap:
         self.acousticbrainz_client = None
         self.getsongbpm_client = None
 
-        # Enrichment components
         self.enrichment_pipeline = None
         self.config_loader = None
         self.config_driven_enricher = None
@@ -96,25 +93,18 @@ class WorkerBootstrap:
 
         logger.info("🚀 Initializing worker bootstrap")
 
-        # Step 1: Initialize database connection
         await self._init_database()
 
-        # Step 2: Initialize Redis
         await self._init_redis()
 
-        # Step 3: Initialize HTTP client
         await self._init_http_client()
 
-        # Step 4: Initialize database API key helper
         await self._init_api_key_helper()
 
-        # Step 5: Initialize API clients
         await self._init_api_clients()
 
-        # Step 6: Initialize enrichment pipeline
         await self._init_enrichment_pipeline()
 
-        # Step 7: Initialize config loader
         await self._init_config_loader()
 
         self._initialized = True
@@ -154,11 +144,10 @@ class WorkerBootstrap:
 
         self.redis_client = await aioredis.from_url(
             f"redis://:{redis_password}@{redis_host}:{redis_port}",
-            decode_responses=False,  # We handle encoding
+            decode_responses=False,
             max_connections=50
         )
 
-        # Verify connection
         await self.redis_client.ping()
 
         logger.info("✓ Redis connection initialized", host=redis_host, port=redis_port)
@@ -181,7 +170,7 @@ class WorkerBootstrap:
             "postgresql://musicdb_user:musicdb_secure_pass_2024@db:5432/musicdb"
         )
 
-        # asyncpg needs plain postgresql:// URL (strip +asyncpg if present)
+        # See ADR-087: strip +asyncpg suffix for direct asyncpg connections
         asyncpg_url = database_url.replace('+asyncpg', '')
 
         await initialize_api_key_helper(asyncpg_url)
@@ -191,14 +180,12 @@ class WorkerBootstrap:
         """Initialize all API clients with credentials from database/environment"""
         from db_api_keys import get_service_keys
 
-        # Retrieve API keys from database (with fallback to environment variables)
         spotify_keys = await get_service_keys('spotify')
         musicbrainz_keys = await get_service_keys('musicbrainz')
         discogs_keys = await get_service_keys('discogs')
         lastfm_keys = await get_service_keys('lastfm')
         getsongbpm_keys = await get_service_keys('getsongbpm')
 
-        # Spotify - only if credentials exist
         spotify_client_id = spotify_keys.get('client_id') or os.getenv("SPOTIFY_CLIENT_ID")
         spotify_client_secret = spotify_keys.get('client_secret') or os.getenv("SPOTIFY_CLIENT_SECRET")
 
@@ -213,7 +200,6 @@ class WorkerBootstrap:
         else:
             logger.warning("⚠ Spotify client NOT initialized - no credentials (OK if not using Spotify)")
 
-        # MusicBrainz - always initialize (has default user_agent)
         self.musicbrainz_client = MusicBrainzClient(
             user_agent=musicbrainz_keys.get('user_agent') or os.getenv(
                 "MUSICBRAINZ_USER_AGENT",
@@ -223,7 +209,6 @@ class WorkerBootstrap:
         )
         logger.info("✓ MusicBrainz client initialized")
 
-        # Discogs - only if token exists
         discogs_token = discogs_keys.get('token') or os.getenv("DISCOGS_TOKEN")
         if discogs_token:
             self.discogs_client = DiscogsClient(
@@ -234,13 +219,11 @@ class WorkerBootstrap:
         else:
             logger.warning("⚠ Discogs client NOT initialized - no token (OK if not using Discogs)")
 
-        # Beatport - no credentials needed
         self.beatport_client = BeatportClient(
             redis_client=self.redis_client
         )
         logger.info("✓ Beatport client initialized")
 
-        # Last.fm - only if API key exists
         lastfm_api_key = lastfm_keys.get('api_key') or os.getenv("LASTFM_API_KEY")
         if lastfm_api_key:
             self.lastfm_client = LastFMClient(
@@ -251,13 +234,11 @@ class WorkerBootstrap:
         else:
             logger.warning("⚠ Last.fm client NOT initialized - no API key (OK if not using Last.fm)")
 
-        # AcousticBrainz - free, no API key required
         self.acousticbrainz_client = AcousticBrainzClient(
             redis_client=self.redis_client
         )
         logger.info("✓ AcousticBrainz client initialized")
 
-        # GetSongBPM - only if API key exists
         getsongbpm_api_key = getsongbpm_keys.get('api_key') or os.getenv("GETSONGBPM_API_KEY")
         if getsongbpm_api_key:
             self.getsongbpm_client = GetSongBPMClient(
@@ -290,7 +271,6 @@ class WorkerBootstrap:
             db_session_factory=self.session_factory
         )
 
-        # Load initial configuration
         try:
             await self.config_loader.load_configuration()
             logger.info("✓ Enrichment configuration loaded")
@@ -300,7 +280,6 @@ class WorkerBootstrap:
                 error=str(e)
             )
 
-        # Initialize config-driven enricher
         api_clients = {
             'spotify': self.spotify_client,
             'musicbrainz': self.musicbrainz_client,
@@ -326,7 +305,6 @@ class WorkerBootstrap:
         """
         health_status = {}
 
-        # Database
         try:
             async with self.session_factory() as session:
                 await session.execute(text("SELECT 1"))
@@ -334,14 +312,12 @@ class WorkerBootstrap:
         except Exception as e:
             health_status['database'] = f'unhealthy: {str(e)}'
 
-        # Redis
         try:
             await self.redis_client.ping()
             health_status['redis'] = 'healthy'
         except Exception as e:
             health_status['redis'] = f'unhealthy: {str(e)}'
 
-        # HTTP client
         try:
             await self.http_client.get('https://httpbin.org/status/200', timeout=5.0)
             health_status['http_client'] = 'healthy'
@@ -366,7 +342,6 @@ class WorkerBootstrap:
             await self.db_engine.dispose()
             logger.info("✓ Database connection pool closed")
 
-        # Close API key helper
         try:
             from db_api_keys import close_api_key_helper
             await close_api_key_helper()
@@ -378,7 +353,6 @@ class WorkerBootstrap:
         logger.info("✅ Worker bootstrap shutdown complete")
 
 
-# Singleton instance for convenience
 _bootstrap_instance: Optional[WorkerBootstrap] = None
 
 

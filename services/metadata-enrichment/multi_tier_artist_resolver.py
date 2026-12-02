@@ -20,7 +20,6 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Add common directory to path for shared utilities
 sys.path.insert(0, '/app/common')
 from artist_name_cleaner import clean_artist_name, normalize_artist_name
 
@@ -32,10 +31,10 @@ class ArtistCandidate:
     """A potential artist match with confidence score"""
     artist_names: List[str]
     label: Optional[str]
-    source: str  # 'internal_label_map', 'internal_mashup', 'external_1001tl', etc.
-    confidence: float  # 0.0 to 1.0
+    source: str
+    confidence: float
     track_title: str
-    metadata: Dict  # Additional info (spotify_id, isrc, etc.)
+    metadata: Dict
 
 
 @dataclass
@@ -70,7 +69,6 @@ class MultiTierArtistResolver:
         self.tracklists_1001_client = tracklists_1001_client
         self.mixesdb_client = mixesdb_client
         
-        # In-memory cache for artist-label associations
         self._artist_label_map: Dict[str, Counter] = {}
         self._map_loaded = False
     
@@ -100,16 +98,13 @@ class MultiTierArtistResolver:
             current_artist=current_artist
         )
         
-        # Step 1: Parse track title
         clean_title, extracted_label = self._extract_label_from_title(track_title)
         label = existing_label or extracted_label
         
         is_mashup, components = self._detect_mashup(clean_title)
         
-        # Step 2: Tier 1 - Internal Database
         logger.info("🔍 Tier 1: Checking internal database", track_title=track_title)
         
-        # Try mashup component lookup first (highest confidence)
         if is_mashup:
             candidate = await self._resolve_mashup_from_internal_db(components, label)
             if candidate:
@@ -118,11 +113,9 @@ class MultiTierArtistResolver:
                     artists=candidate.artist_names,
                     confidence=candidate.confidence
                 )
-                # Tier 3: Update database with successful match
                 await self._update_track_with_artist(track_id, candidate)
                 return candidate
         
-        # Try artist-label association map
         if label:
             candidate = await self._resolve_from_artist_label_map(clean_title, label)
             if candidate:
@@ -132,11 +125,9 @@ class MultiTierArtistResolver:
                     label=label,
                     confidence=candidate.confidence
                 )
-                # Tier 3: Update database
                 await self._update_track_with_artist(track_id, candidate)
                 return candidate
         
-        # Step 3: Tier 2 - External Sources
         logger.info("🌐 Tier 2: Querying external sources", track_title=track_title)
         
         candidate = await self._resolve_from_external_sources(
@@ -153,7 +144,6 @@ class MultiTierArtistResolver:
                 artists=candidate.artist_names,
                 confidence=candidate.confidence
             )
-            # Tier 3: Update database AND enrich internal knowledge base
             await self._update_track_with_artist(track_id, candidate)
             await self._enrich_internal_database(candidate)
             return candidate
@@ -165,9 +155,6 @@ class MultiTierArtistResolver:
         )
         return None
     
-    # ========================================================================
-    # TIER 1: INTERNAL DATABASE
-    # ========================================================================
     
     async def _load_artist_label_map(self) -> None:
         """
@@ -200,7 +187,6 @@ class MultiTierArtistResolver:
             result = await session.execute(query)
             rows = result.fetchall()
             
-            # Build the map
             for row in rows:
                 label = row.label.lower().strip()
                 artist = row.artist_name
@@ -235,11 +221,9 @@ class MultiTierArtistResolver:
         
         label_lower = label.lower().strip()
         
-        # Check for exact label match
         artist_counter = self._artist_label_map.get(label_lower)
         
         if not artist_counter:
-            # Try fuzzy label match (partial string matching)
             for map_label, counter in self._artist_label_map.items():
                 if label_lower in map_label or map_label in label_lower:
                     artist_counter = counter
@@ -254,7 +238,6 @@ class MultiTierArtistResolver:
             logger.debug("No artist-label associations found", label=label)
             return None
         
-        # Get top 5 candidate artists for this label
         top_artists = artist_counter.most_common(5)
         
         logger.debug(
@@ -263,10 +246,8 @@ class MultiTierArtistResolver:
             candidates=[(a, count) for a, count in top_artists]
         )
         
-        # Search internal DB for each candidate
         async with self.db_session_factory() as session:
             for artist_name, track_count in top_artists:
-                # Search for this artist + title combination in our DB
                 search_query = text("""
                     SELECT
                         t.id,
@@ -296,7 +277,6 @@ class MultiTierArtistResolver:
                 match = result.fetchone()
                 
                 if match:
-                    # Found a match! Calculate confidence
                     title_sim = match.title_similarity
                     label_weight = track_count / max(sum(artist_counter.values()), 1)
                     confidence = (title_sim * 0.7) + (label_weight * 0.3)
@@ -346,7 +326,6 @@ class MultiTierArtistResolver:
         
         async with self.db_session_factory() as session:
             for component in components:
-                # Search for this track title in our database
                 search_query = text("""
                     SELECT
                         t.title,
@@ -387,18 +366,14 @@ class MultiTierArtistResolver:
                         component_title=component.title
                     )
         
-        # If we resolved ALL components, return success
         if len(resolved_components) == len(components):
             all_artists = []
             for comp in resolved_components:
                 if comp.artist:
-                    # Split in case of multi-artist tracks
                     all_artists.extend([a.strip() for a in comp.artist.split(',')])
             
-            # Remove duplicates while preserving order
             unique_artists = list(dict.fromkeys(all_artists))
             
-            # Confidence is high because all components matched
             confidence = 0.9
             
             logger.info(
@@ -421,7 +396,6 @@ class MultiTierArtistResolver:
                 }
             )
         
-        # Partial match - not confident enough
         logger.debug(
             "Mashup partially resolved",
             resolved=len(resolved_components),
@@ -429,9 +403,6 @@ class MultiTierArtistResolver:
         )
         return None
     
-    # ========================================================================
-    # TIER 2: EXTERNAL SOURCES
-    # ========================================================================
     
     async def _resolve_from_external_sources(
         self,
@@ -446,19 +417,16 @@ class MultiTierArtistResolver:
         2. Discogs (best when label is known)
         3. MixesDB (fallback)
         """
-        # Try 1001Tracklists first (primary source for EDM)
         if self.tracklists_1001_client:
             candidate = await self._query_1001tracklists(clean_title, label, is_mashup)
             if candidate:
                 return candidate
         
-        # Try Discogs (especially good with label context)
         if self.discogs_client and label:
             candidate = await self._query_discogs(clean_title, label)
             if candidate:
                 return candidate
         
-        # Try MixesDB (fallback)
         if self.mixesdb_client:
             candidate = await self._query_mixesdb(clean_title, label)
             if candidate:
@@ -484,7 +452,6 @@ class MultiTierArtistResolver:
             return None
 
         try:
-            # Search 1001Tracklists
             search_query = f"{clean_title} {label}" if label else clean_title
             results = await self.tracklists_1001_client.search_track(search_query)
 
@@ -492,7 +459,6 @@ class MultiTierArtistResolver:
                 logger.debug("No 1001Tracklists results", query=search_query)
                 return None
 
-            # Count artist attributions across different sets/results
             artist_counter = Counter()
             for result in results:
                 artist = result.get('artist') or result.get('data', {}).get('artist')
@@ -502,11 +468,8 @@ class MultiTierArtistResolver:
             if not artist_counter:
                 return None
 
-            # Most common artist
             most_common_artist, occurrences = artist_counter.most_common(1)[0]
 
-            # Confidence based on consistency across sets
-            # More occurrences = higher confidence, cap at 0.95
             confidence = min(occurrences / 10.0, 0.95)
 
             logger.info(
@@ -548,7 +511,6 @@ class MultiTierArtistResolver:
         - High confidence (0.85) if exact match found
         """
         try:
-            # Search Discogs with label filter
             results = await self.discogs_client.search(
                 query=clean_title,
                 label=label,
@@ -558,17 +520,14 @@ class MultiTierArtistResolver:
             if not results:
                 return None
             
-            # Take first result (Discogs ranking is good)
             first_result = results[0]
             
-            # Extract artist(s)
             artists = first_result.get('artists', [])
             if not artists:
                 return None
             
             artist_names = [a.get('name') for a in artists if a.get('name')]
             
-            # High confidence for Discogs + label match
             confidence = 0.85
             
             logger.info(
@@ -624,7 +583,6 @@ class MultiTierArtistResolver:
             if not artist or artist.lower() == 'unknown':
                 return None
 
-            # Medium confidence for MixesDB
             confidence = 0.70
 
             logger.info(
@@ -649,9 +607,6 @@ class MultiTierArtistResolver:
             logger.error("MixesDB query failed", error=str(e), title=clean_title)
             return None
     
-    # ========================================================================
-    # TIER 3: FEEDBACK LOOP
-    # ========================================================================
     
     async def _update_track_with_artist(
         self,
@@ -672,10 +627,8 @@ class MultiTierArtistResolver:
         
         async with self.db_session_factory() as session:
             for artist_name in candidate.artist_names:
-                # Clean artist name to remove tracklist formatting artifacts
                 clean_name = clean_artist_name(artist_name)
 
-                # Get or create artist
                 artist_query = text("""
                     INSERT INTO artists (name, normalized_name)
                     VALUES (:name, :normalized_name)
@@ -693,7 +646,6 @@ class MultiTierArtistResolver:
                 )
                 artist_id = result.scalar()
                 
-                # Create track_artists relationship
                 track_artist_query = text("""
                     INSERT INTO track_artists (track_id, artist_id, role)
                     VALUES (:track_id, :artist_id, 'primary')
@@ -708,7 +660,6 @@ class MultiTierArtistResolver:
                     }
                 )
             
-            # Update track label if we have it
             if candidate.label:
                 update_label_query = text("""
                     UPDATE tracks
@@ -745,7 +696,6 @@ class MultiTierArtistResolver:
         our internal DB, making future Tier 1 lookups more powerful
         """
         if candidate.source.startswith('internal'):
-            # Already from internal DB, no need to enrich
             return
         
         logger.info(
@@ -755,12 +705,8 @@ class MultiTierArtistResolver:
             label=candidate.label
         )
         
-        # The track record already exists (that's what we were trying to enrich)
-        # The artist relationships were created in _update_track_with_artist
-        # The feedback happens automatically because those relationships
-        # will now be included in future artist-label map builds
         
-        # Force reload of artist-label map on next use
+        # See ADR-087: invalidate cached artist-label map so Tier 3 feedback updates subsequent lookups
         self._map_loaded = False
         
         logger.info(
@@ -769,9 +715,6 @@ class MultiTierArtistResolver:
             label=candidate.label
         )
     
-    # ========================================================================
-    # UTILITY METHODS
-    # ========================================================================
     
     def _extract_label_from_title(self, title: str) -> Tuple[str, Optional[str]]:
         """
@@ -802,15 +745,11 @@ class MultiTierArtistResolver:
         Returns:
             (is_mashup, [TrackComponent list])
         """
-        # Check for "vs" or "vs." pattern
         if ' vs ' in title.lower() or ' vs. ' in title.lower():
-            # Split on "vs" (case insensitive)
             parts = re.split(r'\s+vs\.?\s+', title, flags=re.IGNORECASE)
             
-            # Clean each part
             components = []
             for part in parts:
-                # Remove common suffixes like (Original Mix), (Extended Mix)
                 clean_part = re.sub(r'\s*\([^)]*Mix\)\s*', '', part).strip()
                 components.append(TrackComponent(title=clean_part))
             
@@ -826,9 +765,6 @@ class MultiTierArtistResolver:
         return False, []
 
 
-# ============================================================================
-# INTEGRATION WITH ENRICHMENT PIPELINE
-# ============================================================================
 
 async def enrich_failed_tracks_with_multi_tier_resolver(
     db_session_factory,
@@ -863,7 +799,6 @@ async def enrich_failed_tracks_with_multi_tier_resolver(
     stats = {'success': 0, 'failed': 0, 'processed': 0}
     
     async with db_session_factory() as session:
-        # Get failed tracks without artists
         query = text("""
             SELECT
                 t.id,
@@ -934,7 +869,6 @@ async def enrich_failed_tracks_with_multi_tier_resolver(
                 error=str(e)
             )
         
-        # Rate limiting
         await asyncio.sleep(0.5)
     
     logger.info(

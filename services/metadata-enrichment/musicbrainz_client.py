@@ -40,9 +40,9 @@ class MusicBrainzRelease:
     catalog_number: Optional[str]
     release_date: Optional[str]
     country: Optional[str]
-    format: Optional[str]  # CD, Vinyl, Digital, etc.
+    format: Optional[str]
     barcode: Optional[str]
-    confidence_score: float  # How well this matches our search
+    confidence_score: float
 
 
 class MusicBrainzClient:
@@ -59,7 +59,7 @@ class MusicBrainzClient:
         app_version: str = "1.0",
         contact_email: str = "dev@songnodes.local",
         base_url: str = "https://musicbrainz.org/ws/2",
-        requests_per_second: float = 0.9  # Slightly under 1/sec for safety
+        requests_per_second: float = 0.9  # See ADR-087: stay under 1 req/s and send required MusicBrainz User-Agent
     ):
         """
         Initialize MusicBrainz API client
@@ -75,7 +75,6 @@ class MusicBrainzClient:
         self.min_request_interval = 1.0 / requests_per_second
         self.last_request_time = datetime.min
 
-        # MusicBrainz requires User-Agent with app name/version/contact
         self.headers = {
             'User-Agent': f'{app_name}/{app_version} ( {contact_email} )',
             'Accept': 'application/json'
@@ -117,8 +116,6 @@ class MusicBrainzClient:
         await self._rate_limit()
 
         try:
-            # Build Lucene query
-            # https://musicbrainz.org/doc/Indexed_Search_Syntax
             if artist_name:
                 query = f'recording:"{track_title}" AND artist:"{artist_name}"'
             else:
@@ -148,7 +145,6 @@ class MusicBrainzClient:
                     results=len(recordings)
                 )
 
-                # Extract releases from recordings
                 return await self._process_recordings(
                     recordings,
                     track_title,
@@ -186,10 +182,8 @@ class MusicBrainzClient:
         releases = []
 
         for recording in recordings:
-            # Each recording can have multiple releases
             for release_data in recording.get('releases', []):
                 try:
-                    # Extract label from label-info
                     label = None
                     catalog_number = None
 
@@ -200,14 +194,13 @@ class MusicBrainzClient:
                             label = first_label['label'].get('name')
                         catalog_number = first_label.get('catalog-number')
 
-                    # Calculate confidence score
                     confidence = self._calculate_confidence(
                         release_title=release_data.get('title', ''),
                         release_artist=recording.get('artist-credit', [{}])[0].get('name', ''),
                         target_title=target_title,
                         target_artist=target_artist,
                         has_label=label is not None,
-                        score=recording.get('score', 0)  # MusicBrainz search score
+                        score=recording.get('score', 0)
                     )
 
                     release = MusicBrainzRelease(
@@ -229,7 +222,6 @@ class MusicBrainzClient:
                     logger.warning("Failed to process release", error=str(e))
                     continue
 
-        # Sort by confidence score (descending)
         releases.sort(key=lambda r: r.confidence_score, reverse=True)
 
         return releases
@@ -241,7 +233,7 @@ class MusicBrainzClient:
         target_title: str,
         target_artist: Optional[str],
         has_label: bool,
-        score: int  # MusicBrainz's own relevance score (0-100)
+        score: int
     ) -> float:
         """
         Calculate confidence score for a release match
@@ -257,14 +249,11 @@ class MusicBrainzClient:
         Returns:
             Confidence score (0.0 - 1.0)
         """
-        # Base confidence from MusicBrainz's own scoring
         base_confidence = score / 100.0
 
-        # Bonus if we have label data
         if has_label:
             base_confidence = min(1.0, base_confidence + 0.2)
 
-        # Penalty if artist doesn't match (when we have artist hint)
         if target_artist:
             artist_match = self._fuzzy_match(
                 release_artist.lower(),
@@ -280,7 +269,6 @@ class MusicBrainzClient:
 
         Returns: 0.0 - 1.0 similarity score
         """
-        # Simple token overlap
         tokens1 = set(str1.split())
         tokens2 = set(str2.split())
 
@@ -317,7 +305,6 @@ class MusicBrainzClient:
             limit=5
         )
 
-        # Filter by confidence and label availability
         high_confidence = [
             r for r in releases
             if r.confidence_score >= confidence_threshold and r.label
@@ -331,7 +318,6 @@ class MusicBrainzClient:
             )
             return None
 
-        # Return highest confidence match
         best_match = high_confidence[0]
 
         logger.info(
@@ -361,9 +347,6 @@ class MusicBrainzClient:
             return False
 
 
-# ============================================================================
-# INTEGRATION FUNCTIONS
-# ============================================================================
 
 async def create_musicbrainz_client() -> MusicBrainzClient:
     """
@@ -378,10 +361,9 @@ async def create_musicbrainz_client() -> MusicBrainzClient:
         contact_email="dev@songnodes.local"
     )
 
-    # Verify API access
     if await client.health_check():
         logger.info("✅ MusicBrainz API connected")
         return client
     else:
         logger.warning("⚠️ MusicBrainz API health check failed")
-        return client  # Return anyway - might be temporary issue
+        return client

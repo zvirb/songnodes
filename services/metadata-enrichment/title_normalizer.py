@@ -18,10 +18,10 @@ class ParsedTitle:
     """Structured representation of a parsed track title"""
     original_title: str
     normalized_title: str
-    clean_title: str  # Without remix/edit info
+    clean_title: str
     remixer: Optional[str] = None
-    remix_type: Optional[str] = None  # remix, edit, rework, bootleg, etc.
-    label: Optional[str] = None  # Extracted from [Label] notation
+    remix_type: Optional[str] = None
+    label: Optional[str] = None
     is_remix: bool = False
 
 
@@ -35,7 +35,6 @@ class TitleNormalizer:
     - Applies comprehensive normalization pipeline
     """
 
-    # Common suffixes to strip (case-insensitive)
     STRIP_SUFFIXES = [
         'original mix',
         'extended version',
@@ -51,12 +50,10 @@ class TitleNormalizer:
         'bonus track',
     ]
 
-    # Remix keywords (for pattern matching)
     REMIX_KEYWORDS = [
         'remix', 'mix', 'edit', 'rework', 'bootleg', 'flip', 'vip', 'refix'
     ]
 
-    # Abbreviation expansions
     ABBREVIATIONS = {
         'ft.': 'featuring',
         'feat.': 'featuring',
@@ -68,53 +65,42 @@ class TitleNormalizer:
     }
 
     def __init__(self):
-        # Compile regex patterns for performance
         self._compile_patterns()
 
     def _compile_patterns(self):
         """Compile all regex patterns used for parsing"""
-        # Label extraction: [Label Name]
         self.label_pattern = re.compile(r'\[([^\]]+)\]')
 
-        # Remix patterns with named groups (Section III)
         remix_keywords = '|'.join(self.REMIX_KEYWORDS)
 
-        # Pattern 1: (Remixer Remix/Edit/etc)
         self.remix_pattern_parens = re.compile(
             rf'\(+\s*(?P<remixer>.+?)\s+(?P<type>{remix_keywords})\s*\)+',
             re.IGNORECASE
         )
 
-        # Pattern 2: [Remixer Remix/Edit/etc]
         self.remix_pattern_brackets = re.compile(
             rf'\[+\s*(?P<remixer>.+?)\s+(?P<type>{remix_keywords})\s*\]+',
             re.IGNORECASE
         )
 
-        # Pattern 3: - Remixer Remix/Edit/etc
         self.remix_pattern_dash = re.compile(
             rf'\s+-\s+(?P<remixer>.+?)\s+(?P<type>{remix_keywords})\s*$',
             re.IGNORECASE
         )
 
-        # Pattern 4: Track Name (Remixer Mix) - handles variations
         self.remix_pattern_generic = re.compile(
             rf'[(\[](?P<remixer>[^)\]]+?)\s+(?P<type>{remix_keywords})[)\]]',
             re.IGNORECASE
         )
 
-        # Mashup patterns: "Artist A vs Artist B", "Track A / Track B"
         self.mashup_vs_pattern = re.compile(r'\s+(?:vs\.?|versus)\s+', re.IGNORECASE)
         self.mashup_slash_pattern = re.compile(r'\s+/\s+')
 
-        # Timestamp pattern: [MM:SS] or (MM:SS)
         self.timestamp_pattern = re.compile(r'[\[\(]\d{1,2}:\d{2}[\]\)]')
 
-        # Additional label patterns (parentheses and dash at end)
         self.label_pattern_parens = re.compile(r'\s*\(([^)]+)\)\s*$')
         self.label_pattern_dash = re.compile(r'\s+-\s+([A-Z][A-Za-z\s]+(?:Records|Recordings|Music|Label)?)\s*$')
 
-        # Whitespace normalization
         self.whitespace_pattern = re.compile(r'\s+')
 
     def parse_title(self, title: str) -> ParsedTitle:
@@ -133,23 +119,20 @@ class TitleNormalizer:
         remix_type = None
         label = None
 
-        # Step 1: Extract label (before other processing)
+        # See ADR-087: extract bracketed label before remix and search normalization
         label_match = self.label_pattern.search(working_title)
         if label_match:
             label = label_match.group(1).strip()
             working_title = self.label_pattern.sub('', working_title).strip()
 
-        # Step 2: Try to parse remix information (cascading patterns)
         remix_match = None
 
-        # Try parentheses pattern first
         remix_match = self.remix_pattern_parens.search(working_title)
         if remix_match:
             remixer = remix_match.group('remixer').strip()
             remix_type = remix_match.group('type').strip().lower()
             working_title = self.remix_pattern_parens.sub('', working_title).strip()
 
-        # Try brackets pattern
         if not remix_match:
             remix_match = self.remix_pattern_brackets.search(working_title)
             if remix_match:
@@ -157,7 +140,6 @@ class TitleNormalizer:
                 remix_type = remix_match.group('type').strip().lower()
                 working_title = self.remix_pattern_brackets.sub('', working_title).strip()
 
-        # Try dash pattern
         if not remix_match:
             remix_match = self.remix_pattern_dash.search(working_title)
             if remix_match:
@@ -165,7 +147,6 @@ class TitleNormalizer:
                 remix_type = remix_match.group('type').strip().lower()
                 working_title = self.remix_pattern_dash.sub('', working_title).strip()
 
-        # Try generic pattern as fallback
         if not remix_match:
             remix_match = self.remix_pattern_generic.search(working_title)
             if remix_match:
@@ -173,14 +154,11 @@ class TitleNormalizer:
                 remix_type = remix_match.group('type').strip().lower()
                 working_title = self.remix_pattern_generic.sub('', working_title).strip()
 
-        # Step 3: Clean the title for search
         clean_title = working_title
 
-        # Remove remaining parentheses/brackets content (non-remix info)
         clean_title = re.sub(r'\([^)]*\)', '', clean_title)
         clean_title = re.sub(r'\[[^\]]*\]', '', clean_title)
 
-        # Step 4: Normalize the title
         normalized = self.normalize(clean_title)
 
         logger.debug(
@@ -222,45 +200,33 @@ class TitleNormalizer:
         Returns:
             Normalized title string
         """
-        # 0. Pre-processing: Remove timestamps [MM:SS] and additional label patterns
         normalized = title
 
-        # Remove timestamps
         normalized = self.timestamp_pattern.sub('', normalized)
 
-        # Remove label patterns at end (if not already handled)
         normalized = self.label_pattern_dash.sub('', normalized)
 
-        # 1. Lowercase
         normalized = normalized.lower()
 
-        # 2. Expand abbreviations
         for abbrev, expansion in self.ABBREVIATIONS.items():
             normalized = normalized.replace(abbrev.lower(), expansion)
 
-        # 3. Strip common suffixes (iterative)
         changed = True
         while changed:
             changed = False
             for suffix in self.STRIP_SUFFIXES:
-                # Try with parentheses
                 pattern = f'({suffix})'
                 if pattern in normalized:
                     normalized = normalized.replace(pattern, '')
                     changed = True
-                # Try plain suffix at end
                 if normalized.endswith(suffix):
                     normalized = normalized[:-len(suffix)]
                     changed = True
 
-        # 4. Remove most punctuation (keep alphanumeric and spaces)
-        # Keep: letters, numbers, spaces
         normalized = re.sub(r'[^a-z0-9\s]', ' ', normalized)
 
-        # 5. Collapse whitespace
         normalized = self.whitespace_pattern.sub(' ', normalized)
 
-        # 6. Trim
         normalized = normalized.strip()
 
         return normalized
@@ -275,13 +241,11 @@ class TitleNormalizer:
         Returns:
             (is_mashup, component_tracks) tuple
         """
-        # Check for "vs" pattern
         if self.mashup_vs_pattern.search(title):
             components = self.mashup_vs_pattern.split(title)
             return True, [c.strip() for c in components if c.strip()]
 
-        # Check for slash pattern (but not in parentheses/brackets)
-        # Remove content in parentheses/brackets first
+        # See ADR-087: check slash mashups only outside parentheses/brackets
         temp_title = re.sub(r'\([^)]*\)', '', title)
         temp_title = re.sub(r'\[[^\]]*\]', '', temp_title)
 
@@ -301,7 +265,6 @@ class TitleNormalizer:
         Returns:
             Artist name if found, None otherwise
         """
-        # Common patterns: "Artist - Track" or "Artist: Track"
         dash_split = title.split(' - ', 1)
         if len(dash_split) == 2:
             return dash_split[0].strip()
@@ -330,7 +293,6 @@ class FuzzyTitleMatcher:
         """
         self.threshold = threshold
 
-        # Import fuzzy matching library (prefer rapidfuzz for performance)
         try:
             from rapidfuzz import fuzz, process
             self.fuzz = fuzz
@@ -364,7 +326,6 @@ class FuzzyTitleMatcher:
         if not candidates:
             return None
 
-        # Select matching function
         if method == 'ratio':
             scorer = self.fuzz.ratio
         elif method == 'partial_ratio':
@@ -376,7 +337,6 @@ class FuzzyTitleMatcher:
         else:
             raise ValueError(f"Unknown matching method: {method}")
 
-        # Find best match using process.extractOne
         result = self.process.extractOne(
             query,
             candidates,
@@ -414,7 +374,6 @@ class FuzzyTitleMatcher:
         if score >= 100:
             return 0.80
         elif score >= self.threshold:
-            # Linear interpolation: threshold=85 -> 0.60, 100 -> 0.80
             return 0.60 + ((score - self.threshold) / (100 - self.threshold)) * 0.20
         else:
             return 0.0

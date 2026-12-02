@@ -49,7 +49,6 @@ class DatabaseAPIKeyHelper:
         Returns:
             Decrypted API key value or None if not found
         """
-        # Try database first
         if self._pool:
             try:
                 async with self._pool.acquire() as conn:
@@ -68,7 +67,6 @@ class DatabaseAPIKeyHelper:
             except Exception as e:
                 logger.warning(f"Failed to retrieve API key from database: {str(e)}")
 
-        # Fallback to environment variable
         env_key = self._get_env_key_name(service_name, key_name)
         env_value = os.getenv(env_key)
 
@@ -91,7 +89,6 @@ class DatabaseAPIKeyHelper:
         """
         keys = {}
 
-        # Try database first
         if self._pool:
             try:
                 async with self._pool.acquire() as conn:
@@ -113,7 +110,6 @@ class DatabaseAPIKeyHelper:
             except Exception as e:
                 logger.warning(f"Failed to retrieve API keys from database: {str(e)}")
 
-        # Fallback to environment variables
         keys = self._get_env_keys_for_service(service_name)
         if keys:
             logger.info(f"Retrieved {len(keys)} API keys for {service_name} from environment")
@@ -146,7 +142,6 @@ class DatabaseAPIKeyHelper:
         keys = {}
         service_upper = service_name.upper()
 
-        # Service-specific key patterns
         key_patterns = {
             'spotify': ['CLIENT_ID', 'CLIENT_SECRET'],
             'youtube': ['API_KEY'],
@@ -167,7 +162,6 @@ class DatabaseAPIKeyHelper:
         return keys
 
 
-# Global instance
 _api_key_helper: Optional[DatabaseAPIKeyHelper] = None
 
 
@@ -190,7 +184,6 @@ async def get_api_key(service_name: str, key_name: str) -> Optional[str]:
         Decrypted API key value or None
     """
     if not _api_key_helper:
-        # Fallback to environment variable if helper not initialized
         env_key = f"{service_name.upper()}_{key_name.upper()}"
         return os.getenv(env_key)
 
@@ -208,7 +201,6 @@ async def get_service_keys(service_name: str) -> Dict[str, str]:
         Dictionary of key_name to decrypted value
     """
     if not _api_key_helper:
-        # Fallback to environment variables if helper not initialized
         helper = DatabaseAPIKeyHelper("")
         return helper._get_env_keys_for_service(service_name)
 

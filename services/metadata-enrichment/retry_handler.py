@@ -19,7 +19,6 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
-# Type variable for generic return type
 T = TypeVar('T')
 
 
@@ -82,10 +81,8 @@ async def fetch_with_exponential_backoff(
 
     while retries <= max_retries:
         try:
-            # Execute the API call
             result = await api_call_func()
 
-            # Log success if we had previous retries
             if retries > 0:
                 logger.info(
                     "API call succeeded after retries",
@@ -98,7 +95,7 @@ async def fetch_with_exponential_backoff(
         except aiohttp.ClientResponseError as e:
             last_error = e
 
-            # Handle 429 (Too Many Requests) with Retry-After header
+            # See ADR-087: retry 429 with capped Retry-After, 5xx, and network errors; fail fast on other 4xx
             if e.status == 429:
                 retry_after = _extract_retry_after(e.headers)
 
@@ -110,7 +107,6 @@ async def fetch_with_exponential_backoff(
                     **context
                 )
 
-                # Honor Retry-After but respect max_delay cap
                 wait_time = min(retry_after, max_delay)
                 await asyncio.sleep(wait_time)
 
@@ -120,7 +116,6 @@ async def fetch_with_exponential_backoff(
 
                 continue
 
-            # Don't retry client errors (4xx) except 429
             elif 400 <= e.status < 500:
                 logger.error(
                     "Client error - not retrying",
@@ -130,7 +125,6 @@ async def fetch_with_exponential_backoff(
                 )
                 raise
 
-            # Retry server errors (5xx)
             elif e.status >= 500:
                 retries += 1
                 if retries > max_retries:
@@ -156,7 +150,6 @@ async def fetch_with_exponential_backoff(
             asyncio.TimeoutError,
             ConnectionError
         ) as e:
-            # Network errors, timeouts, connection failures - retry these
             last_error = e
             retries += 1
 
@@ -179,7 +172,6 @@ async def fetch_with_exponential_backoff(
             continue
 
         except Exception as e:
-            # Unexpected errors - don't retry
             logger.error(
                 "Unexpected error - not retrying",
                 error_type=type(e).__name__,
@@ -188,7 +180,6 @@ async def fetch_with_exponential_backoff(
             )
             raise
 
-    # This should not be reached, but handle it gracefully
     if last_error:
         raise RetryExhausted(retries, last_error)
 
@@ -214,13 +205,10 @@ def _calculate_backoff(
     Returns:
         Wait time in seconds with jitter applied
     """
-    # Exponential backoff: 2^retries * initial_delay
     exponential_delay = (2 ** retries) * initial_delay
 
-    # Add jitter: random value between 0 and 1
     jitter = random.uniform(0, 1)
 
-    # Calculate total wait time and apply max_delay cap
     wait_time = min(exponential_delay + jitter, max_delay)
 
     return wait_time
@@ -243,13 +231,11 @@ def _extract_retry_after(headers: Dict[str, str]) -> float:
     retry_after_header = headers.get('Retry-After', headers.get('retry-after'))
 
     if not retry_after_header:
-        return 60.0  # Default fallback
+        return 60.0
 
     try:
-        # Try parsing as integer (seconds)
         return float(retry_after_header)
     except ValueError:
-        # If it's an HTTP date, calculate seconds until that time
         try:
             from email.utils import parsedate_to_datetime
             retry_date = parsedate_to_datetime(retry_after_header)
@@ -257,7 +243,6 @@ def _extract_retry_after(headers: Dict[str, str]) -> float:
             retry_timestamp = retry_date.timestamp()
             return max(retry_timestamp - now, 0)
         except Exception:
-            # Fallback to default if parsing fails
             logger.warning(
                 "Failed to parse Retry-After header",
                 header_value=retry_after_header

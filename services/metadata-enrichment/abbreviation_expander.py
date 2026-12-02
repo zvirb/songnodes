@@ -39,14 +39,13 @@ class AbbreviationExpander:
 
     def __init__(
         self,
-        cache_ttl: int = 7 * 24 * 3600,  # 7 days
+        cache_ttl: int = 7 * 24 * 3600,
         timeout: float = 10.0
     ):
         self.cache_ttl = cache_ttl
         self.timeout = timeout
-        self._cache: dict = {}  # Simple in-memory cache
+        self._cache: dict = {}
 
-        # User agents for web search
         self.user_agents = [
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
@@ -65,23 +64,20 @@ class AbbreviationExpander:
             "Gold Music Kft." -> True (contains abbreviation)
             "ft. Someone" -> True (but handled differently in context)
         """
-        # Check for periods (strong signal for abbreviations)
         if '.' in text:
             words = text.split()
             for word in words:
                 if '.' in word and len(word.replace('.', '')) <= 6:
                     return True
 
-        # Check for common company suffixes (especially non-English)
         company_suffixes = [
             'gmbh', 'kft', 'llc', 'ltd', 'inc', 'corp', 'plc',
             's.a.', 's.r.l.', 'ag', 'bv', 'nv', 'oy', 'ab', 'aps'
         ]
         text_lower = text.lower()
 
-        # Use word boundaries to avoid false positives
+        # See ADR-087: use word boundaries so company suffixes avoid false positives
         for suffix in company_suffixes:
-            # Match suffix at word boundary or end of string
             pattern = rf'\b{re.escape(suffix)}\b|\b{re.escape(suffix)}$'
             if re.search(pattern, text_lower):
                 return True
@@ -99,12 +95,10 @@ class AbbreviationExpander:
         """
         words = text.split()
 
-        # Find word with period
         for word in words:
             if '.' in word and len(word.replace('.', '')) <= 6:
                 return word
 
-        # Find known company suffix
         company_suffixes = ['kft', 'gmbh', 'llc', 'ltd', 'inc', 'corp', 'plc']
         for word in words:
             if word.lower() in company_suffixes:
@@ -127,20 +121,17 @@ class AbbreviationExpander:
         Returns:
             List of possible expansions (max 3)
         """
-        # Check cache first
         cache_key = f"abbrev:{text.lower()}:{context}"
         if cache_key in self._cache:
             logger.debug("Abbreviation expansion cache hit", text=text)
             return self._cache[cache_key]
 
         try:
-            # Extract the abbreviated part
             abbrev_word = self.extract_abbreviation_part(text)
             if not abbrev_word:
                 logger.debug("No abbreviation found in text", text=text)
                 return []
 
-            # Build search query
             search_query = f"{text} {context} full name meaning"
 
             logger.info(
@@ -150,7 +141,6 @@ class AbbreviationExpander:
                 search_query=search_query
             )
 
-            # Use DuckDuckGo HTML search (no API key required)
             search_url = f"https://html.duckduckgo.com/html/?q={quote_plus(search_query)}"
 
             async with httpx.AsyncClient(timeout=self.timeout) as client:
@@ -168,16 +158,13 @@ class AbbreviationExpander:
 
                 soup = BeautifulSoup(response.text, 'html.parser')
 
-                # Extract text from search results
-                expansions = set()  # Use set to avoid duplicates
+                expansions = set()
 
-                # Look for result snippets
                 snippets = soup.select('.result__snippet')[:5]
 
                 for snippet in snippets:
                     snippet_text = snippet.get_text()
 
-                    # Pattern 1: "Kft. is/stands for/means/represents X"
                     pattern1 = re.search(
                         rf"{re.escape(abbrev_word)}\s+(?:is|stands for|means|represents)\s+([A-Z][a-zA-Z\s]+)",
                         snippet_text,
@@ -185,13 +172,10 @@ class AbbreviationExpander:
                     )
                     if pattern1:
                         expansion = pattern1.group(1).strip()
-                        # Clean up expansion
                         expansion = re.sub(r'\s+', ' ', expansion)
                         if len(expansion) > 3 and len(expansion) < 50:
                             expansions.add(expansion)
 
-                    # Pattern 2: Text in parentheses after abbreviation
-                    # Example: "Kft. (Korlátolt Felelősségű Társaság)"
                     pattern2 = re.search(
                         rf"{re.escape(abbrev_word)}\s*\(([A-Z][^\)]+)\)",
                         snippet_text
@@ -202,8 +186,6 @@ class AbbreviationExpander:
                         if len(expansion) > 3 and len(expansion) < 50:
                             expansions.add(expansion)
 
-                    # Pattern 3: Capitalized words before abbreviation
-                    # Example: "Gold Record Music Kft."
                     pattern3 = re.search(
                         rf"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s+{re.escape(abbrev_word)}",
                         snippet_text
@@ -213,10 +195,8 @@ class AbbreviationExpander:
                         if len(expansion) > 3 and len(expansion) < 50:
                             expansions.add(expansion)
 
-                # Convert to list and limit to top 3
                 expansion_list = list(expansions)[:3]
 
-                # Cache results
                 self._cache[cache_key] = expansion_list
 
                 if expansion_list:
@@ -269,28 +249,23 @@ class AbbreviationExpander:
             variants = await expander.get_search_variants("Gold Music Kft.")
             # Returns: ["Gold Music Kft.", "Gold Record Music", "Gold Music"]
         """
-        variants = [text]  # Always include original
+        variants = [text]
 
         if not self.is_abbreviation(text):
             return variants
 
-        # Get expansions
         expansions = await self.expand_abbreviation(text, context)
         variants.extend(expansions)
 
-        # Add stripped version (remove abbreviation)
         if include_stripped:
             abbrev_part = self.extract_abbreviation_part(text)
             if abbrev_part:
-                # Remove abbreviation and clean up
                 stripped = text.replace(abbrev_part, '').strip()
-                # Clean up extra whitespace and trailing punctuation
                 stripped = re.sub(r'\s+', ' ', stripped)
                 stripped = stripped.rstrip('.,;:-')
                 if stripped and stripped not in variants:
                     variants.append(stripped)
 
-        # Remove duplicates while preserving order
         seen = set()
         unique_variants = []
         for variant in variants:
@@ -314,9 +289,6 @@ class AbbreviationExpander:
         logger.info("Abbreviation expansion cache cleared")
 
 
-# ============================================================================
-# GLOBAL SINGLETON INSTANCE
-# ============================================================================
 
 _global_expander: Optional[AbbreviationExpander] = None
 

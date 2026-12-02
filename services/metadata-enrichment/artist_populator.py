@@ -29,7 +29,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
 from sqlalchemy.exc import IntegrityError
 
-# Import RapidFuzz for artist name matching (2025 Best Practice)
 try:
     from rapidfuzz import fuzz
     RAPIDFUZZ_AVAILABLE = True
@@ -55,12 +54,11 @@ class ArtistPopulator:
     def __init__(self, db_session_factory: async_sessionmaker, spotify_client, musicbrainz_client=None):
         self.db_session_factory = db_session_factory
         self.spotify = spotify_client
-        self.musicbrainz = musicbrainz_client  # Optional for MBID enrichment
+        self.musicbrainz = musicbrainz_client
 
-        # 2025 Best Practice: Fuzzy matching thresholds
-        self.high_confidence_threshold = 95  # Near-exact match
-        self.medium_confidence_threshold = 85  # Probable match
-        self.low_confidence_threshold = 75  # Possible match
+        self.high_confidence_threshold = 95
+        self.medium_confidence_threshold = 85
+        self.low_confidence_threshold = 75
 
         if RAPIDFUZZ_AVAILABLE:
             logger.info("✅ ArtistPopulator initialized with RapidFuzz support")
@@ -83,7 +81,7 @@ class ArtistPopulator:
             "NOISIA" → "noisia"
         """
         normalized = name.lower().strip()
-        normalized = re.sub(r'\s+', ' ', normalized)  # Collapse whitespace
+        normalized = re.sub(r'\s+', ' ', normalized)
         return normalized
 
     async def disambiguate_artist(
@@ -113,35 +111,28 @@ class ArtistPopulator:
         if len(candidates) == 1:
             return candidates[0]
 
-        # 2025 Best Practice: Use popularity for disambiguation
-        # Common artist names (e.g., "DJ Shadow", "Matrix") need disambiguation
+        # See ADR-087: disambiguate common artist names by MBID, Spotify popularity, and fuzzy score
         candidates_with_scores = []
 
         for candidate in candidates:
             score = 0
 
-            # MBID match = highest priority (canonical identifier)
             if candidate.get('musicbrainz_id'):
                 score += 100
 
-            # Spotify popularity (0-100 scale)
             if candidate.get('spotify_popularity'):
-                score += candidate['spotify_popularity'] * 0.5  # Max +50
+                score += candidate['spotify_popularity'] * 0.5
 
-            # Fuzzy name match (if RapidFuzz available)
             if RAPIDFUZZ_AVAILABLE:
                 name_score = fuzz.ratio(
                     name.lower(),
                     candidate['name'].lower()
                 )
-                score += name_score * 0.3  # Max +30
+                score += name_score * 0.3
 
-            # Genre match bonus (if we have genre context)
-            # TODO: Add genre context parameter in future
 
             candidates_with_scores.append((candidate, score))
 
-        # Sort by score (descending)
         candidates_with_scores.sort(key=lambda x: x[1], reverse=True)
         best_match = candidates_with_scores[0][0]
         best_score = candidates_with_scores[0][1]
@@ -185,7 +176,7 @@ class ArtistPopulator:
         """
         normalized_name = self.normalize_artist_name(name)
 
-        # Check for generic artist names (should never create these)
+        # See ADR-087: never create artist records for generic placeholder names
         generic_names = ['unknown', 'various artists', 'various', 'unknown artist']
         if normalized_name in generic_names:
             logger.warning(
@@ -197,7 +188,6 @@ class ArtistPopulator:
 
         async with self.db_session_factory() as session:
             try:
-                # 1. Try to find by MusicBrainz ID (MBID) - 2025 Best Practice (canonical)
                 if musicbrainz_id:
                     result = await session.execute(
                         text("SELECT artist_id, name FROM artists WHERE musicbrainz_id = :mbid"),
@@ -211,7 +201,6 @@ class ArtistPopulator:
                             mbid=musicbrainz_id,
                             artist_id=str(row.artist_id)
                         )
-                        # Update Spotify ID if we have a new one
                         if spotify_id:
                             await session.execute(
                                 text("UPDATE artists SET spotify_id = :spotify_id WHERE artist_id = :artist_id"),
@@ -220,7 +209,6 @@ class ArtistPopulator:
                             await session.commit()
                         return row.artist_id
 
-                # 2. Try to find by Spotify ID
                 if spotify_id:
                     result = await session.execute(
                         text("SELECT artist_id, name FROM artists WHERE spotify_id = :spotify_id"),
@@ -234,7 +222,6 @@ class ArtistPopulator:
                             spotify_id=spotify_id,
                             artist_id=str(row.artist_id)
                         )
-                        # Update MBID if we have a new one
                         if musicbrainz_id:
                             await session.execute(
                                 text("UPDATE artists SET musicbrainz_id = :mbid WHERE artist_id = :artist_id"),
@@ -243,7 +230,6 @@ class ArtistPopulator:
                             await session.commit()
                         return row.artist_id
 
-                # 3. Fuzzy match by normalized_name with disambiguation (2025 Enhancement)
                 result = await session.execute(
                     text("""
                         SELECT artist_id, name, spotify_id, musicbrainz_id,
@@ -256,7 +242,6 @@ class ArtistPopulator:
                 rows = result.fetchall()
 
                 if rows:
-                    # Convert rows to dicts for disambiguation
                     candidates = [
                         {
                             'artist_id': row.artist_id,
@@ -268,13 +253,11 @@ class ArtistPopulator:
                         for row in rows
                     ]
 
-                    # Disambiguate using 2025 best practices
                     best_match = await self.disambiguate_artist(name, candidates)
 
                     if best_match:
                         artist_id = best_match['artist_id']
 
-                        # Update with new metadata if we have better data
                         updates = []
                         params = {"artist_id": artist_id}
 
@@ -300,7 +283,6 @@ class ArtistPopulator:
 
                         return artist_id
 
-                # 4. Create new artist with all available metadata (2025 Enhanced)
                 result = await session.execute(
                     text("""
                         INSERT INTO artists (name, spotify_id, musicbrainz_id, normalized_name, genres, metadata)
@@ -334,14 +316,13 @@ class ArtistPopulator:
                 return row.artist_id
 
             except IntegrityError as e:
-                # Race condition - another process created this artist
+                # See ADR-087: on unique-constraint race retry lookup in MBID > Spotify ID > name order
                 await session.rollback()
                 logger.warning(
                     "Artist created by another process - retrying lookup",
                     name=name,
                     error=str(e)
                 )
-                # Retry lookup with priority order: MBID > Spotify ID > name
                 if musicbrainz_id:
                     result = await session.execute(
                         text("SELECT artist_id FROM artists WHERE musicbrainz_id = :mbid"),
@@ -462,7 +443,6 @@ class ArtistPopulator:
         4. Link artists to track
         """
         try:
-            # Get full track details from Spotify
             track_data = await self.spotify.get_track_by_id(spotify_track_id)
             if not track_data:
                 logger.warning(
@@ -486,7 +466,6 @@ class ArtistPopulator:
                 artist_count=len(artists)
             )
 
-            # Process each artist
             success_count = 0
             for position, artist_data in enumerate(artists):
                 artist_name = artist_data.get('name')
@@ -496,11 +475,10 @@ class ArtistPopulator:
                     logger.warning("Artist missing name - skipping", artist_data=artist_data)
                     continue
 
-                # Get or create artist
                 artist_id = await self.get_or_create_artist(
                     name=artist_name,
                     spotify_id=artist_spotify_id,
-                    genres=None  # Could fetch from Spotify artist endpoint if needed
+                    genres=None
                 )
 
                 if not artist_id:
@@ -511,7 +489,6 @@ class ArtistPopulator:
                     )
                     continue
 
-                # Link artist to track
                 linked = await self.link_artist_to_track(
                     track_id=track_id,
                     artist_id=artist_id,

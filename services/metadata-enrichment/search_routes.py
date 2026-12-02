@@ -24,7 +24,6 @@ async def search(
     if not q:
         return JSONResponse(status_code=400, content={"code": "bad_request", "message": "Search query cannot be empty."})
 
-    # Cap query length just in case
     q = q[:100]
 
     try:

@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 logger = logging.getLogger(__name__)
 
-# Medallion Layer Record Counts
 bronze_layer_records = Gauge(
     'medallion_bronze_records_total',
     'Total records in bronze layer (raw scraped data)',
@@ -31,7 +30,6 @@ gold_layer_records = Gauge(
     'Total records in gold layer (analytics-ready data)'
 )
 
-# Data Quality Metrics
 data_quality_score = Gauge(
     'medallion_data_quality_score',
     'Average data quality score (0.0-1.0)',
@@ -44,7 +42,6 @@ enrichment_completeness = Gauge(
     ['field_category']
 )
 
-# Data Flow Metrics
 bronze_to_silver_lag_seconds = Histogram(
     'medallion_bronze_to_silver_lag_seconds',
     'Time lag between bronze ingestion and silver enrichment',
@@ -57,7 +54,6 @@ silver_to_gold_lag_seconds = Histogram(
     buckets=[60, 300, 900, 1800, 3600, 7200, 14400, 28800, 86400]
 )
 
-# Waterfall Enrichment Metrics
 waterfall_provider_wins = Counter(
     'waterfall_provider_wins_total',
     'Number of times each provider successfully enriched a field',
@@ -76,7 +72,6 @@ fields_enriched_per_run = Histogram(
     buckets=[0, 5, 10, 15, 20, 25, 30, 35, 40]
 )
 
-# Configuration Reload Metrics
 configuration_reload_total = Counter(
     'enrichment_configuration_reload_total',
     'Number of times enrichment configuration was reloaded',
@@ -93,7 +88,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
     """
     try:
         async with session_factory() as session:
-            # Bronze layer counts by source
             result = await session.execute(text("""
                 SELECT
                     COALESCE(source, 'unknown') as source,
@@ -105,7 +99,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
             for row in result:
                 bronze_layer_records.labels(source=row.source).set(row.count)
 
-            # Silver layer count
             result = await session.execute(text("""
                 SELECT COUNT(*) as count
                 FROM silver_enriched_tracks
@@ -114,7 +107,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
             if row:
                 silver_layer_records.set(row.count)
 
-            # Gold layer count (if table exists)
             try:
                 result = await session.execute(text("""
                     SELECT COUNT(*) as count
@@ -126,7 +118,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
             except Exception as e:
                 logger.debug(f"Gold layer table not found or query failed: {e}")
 
-            # Data quality scores
             result = await session.execute(text("""
                 SELECT AVG(
                     CASE
@@ -146,7 +137,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
             if row and row.quality_score is not None:
                 data_quality_score.labels(layer='bronze').set(float(row.quality_score))
 
-            # Silver data quality (more comprehensive)
             result = await session.execute(text("""
                 SELECT AVG(
                     CASE WHEN artist IS NOT NULL THEN 0.1 ELSE 0 END +
@@ -170,7 +160,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
             if row and row.quality_score is not None:
                 data_quality_score.labels(layer='silver').set(float(row.quality_score))
 
-            # Enrichment completeness by category
             result = await session.execute(text("""
                 SELECT
                     'identifiers' as category,
@@ -210,7 +199,6 @@ async def collect_medallion_metrics(session_factory: async_sessionmaker[AsyncSes
                     field_category=row.category
                 ).set(float(row.completeness))
 
-            # Data flow lag metrics (Bronze -> Silver)
             result = await session.execute(text("""
                 SELECT
                     EXTRACT(EPOCH FROM (s.enriched_at - b.scraped_at))::FLOAT as lag_seconds
@@ -271,13 +259,11 @@ def record_waterfall_enrichment(
         provider: Provider that successfully enriched the field
         fallback_chain: List of providers tried before success (if any)
     """
-    # Record the winning provider
     waterfall_provider_wins.labels(
         provider=provider,
         field_name=field_name
     ).inc()
 
-    # Record fallback chain if applicable
     if fallback_chain and len(fallback_chain) > 1:
         for i in range(len(fallback_chain) - 1):
             waterfall_fallback_count.labels(

@@ -17,7 +17,6 @@ from difflib import SequenceMatcher
 
 logger = structlog.get_logger(__name__)
 
-# Try to import Levenshtein for better fuzzy matching
 try:
     import Levenshtein
     HAS_LEVENSHTEIN = True
@@ -29,15 +28,15 @@ except ImportError:
 @dataclass
 class MatchCandidate:
     """A potential match from an API search"""
-    service: str  # 'spotify', 'musicbrainz', 'discogs'
+    service: str
     title: str
     artists: List[str]
     label: Optional[str]
     duration_ms: Optional[int]
     release_year: Optional[int]
-    service_id: str  # spotify_id, musicbrainz_id, etc.
+    service_id: str
     confidence_score: float
-    metadata: Dict[str, Any]  # Raw API response
+    metadata: Dict[str, Any]
 
 
 class LabelAwareFuzzyMatcher:
@@ -63,14 +62,13 @@ class LabelAwareFuzzyMatcher:
         self.discogs = discogs_client
         self.tidal = tidal_client
 
-        # Confidence scoring weights
         self.LABEL_MATCH_WEIGHT = 40
         self.TITLE_SIMILARITY_WEIGHT = 30
         self.YEAR_MATCH_WEIGHT = 20
         self.DURATION_MATCH_WEIGHT = 10
-        self.CONFIDENCE_THRESHOLD = 65  # Reduced from 70 to allow typos (40 + 85% title = 65.5)
-        self.MIN_LABEL_SIMILARITY = 0.4  # Reduced from 0.5 to allow partial label matches
-        self.MIN_TITLE_SIMILARITY = 0.75  # Minimum title similarity to count (allows for typos)
+        self.CONFIDENCE_THRESHOLD = 65  # See ADR-087: relaxed thresholds allow typos while hard-rejecting low label or title similarity
+        self.MIN_LABEL_SIMILARITY = 0.4
+        self.MIN_TITLE_SIMILARITY = 0.75
 
     def extract_label_hint(self, title: str) -> tuple[str, Optional[str]]:
         """
@@ -84,7 +82,6 @@ class LabelAwareFuzzyMatcher:
         Returns:
             (clean_title, label_hint)
         """
-        # Pattern: Match text in square brackets at end of title
         match = re.search(r'\s*\[([^\]]+)\]\s*$', title)
 
         if match:
@@ -116,10 +113,8 @@ class LabelAwareFuzzyMatcher:
         t2 = ' '.join(title2.lower().split())
 
         if HAS_LEVENSHTEIN:
-            # Levenshtein.ratio() returns similarity 0.0-1.0
             return Levenshtein.ratio(t1, t2)
         else:
-            # Fallback to SequenceMatcher
             return SequenceMatcher(None, t1, t2).ratio()
 
     def calculate_confidence_score(
@@ -144,7 +139,6 @@ class LabelAwareFuzzyMatcher:
         """
         score = 0.0
 
-        # 1. Label matching (40 points) - CRITICAL
         label_similarity = 0.0
         if label_hint and candidate.label:
             label_lower = candidate.label.lower()
@@ -160,7 +154,6 @@ class LabelAwareFuzzyMatcher:
                     points=self.LABEL_MATCH_WEIGHT
                 )
             else:
-                # Partial credit for similar labels
                 label_similarity = SequenceMatcher(None, hint_lower, label_lower).ratio()
                 partial_score = self.LABEL_MATCH_WEIGHT * label_similarity
                 score += partial_score
@@ -170,19 +163,16 @@ class LabelAwareFuzzyMatcher:
                     points=partial_score
                 )
 
-            # REJECT if label similarity is too low
             if label_similarity < self.MIN_LABEL_SIMILARITY:
                 logger.warning(
                     "Label similarity below minimum threshold - rejecting",
                     similarity=f"{label_similarity:.1%}",
                     min_required=f"{self.MIN_LABEL_SIMILARITY:.1%}"
                 )
-                return 0.0  # Automatic rejection
+                return 0.0
 
-        # 2. Title similarity (30 points)
         title_sim = self.calculate_title_similarity(scraped_title, candidate.title)
 
-        # REJECT if title similarity is too low (even with label match)
         if title_sim < self.MIN_TITLE_SIMILARITY:
             logger.warning(
                 "Title similarity below minimum threshold - rejecting",
@@ -191,7 +181,7 @@ class LabelAwareFuzzyMatcher:
                 similarity=f"{title_sim:.1%}",
                 min_required=f"{self.MIN_TITLE_SIMILARITY:.1%}"
             )
-            return 0.0  # Automatic rejection
+            return 0.0
 
         title_score = self.TITLE_SIMILARITY_WEIGHT * title_sim
         score += title_score
@@ -204,20 +194,18 @@ class LabelAwareFuzzyMatcher:
             points=title_score
         )
 
-        # 3. Release year matching (20 points)
         if release_year and candidate.release_year:
             year_diff = abs(release_year - candidate.release_year)
             if year_diff == 0:
                 score += self.YEAR_MATCH_WEIGHT
             elif year_diff == 1:
-                score += self.YEAR_MATCH_WEIGHT * 0.5  # Half credit for off-by-one
+                score += self.YEAR_MATCH_WEIGHT * 0.5
 
-        # 4. Duration matching (10 points)
         if duration_ms and candidate.duration_ms:
             duration_diff = abs(duration_ms - candidate.duration_ms) / duration_ms
-            if duration_diff <= 0.05:  # Within 5%
+            if duration_diff <= 0.05:
                 score += self.DURATION_MATCH_WEIGHT
-            elif duration_diff <= 0.10:  # Within 10%
+            elif duration_diff <= 0.10:
                 score += self.DURATION_MATCH_WEIGHT * 0.5
 
         return round(score, 1)
@@ -241,7 +229,6 @@ class LabelAwareFuzzyMatcher:
         Returns:
             MatchCandidate if confidence ≥ 70%, otherwise None
         """
-        # Extract label hint from title
         clean_title, label_hint = self.extract_label_hint(scraped_title)
 
         if not label_hint:
@@ -257,20 +244,16 @@ class LabelAwareFuzzyMatcher:
             label_hint=label_hint
         )
 
-        # Collect candidates from all APIs
         candidates: List[MatchCandidate] = []
 
-        # Search Spotify
         if self.spotify:
             spotify_results = await self._search_spotify(clean_title, scraped_artist, label_hint)
             candidates.extend(spotify_results)
 
-        # Search MusicBrainz
         if self.musicbrainz:
             mb_results = await self._search_musicbrainz(clean_title, scraped_artist, label_hint)
             candidates.extend(mb_results)
 
-        # Search Discogs
         if self.discogs:
             discogs_results = await self._search_discogs(clean_title, scraped_artist, label_hint)
             candidates.extend(discogs_results)
@@ -279,7 +262,6 @@ class LabelAwareFuzzyMatcher:
             logger.warning("No candidates found from any API", title=scraped_title)
             return None
 
-        # Score all candidates
         for candidate in candidates:
             candidate.confidence_score = self.calculate_confidence_score(
                 candidate=candidate,
@@ -289,7 +271,6 @@ class LabelAwareFuzzyMatcher:
                 release_year=release_year
             )
 
-        # Sort by confidence (highest first)
         candidates.sort(key=lambda c: c.confidence_score, reverse=True)
 
         best_match = candidates[0]
@@ -303,7 +284,6 @@ class LabelAwareFuzzyMatcher:
             confidence=f"{best_match.confidence_score}%"
         )
 
-        # Check confidence threshold
         if best_match.confidence_score >= self.CONFIDENCE_THRESHOLD:
             logger.info(
                 "✓ High-confidence match accepted",
@@ -340,14 +320,11 @@ class LabelAwareFuzzyMatcher:
             return []
 
         try:
-            # OPTIMIZATION: Include label hint in search query to improve Spotify ranking
-            # Example: "Control [Viper]" → search "Control Viper"
-            # This brings tracks on Viper label to the top of results
+            # See ADR-087: include bracketed label hint in Spotify query to improve ranking
             search_title = f"{title} {label_hint}" if label_hint else title
 
-            # Get multiple results (limit=20 is usually sufficient with optimized query)
             results = await self.spotify.search_track_multiple(
-                artist=artist,  # May be None/Unknown
+                artist=artist,
                 title=search_title,
                 limit=20
             )
@@ -357,10 +334,8 @@ class LabelAwareFuzzyMatcher:
 
             candidates = []
             for result in results:
-                # Extract label from album metadata
                 label = result.get('album', {}).get('label')
 
-                # Parse release date for year
                 release_year = None
                 release_date = result.get('album', {}).get('release_date')
                 if release_date:
@@ -377,7 +352,7 @@ class LabelAwareFuzzyMatcher:
                     duration_ms=result.get('duration_ms'),
                     release_year=release_year,
                     service_id=result.get('spotify_id', ''),
-                    confidence_score=0.0,  # Will be calculated later
+                    confidence_score=0.0,
                     metadata=result
                 )
 
@@ -409,14 +384,13 @@ class LabelAwareFuzzyMatcher:
 
         try:
             result = await self.musicbrainz.search_recording(
-                artist=artist or title,  # If no artist, search by title
+                artist=artist or title,
                 title=title
             )
 
             if not result:
                 return []
 
-            # Parse release date for year
             release_year = None
             release_date = result.get('release_date')
             if release_date:
@@ -426,7 +400,6 @@ class LabelAwareFuzzyMatcher:
                 except (ValueError, TypeError):
                     pass
 
-            # Extract artists
             artists = []
             if result.get('artists'):
                 artists = [a.get('name', '') for a in result['artists']]
@@ -437,7 +410,7 @@ class LabelAwareFuzzyMatcher:
                 service='musicbrainz',
                 title=result.get('title', ''),
                 artists=artists,
-                label=result.get('label'),  # MusicBrainz includes label info
+                label=result.get('label'),
                 duration_ms=result.get('duration_ms'),
                 release_year=release_year,
                 service_id=result.get('musicbrainz_id', ''),
@@ -463,6 +436,4 @@ class LabelAwareFuzzyMatcher:
         Note: Discogs search is less reliable for fuzzy matching,
         so we give it lower priority.
         """
-        # TODO: Implement Discogs search when needed
-        # For now, focusing on Spotify + MusicBrainz
         return []
