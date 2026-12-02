@@ -46,3 +46,4 @@ frontend/src/features/setBuilder
 services/serato-integration
 tests/security
 frontend/src/types
+services/dlq-manager

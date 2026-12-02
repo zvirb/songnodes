@@ -3673,3 +3673,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/types && npx tsc --noEmit -p .` (0 errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt39-tests-security-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT41` (`services/dlq-manager/`).
 <!-- SLOT:CMT40 END -->
+
+<!-- SLOT:CMT41 BEGIN -->
+### CMT41 — Comment ratchet cleanup for `services/dlq-manager` (completed 2026-12-02)
+- Scope: Deleted 67 tautology comments across `services/dlq-manager/main.py` (46) and `services/dlq-manager/rabbitmq_setup.py` (21); moved parent `sys.path` bootstrap (`main.py` L34, `rabbitmq_setup.py` L22) and non-destructive `basic_get(auto_ack=False)` + `basic_nack(requeue=True)` peek semantics (`main.py` L190) into `docs/adr/ADR-041-dlq-manager-sys-path-and-peek-semantics.md` with 3 `# See ADR-041: ...` pointers (67 deleted / 3 moved / 0 left); added `services/dlq-manager` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/dlq-manager/main.py services/dlq-manager/rabbitmq_setup.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt40-frontend-types-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT42` (next smallest unratcheted modules: `frontend/src/features/aiSetlists`, `services/websocket-api`, `services/nlp-processor`, `services/api-gateway-internal`, etc.).
+<!-- SLOT:CMT41 END -->
