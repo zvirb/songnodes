@@ -3490,3 +3490,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `PYTHONPATH=services python -m pytest tests/library_importer tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (16 passed: 9 + 7), `python3 scripts/check_comments.py --check --diff cmt13-tests-ai-proxy-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT15` (`tests/scope_guard/`).
 <!-- SLOT:CMT14 END -->
+
+<!-- SLOT:CMT15 BEGIN -->
+### CMT15 — Comment ratchet cleanup for `tests/scope_guard` (completed 2026-12-02)
+- Scope: Deleted all 19 tautology comments across `tests/scope_guard/{test_package_code.py,test_scope_guard.py}` (6 in `test_package_code.py`, 13 in `test_scope_guard.py`; 19 deleted / 0 moved / 0 left), and added `tests/scope_guard` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/scope_guard tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (33 passed: 26 + 7), `python3 scripts/check_comments.py --check --diff cmt14-tests-library-importer-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT16` (`tests/fixtures/`).
+<!-- SLOT:CMT15 END -->
