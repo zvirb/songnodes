@@ -6,7 +6,6 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import SettingsPage from './SettingsPage';
 import useStore from '../store/useStore';
 
-// Mock fetch globally
 global.fetch = vi.fn().mockImplementation((url: string) => {
   if (url.includes('/api/v1/api-keys/requirements')) {
     return Promise.resolve({
@@ -133,15 +132,12 @@ describe('SettingsPage', () => {
       </MemoryRouter>
     );
 
-    // Title & Lead
     const h1 = container.querySelector('h1');
     expect(h1?.textContent).toContain('Services: Settings');
 
-    // SearchField
     const searchInput = screen.getByPlaceholderText(/Search settings, API keys, appearance/i);
     expect(searchInput).toBeDefined();
 
-    // Cards
     expect(screen.getByText('Theme')).toBeDefined();
     expect(screen.getByText('Text size')).toBeDefined();
     expect(screen.getByText('TIDAL connection')).toBeDefined();
@@ -158,7 +154,6 @@ describe('SettingsPage', () => {
       </MemoryRouter>
     );
 
-    // Wait for the mock fetch to settle
     const spotifyCards = await screen.findAllByText('Spotify API keys');
     expect(spotifyCards.length).toBeGreaterThan(0);
 
@@ -167,27 +162,21 @@ describe('SettingsPage', () => {
     expect(screen.queryByText(/Beatport/i)).toBeNull();
     expect(screen.queryByText(/API status/i)).toBeNull();
 
-    // Check modules via classes
-    // 1001Tracklists carries sn-m-library
     const ttCardTitle = screen.getByText('1001Tracklists API keys');
     const ttCard = ttCardTitle.closest('.sn-card');
     expect(ttCard?.className).toContain('sn-m-library');
 
-    // Theme carries sn-m-harmony
     const themeCardTitle = screen.getByText('Theme');
     const themeCard = themeCardTitle.closest('.sn-card');
     expect(themeCard?.className).toContain('sn-m-harmony');
 
-    // AI key carries sn-m-paths
     const aiCardTitle = screen.getAllByText('Anthropic (Claude) API key')[0];
     const aiCard = aiCardTitle.closest('.sn-card');
     expect(aiCard?.className).toContain('sn-m-paths');
 
-    // About is neutral (no module)
     const aboutCardTitle = screen.getByText('About SongNodes');
     const aboutCard = aboutCardTitle.closest('.sn-card');
     expect(aboutCard?.className).not.toContain('sn-m-');
-    // expect(aboutCard?.className).toContain('sn-card--neutral');
   });
 
   it('filters setting cards live when typing in the search box', async () => {
@@ -202,14 +191,12 @@ describe('SettingsPage', () => {
 
     const searchInput = screen.getByPlaceholderText(/Search settings, API keys, appearance/i);
 
-    // Filter by "spotify"
     fireEvent.change(searchInput, { target: { value: 'spotify' } });
 
     expect(screen.getByText('Spotify connection')).toBeDefined();
     expect(screen.queryByText('Theme')).toBeNull();
     expect(screen.queryByText('Text size')).toBeNull();
 
-    // Filter by nonexistent query
     fireEvent.change(searchInput, { target: { value: 'xyz123nonexistent' } });
     expect(screen.getByText('No settings found')).toBeDefined();
   });
@@ -224,7 +211,6 @@ describe('SettingsPage', () => {
       </MemoryRouter>
     );
 
-    // Title should be Theme
     const h1 = container.querySelector('h1');
     expect(h1?.textContent).toContain('Services: Theme');
     expect(screen.getByText(/Back to all settings/i)).toBeDefined();
@@ -332,13 +318,11 @@ describe('SettingsPage', () => {
   });
 
   it('renders honest OAuth states: Expired when token is expired, Connected when valid, and Not connected', () => {
-    // 1. Not connected initially
     const { unmount } = renderAt('/settings/tidal-connection');
     expect(screen.getByText('Not connected')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect TIDAL' })).toBeTruthy();
     unmount();
 
-    // 2. Expired OAuth token
     useStore.getState().credentials.updateCredentials('tidal', {
       accessToken: 'expired-token',
       expiresAt: Date.now() - 100000,
@@ -350,7 +334,6 @@ describe('SettingsPage', () => {
     expect(screen.getByText(/Sunday’s “Send to TIDAL” run will skip until you reconnect/i)).toBeTruthy();
     unmountExpired();
 
-    // 3. Connected OAuth token
     useStore.getState().credentials.updateCredentials('tidal', {
       accessToken: 'valid-token',
       expiresAt: Date.now() + 10000000,
@@ -361,7 +344,6 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy();
     unmountConnected();
 
-    // Reset store
     useStore.getState().credentials.clearCredentials();
   });
 });

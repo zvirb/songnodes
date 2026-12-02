@@ -30,7 +30,7 @@ const ScraperProgressPage: React.FC = () => {
   usePageHeader({ lead: 'Pipeline', title: view === 'runs' ? 'Run history' : 'Health', current: 'pipeline' });
   const { telemetry, stages, workers, jobs, scrapeRuns, isLoading, error, lastUpdated, source: telemetrySource, refresh } = usePipelineTelemetry();
 
-  // Read the count contract rather than assuming a paginated list response.
+  // See ADR-071: read dedicated count contract instead of assuming paginated list
   const [reviewQueueTotal, setReviewQueueTotal] = useState<number | null>(null);
   useEffect(() => {
     if (typeof api?.get === 'function') {
@@ -41,12 +41,10 @@ const ScraperProgressPage: React.FC = () => {
           }
         })
         .catch(() => {
-          // Fallback gracefully
         });
     }
   }, []);
 
-  // Run monitor evaluation (M5)
   const failedStage = stages.find((s) => s.state === 'failed');
   const { yieldMetrics, worstCondition, lastFinishedRun } = useRunMonitor(
     scrapeRuns,
@@ -68,7 +66,7 @@ const ScraperProgressPage: React.FC = () => {
   const titleRef = useRef<HTMLInputElement>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
 
-  // Scrapes seen queued or running on this visit keep their stages card until the page is left (newest first, at most 5).
+  // See ADR-071: retain up to 5 active scrape stage cards for the duration of this visit
   const [watched, setWatched] = useState<ScrapeRun[]>([]);
   const activeRuns = scrapeRuns.filter((r) => r.state === 'queued' || r.state === 'running').slice(0, 5);
   const nextWatched = [...activeRuns, ...watched.filter((w) => !activeRuns.some((a) => a.id === w.id))].slice(0, 5);
@@ -297,7 +295,6 @@ const ScraperProgressPage: React.FC = () => {
           }
         />
 
-        {/* Problems first: one Banner displaying worst current condition */}
         {worstCondition && (
           <div
             className="sn-banner"
@@ -338,9 +335,7 @@ const ScraperProgressPage: React.FC = () => {
         )}
       </div>
 
-      {/* MonitoringPage FigureTile row (4 tiles) */}
       <div className="sn-figure-tile-row" role="list" aria-label="Pipeline at a glance" style={{ marginBottom: 'var(--space-6)' }}>
-        {/* Tile 1: Last run */}
         <div className="sn-figure-tile" role="listitem">
           <span className="sn-figure-tile__figure">
             {lastFinishedRun?.finishedAt ? SN.format.time(lastFinishedRun.finishedAt) : '–'}
@@ -357,7 +352,6 @@ const ScraperProgressPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tile 2: Resolve yield */}
         <div className="sn-figure-tile" role="listitem">
           <span className="sn-figure-tile__figure">
             {yieldMetrics.currentYield > 0 ? SN.format.count(yieldMetrics.currentYield) : '–'}
@@ -375,7 +369,6 @@ const ScraperProgressPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tile 3: Review queue */}
         <div className="sn-figure-tile" role="listitem">
           <span className="sn-figure-tile__figure">
             {reviewQueueTotal === null ? '–' : SN.format.count(reviewQueueTotal)}
@@ -389,7 +382,6 @@ const ScraperProgressPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tile 4: Last backup */}
         <div className="sn-figure-tile" role="listitem">
           <span className="sn-figure-tile__figure">None</span>
           <span className="sn-figure-tile__label">Last backup</span>
@@ -400,7 +392,6 @@ const ScraperProgressPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Queue a scrape under a Disclosure */}
       <details className="sn-disclosure sn-disclosure--boxed" style={{ marginBottom: 'var(--space-6)' }}>
         <summary>
           <h2 className="sn-title title-s" style={{ margin: 0, display: 'inline' }}>Queue a scrape</h2>
@@ -452,7 +443,6 @@ const ScraperProgressPage: React.FC = () => {
 
       <ScrapeWindowCard />
 
-      {/* Active scrape stages */}
       {watched.length > 0 && (
         <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
           <SectionHeading title="Active scrape progress" count={`${watched.length} active`} />
@@ -462,7 +452,6 @@ const ScraperProgressPage: React.FC = () => {
         </section>
       )}
 
-      {/* Scrape runs preview with link to full run history */}
       <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
           <SectionHeading title="Recent scrape runs" count={`${SN.format.count(scrapeRuns.length)} total`} />
@@ -526,7 +515,6 @@ const ScraperProgressPage: React.FC = () => {
         )}
       </section>
 
-      {/* Multi-Stage Medallion Pipeline Progress */}
       <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
         <SectionHeading title="Medallion pipeline flow" count="4 stages" />
         <div style={{ border: '1px solid var(--line)', padding: 'var(--space-5)', backgroundColor: 'var(--surface-1)', borderRadius: 'var(--radius-card)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>

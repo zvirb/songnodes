@@ -9,7 +9,6 @@ import { api } from '../services/api';
 
 const telemetryState = vi.hoisted(() => ({ scrapeRuns: [] as any[] }));
 
-// Mock the telemetry hook
 vi.mock('../features/pipeline/usePipelineTelemetry', () => ({
   usePipelineTelemetry: vi.fn(() => ({
     telemetry: {
@@ -32,17 +31,14 @@ vi.mock('../features/pipeline/usePipelineTelemetry', () => ({
   })),
 }));
 
-// The stages card has its own tests; here only which jobs get one matters.
 vi.mock('../features/pipeline/ScrapeJobStages', () => ({
   ScrapeJobStages: ({ jobId, query }: { jobId: string; query: string }) => <div data-testid="job-stages">{jobId} {query}</div>,
 }));
 
-// The scrape window card has its own tests and its own fetch; here only that the page mounts it matters.
 vi.mock('../features/pipeline/ScrapeWindowCard', () => ({
   ScrapeWindowCard: () => <div data-testid="scrape-window-card" />,
 }));
 
-// Mock the API helper since some things use it (retry job)
 vi.mock('../services/api', () => ({
   api: {
     post: vi.fn(),
@@ -50,22 +46,18 @@ vi.mock('../services/api', () => ({
   },
 }));
 
-// Mock API_BASE_URL
 vi.mock('../lib/apiBase', () => ({
   API_BASE_URL: 'http://localhost:8000',
 }));
 
-// Mock the AppShell hook
 vi.mock('../shell/AppShell', () => ({
   usePageHeader: vi.fn(),
 }));
 
-// Mock TargetTracksManager component
 vi.mock('../components/TargetTracksManager', () => ({
   default: () => <div data-testid="target-tracks-manager">TargetTracksManager</div>,
 }));
 
-// Mock the toast function
 vi.mock('../components/ds', async (importOriginal) => {
   const original = await importOriginal<any>();
   return {
@@ -136,8 +128,6 @@ describe('ScraperProgressPage', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
 
-    // Test the focus check later if needed, vitest might be having trouble with activeElement matching because of mock jsdom
-    // Checking errors is the main point of this test.
   });
 
   it('calls the trigger API with source, search_query and Idempotency-Key on valid submission', async () => {
@@ -155,7 +145,6 @@ describe('ScraperProgressPage', () => {
     fireEvent.change(artistInput, { target: { value: 'Deadmau5' } });
     fireEvent.change(titleInput, { target: { value: 'Strobe' } });
 
-    // MixesDB is default. Let's find 1001Tracklists
     const source1001 = screen.getAllByText('1001Tracklists')[0];
     fireEvent.click(source1001);
 
@@ -175,10 +164,8 @@ describe('ScraperProgressPage', () => {
     const options = fetchMock.mock.calls[0][1];
     expect(options.method).toBe('POST');
     expect(options.headers).toHaveProperty('Idempotency-Key');
-    // Idempotency key should be a valid UUID
     expect(options.headers['Idempotency-Key']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 
-    // Wait for the form to be cleared
     await waitFor(() => {
       expect((artistInput as HTMLInputElement).value).toBe('');
       expect((titleInput as HTMLInputElement).value).toBe('');

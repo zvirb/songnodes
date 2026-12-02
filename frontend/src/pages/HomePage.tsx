@@ -1,4 +1,3 @@
-/** Home launcher at / (design-system HomePage): one tonal LauncherCard per module, in drawer order. */
 import React, { useEffect, useState } from 'react';
 import { usePageHeader } from '../shell/AppShell';
 import { PageHeader, LauncherCard, SectionHeading } from '../shell/PageParts';
@@ -139,13 +138,11 @@ const HomePage: React.FC = () => {
   const latest = sets.reduce<(typeof sets)[number] | null>((n, s) => (!n || s.updated > n.updated ? s : n), null);
   const longestMinutes = sets.reduce((m, s) => (typeof s.minutes === 'number' && s.minutes > m ? s.minutes : m), 0);
 
-  // Set builder figures
   const setsFigures: [string, React.ReactNode][] = [
     ['longest set', longestMinutes > 0 && SN.format.span ? SN.format.span(longestMinutes * 60) : none],
     ['tracks in the latest', latest ? SN.format.count(latest.tracks.length) : none],
   ];
 
-  // Graph figures
   const graphNodes = graphStats?.nodes != null ? SN.format.count(graphStats.nodes) : none;
   const graphEdges = graphStats?.edges != null ? SN.format.count(graphStats.edges) : none;
   const graphTitle = graphStats?.edges != null
@@ -157,7 +154,6 @@ const HomePage: React.FC = () => {
       ? `${SN.format.count(graphStats.nodes)} tracks and ${SN.format.count(graphStats.edges)} adjacency edges${graphStats.playlists != null ? ` across ${SN.format.count(graphStats.playlists)} sets` : ''}.`
       : 'Explore which tracks DJs play next to each other.';
 
-  // Pathfinder & Key & mood figures from library tracks
   const keyCounts: Record<string, number> = {};
   let keyedCount = 0;
   let unkeyedCount = 0;
@@ -191,7 +187,6 @@ const HomePage: React.FC = () => {
     ['missing key', lib ? SN.format.count(unkeyedCount) : none],
   ];
 
-  // Sources figures
   const activeTargets = targets ? targets.filter((t) => !t.archived && t.is_active !== false) : null;
   const pendingTargets = activeTargets ? activeTargets.filter((t) => isPendingSearch(t)).length : null;
   const failedTargets = activeTargets ? activeTargets.filter((t) => targetSearchStatus(t).kind === 'failed').length : null;
@@ -206,7 +201,6 @@ const HomePage: React.FC = () => {
     ? <span className="sn-pill" data-status="bad">{SN.format.count(failedTargets)} search failed</span>
     : undefined;
 
-  // Pipeline figures
   const pipelineJobs = jobs ? jobs.filter((j) => !HOUSEKEEPING_KINDS.has(j.kind)) : null;
   const activeJobs = pipelineJobs ? pipelineJobs.filter((j) => j.status === 'running' || j.status === 'queued').length : null;
   const succeededJobs = pipelineJobs ? pipelineJobs.filter((j) => j.status === 'succeeded').length : null;
@@ -224,7 +218,6 @@ const HomePage: React.FC = () => {
     ? <span className="sn-pill" data-status="bad">{SN.format.count(deadJobs)} failed</span>
     : undefined;
 
-  // Services figures
   const spotifyConnected = isTokenValid(musicCredentials?.spotify);
   const tidalConnected = isTokenValid(musicCredentials?.tidal);
   const spotifyExpired = isTokenExpired(musicCredentials?.spotify);
@@ -253,7 +246,6 @@ const HomePage: React.FC = () => {
       ? <span className="sn-pill" data-status="warn">Spotify expired</span>
       : undefined;
 
-  // Library pill when tracks need an energy check
   const libraryPill = reviewCount && reviewCount > 0
     ? <span className="sn-pill" data-status="warn">{SN.format.count(reviewCount)} need an energy check</span>
     : undefined;

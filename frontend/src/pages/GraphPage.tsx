@@ -1,8 +1,3 @@
-/**
- * Graph module (/graph): the existing DJ interface (Play/Plan) inside the shell.
- * Phase 4 of design-system/19-songnodes-migration.md splits DJInterface into
- * GraphExplorerPage; until then it renders here at full height under AppHeader.
- */
 import React, { useEffect } from 'react';
 import { usePageHeader } from '../shell/AppShell';
 import { useStore } from '../store/useStore';
@@ -11,7 +6,7 @@ import { QuickSearch } from '../components/QuickSearch';
 
 const DJInterface = React.lazy(() => import('../components/DJInterface').then((m) => ({ default: m.DJInterface })));
 
-/** One-time move of TIDAL tokens from the old localStorage key into the store. */
+// See ADR-071: one-time migration of legacy TIDAL localStorage tokens into store
 function useLegacyTokenMigration() {
   useEffect(() => {
     try {

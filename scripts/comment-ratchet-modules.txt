@@ -75,3 +75,4 @@ tests/rest_api
 services/audio-analysis
 scrapers/middlewares
 services/api-gateway
+frontend/src/pages

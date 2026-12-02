@@ -1,10 +1,3 @@
-/**
- * Services: Settings (/settings and /settings/:settingId).
- * Rebuilt to follow the design system requirements:
- * - Each setting gets its own card and its own page at /settings/:settingId
- * - Main overview at /settings features a text box search that filters all cards live by searching all terms in each card
- * - Uses en-AU copy, sentence case, Australia/Melbourne 24-hour time, and Lucide icons (no emojis).
- */
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { usePageHeader } from '../shell/AppShell';
@@ -146,10 +139,6 @@ export const SETTINGS_LIST: SettingMeta[] = [
 
 
 const HIDDEN_SERVICES = new Set(['beatport']);
-/**
- * What a service's sign-up form asks for, shown above that service's key fields.
- * Includes sign-up fields, redirect/callback URIs, and provider terms.
- */
 const SERVICE_SETUP: Record<string, { intro: string; fields: { label: string; value: string; mono?: boolean }[]; note?: string }> = {
   spotify: {
     intro: 'The Spotify Developer Dashboard app registration asks for:',
@@ -266,24 +255,18 @@ export const SettingsPage: React.FC = () => {
   const { settingId } = useParams<{ settingId?: string }>();
   const navigate = useNavigate();
 
-  // App-level preferences state
   const [prefs, setPrefs] = useState(() => SN.prefs.get());
 
-  // Store credentials & state
   const { musicCredentials, credentials, general } = useStore();
 
-  // AI keys config
   const [aiConfig, setAiConfig] = useState<AIKeyConfig>(() => getAIKeyConfig());
 
-  // Search query state for main list
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Service connection errors / state
   const [connectError, setConnectError] = useState<string | null>(null);
   const [confirmClearCredentials, setConfirmClearCredentials] = useState(false);
   const [confirmResetPrefs, setConfirmResetPrefs] = useState(false);
 
-  // Scraper API keys state
   const [scraperReqs, setScraperReqs] = useState<APIKeyRequirement[]>([]);
   const [scraperKeys, setScraperKeys] = useState<APIKey[]>([]);
   const [loadingScrapers, setLoadingScrapers] = useState(false);
@@ -291,13 +274,11 @@ export const SettingsPage: React.FC = () => {
 
 
 
-  // Refresh preferences from SN.prefs
   const refreshPrefs = (msg?: string) => {
     setPrefs(SN.prefs.get());
     if (msg) showToast(msg);
   };
 
-  // Fetch scraper key requirements and existing keys
   useEffect(() => {
     let isMounted = true;
     const fetchScrapers = async () => {
@@ -327,7 +308,6 @@ export const SettingsPage: React.FC = () => {
     };
   }, []);
 
-  // Listen for OAuth postMessage callbacks
   useEffect(() => {
     const handleOAuthMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
@@ -354,7 +334,6 @@ export const SettingsPage: React.FC = () => {
     return () => window.removeEventListener('message', handleOAuthMessage);
   }, [credentials]);
 
-  // TIDAL Connect action
   const connectTidal = async () => {
     try {
       general.setLoading(true);
@@ -378,7 +357,6 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  // Spotify Connect action
   const connectSpotify = () => {
     setConnectError(null);
     const state = Array.from(crypto.getRandomValues(new Uint8Array(32)))
@@ -394,7 +372,6 @@ export const SettingsPage: React.FC = () => {
     window.location.href = authorizeUrl;
   };
 
-  // Scraper API key actions
   const handleSaveScraperKey = async (serviceName: string, keyName: string, keyValue: string) => {
     const response = await fetch(`${API_BASE_URL}/api/v1/api-keys`, {
       method: 'POST',
@@ -444,7 +421,6 @@ export const SettingsPage: React.FC = () => {
     if (updated.ok) setScraperKeys(await updated.json());
   };
 
-  // Connection status checks
   const isSpotifyConnected = !!(
     musicCredentials.spotify?.accessToken &&
     musicCredentials.spotify?.isConnected &&
@@ -457,7 +433,6 @@ export const SettingsPage: React.FC = () => {
     !isTokenExpired(musicCredentials.tidal?.expiresAt)
   );
 
-  // Saved-key fields for every visible service, or for one service when `service` is given
   const renderServiceKeys = (service?: string) => {
     const visibleReqs = scraperReqs.filter(
       (req) => !HIDDEN_SERVICES.has(req.service_name) && (!service || req.service_name === service)
@@ -545,7 +520,6 @@ export const SettingsPage: React.FC = () => {
     );
     };
 
-  // Helper to render control content for a specific setting ID
   const renderSettingControl = (id: string, isSinglePage = false) => {
 switch (id) {
   case 'theme': {
@@ -882,13 +856,10 @@ switch (id) {
   };
 
 
-  // Filter cards for the overview page
   const filteredSettings = useMemo(() => {
-    // Generate dynamic service cards
     const serviceCards: SettingMeta[] = [];
     const seenServices = new Set<string>();
 
-    // Sort reqs by display_order to respect it
     const sortedReqs = [...scraperReqs].sort((a, b) => a.display_order - b.display_order);
 
     for (const req of sortedReqs) {
@@ -909,13 +880,13 @@ switch (id) {
 
     const allSettings = [...SETTINGS_LIST, ...serviceCards];
 
-    // Sort by group: API keys, colour and size, logins and connections, About
+    // See ADR-071: sort settings cards by design-system group order
     const kindOrder: Record<SettingMeta['kind'], number> = { api: 1, display: 2, login: 3, about: 4 };
     allSettings.sort((a, b) => {
       if (kindOrder[a.kind] !== kindOrder[b.kind]) {
         return kindOrder[a.kind] - kindOrder[b.kind];
       }
-      return 0; // maintain relative order otherwise
+      return 0;
     });
 
     if (!searchQuery.trim()) return allSettings;
@@ -927,20 +898,17 @@ switch (id) {
         item.description,
         ...item.keywords,
       ].join(' ').toLowerCase();
-      // search match service names as well, included in keywords above
       return matchText.includes(q);
     });
   }, [searchQuery, scraperReqs]);
 
-  // SINGLE SETTING PAGE VIEW (/settings/:settingId)
   const currentSetting = useMemo(() => {
     if (!settingId) return null;
 
-    // Check static list
     const foundStatic = SETTINGS_LIST.find((s) => s.id === settingId);
     if (foundStatic) return foundStatic;
 
-    // All service keys on one page (the old combined card's address)
+    // See ADR-071: preserve legacy /settings/scraper-keys combined service-keys route
     if (settingId === 'scraper-keys') {
       return {
         id: 'scraper-keys',
@@ -952,7 +920,6 @@ switch (id) {
       } as SettingMeta;
     }
 
-    // Check dynamic
     if (settingId.startsWith('service-')) {
       const serviceName = settingId.replace('service-', '');
       if (HIDDEN_SERVICES.has(serviceName)) return null;
@@ -982,7 +949,6 @@ switch (id) {
 
 
 
-  // SINGLE SETTING PAGE VIEW (/settings/:settingId)
   if (settingId) {
     if (!currentSetting) {
       return (
@@ -1033,7 +999,6 @@ switch (id) {
           </Card>
         </div>
 
-        {/* Dialogs */}
         <ConfirmDialog
           open={confirmClearCredentials}
           title="Clear saved credentials?"
@@ -1070,7 +1035,6 @@ switch (id) {
     );
   }
 
-  // ALL SETTINGS OVERVIEW PAGE VIEW (/settings)
   return (
     <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
       <PageHeader
@@ -1138,7 +1102,6 @@ switch (id) {
         </div>
       )}
 
-      {/* Dialogs */}
       <ConfirmDialog
         open={confirmClearCredentials}
         title="Clear saved credentials?"
