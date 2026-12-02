@@ -51,8 +51,7 @@ describe('findDJPath routes', () => {
   });
 });
 
-// Path reconstruction always starts from the end track, so these tests read
-// the end of result.path to see whether a track was kept or left out.
+// See ADR-081: path reconstruction starts at end track so tests inspect path tail
 describe('findDJPath artist attribution', () => {
   it('keeps a track with a valid artist', async () => {
     const graph: GraphData = { nodes: [node('a', 'Deadmau5'), node('b', 'Eric Prydz')], edges: [edge('a', 'b')] };

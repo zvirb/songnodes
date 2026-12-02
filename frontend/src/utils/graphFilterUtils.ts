@@ -1,8 +1,3 @@
-/**
- * @file Graph Filter Utilities
- * @description Contains helper functions for processing and filtering graph data
- * for the GraphFilterPanel component.
- */
 
 import { GraphData, GraphNode, GraphEdge } from '../types';
 
@@ -22,11 +17,6 @@ export interface GraphFilters {
   maxEdges: number;
 }
 
-/**
- * Extracts unique, filterable values from the graph data.
- * @param {GraphData} graphData - The full graph data from the store.
- * @returns {GraphFilterValues} An object containing lists of genres, years, etc.
- */
 export const extractFilterValues = (graphData: GraphData): GraphFilterValues => {
   const genreMap = new Map<string, number>();
   const yearSet = new Set<number>();
@@ -68,29 +58,20 @@ export const extractFilterValues = (graphData: GraphData): GraphFilterValues => 
   };
 };
 
-/**
- * Applies a set of filters to the graph data using an edge-first approach for performance.
- * This ensures that node filtering is only performed on nodes that are part of the visible edge set.
- * @param {GraphData} graphData - The original, unfiltered graph data.
- * @param {GraphFilters} filters - The filter criteria to apply.
- * @returns {GraphData} The new, filtered graph data.
- */
+// See ADR-081: edge-first filtering avoids scanning disconnected nodes
 export const applyGraphFilters = (graphData: GraphData, filters: GraphFilters): GraphData => {
   const { selectedGenres, yearRange, minConnectionStrength, maxNodes, maxEdges } = filters;
 
-  // Step 1: Filter edges by weight and limit by maxEdges.
   const candidateEdges = graphData.edges
     .filter(edge => (edge.weight || 0) >= minConnectionStrength)
     .slice(0, maxEdges);
 
-  // Step 2: Collect all unique node IDs from the candidate edges.
   const edgeNodeIds = new Set<string>();
   for (const edge of candidateEdges) {
     edgeNodeIds.add(edge.source);
     edgeNodeIds.add(edge.target);
   }
 
-  // Step 3: Filter the collected nodes by genre and year, then limit by maxNodes.
   const filteredNodes = graphData.nodes
     .filter(node => {
       if (!edgeNodeIds.has(node.id)) return false;
@@ -110,10 +91,8 @@ export const applyGraphFilters = (graphData: GraphData, filters: GraphFilters): 
     })
     .slice(0, maxNodes);
 
-  // Step 4: Create a final set of node IDs that survived all filters.
   const finalNodeIds = new Set(filteredNodes.map(n => n.id));
 
-  // Step 5: The final edge set includes only those edges where both nodes are in the final node set.
   const filteredEdges = candidateEdges.filter(
     edge => finalNodeIds.has(edge.source) && finalNodeIds.has(edge.target)
   );

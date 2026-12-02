@@ -92,3 +92,4 @@ services/data-transformer
 scrapers/pipelines
 services/enhanced-visualization-service
 frontend/src/features/musicLibrary
+frontend/src/utils

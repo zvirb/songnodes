@@ -1,4 +1,3 @@
-// The task says "Include built-in Camelot key vocabulary (1A-12B) and standard Melbourne music pillars."
 const PILLARS = ['House', 'Techno', 'UK garage', 'UKG'];
 
 const CAMELOT_KEYS: string[] = [];
@@ -71,7 +70,6 @@ export class LexiconTrie {
   searchPrefix(prefix: string, limit: number = 8): { word: string; category?: string }[] {
     const normalizedPrefix = this.normalize(prefix);
 
-    // If empty prefix, just return top items from root.
     let node = this.root;
     if (normalizedPrefix) {
       for (const char of normalizedPrefix) {
@@ -82,7 +80,6 @@ export class LexiconTrie {
       }
     }
 
-    // Collect all words in the subtree
     const results: LexiconWord[] = [];
     const stack: TrieNode[] = [node];
 
@@ -96,7 +93,6 @@ export class LexiconTrie {
       }
     }
 
-    // Rank exact prefix matches first (ignoring case/punctuation), then by weight descending
     results.sort((a, b) => {
       const aNorm = this.normalize(a.word);
       const bNorm = this.normalize(b.word);
@@ -105,19 +101,16 @@ export class LexiconTrie {
       const bExact = bNorm === normalizedPrefix ? 1 : 0;
 
       if (aExact !== bExact) {
-        return bExact - aExact; // exact match comes first
+        return bExact - aExact;
       }
 
-      // Then by weight descending
       if (b.weight !== a.weight) {
         return b.weight - a.weight;
       }
 
-      // Then alphabetical
       return a.word.localeCompare(b.word);
     });
 
-    // Deduplicate
     const uniqueResults: { word: string; category?: string }[] = [];
     const seen = new Set<string>();
 

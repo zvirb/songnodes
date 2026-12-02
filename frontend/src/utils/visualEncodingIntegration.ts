@@ -1,11 +1,3 @@
-/**
- * @file Visual Encoding Integration Guide
- * @description Code snippets and examples for integrating visual encoding,
- * LOD rendering, and edge bundling into GraphVisualization component
- *
- * This file provides ready-to-use code for enhancing the graph visualization
- * with advanced visual encoding techniques.
- */
 
 import * as PIXI from 'pixi.js';
 import {
@@ -31,10 +23,6 @@ import {
 } from './edgeBundling';
 import { GraphNode, GraphEdge } from '../types';
 
-/**
- * INTEGRATION STEP 1: Add refs to GraphVisualization component
- * Place these with other refs in the component
- */
 export const INTEGRATION_REFS = `
 // Visual encoding refs
 const nodeVisualPropsRef = useRef<Map<string, NodeVisualProperties>>(new Map());
@@ -49,10 +37,6 @@ const [enableEdgeBundling, setEnableEdgeBundling] = useState(true);
 const [enableLOD, setEnableLOD] = useState(true);
 `;
 
-/**
- * INTEGRATION STEP 2: Calculate visual properties when data changes
- * Add this useEffect to recalculate when nodes/edges change
- */
 export function calculateVisualPropertiesEffect(
   nodes: GraphNode[],
   edges: GraphEdge[],
@@ -62,35 +46,28 @@ export function calculateVisualPropertiesEffect(
   nodeProps: Map<string, NodeVisualProperties>;
   edgeProps: Map<string, EdgeVisualProperties>;
 } {
-  // Calculate node visual properties
   const nodeProps = calculateNodeVisualProperties(nodes, edges, {
     enableCentralitySizing,
     enableEnergyColors,
   });
 
-  // Calculate edge visual properties
   const edgeProps = calculateEdgeVisualProperties(edges);
 
-  // Log statistics for monitoring
   const stats = getVisualEncodingStats(nodes, edges, nodeProps, edgeProps);
   console.log('Visual Encoding Stats:', stats);
 
   return { nodeProps, edgeProps };
 }
 
-/**
- * INTEGRATION STEP 3: Calculate edge bundling when data changes
- */
 export function calculateEdgeBundlingEffect(
   edges: GraphEdge[],
   nodes: GraphNode[],
   enableEdgeBundling: boolean
 ): Map<string, EdgeControlPoints> {
   if (!enableEdgeBundling || edges.length < 50) {
-    return new Map(); // Skip bundling for small graphs
+    return new Map();
   }
 
-  // Build node position map
   const nodePositions = new Map<string, { x: number; y: number }>();
   nodes.forEach(node => {
     if (node.x !== undefined && node.y !== undefined) {
@@ -98,22 +75,16 @@ export function calculateEdgeBundlingEffect(
     }
   });
 
-  // Perform edge bundling
   const controlPoints = performEdgeBundling(edges, nodePositions);
 
-  // Log statistics
   const stats = getEdgeBundlingStats(controlPoints);
   console.log('Edge Bundling Stats:', stats);
 
   return controlPoints;
 }
 
-/**
- * INTEGRATION STEP 4: Enhanced updateNodeVisuals with visual encoding
- * Replace the existing updateNodeVisuals function
- */
 export function enhancedUpdateNodeVisuals(
-  node: any, // EnhancedGraphNode
+  node: any,
   lodLevel: LODLevel,
   nodeVisualProps: Map<string, NodeVisualProperties>,
   enableCentralitySizing: boolean,
@@ -124,34 +95,26 @@ export function enhancedUpdateNodeVisuals(
 ) {
   if (!node.pixiNode || !node.pixiCircle || !node.pixiLabel) return;
 
-  // Get visual properties from encoding
   const visualProps = nodeVisualProps.get(node.id);
 
-  // Determine size (with override options)
   const screenRadius = enableCentralitySizing && visualProps
     ? visualProps.size
     : (node.screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius);
 
-  // Update node screenRadius
   node.screenRadius = screenRadius;
 
-  // Determine color (with override options)
   const color = enableEnergyColors && visualProps
     ? visualProps.color
     : getNodeColor(node);
 
-  // Apply color based on rendering mode
   if (node.pixiCircle instanceof PIXI.Sprite) {
-    // Sprite mode: use tint
     node.pixiCircle.tint = color;
   } else if (node.pixiCircle instanceof PIXI.Graphics) {
-    // Graphics mode: redraw
     node.pixiCircle.clear();
     node.pixiCircle.circle(0, 0, screenRadius);
     node.pixiCircle.fill(color);
   }
 
-  // Apply LOD-based styling
   applyNodeLOD(
     node.pixiNode,
     node.pixiCircle,
@@ -160,7 +123,6 @@ export function enhancedUpdateNodeVisuals(
     screenRadius
   );
 
-  // Update label visibility based on LOD and view state
   const shouldShowLabel = viewState.showLabels && lodLevel <= 1;
   if (node.pixiLabel) {
     node.pixiLabel.visible = shouldShowLabel;
@@ -169,18 +131,13 @@ export function enhancedUpdateNodeVisuals(
     }
   }
 
-  // Update opacity from visual encoding
   if (visualProps) {
     node.pixiNode.alpha = visualProps.opacity;
   }
 }
 
-/**
- * INTEGRATION STEP 5: Enhanced updateEdgeVisuals with edge bundling
- * Replace the existing updateEdgeVisuals function
- */
 export function enhancedUpdateEdgeVisuals(
-  edge: any, // EnhancedGraphEdge
+  edge: any,
   lodLevel: LODLevel,
   edgeVisualProps: Map<string, EdgeVisualProperties>,
   edgeControlPoints: Map<string, EdgeControlPoints>,
@@ -194,25 +151,19 @@ export function enhancedUpdateEdgeVisuals(
     return;
   }
 
-  // Get visual properties
   const visualProps = edgeVisualProps.get(edge.id);
   const controlPoints = enableEdgeBundling ? edgeControlPoints.get(edge.id) : null;
 
-  // Determine edge thickness
   const thickness = visualProps?.thickness || 1.5;
 
-  // Determine edge color
   const color = getEdgeColor(edge);
 
-  // Clear and redraw edge
   edge.pixiEdge.clear();
 
   if (controlPoints && controlPoints.isBundled) {
-    // Draw bundled edge with curves
     edge.pixiEdge.moveTo(controlPoints.sourceX, controlPoints.sourceY);
 
     if (controlPoints.controlX2 !== undefined && controlPoints.controlY2 !== undefined) {
-      // Cubic Bezier curve (two control points)
       edge.pixiEdge.bezierCurveTo(
         controlPoints.controlX1,
         controlPoints.controlY1,
@@ -222,7 +173,6 @@ export function enhancedUpdateEdgeVisuals(
         controlPoints.targetY
       );
     } else {
-      // Quadratic curve (one control point)
       edge.pixiEdge.quadraticCurveTo(
         controlPoints.controlX1,
         controlPoints.controlY1,
@@ -233,20 +183,14 @@ export function enhancedUpdateEdgeVisuals(
 
     edge.pixiEdge.stroke({ width: thickness, color, alpha: visualProps?.opacity || 0.6 });
   } else {
-    // Draw straight edge
     edge.pixiEdge.moveTo(edge.sourceNode.x, edge.sourceNode.y);
     edge.pixiEdge.lineTo(edge.targetNode.x, edge.targetNode.y);
     edge.pixiEdge.stroke({ width: thickness, color, alpha: visualProps?.opacity || 0.6 });
   }
 
-  // Apply LOD-based styling
   applyEdgeLOD(edge.pixiEdge, lodLevel, thickness);
 }
 
-/**
- * INTEGRATION STEP 6: Enhanced renderFrame with LOD calculation
- * Replace the renderFrame function
- */
 export function enhancedRenderFrame(
   lodSystemRef: any,
   pixiAppRef: any,
@@ -264,12 +208,10 @@ export function enhancedRenderFrame(
 
   const currentFrame = frameRef.current++;
 
-  // Calculate LOD for all nodes
   if (enableLOD) {
     const nodes: { id: string; x?: number; y?: number }[] = Array.from(enhancedNodesRef.current.values());
     const viewport = viewportRef.current;
 
-    // Create LOD viewport
     const lodViewport = {
       x: viewport.x,
       y: viewport.y,
@@ -280,7 +222,6 @@ export function enhancedRenderFrame(
       centerY: viewport.height / 2,
     };
 
-    // Batch calculate LOD levels
     const lodMap = batchCalculateNodeLOD(
       nodes,
       lodViewport,
@@ -290,14 +231,12 @@ export function enhancedRenderFrame(
 
     nodeLODMapRef.current = lodMap;
 
-    // Log LOD stats periodically
     if (currentFrame % 60 === 0) {
       const stats = calculateLODStats(lodMap);
       console.log('LOD Stats:', stats);
     }
   }
 
-  // Update edge visuals
   if (viewState.showEdges) {
     enhancedEdgesRef.current.forEach((edge: any) => {
       const lodLevel = enableLOD
@@ -320,7 +259,6 @@ export function enhancedRenderFrame(
     });
   }
 
-  // Update node visuals
   enhancedNodesRef.current.forEach((node: any) => {
     const lodLevel = enableLOD ? (nodeLODMapRef.current.get(node.id) || 0) : 0;
     const shouldRender = lodLevel < 3;
@@ -336,10 +274,6 @@ export function enhancedRenderFrame(
   });
 }
 
-/**
- * INTEGRATION STEP 7: Add UI controls for visual encoding
- * Add these to the settings panel or debug panel
- */
 export const VISUAL_ENCODING_UI = `
 <div className="visual-encoding-controls">
   <label>
@@ -380,9 +314,6 @@ export const VISUAL_ENCODING_UI = `
 </div>
 `;
 
-/**
- * Complete integration example - useEffect hooks
- */
 export const INTEGRATION_USE_EFFECTS = `
 // Calculate visual properties when data changes
 useEffect(() => {
@@ -417,9 +348,6 @@ useEffect(() => {
 }, [graphData.nodes, graphData.edges, enableEdgeBundling]);
 `;
 
-/**
- * Performance monitoring utility
- */
 export interface VisualEncodingPerformance {
   fps: number;
   renderTime: number;
@@ -442,9 +370,9 @@ export function monitorVisualEncodingPerformance(
   return {
     fps,
     renderTime,
-    nodeUpdateTime: 0, // Measure separately
-    edgeUpdateTime: 0, // Measure separately
-    lodCalculationTime: 0, // Measure separately
+    nodeUpdateTime: 0,
+    edgeUpdateTime: 0,
+    lodCalculationTime: 0,
     visibleNodes,
     visibleEdges,
   };

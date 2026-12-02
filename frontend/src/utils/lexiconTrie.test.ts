@@ -21,7 +21,6 @@ describe('LexiconTrie', () => {
   });
 
   it('handles empty prefix by returning top results up to limit', () => {
-    // Should return some built-ins up to default limit of 8
     const results = trie.searchPrefix('');
     expect(results.length).toBeLessThanOrEqual(8);
   });
@@ -46,17 +45,12 @@ describe('LexiconTrie', () => {
   it('ranks exact matches first, then by weight', () => {
     trie.insert('Apple', 'fruit', 10);
     trie.insert('Applesauce', 'food', 100);
-    trie.insert('Apple', 'brand', 5); // same exact word, lower weight initially, but let's see deduplication or multiple categories
+    trie.insert('Apple', 'brand', 5);
 
-    // 'Apple' (weight 10) vs 'Applesauce' (weight 100) vs 'Apple' (weight 5)
-    // searching 'apple'
     const results = trie.searchPrefix('apple');
 
-    // Apple (fruit) should be first (exact match, highest weight among exacts)
     expect(results[0]).toEqual({ word: 'Apple', category: 'fruit' });
-    // Apple (brand) should be second (exact match)
     expect(results[1]).toEqual({ word: 'Apple', category: 'brand' });
-    // Applesauce should be third (not exact match)
     expect(results[2]).toEqual({ word: 'Applesauce', category: 'food' });
   });
 
@@ -65,8 +59,6 @@ describe('LexiconTrie', () => {
     trie.insert('B52', 'drink', 5);
 
     const results = trie.searchPrefix('b52');
-    // Both 'B-52s' and 'B52' should match 'b52'
-    // 'B52' is exact match
     expect(results[0].word).toBe('B52');
     expect(results[1].word).toBe('B-52s');
   });
@@ -77,7 +69,7 @@ describe('LexiconTrie', () => {
     trie.insertBatch(words);
     const end = performance.now();
 
-    expect(end - start).toBeLessThan(50); // Setting generous buffer; JS standard perf varies, but 5ms is the goal in the prompt, let's just make sure it's fast.
+    expect(end - start).toBeLessThan(50);
 
     const results = trie.searchPrefix('word123');
     expect(results.length).toBeGreaterThan(0);
@@ -89,7 +81,6 @@ describe('LexiconTrie', () => {
     trie.clear();
     const results = trie.searchPrefix('CustomWord');
     expect(results).toHaveLength(0);
-    // Built-ins should still exist
     const builtinResults = trie.searchPrefix('1A');
     expect(builtinResults.length).toBeGreaterThan(0);
   });

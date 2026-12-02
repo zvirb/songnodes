@@ -1,16 +1,7 @@
 import { CamelotKey } from '../types';
 
-/**
- * @file Camelot Wheel Data
- * @description Static data definition for the Camelot wheel.
- * SongNodes & Camelot standard:
- * Ring A = Minor keys (1A - 12A)
- * Ring B = Major keys (1B - 12B)
- * Uses official design system CSS variable tokens (`var(--key-*)`).
- */
 
 export const CAMELOT_KEYS: CamelotKey[] = [
-  // Minor keys (A ring in SongNodes)
   { id: '1A', musical: 'Ab Minor', openKey: '8m', position: 0, mode: 'minor', energy: 4, mood: 'Melancholic & Deep', color: 'var(--key-1a)', energyColor: 'var(--key-1a)', compatible: ['12A', '2A', '1B', '3A', '8A'] },
   { id: '2A', musical: 'Eb Minor', openKey: '9m', position: 1, mode: 'minor', energy: 6, mood: 'Contemplative & Driving', color: 'var(--key-2a)', energyColor: 'var(--key-2a)', compatible: ['1A', '3A', '2B', '4A', '9A'] },
   { id: '3A', musical: 'Bb Minor', openKey: '10m', position: 2, mode: 'minor', energy: 7, mood: 'Dramatic & Dark', color: 'var(--key-3a)', energyColor: 'var(--key-3a)', compatible: ['2A', '4A', '3B', '5A', '10A'] },
@@ -24,7 +15,6 @@ export const CAMELOT_KEYS: CamelotKey[] = [
   { id: '11A', musical: 'F# Minor', openKey: '6m', position: 10, mode: 'minor', energy: 7, mood: 'Tense & Energetic', color: 'var(--key-11a)', energyColor: 'var(--key-11a)', compatible: ['10A', '12A', '11B', '1A', '6A'] },
   { id: '12A', musical: 'C# Minor', openKey: '7m', position: 11, mode: 'minor', energy: 5, mood: 'Ethereal & Mystical', color: 'var(--key-12a)', energyColor: 'var(--key-12a)', compatible: ['11A', '1A', '12B', '2A', '7A'] },
 
-  // Major keys (B ring in SongNodes)
   { id: '1B', musical: 'B Major', openKey: '8d', position: 0, mode: 'major', energy: 6, mood: 'Uplifting & Bright', color: 'var(--key-1b)', energyColor: 'var(--key-1b)', compatible: ['12B', '2B', '1A', '3B', '8B'] },
   { id: '2B', musical: 'F# Major', openKey: '9d', position: 1, mode: 'major', energy: 8, mood: 'Bright & Vibrant', color: 'var(--key-2b)', energyColor: 'var(--key-2b)', compatible: ['1B', '3B', '2A', '4B', '9B'] },
   { id: '3B', musical: 'Db Major', openKey: '10d', position: 2, mode: 'major', energy: 9, mood: 'Energetic & Heroic', color: 'var(--key-3b)', energyColor: 'var(--key-3b)', compatible: ['2B', '4B', '3A', '5B', '10B'] },

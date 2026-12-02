@@ -58,7 +58,6 @@ describe('recentSearches', () => {
     saveRecentSearch(namespace, 'House');
     saveRecentSearch(namespace, 'Ambient');
 
-    // Attempt removing empty string
     expect(removeRecentSearch(namespace, '   ')).toEqual(['Ambient', 'House', 'Techno']);
 
     const res = removeRecentSearch(namespace, 'house');
@@ -110,7 +109,7 @@ describe('recentSearches', () => {
 
   it('handles non-browser SSR environment where window is undefined', () => {
     const originalWindow = globalThis.window;
-    // Cast to unknown first to allow deleting window property for SSR simulation
+    // See ADR-081: cast via unknown to delete window for SSR test
     delete (globalThis as unknown as Record<string, unknown>).window;
 
     try {

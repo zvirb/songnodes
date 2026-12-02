@@ -67,7 +67,6 @@ describe('favoriteQueries', () => {
     const favorites = getFavorites(namespace);
     expect(favorites).toEqual([]);
 
-    // Saving should still work and overwrite bad state
     saveFavorite(namespace, { label: 'New', payload: 123 });
     expect(getFavorites(namespace)).toHaveLength(1);
   });

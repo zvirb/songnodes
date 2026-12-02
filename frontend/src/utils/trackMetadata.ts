@@ -4,7 +4,7 @@ type RecordValue = Record<string, unknown>;
 const object = (value: unknown): RecordValue =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : {};
 
-/** Fresh direct/metadata values, including explicit nulls, override cached tracks. */
+// See ADR-081: fresh direct/metadata values including explicit nulls override cache
 export function trackFromNode(input: GraphNode | Record<string, unknown>): Track {
   const node = input as unknown as RecordValue;
   const metadata = object(node.metadata);
@@ -35,7 +35,7 @@ export function trackFromNode(input: GraphNode | Record<string, unknown>): Track
   const bpm = number(field('bpm'));
   const key = text(field('key', 'musical_key'));
   const camelotKey = text(field('camelot_key', 'camelotKey'));
-  // No title recorded stays empty; display sites show an en dash, never a made-up title.
+  // See ADR-081: leave missing title empty; display sites render en dash
   const title = text(field('title', 'name', 'track_name')) ?? text(field('label')) ?? '';
   const releaseDate = text(field('release_date'));
   const genre = field('genre', 'category');
@@ -43,7 +43,7 @@ export function trackFromNode(input: GraphNode | Record<string, unknown>): Track
     ...nested,
     id: identifier(node.id ?? node.track_id ?? nested.id) ?? '',
     name: title, title,
-    // No artist recorded stays empty (hasValidArtist rejects it); never invent a name.
+    // See ADR-081: leave missing artist empty so hasValidArtist rejects it
     artist: text(field('artist', 'artist_name')) ?? '',
     bpm: bpm !== undefined && bpm > 0 ? bpm : undefined,
     key, musical_key: text(field('musical_key', 'key')),
@@ -59,7 +59,7 @@ export function trackFromNode(input: GraphNode | Record<string, unknown>): Track
     isrc: text(field('isrc')), spotify_id: identifier(field('spotify_id')),
     apple_music_id: identifier(field('apple_music_id')), beatport_id: identifier(field('beatport_id')),
     tidal_id: identifier(field('tidal_id')), deezer_id: identifier(field('deezer_id')),
-    // Graph metadata.label is display text, never a record-label fallback.
+    // See ADR-081: metadata.label is display text, never record_label fallback
     record_label: text(field('record_label')), mix_name: text(field('mix_name', 'version')),
     preview_url: text(field('preview_url')),
     status: 'unplayed', metadata,
@@ -71,7 +71,7 @@ export function trackFromNode(input: GraphNode | Record<string, unknown>): Track
   return track;
 }
 
-/** One mapping for initial loads, reloads, and legacy node responses. */
+// See ADR-081: single node mapper for initial, reload, and legacy API responses
 export function graphNodeFromApi(raw: GraphNode | Record<string, unknown>): GraphNode {
   const node = raw as unknown as RecordValue;
   const track = trackFromNode(raw);
@@ -88,18 +88,13 @@ export function graphNodeFromApi(raw: GraphNode | Record<string, unknown>): Grap
 
 const textId = (value: unknown) => typeof value === 'string' ? value : undefined;
 
-/** Never turn an uncalibrated stored energy value into a rating or percentage. */
+// See ADR-081: never convert uncalibrated stored energy to rating or percentage
 export function formatStoredEnergy(energy?: number, scale?: string): string {
   return energy === undefined || !Number.isFinite(energy)
     ? '–' : `${energy} (${scale || 'scale not recorded'})`;
 }
 
-/**
- * Energy as shown to people (design-system/11-data-display.md, "Stored scales"):
- * an integer 1–10 or null (rendered as an en dash). Never a default of 5,
- * never a percentage. `converted` marks legacy 0–1 floats; `needsCheck` marks
- * a 0–1 float stored without a scale.
- */
+// See ADR-081: displayEnergy enforces 1-10 integer or null without default 5
 export interface DisplayEnergy { value: number | null; converted: boolean; needsCheck: boolean; raw?: number }
 export function displayEnergy(energy?: number | null, scale?: string | null): DisplayEnergy {
   const raw = energy == null ? undefined : Number(energy);
@@ -113,7 +108,7 @@ export function displayEnergy(energy?: number | null, scale?: string | null): Di
   return none;
 }
 
-/** The duration-based legacy router requires measurements for every supplied track. */
+// See ADR-081: legacy timed router requires measured duration for every track
 export function routeTracksFromNodes(nodes: (GraphNode | Record<string, unknown>)[]) {
   return nodes.map(node => {
     const track = trackFromNode(node);

@@ -1,4 +1,3 @@
-// Camelot wheel and harmonic mixing utilities for DJ track transition analysis
 
 export const CAMELOT_WHEEL = {
   '1A': { key: 'Ab', mode: 'minor', position: 0 },
@@ -29,7 +28,6 @@ export const CAMELOT_WHEEL = {
 
 export type CamelotKey = keyof typeof CAMELOT_WHEEL;
 
-// Standard key notation to Camelot mapping
 export const KEY_TO_CAMELOT: Record<string, CamelotKey> = {
   'Ab minor': '1A', 'G# minor': '1A',
   'Eb minor': '2A', 'D# minor': '2A',
@@ -57,25 +55,19 @@ export const KEY_TO_CAMELOT: Record<string, CamelotKey> = {
   'E major': '12B',
 };
 
-// Reverse mapping for Camelot to key
 export const CAMELOT_TO_KEY: Record<CamelotKey, string> = Object.entries(KEY_TO_CAMELOT)
   .reduce((acc, [key, camelot]) => {
     acc[camelot] = key;
     return acc;
   }, {} as Record<CamelotKey, string>);
 
-/**
- * Convert standard key notation to Camelot key
- */
 export function keyToCamelot(key: string): CamelotKey | null {
   const cleanKey = key.trim();
 
-  // Direct match
   if (KEY_TO_CAMELOT[cleanKey]) {
     return KEY_TO_CAMELOT[cleanKey];
   }
 
-  // Try variations (case insensitive, with/without spaces)
   for (const [standardKey, camelotKey] of Object.entries(KEY_TO_CAMELOT)) {
     if (standardKey.toLowerCase() === cleanKey.toLowerCase() ||
         standardKey.replace(' ', '').toLowerCase() === cleanKey.replace(' ', '').toLowerCase()) {
@@ -86,25 +78,18 @@ export function keyToCamelot(key: string): CamelotKey | null {
   return null;
 }
 
-/**
- * Convert Camelot key to standard key notation
- */
 export function camelotToKey(camelotKey: CamelotKey): string {
   const info = CAMELOT_WHEEL[camelotKey];
   if (!info) {
     console.warn(`Invalid Camelot key: ${camelotKey}`);
-    return '–'; // missing value: en dash (design-system/01-writing.md)
+    return '–'; // See ADR-081: missing key renders as en dash per design-system/01-writing.md
   }
   return `${info.key} ${info.mode}`;
 }
 
-/**
- * Calculate harmonic compatibility score between two Camelot keys
- * Returns a score from 0 (incompatible) to 1 (perfect match)
- */
 export function getHarmonicCompatibility(key1: CamelotKey, key2: CamelotKey): number {
   if (key1 === key2) {
-    return 1.0; // Perfect match
+    return 1.0;
   }
 
   const wheel1 = CAMELOT_WHEEL[key1];
@@ -112,7 +97,7 @@ export function getHarmonicCompatibility(key1: CamelotKey, key2: CamelotKey): nu
 
   if (!wheel1 || !wheel2) {
     console.warn(`Invalid Camelot key(s): ${key1}, ${key2}`);
-    return 0.1; // Return low compatibility for invalid keys
+    return 0.1;
   }
 
   const pos1 = wheel1.position;
@@ -120,40 +105,33 @@ export function getHarmonicCompatibility(key1: CamelotKey, key2: CamelotKey): nu
   const mode1 = key1.endsWith('A') ? 'minor' : 'major';
   const mode2 = key2.endsWith('A') ? 'minor' : 'major';
 
-  // Same position, different mode (relative major/minor) - excellent compatibility
   if (pos1 === pos2 && mode1 !== mode2) {
     return 0.95;
   }
 
-  // Adjacent positions (±1 semitone) - good compatibility
   const positionDiff = Math.min(
     Math.abs(pos1 - pos2),
-    12 - Math.abs(pos1 - pos2) // Circular distance
+    12 - Math.abs(pos1 - pos2)
   );
 
   if (positionDiff === 1) {
-    return mode1 === mode2 ? 0.8 : 0.7; // Better if same mode
+    return mode1 === mode2 ? 0.8 : 0.7;
   }
 
-  // Perfect fifth relationship (±7 semitones) - good compatibility
   if (positionDiff === 7) {
     return mode1 === mode2 ? 0.75 : 0.65;
   }
 
-  // Other relationships
   switch (positionDiff) {
     case 2: return mode1 === mode2 ? 0.6 : 0.5;
     case 3: return mode1 === mode2 ? 0.4 : 0.3;
     case 4: return mode1 === mode2 ? 0.3 : 0.25;
     case 5: return mode1 === mode2 ? 0.35 : 0.3;
-    case 6: return 0.2; // Tritone - generally difficult
-    default: return 0.1; // Very distant keys
+    case 6: return 0.2;
+    default: return 0.1;
   }
 }
 
-/**
- * Get compatible keys for harmonic mixing
- */
 export function getCompatibleKeys(camelotKey: CamelotKey): {
   perfect: CamelotKey[];
   excellent: CamelotKey[];
@@ -184,9 +162,6 @@ export function getCompatibleKeys(camelotKey: CamelotKey): {
   return result;
 }
 
-/**
- * Suggest next keys for DJ mixing progression
- */
 export function suggestNextKeys(currentKey: CamelotKey, energyDirection: 'up' | 'down' | 'same' = 'same'): {
   key: CamelotKey;
   reason: string;
@@ -203,14 +178,12 @@ export function suggestNextKeys(currentKey: CamelotKey, energyDirection: 'up' | 
   const isMinor = currentKey.endsWith('A');
   const suggestions: { key: CamelotKey; reason: string; compatibility: number; }[] = [];
 
-  // Same key
   suggestions.push({
     key: currentKey,
     reason: 'Same key - safe mixing',
     compatibility: 1.0,
   });
 
-  // Relative major/minor
   const relativeKey = isMinor ? `${pos + 1}B` as CamelotKey : `${pos + 1}A` as CamelotKey;
   if (CAMELOT_WHEEL[relativeKey]) {
     suggestions.push({
@@ -220,9 +193,7 @@ export function suggestNextKeys(currentKey: CamelotKey, energyDirection: 'up' | 
     });
   }
 
-  // Energy flow considerations
   if (energyDirection === 'up') {
-    // Move up in energy (typically +1 or +2 positions)
     const nextPos = (pos + 1) % 12;
     const energyKey1 = `${nextPos + 1}${isMinor ? 'A' : 'B'}` as CamelotKey;
     if (CAMELOT_WHEEL[energyKey1]) {
@@ -243,7 +214,6 @@ export function suggestNextKeys(currentKey: CamelotKey, energyDirection: 'up' | 
       });
     }
   } else if (energyDirection === 'down') {
-    // Move down in energy (typically -1 or -2 positions)
     const prevPos = (pos - 1 + 12) % 12;
     const energyKey1 = `${prevPos + 1}${isMinor ? 'A' : 'B'}` as CamelotKey;
     if (CAMELOT_WHEEL[energyKey1]) {
@@ -265,7 +235,6 @@ export function suggestNextKeys(currentKey: CamelotKey, energyDirection: 'up' | 
     }
   }
 
-  // Perfect fifth (dominant relationship)
   const fifthPos = (pos + 7) % 12;
   const fifthKey = `${fifthPos + 1}${isMinor ? 'A' : 'B'}` as CamelotKey;
   if (CAMELOT_WHEEL[fifthKey]) {
@@ -276,15 +245,11 @@ export function suggestNextKeys(currentKey: CamelotKey, energyDirection: 'up' | 
     });
   }
 
-  // Sort by compatibility score
   return suggestions
     .sort((a, b) => b.compatibility - a.compatibility)
-    .slice(0, 6); // Return top 6 suggestions
+    .slice(0, 6);
 }
 
-/**
- * Analyze harmonic progression quality for a sequence of keys
- */
 export function analyzeHarmonicProgression(keys: CamelotKey[]): {
   overallScore: number;
   transitions: Array<{
@@ -326,7 +291,6 @@ export function analyzeHarmonicProgression(keys: CamelotKey[]): {
 
   let totalCompatibility = 0;
 
-  // Analyze transitions
   for (let i = 0; i < keys.length - 1; i++) {
     const from = keys[i];
     const to = keys[i + 1];
@@ -335,7 +299,6 @@ export function analyzeHarmonicProgression(keys: CamelotKey[]): {
     transitions.push({ from, to, compatibility });
     totalCompatibility += compatibility;
 
-    // Identify problematic transitions
     if (compatibility < 0.4) {
       let issue = 'Poor harmonic compatibility';
       if (compatibility < 0.2) {
@@ -351,7 +314,6 @@ export function analyzeHarmonicProgression(keys: CamelotKey[]): {
     }
   }
 
-  // Calculate key distribution
   const keyDistribution: Record<string, number> = {};
   keys.forEach(key => {
     const keyName = camelotToKey(key);
@@ -368,55 +330,42 @@ export function analyzeHarmonicProgression(keys: CamelotKey[]): {
   };
 }
 
-/**
- * Get key color for visualization (based on circle of fifths)
- */
 export function getKeyColor(camelotKey: CamelotKey): string {
   const wheelData = CAMELOT_WHEEL[camelotKey];
 
   if (!wheelData) {
     console.warn(`Invalid Camelot key: ${camelotKey}`);
-    return 'hsl(0, 50%, 50%)'; // Default gray color
+    return 'hsl(0, 50%, 50%)';
   }
 
   const position = wheelData.position;
   const isMinor = camelotKey.endsWith('A');
 
-  // Use HSL color space for smooth transitions
-  const hue = (position * 30) % 360; // 30 degrees per position
-  const saturation = isMinor ? '60%' : '80%'; // Minor keys are less saturated
-  const lightness = isMinor ? '40%' : '60%'; // Minor keys are darker
+  const hue = (position * 30) % 360;
+  const saturation = isMinor ? '60%' : '80%';
+  const lightness = isMinor ? '40%' : '60%';
 
   return `hsl(${hue}, ${saturation}, ${lightness})`;
 }
 
-/**
- * Format camelot key for display
- */
 export function formatCamelotKey(camelotKey: CamelotKey): string {
   return camelotKey.replace('A', 'm').replace('B', 'M');
 }
 
-/**
- * Parse various key formats and convert to Camelot
- */
 export function parseKeyToCamelot(keyInput: string): CamelotKey | null {
   if (!keyInput) return null;
 
   const input = keyInput.trim();
 
-  // If already Camelot format
   if (input.match(/^\d{1,2}[AB]$/)) {
     return input as CamelotKey;
   }
 
-  // If displayed format (1m, 1M)
   if (input.match(/^\d{1,2}[mM]$/)) {
     const num = input.slice(0, -1);
     const mode = input.slice(-1).toLowerCase() === 'm' ? 'A' : 'B';
     return `${num}${mode}` as CamelotKey;
   }
 
-  // Standard key notation
   return keyToCamelot(input);
 }

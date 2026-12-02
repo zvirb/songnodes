@@ -1,27 +1,18 @@
 import { GraphData, GraphNode, GraphEdge, Point, Bounds, Color } from '../types';
 
-/**
- * Graph manipulation and analysis utilities
- */
 
-/**
- * Filter graph data based on node and edge criteria
- */
 export function filterGraph(
   graphData: GraphData,
   nodeFilter?: (node: GraphNode) => boolean,
   edgeFilter?: (edge: GraphEdge, sourceNode: GraphNode, targetNode: GraphNode) => boolean
 ): GraphData {
-  // Filter nodes first
   const filteredNodes = nodeFilter ? graphData.nodes.filter(nodeFilter) : graphData.nodes;
   const nodeIdSet = new Set(filteredNodes.map(n => n.id));
 
-  // Filter edges to only include those between filtered nodes
   let filteredEdges = graphData.edges.filter(edge =>
     nodeIdSet.has(edge.source) && nodeIdSet.has(edge.target)
   );
 
-  // Apply edge filter if provided
   if (edgeFilter) {
     const nodeMap = new Map(filteredNodes.map(n => [n.id, n]));
     filteredEdges = filteredEdges.filter(edge => {
@@ -37,15 +28,11 @@ export function filterGraph(
   };
 }
 
-/**
- * Find connected components in the graph
- */
 export function findConnectedComponents(graphData: GraphData): GraphNode[][] {
   const visited = new Set<string>();
   const components: GraphNode[][] = [];
   const nodeMap = new Map(graphData.nodes.map(n => [n.id, n]));
 
-  // Build adjacency list
   const adjacencyList = new Map<string, string[]>();
   graphData.nodes.forEach(node => {
     adjacencyList.set(node.id, []);
@@ -56,7 +43,6 @@ export function findConnectedComponents(graphData: GraphData): GraphNode[][] {
     adjacencyList.get(edge.target)?.push(edge.source);
   });
 
-  // DFS to find components
   const dfs = (nodeId: string, component: GraphNode[]) => {
     visited.add(nodeId);
     const node = nodeMap.get(nodeId);
@@ -72,7 +58,6 @@ export function findConnectedComponents(graphData: GraphData): GraphNode[][] {
     }
   };
 
-  // Find all components
   for (const node of graphData.nodes) {
     if (!visited.has(node.id)) {
       const component: GraphNode[] = [];
@@ -84,18 +69,13 @@ export function findConnectedComponents(graphData: GraphData): GraphNode[][] {
   return components;
 }
 
-/**
- * Calculate node degrees (number of connections)
- */
 export function calculateNodeDegrees(graphData: GraphData): Map<string, number> {
   const degrees = new Map<string, number>();
 
-  // Initialize all nodes with degree 0
   graphData.nodes.forEach(node => {
     degrees.set(node.id, 0);
   });
 
-  // Count edges for each node
   graphData.edges.forEach(edge => {
     degrees.set(edge.source, (degrees.get(edge.source) || 0) + 1);
     degrees.set(edge.target, (degrees.get(edge.target) || 0) + 1);
@@ -104,9 +84,6 @@ export function calculateNodeDegrees(graphData: GraphData): Map<string, number> 
   return degrees;
 }
 
-/**
- * Find shortest path between two nodes using BFS
- */
 export function findShortestPath(
   graphData: GraphData,
   startId: string,
@@ -132,7 +109,6 @@ export function findShortestPath(
     const currentId = queue.shift()!;
 
     if (currentId === endId) {
-      // Reconstruct path
       const path = [endId];
       let current = endId;
 
@@ -154,12 +130,9 @@ export function findShortestPath(
     }
   }
 
-  return null; // No path found
+  return null;
 }
 
-/**
- * Get neighbors of a node within a specified distance
- */
 export function getNeighborhood(
   graphData: GraphData,
   nodeId: string,
@@ -177,7 +150,6 @@ export function getNeighborhood(
     adjacencyList.get(edge.target)?.push(edge.source);
   });
 
-  // BFS to find nodes within distance
   const queue: Array<{ nodeId: string; distance: number }> = [{ nodeId, distance: 0 }];
   const visited = new Map<string, number>();
   visited.set(nodeId, 0);
@@ -197,7 +169,6 @@ export function getNeighborhood(
     }
   }
 
-  // Collect nodes and edges in the neighborhood
   const neighborhoodNodeIds = new Set(visited.keys());
   const neighborhoodNodes = Array.from(neighborhoodNodeIds)
     .map(id => nodeMap.get(id))
@@ -213,9 +184,6 @@ export function getNeighborhood(
   };
 }
 
-/**
- * Calculate graph statistics
- */
 export function calculateGraphStats(graphData: GraphData): {
   nodeCount: number;
   edgeCount: number;
@@ -229,11 +197,9 @@ export function calculateGraphStats(graphData: GraphData): {
   const nodeCount = graphData.nodes.length;
   const edgeCount = graphData.edges.length;
 
-  // Calculate density
   const maxPossibleEdges = nodeCount * (nodeCount - 1) / 2;
   const density = maxPossibleEdges > 0 ? edgeCount / maxPossibleEdges : 0;
 
-  // Calculate degrees
   const degrees = calculateNodeDegrees(graphData);
   const degreeValues = Array.from(degrees.values());
 
@@ -241,7 +207,6 @@ export function calculateGraphStats(graphData: GraphData): {
   const maxDegree = degreeValues.length > 0 ? Math.max(...degreeValues) : 0;
   const minDegree = degreeValues.length > 0 ? Math.min(...degreeValues) : 0;
 
-  // Find connected components
   const components = findConnectedComponents(graphData);
   const componentCount = components.length;
   const largestComponentSize = components.length > 0 ? Math.max(...components.map(c => c.length)) : 0;
@@ -258,9 +223,6 @@ export function calculateGraphStats(graphData: GraphData): {
   };
 }
 
-/**
- * Calculate bounding box of graph nodes
- */
 export function calculateGraphBounds(nodes: GraphNode[]): Bounds {
   if (nodes.length === 0) {
     return { x: 0, y: 0, width: 0, height: 0 };
@@ -287,9 +249,6 @@ export function calculateGraphBounds(nodes: GraphNode[]): Bounds {
   };
 }
 
-/**
- * Check if a point is inside a bounding box
- */
 export function isPointInBounds(point: Point, bounds: Bounds): boolean {
   return (
     point.x >= bounds.x &&
@@ -299,19 +258,12 @@ export function isPointInBounds(point: Point, bounds: Bounds): boolean {
   );
 }
 
-/**
- * Calculate distance between two points
- */
 export function calculateDistance(p1: Point, p2: Point): number {
   const dx = p2.x - p1.x;
   const dy = p2.y - p1.y;
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/**
- * Find nodes within a circular area (Linear O(n) - Use SpatialIndex for O(log n))
- * @deprecated Use SpatialIndex.findNodesInRadius for better performance with large graphs
- */
 export function findNodesInRadius(
   nodes: GraphNode[],
   center: Point,
@@ -325,10 +277,6 @@ export function findNodesInRadius(
   });
 }
 
-/**
- * Find nodes within a rectangular selection (Linear O(n) - Use SpatialIndex for O(log n))
- * @deprecated Use SpatialIndex.findNodesInRectangle for better performance with large graphs
- */
 export function findNodesInRectangle(
   nodes: GraphNode[],
   bounds: Bounds
@@ -340,9 +288,6 @@ export function findNodesInRectangle(
   });
 }
 
-/**
- * Interpolate between two colors
- */
 export function interpolateColor(color1: Color, color2: Color, t: number): Color {
   const clampedT = Math.max(0, Math.min(1, t));
 
@@ -356,9 +301,6 @@ export function interpolateColor(color1: Color, color2: Color, t: number): Color
   };
 }
 
-/**
- * Convert color to CSS string
- */
 export function colorToCSS(color: Color): string {
   if (color.a !== undefined) {
     return `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`;
@@ -366,11 +308,7 @@ export function colorToCSS(color: Color): string {
   return `rgb(${color.r}, ${color.g}, ${color.b})`;
 }
 
-/**
- * Parse CSS color string to Color object
- */
 export function parseColor(colorString: string): Color {
-  // Handle hex colors
   if (colorString.startsWith('#')) {
     const hex = colorString.slice(1);
     const r = parseInt(hex.slice(0, 2), 16);
@@ -381,7 +319,6 @@ export function parseColor(colorString: string): Color {
     return { r, g, b, a };
   }
 
-  // Handle rgb/rgba colors
   const rgbMatch = colorString.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
   if (rgbMatch) {
     const r = parseInt(rgbMatch[1], 10);
@@ -392,27 +329,21 @@ export function parseColor(colorString: string): Color {
     return { r, g, b, a };
   }
 
-  // Default fallback
   return { r: 0, g: 0, b: 0 };
 }
 
-/**
- * Generate a color based on a string hash
- */
 export function hashStringToColor(str: string): Color {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
     hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32-bit integer
+    hash = hash & hash;
   }
 
-  // Generate HSL values
   const h = Math.abs(hash) % 360;
-  const s = 60 + (Math.abs(hash) % 40); // 60-100%
-  const l = 40 + (Math.abs(hash) % 20); // 40-60%
+  const s = 60 + (Math.abs(hash) % 40);
+  const l = 40 + (Math.abs(hash) % 20);
 
-  // Convert HSL to RGB
   const hslToRgb = (h: number, s: number, l: number): Color => {
     const hue = h / 360;
     const saturation = s / 100;
@@ -449,9 +380,6 @@ export function hashStringToColor(str: string): Color {
   return hslToRgb(h, s, l);
 }
 
-/**
- * Debounce function for performance optimization
- */
 export function debounce<T extends (...args: any[]) => any>(
   func: T,
   wait: number,
@@ -475,9 +403,6 @@ export function debounce<T extends (...args: any[]) => any>(
   };
 }
 
-/**
- * Throttle function for performance optimization
- */
 export function throttle<T extends (...args: any[]) => any>(
   func: T,
   limit: number
@@ -493,9 +418,6 @@ export function throttle<T extends (...args: any[]) => any>(
   };
 }
 
-/**
- * Deep clone an object (for immutable updates)
- */
 export function deepClone<T>(obj: T): T {
   if (obj === null || typeof obj !== 'object') {
     return obj;

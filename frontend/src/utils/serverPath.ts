@@ -1,6 +1,5 @@
 import type { PathResult, ServerPathResult } from '../types/pathfinding';
 
-/** Convert the REST representation to the shared path used by graph highlighting. */
 export function adaptServerPath(result: ServerPathResult): PathResult {
   let cumulativeWeight = 0;
   return {
@@ -25,7 +24,7 @@ export function adaptServerPath(result: ServerPathResult): PathResult {
     totalWeight: result.path.reduce((sum, segment) => sum + (segment.connection_strength ?? 0), 0),
     totalDuration: result.total_duration_ms / 1000,
     averageTransitionScore: result.average_connection_strength,
-    // The server does not report these detailed analytics or search timings.
+    // See ADR-081: REST route response omits detailed analytics and search timings
     keyTransitions: [],
     bpmTransitions: [],
     energyProfile: [],

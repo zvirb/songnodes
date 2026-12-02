@@ -73,7 +73,6 @@ describe('SpatialIndex', () => {
 
       spatialIndex.buildIndex([nodeWithLargeRadius]);
 
-      // Point outside but within node radius
       const point: Point = { x: 540, y: 500 };
       const result = spatialIndex.findNodeAtPoint(point, 100);
 
@@ -93,7 +92,6 @@ describe('SpatialIndex', () => {
 
       const results = spatialIndex.findNodesInRadius(center, radius);
 
-      // Verify all results are within radius
       results.forEach(node => {
         const dx = node.x! - center.x;
         const dy = node.y! - center.y;
@@ -126,7 +124,6 @@ describe('SpatialIndex', () => {
       const bounds: Bounds = { x: 200, y: 200, width: 400, height: 400 };
       const results = spatialIndex.findNodesInRectangle(bounds);
 
-      // Verify all results are within bounds
       results.forEach(node => {
         expect(node.x!).toBeGreaterThanOrEqual(bounds.x);
         expect(node.x!).toBeLessThanOrEqual(bounds.x + bounds.width);
@@ -163,7 +160,6 @@ describe('SpatialIndex', () => {
 
       expect(results).toHaveLength(Math.min(k, testNodes.length));
 
-      // Verify results are sorted by distance
       let prevDistance = 0;
       results.forEach(node => {
         const dx = node.x! - point.x;
@@ -181,7 +177,6 @@ describe('SpatialIndex', () => {
 
       const results = spatialIndex.findKNearestNeighbors(point, k, maxRadius);
 
-      // All results should be within max radius
       results.forEach(node => {
         const dx = node.x! - point.x;
         const dy = node.y! - point.y;
@@ -203,7 +198,6 @@ describe('SpatialIndex', () => {
 
       spatialIndex.updateNode(targetNode.id, newX, newY);
 
-      // Query at new position
       const result = spatialIndex.findNodeAtPoint({ x: newX, y: newY }, 10);
 
       expect(result).not.toBeNull();
@@ -231,7 +225,6 @@ describe('SpatialIndex', () => {
 
       spatialIndex.updateNodes(updates);
 
-      // Verify all updates applied
       updates.forEach(update => {
         const result = spatialIndex.findNodeAtPoint({ x: update.x, y: update.y }, 10);
         expect(result).not.toBeNull();
@@ -316,17 +309,14 @@ describe('benchmarkSpatialVsLinear', () => {
   });
 
   it('finds the same node as a linear scan on a large graph', () => {
-    // The index measures to a node's edge and the linear scan to its centre,
-    // so give every node the same radius and put one exactly on the point:
-    // both must then return that node.
+    // See ADR-081: equal radius aligns edge-distance index with center-distance linear scan
     const testPoint: Point = { x: 500, y: 500 };
     const nodes = generateTestNodes(1000).map((node) => ({ ...node, radius: 10 }));
     nodes.push({ id: 'target', label: 'Target', x: testPoint.x, y: testPoint.y, radius: 10, type: 'track' });
 
     const benchmark = benchmarkSpatialVsLinear(nodes, testPoint, 50);
 
-    // One timed query is too short to compare speeds reliably on shared CI
-    // runners, so only check the results agree and the timings were taken.
+    // See ADR-081: shared CI runners check result agreement rather than wall-clock speedup
     expect(benchmark.spatial.result?.id).toBe('target');
     expect(benchmark.spatial.result?.id).toBe(benchmark.linear.result?.id);
     expect(benchmark.spatial.duration).toBeGreaterThanOrEqual(0);
@@ -374,8 +364,7 @@ describe('edge cases', () => {
     expect(result).not.toBeNull();
 
     const radiusResults = spatialIndex.findNodesInRadius({ x: 100, y: 100 }, 1);
-    // Note: d3-quadtree may only return one node when multiple nodes are at exact same position
-    // This is expected behavior for spatial indexing
+    // See ADR-081: d3-quadtree may return one node for coincident coordinates
     expect(radiusResults.length).toBeGreaterThanOrEqual(1);
     expect(radiusResults.length).toBeLessThanOrEqual(3);
   });

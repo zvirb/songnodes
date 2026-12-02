@@ -1,6 +1,3 @@
-/**
- * Pure, typed utility to record and retrieve recent searches per context in localStorage.
- */
 
 function getStorageKey(namespace: string): string {
   return `sn-recent-${namespace}`;
@@ -14,9 +11,6 @@ function isLocalStorageAvailable(): boolean {
   }
 }
 
-/**
- * Retrieves recent searches for a given namespace.
- */
 export function getRecentSearches(namespace: string): string[] {
   if (!isLocalStorageAvailable()) {
     return [];
@@ -36,11 +30,6 @@ export function getRecentSearches(namespace: string): string[] {
   }
 }
 
-/**
- * Saves a recent search query for a namespace.
- * Trims whitespace, deduplicates case-insensitively (putting newest at index 0),
- * caps at maxItems, and handles localStorage errors/SSR gracefully.
- */
 export function saveRecentSearch(
   namespace: string,
   query: string,
@@ -61,16 +50,12 @@ export function saveRecentSearch(
     try {
       localStorage.setItem(getStorageKey(namespace), JSON.stringify(updated));
     } catch {
-      // Gracefully handle storage errors (e.g. quota exceeded)
     }
   }
 
   return updated;
 }
 
-/**
- * Removes an individual query from recent searches for a namespace (case-insensitive match).
- */
 export function removeRecentSearch(namespace: string, query: string): string[] {
   const trimmed = query.trim();
   if (!trimmed) {
@@ -85,16 +70,12 @@ export function removeRecentSearch(namespace: string, query: string): string[] {
     try {
       localStorage.setItem(getStorageKey(namespace), JSON.stringify(updated));
     } catch {
-      // Gracefully handle storage errors
     }
   }
 
   return updated;
 }
 
-/**
- * Clears all recent searches for a namespace.
- */
 export function clearRecentSearches(namespace: string): void {
   if (!isLocalStorageAvailable()) {
     return;
@@ -102,6 +83,5 @@ export function clearRecentSearches(namespace: string): void {
   try {
     localStorage.removeItem(getStorageKey(namespace));
   } catch {
-    // Gracefully handle storage errors
   }
 }
