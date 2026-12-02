@@ -6,7 +6,6 @@ const { chromium } = require('playwright');
 
   console.log('Analyzing adjacency problem in detail...');
 
-  // Intercept both nodes and edges to analyze the relationships
   let nodeData = null;
   let edgeData = null;
 
@@ -21,11 +20,9 @@ const { chromium } = require('playwright');
         edgeData = await response.json();
         console.log('✓ Loaded', edgeData.edges?.length || 0, 'edges');
 
-        // Deep analysis of adjacency patterns
         if (edgeData.edges?.length > 0) {
           console.log('\n=== DETAILED ADJACENCY ANALYSIS ===');
 
-          // Group edges by weight to understand the pattern
           const weightGroups = {};
           edgeData.edges.forEach(edge => {
             const w = edge.weight || 0;
@@ -41,16 +38,13 @@ const { chromium } = require('playwright');
               console.log(`  Weight ${weight}: ${weightGroups[weight].length} edges`);
             });
 
-          // Analyze source-target patterns
           const sourceTargetCounts = {};
           const targetSourceCounts = {};
 
           edgeData.edges.forEach(edge => {
-            // Count outgoing connections
             if (!sourceTargetCounts[edge.source]) sourceTargetCounts[edge.source] = 0;
             sourceTargetCounts[edge.source]++;
 
-            // Count incoming connections
             if (!targetSourceCounts[edge.target]) targetSourceCounts[edge.target] = 0;
             targetSourceCounts[edge.target]++;
           });
@@ -66,9 +60,7 @@ const { chromium } = require('playwright');
           console.log(`  Min: ${Math.min(...incomingCounts)}, Max: ${Math.max(...incomingCounts)}`);
           console.log(`  Average: ${(incomingCounts.reduce((a,b) => a+b, 0) / incomingCounts.length).toFixed(2)}`);
 
-          // For proper sequential adjacency, most songs should have:
-          // - 1 outgoing connection (except last songs in setlists)
-          // - 1 incoming connection (except first songs in setlists)
+          // See ADR-021: sequential adjacency diagnostic treats per-track degree <= 2 as healthy
           const properOutgoing = outgoingCounts.filter(c => c <= 2).length;
           const properIncoming = incomingCounts.filter(c => c <= 2).length;
 
@@ -86,7 +78,6 @@ const { chromium } = require('playwright');
         }
       }
     } catch (e) {
-      // Ignore JSON parsing errors
     }
   });
 

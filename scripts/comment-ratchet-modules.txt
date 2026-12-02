@@ -30,3 +30,6 @@ frontend/src/features/camelot
 frontend/src/features/pathfinder
 services/gold-to-operational-etl
 frontend/src/features/auth
+analyze-adjacency-problem.js
+assign_proper_artists.py
+commitlint.config.js

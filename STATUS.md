@@ -3575,3 +3575,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx vitest run src/features/auth && npx oxlint src/features/auth` (8 passed, 0 lint errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt25-gold-to-operational-etl-comment-ratchet...HEAD`, `python scripts/scope_guard.py --title "CMT26: clean comments in frontend/src/features/auth" --base cmt25-gold-to-operational-etl-comment-ratchet --head HEAD --branch cmt26-frontend-auth-comment-ratchet`.
 - Next task: `CMT27` (repo-root scripts: `analyze-adjacency-problem.js`, `assign_proper_artists.py`, `commitlint.config.js`).
 <!-- SLOT:CMT26 END -->
+
+<!-- SLOT:CMT27 BEGIN -->
+### CMT27 — Comment ratchet cleanup for repo-root scripts (`analyze-adjacency-problem.js`, `assign_proper_artists.py`, `commitlint.config.js`) (completed 2026-12-02)
+- Scope: Deleted 65 tautology comments across `analyze-adjacency-problem.js` (7), `assign_proper_artists.py` (21), and `commitlint.config.js` (37), moved the diagnostic threshold Decision Record in `analyze-adjacency-problem.js` (L69–71) to `docs/adr/ADR-021-adjacency-diagnostic-degree-threshold.md` (`// See ADR-021: sequential adjacency diagnostic treats per-track degree <= 2 as healthy`), left line-1 `#!/usr/bin/env python3` shebang in `assign_proper_artists.py` in place (65 deleted / 3 lines moved into 1 pointer & ADR / 1 left), and added all three files to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile assign_proper_artists.py`, `node --check analyze-adjacency-problem.js`, `node --check commitlint.config.js`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt26-frontend-auth-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT28` (`frontend/src/shell/`).
+<!-- SLOT:CMT27 END -->
