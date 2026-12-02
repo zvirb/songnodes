@@ -94,14 +94,12 @@ def test_dialog_in_comment_passes_window_alert_fails(tmp_path):
 
 def test_crlf_handling_in_pending_list_and_shrink_check(tmp_path):
     pending_file = tmp_path / "design-system-pending.txt"
-    # Write with CRLF line endings
     pending_file.write_bytes(b"file1.tsx\r\nfile2.tsx\r\n# comment\r\n\r\n")
 
     with patch.object(cds, "PENDING_FILE_PATH", str(pending_file)):
         loaded = cds.load_pending_files()
         assert loaded == ["file1.tsx", "file2.tsx"]
 
-    # Shrink check testing
     file_clean = tmp_path / "file1.tsx"
     file_clean.write_text("export const A = () => <div>Clean</div>;\n")
 

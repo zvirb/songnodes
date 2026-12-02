@@ -32,7 +32,7 @@ def queue(tmp_path, request):
     (home / 'GOVERNANCE.md').write_text('# Rules\n', encoding='utf8')
     queue = module.Queue(home)
     if request.param == 'authoritative':
-        # WQ00203: every test also runs with qdb/queue.db as the store.
+        # See ADR-055: parametrize every queue test across both shadow and authoritative qdb modes
         (home / 'qdb').mkdir()
         (home / 'qdb/queue-db.json').write_text(json.dumps(dict(mode='authoritative', branch=queue.branch)), encoding='utf8')
     queue.save(dict(next_id=1, tasks=[], claims=[], events=[]))
@@ -335,7 +335,7 @@ def test_active_leases_never_enter_catalog_or_follow_new_branch(queue):
     for command in [['git', 'init', '--quiet'], ['git', 'symbolic-ref', 'HEAD', 'refs/heads/main'], ['git', 'add', '.'], ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Fixture']]:
         subprocess.run(command, cwd=queue.root, check=True, capture_output=True)
     if queue.authoritative():
-        # The database belongs to main only; the new branch below keeps the branch-local store (Q011, Q026).
+        # See ADR-055: queue.db belongs to main; branch-local stores stay separate (Q011, Q026)
         (queue.home / 'qdb/queue-db.json').write_text(json.dumps(dict(mode='authoritative', branch='main')), encoding='utf8')
     original = module.Queue(queue.home)
     ids = change(original, 'add', [task('branch-local')])
@@ -423,7 +423,6 @@ def test_amend_refuses_claimed_task(queue):
         change(queue, 'amend', ids, 'x', None, ['late'])
 
 
-# ---------------------------------------------------------------- WQ00203: queue database store (rule Q026)
 def cli(queue, *args):
     return subprocess.run([sys.executable, str(SCRIPT), '--queue', str(queue.home), *args], capture_output=True, text=True)
 
@@ -447,7 +446,7 @@ def test_import_then_regenerate_gives_identical_files(queue):
     assert cli(queue, 'repair').returncode == 0
     assert views(queue) == before
     assert module.Queue(queue.home).load() == json.loads(before['state.json'])
-    # The Queue Monitor's qdb.py reads meta, tasks and status: they must be current.
+    # See ADR-055: verify meta, tasks, and status tables read by Queue Monitor qdb.py
     import sqlite3
     connection = sqlite3.connect(queue.home / 'qdb/queue.db')
     meta = dict(connection.execute('SELECT k, v FROM meta'))
@@ -600,7 +599,6 @@ def test_database_is_for_its_branch_only(queue):
     assert len(other.load()['tasks']) == 1
 
 
-# ---------------------------------------------------------------- Q028: role-scoped writable paths (WQ00197)
 def scoped(queue):
     (queue.root / 'svc').mkdir()
     (queue.root / 'svc/api.py').write_text('original', encoding='utf8')
@@ -627,7 +625,6 @@ def test_role_scoped_path_still_honours_forbidden(queue):
         change(queue, 'add', [dict(task('scope-env', 'file:svc/.env'), role='backend')])
 
 
-# ---------------------------------------------------------------- Q029: Done path for tooling tasks (WQ00208)
 NOTE = 'Evidence: tests passed, report reports/x.md. Rollback: _archive/x. Review: each criterion checked.'
 
 
@@ -720,7 +717,6 @@ def test_amend_set_criteria_replaces_and_keeps_old_list(queue):
     assert t['criteria'] == ['New one'] and 'Verify it' in t['notes'][-2]
 
 
-# ---------------------------------------------------------------- WQ00180: audit and export
 def test_audit_lists_human_chat_only_dead_and_repeated(queue):
     queue.config['roles']['planner'] = ['import', 'recover', 'validate']
     queue.config['roles']['human'] = []
@@ -763,7 +759,7 @@ def rule(queue, *args, **kwargs):
 
 def seeded(queue):
     (queue.home / 'GOVERNANCE.md').write_text(RULES, encoding='utf8')
-    change(queue, 'add', [task('a')])   # renders RULES (the fixture rendered '# Rules'; prose-only change, noted)
+    change(queue, 'add', [task('a')])
     return (queue.home / 'GOVERNANCE.md').read_bytes()
 
 
@@ -772,7 +768,7 @@ def row(queue, rid):
 
 
 def test_rule_adds_row_migrates_status_and_regenerates_views_in_one_write(queue):
-    # WQ00210, WQ00220: the rule command writes GOVERNANCE.md and the views together, so they never differ.
+    # See ADR-055: rule command updates GOVERNANCE.md and views atomically (WQ00210, WQ00220)
     seeded(queue)
     assert rule(queue, 'Q003', 'Rules are added with the rule command.', '2026-11-30, test') == dict(rule='Q003', supersedes=[], partly=[])
     governance = (queue.home / 'GOVERNANCE.md').read_text(encoding='utf8')
@@ -881,7 +877,7 @@ def test_rule_status_fix_and_word_boundary(queue):
     (queue.home / 'GOVERNANCE.md').write_text(text, encoding='utf8')
     change(queue, 'add', [task('a')])
     rule(queue, 'Q004', 'Next.', 'src')
-    assert row(queue, 'Q002').endswith('| Active |')   # WQ00203 is not Q002
+    assert row(queue, 'Q002').endswith('| Active |')
     with queue.mutex():
         state = queue.load()
         queue.rule_status(state, 'operator', 'Q002', 'Superseded by Q004', 'replaced whole')

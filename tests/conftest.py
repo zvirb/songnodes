@@ -16,7 +16,6 @@ from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 from httpx import AsyncClient
 
-# Pytest configuration
 pytest_plugins = ["pytest_asyncio"]
 
 
@@ -38,7 +37,6 @@ def docker_client():
 def postgres_container():
     """PostgreSQL test container."""
     with PostgresContainer("postgres:15-alpine") as postgres:
-        # Wait for container to be ready
         postgres.get_connection_url()
         yield postgres
 
@@ -85,7 +83,6 @@ def test_redis_client(test_redis_url):
     """Test Redis client."""
     client = redis.from_url(test_redis_url, decode_responses=True)
     yield client
-    # Clean up Redis data after test
     client.flushall()
     client.close()
 
@@ -110,7 +107,6 @@ def mock_environment():
     """Mock environment variables for testing."""
     original_env = os.environ.copy()
     
-    # Set test environment variables
     test_env = {
         "ENVIRONMENT": "test",
         "LOG_LEVEL": "INFO",
@@ -126,7 +122,6 @@ def mock_environment():
     os.environ.update(test_env)
     yield test_env
     
-    # Restore original environment
     os.environ.clear()
     os.environ.update(original_env)
 
@@ -197,15 +192,14 @@ def performance_test_config():
         "spawn_rate": 2,
         "run_time": "60s",
         "thresholds": {
-            "avg_response_time": 100,  # ms
-            "p95_response_time": 200,  # ms
-            "error_rate": 0.01,  # 1%
+            "avg_response_time": 100,
+            "p95_response_time": 200,
+            "error_rate": 0.01,
             "requests_per_second": 100
         }
     }
 
 
-# Pytest markers
 def pytest_configure(config):
     """Configure pytest markers."""
     config.addinivalue_line(
@@ -228,11 +222,9 @@ def pytest_configure(config):
     )
 
 
-# Test collection hooks
 def pytest_collection_modifyitems(config, items):
     """Modify test collection to add markers based on path."""
     for item in items:
-        # Add markers based on test file location
         if "unit" in str(item.fspath):
             item.add_marker(pytest.mark.unit)
         elif "integration" in str(item.fspath):
@@ -242,7 +234,6 @@ def pytest_collection_modifyitems(config, items):
         elif "e2e" in str(item.fspath):
             item.add_marker(pytest.mark.e2e)
         
-        # Mark external tests
         if hasattr(item, 'get_closest_marker'):
             if item.get_closest_marker('external'):
                 item.add_marker(pytest.mark.skipif(

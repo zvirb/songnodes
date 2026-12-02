@@ -156,7 +156,6 @@ class TestFrameworkValidator:
             print(f"❌ Missing test files: {', '.join(missing_tests)}")
             return False
         
-        # Count total test files
         test_files = list(self.tests_dir.rglob("test_*.py"))
         print(f"✅ Found {len(test_files)} test files")
         
@@ -178,7 +177,6 @@ class TestFrameworkValidator:
             print("❌ Makefile not found")
             return False
         
-        # Check Makefile has test targets
         with open(makefile, 'r') as f:
             makefile_content = f.read()
         
@@ -235,7 +233,6 @@ class TestFrameworkValidator:
         print("🔍 Validating test execution capability...")
         
         try:
-            # Try dry run of pytest
             result = subprocess.run([
                 sys.executable, "-m", "pytest", "--collect-only", 
                 str(self.tests_dir), "-q"
@@ -304,7 +301,6 @@ class TestFrameworkValidator:
                 print(f"❌ Validation error: {e}")
             print()
         
-        # Try test execution if framework structure is valid
         if self.validation_results["framework_structure"]:
             self.validate_test_execution()
             print()
