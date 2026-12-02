@@ -1,12 +1,3 @@
-/**
- * DateField and DateRangeField (design system 1.3.0, Inputs).
- *
- * Date entry in en-AU order as three short boxes (day, month, year), shown back as "Sat 24 Oct 2026".
- * The range variant has presets and a calendar button that opens DateRange with focus on the grid.
- * Values are date-only ISO strings ("2026-10-24"): parsed and checked from their parts, never through
- * a time zone; "today" for presets is the Melbourne date (SN.calendar.today()).
- * Markup and behaviour: design-system/components/DateField/README.md and its preview.html.
- */
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { SN } from '../../lib/songnodes';
@@ -26,22 +17,19 @@ function toParts(iso: string | null): Parts {
   return p ? { d: String(+p[3]), m: String(+p[2]), y: p[1] } : EMPTY;
 }
 
-/** The boxes as a date: null while incomplete, bad when complete but not a real date. */
 function readParts({ d, m, y }: Parts): Entry {
   const s = [d.trim(), m.trim(), y.trim()];
   if (s.some((x) => x === '')) return { iso: null, bad: s.some((x) => x !== '' && !/^\d+$/.test(x)) };
   if (!s.every((x) => /^\d+$/.test(x))) return { iso: null, bad: true };
   const [dd, mm, yy] = s.map(Number);
-  // Days in the month from UTC parts only, so no device time zone can shift the date.
+  // See ADR-088: compute month length from UTC parts to avoid timezone shifts
   const last = mm >= 1 && mm <= 12 ? new Date(Date.UTC(yy, mm, 0)).getUTCDate() : 0;
   if (yy <= 1900 || yy > 9999 || dd < 1 || dd > last) return { iso: null, bad: true };
   return { iso: SN.calendar.iso(yy, mm, dd), bad: false };
 }
 
-/** The readable date for a date-only value ("Sat 24 Oct 2026"); SN.format.range reads it from its parts. */
 const shownOf = (iso: string | null) => (iso ? SN.format.range(iso, iso) : '');
 
-/** The boxes' text, reset when the value changes from outside (a preset, the calendar, a reset). */
 function useParts(value: string | null): [Parts, (p: Parts) => void] {
   const [parts, setParts] = useState<Parts>(() => toParts(value));
   const [seen, setSeen] = useState(value);
@@ -64,7 +52,6 @@ interface PartsGroupProps {
   fieldsetRef?: React.Ref<HTMLFieldSetElement>;
 }
 
-/** One date: fieldset + legend, a visible label per box, inputmode numeric, no auto-advance. */
 function PartsGroup({ label, parts, onParts, help, error, errorId, invalidParts = [], fieldsetProps = {}, fieldsetRef }: PartsGroupProps) {
   const id = useId();
   const errId = errorId ?? (error ? `${id}-err` : undefined);
@@ -102,19 +89,12 @@ function PartsGroup({ label, parts, onParts, help, error, errorId, invalidParts 
 }
 
 export interface DateFieldProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'> {
-  /** Legend ("Released on"). */
   label: string;
-  /** ISO date "2026-10-24" or null when empty. Date-only: no time zone. */
   value: string | null;
-  /** Called with a valid ISO date, or null while incomplete. */
   onChange: (value: string | null) => void;
-  /** Help, for example "For example, 24 10 2026". */
   help?: string;
-  /** Error message; mark only the wrong parts with invalidParts. */
   error?: string;
-  /** Which boxes are wrong. */
   invalidParts?: DatePart[];
-  /** Use the native date input with the readable date underneath. */
   native?: boolean;
 }
 
@@ -124,7 +104,7 @@ export const DateField = React.forwardRef<HTMLFieldSetElement, DateFieldProps>((
   const id = useId();
   const [parts, setParts] = useParts(value);
   if (native) {
-    // The native input shows dates in the browser's locale, so the en-AU date is always shown underneath.
+    // See ADR-088: show en-AU readable date beneath locale-dependent native input
     return (
       <div className="sn-field">
         <label htmlFor={`${id}-n`}>{label}</label>
@@ -163,21 +143,13 @@ export const DateField = React.forwardRef<HTMLFieldSetElement, DateFieldProps>((
 DateField.displayName = 'DateField';
 
 export interface DateRangeFieldProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'> {
-  /** Legend ("Last heard between"). */
   label: string;
-  /** [from, to] ISO dates. */
   value: Range;
-  /** Change handler: typed dates, a preset, or days picked on the calendar. */
   onChange: (value: Range) => void;
-  /** Presets; default Last 7 days, Last 30 days, This year. */
   presets?: (DateRangePresetId | DateRangePreset)[];
-  /** "Today" for presets, in Melbourne; defaults to SN.calendar.today(). */
   today?: string;
-  /** Show the icon-only calendar button ("Pick the dates on the calendar") that opens DateRange. Default true. */
   calendar?: boolean;
-  /** DateRange options for the calendar (title, outcome, marks, extra presets shown in the popover only). */
   calendarProps?: Partial<Pick<DateRangeProps, 'title' | 'outcome' | 'marks' | 'presets'>>;
-  /** Called when the calendar opens (for analytics or lazy-loading marks). */
   onPickOnCalendar?: () => void;
 }
 
@@ -208,7 +180,6 @@ export const DateRangeField = React.forwardRef<HTMLFieldSetElement, DateRangeFie
     : (a.iso && b.iso && a.iso > b.iso ? 'The From date must be on or before the To date.' : '');
   const errId = `${uid}-err`;
   const allParts: DatePart[] = ['day', 'month', 'year'];
-  // A date that is not real marks its own boxes; From after To marks both.
   const wrong = (e: Entry): DatePart[] => (!msg ? [] : (a.bad || b.bad) && !e.bad ? [] : allParts);
 
   const close = (back: boolean) => {
@@ -216,7 +187,7 @@ export const DateRangeField = React.forwardRef<HTMLFieldSetElement, DateRangeFie
     if (back) pickRef.current?.focus();
   };
 
-  // A click outside the popover, its button and the field's presets closes it without moving focus.
+  // See ADR-088: outside click closes popover without moving focus
   useEffect(() => {
     if (!open) return undefined;
     const onDoc = (e: MouseEvent) => {
@@ -248,7 +219,7 @@ export const DateRangeField = React.forwardRef<HTMLFieldSetElement, DateRangeFie
     <fieldset ref={ref} className={classes} {...props}>
       <legend className="sn-date-field__legend">{label}</legend>
       {chips.length ? (
-        // The card's markup: a div role="group" of chips (a fieldset here would nest a third legend).
+        // See ADR-088: div role=group avoids nesting a third legend in outer fieldset
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
         <div className="sn-date-field__presets" role="group" aria-label="Date presets" ref={chipsRef}>
           {chips.map((c) => (
@@ -291,10 +262,10 @@ export const DateRangeField = React.forwardRef<HTMLFieldSetElement, DateRangeFie
           title={calendarProps.title ?? label}
           outcome={calendarProps.outcome ?? 'Use these dates'}
           marks={calendarProps.marks}
-          // Week and page presets passed here show in the popover only (DR-046).
+          // See ADR-088: extra presets render inside popover only (DR-046)
           presets={[...presets, ...(calendarProps.presets ?? [])]}
           onChange={(v, id) => { setPresetId(id); onChange(v); }}
-          // The boxes already hold the dates; the outcome only closes (with only From, a one-day range).
+          // See ADR-088: outcome closes only; single From resolves to one-day range
           onApply={([f, t]) => { if (to === null) onChange([f, t]); close(true); }}
           onClose={() => close(true)}
         />

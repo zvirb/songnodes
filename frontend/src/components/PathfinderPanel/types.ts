@@ -1,7 +1,3 @@
-/**
- * PathfinderPanel Types
- * TypeScript interfaces for the refactored wizard-based pathfinder
- */
 
 import { Track } from '../../types';
 
@@ -10,8 +6,8 @@ export type PathSegment = ServerPathResult['path'][number];
 export type PathfinderResult = ServerPathResult;
 
 export interface PathConstraints {
-  targetDuration: number; // minutes
-  tolerance: number; // minutes
+  targetDuration: number;
+  tolerance: number;
   preferKeyMatching: boolean;
   minBpm?: number;
   maxBpm?: number;
@@ -23,7 +19,7 @@ export interface WaypointConfig {
   id: string;
   track: Track;
   order: number;
-  locked: boolean; // If true, cannot be removed or reordered
+  locked: boolean;
 }
 
 export type WizardStep =
@@ -50,7 +46,7 @@ export interface PathfinderContext {
   error: string | null;
   currentStep: WizardStep;
   completedSteps: Set<WizardStep>;
-  announcement: string; // For screen reader announcements
+  announcement: string;
   tracks: any[];
   edges: any[];
 }
@@ -73,8 +69,8 @@ export type PathfinderEvent =
   | { type: 'ANNOUNCE'; message: string };
 
 export const DEFAULT_CONSTRAINTS: PathConstraints = {
-  targetDuration: 120, // 2 hours
-  tolerance: 5, // 5 minutes
+  targetDuration: 120,
+  tolerance: 5,
   preferKeyMatching: true,
 };
 
@@ -91,7 +87,7 @@ export const WIZARD_STEPS: WizardStepConfig[] = [
     title: 'Select end track (optional)',
     description: 'Optionally choose a track to end your set',
     optional: true,
-    validation: () => true, // Always valid since it's optional
+    validation: () => true, // See ADR-088: optional end-track step is unconditionally valid
   },
   {
     id: 'configureConstraints',
@@ -105,7 +101,7 @@ export const WIZARD_STEPS: WizardStepConfig[] = [
     title: 'Add waypoints (optional)',
     description: 'Select tracks that must be included in the path',
     optional: true,
-    validation: () => true, // Always valid since waypoints are optional
+    validation: () => true, // See ADR-088: optional waypoints step is unconditionally valid
   },
   {
     id: 'reviewPath',

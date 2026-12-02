@@ -12,7 +12,6 @@ const file = (name: string, size: number) => {
   return f;
 };
 
-/** A page that owns the file list, as TracklistImporter would. */
 function Harness({ parse, onAdd }: { parse: (f: File) => Promise<{ summary: string }>; onAdd?: (f: File[]) => void }) {
   const [files, setFiles] = useState<FileDropFile[]>([]);
   return (

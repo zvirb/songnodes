@@ -1,26 +1,11 @@
-/**
- * AutocompleteSearchField (design system 1.2.0, Inputs).
- *
- * A SearchField whose input is a WAI-ARIA combobox with a grouped listbox popup:
- * recent searches (newest first, at most 5) and suggestions (best first, at most 8).
- * Markup and behaviour: design-system/components/AutocompleteSearchField/README.md.
- *
- * Focus never leaves the input: the active option is tracked with aria-activedescendant.
- * ArrowDown/ArrowUp move (and wrap), Enter chooses the active option or searches the typed
- * text, Escape closes an open popup and otherwise clears, Tab closes.
- */
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SnIcon, SN } from '../../lib/songnodes';
 import { clearRecentSearches, getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
 
 export interface AutocompleteOption {
-  /** Stable id (unique within the field). */
   id: string;
-  /** Text inserted into the field when chosen. */
   value: string;
-  /** Shown text if it differs from value; the typed prefix is marked bold. */
   label?: string;
-  /** Right-hand meta in mono ("Artist · 41"). */
   meta?: string;
 }
 
@@ -28,27 +13,17 @@ export interface AutocompleteSearchFieldProps
   extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onChange' | 'onSelect'> {
   value: string;
   onChange: (value: string) => void;
-  /** Visually hidden label ("Search tracks"). */
   label: string;
   placeholder?: string;
-  /** Matching count and total, rendered "42 of 1,284 tracks". */
   resultCount?: { shown: number; total: number; noun?: string };
-  /** Typo-tolerant suggestion shown when there are no results. */
   suggestion?: string;
   onSuggestion?: (s: string) => void;
-  /** Register the "/" shortcut and show its hint. */
   shortcut?: boolean;
-  /** Completions for the current query, best first; at most 8 are shown. */
   suggestions: AutocompleteOption[];
-  /** Recent queries, newest first. When omitted and `namespace` is set, the field manages them. */
   recent?: string[];
-  /** Called with the chosen option, or the typed text on Enter with no active option. */
   onSelect: (value: string, option?: AutocompleteOption) => void;
-  /** Clears the recent list; shows "Clear recent searches" in the popup foot. */
   onClearRecent?: () => void;
-  /** Group label for suggestions; default "Suggestions". */
   suggestionsLabel?: string;
-  /** Recent-search store key ("library-crate"); used when `recent` is not given. */
   namespace?: string;
 }
 
@@ -64,7 +39,6 @@ interface Row {
   option?: AutocompleteOption;
 }
 
-/** Bold the typed prefix when the text starts with it (case-insensitive). */
 function Marked({ text, query }: { text: string; query: string }) {
   const q = query.trim();
   if (q && text.toLowerCase().startsWith(q.toLowerCase())) {
@@ -123,14 +97,12 @@ export const AutocompleteSearchField = React.forwardRef<HTMLFormElement, Autocom
   const activeIdx = Math.min(active, rows.length - 1);
   const optionId = useCallback((i: number) => `${uid}-opt-${i}`, [uid]);
 
-  // Keep the active option in view inside the popup.
   useEffect(() => {
     if (!expanded || activeIdx < 0) return;
     const el = listRef.current?.querySelector<HTMLElement>(`#${CSS.escape(optionId(activeIdx))}`);
     el?.scrollIntoView?.({ block: 'nearest' });
   }, [activeIdx, expanded, optionId]);
 
-  // "/" focuses the field from anywhere except other text fields.
   useEffect(() => {
     if (!shortcut) return undefined;
     const onKey = (e: KeyboardEvent) => {

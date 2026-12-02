@@ -1,60 +1,34 @@
-/**
- * DateRange (design system 1.3.0, Inputs; 1.7.0: outcome always primary, two stacked mark codes).
- *
- * The calendar popover for a from–to span: two months (Monday first), presets beside them, a key
- * for the page's day marks, and the range in words with its day count. Mirrors the markup, ARIA
- * and keys of SongNodes.dateRange (design-system/source/bundle.src.js); the calendar maths and
- * the words come from SN.calendar and SN.format (date-only ISO strings, Melbourne "today").
- * Markup and behaviour: design-system/components/DateRange/README.md.
- */
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { SN } from '../../lib/songnodes';
 
 export interface DateRangeMark {
-  /** ISO date "2026-11-03". */
   date: string;
-  /** Short code under the number ("PH", "RUN"); omit for a plain data dot. */
   code?: string;
-  /** The day's own name ("Melbourne Cup"). */
   name: string;
-  /** The kind, for the key and the announced name ("Public holiday"). */
   kind: string;
 }
 export type DateRangePresetId = 'last-7-days' | 'last-30-days' | 'this-year' | 'last-week' | 'this-week' | 'next-week';
 export interface DateRangePreset {
   id: string;
   label: string;
-  /** [from, to] ISO dates, or a function giving them (evaluated when pressed). */
   range: [string, string] | (() => [string, string]);
 }
 export type DateRangeModifier = 'stacked' | 'one' | 'sheet' | 'static';
 type Range = [string | null, string | null];
 
 export interface DateRangeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'title'> {
-  /** [from, to] ISO dates; to is null while only From is picked. */
   value: Range;
-  /** Called after each pick, preset or Clear; presetId is the pressed preset, or null. */
   onChange: (value: Range, presetId: string | null) => void;
-  /** The outcome button: called with the range (To defaults to From). */
   onApply: (value: [string, string]) => void;
-  /** Escape or the close button; the page returns focus to the control that opened it. */
   onClose: () => void;
-  /** Popover title naming what the span is for. Default "Pick the dates". */
   title?: string;
-  /** Outcome button label: "Use these dates" (default), "Download CSV", "Print". */
   outcome?: string;
-  /** Presets in this order; default last 7 days, last 30 days, this year. */
   presets?: (DateRangePresetId | DateRangePreset)[];
-  /** Day marks; the key lists only the kinds used here. */
   marks?: DateRangeMark[];
-  /** "Today" as a Melbourne ISO date; defaults to SN.calendar.today(). */
   today?: string;
-  /** Show the pressed preset (for a value that came from one). */
   presetId?: string | null;
-  /** Layout modifiers for a popover in a narrow column (the viewport queries apply anyway). */
   modifiers?: DateRangeModifier[];
-  /** Put focus on the grid (From, else today) when it opens. Default true. */
   focusOnOpen?: boolean;
 }
 
@@ -67,7 +41,6 @@ const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 const oneMonthShown = (mods: DateRangeModifier[]) =>
   mods.includes('one') || (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767.98px)').matches);
 
-/** The first month to show so the range is in view (bundle.js showRange). */
 function viewFor(from: string, to: string | null, one: boolean): string {
   const C = SN.calendar;
   const a = firstOf(from);
@@ -100,11 +73,10 @@ export const DateRange = React.forwardRef<HTMLDivElement, DateRangeProps>(({
   const [focusIso, setFocusIso] = useState(() => from ?? today);
   const [pressed, setPressed] = useState<string | null>(presetId);
   const [said, setSaid] = useState('');
-  // A request to move keyboard focus to a day: on open and after each arrow key, never after a click elsewhere.
+  // See ADR-088: move focus to day only on open and arrow-key navigation
   const [focusReq, setFocusReq] = useState<{ iso: string } | null>(() => (focusOnOpen ? { iso: from ?? today } : null));
   const [prev, setPrev] = useState({ from, to, presetId, emitted: `${from}|${to}` });
 
-  // Props changed from outside (typed dates, a reset): show the range and take the page's preset.
   if (prev.from !== from || prev.to !== to || prev.presetId !== presetId) {
     const external = `${from}|${to}` !== prev.emitted;
     setPrev({ from, to, presetId, emitted: `${from}|${to}` });
@@ -251,7 +223,7 @@ export const DateRange = React.forwardRef<HTMLDivElement, DateRangeProps>(({
                   <h4 className="sn-date-range__title" id={mid}>{C.MONTHS_LONG[m - 1]} {y}</h4>
                   <button type="button" className={`sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet${idx === 0 ? ' sn-date-range__next' : ''}`} aria-label="Next month" title="Next month" onClick={() => step(1)}><ChevronRight {...ICON} /></button>
                 </div>
-                {/* APG date-picker grid: the spec's table role="grid" (design-system/components/DateRange). */}
+                {/* See ADR-088: APG date-picker grid requires table role=grid */}
                 {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role */}
                 <table className="sn-date-range__grid" role="grid" aria-labelledby={mid}>
                   <thead>
@@ -261,12 +233,12 @@ export const DateRange = React.forwardRef<HTMLDivElement, DateRangeProps>(({
                     {C.month(y, m).map((week) => (
                       <tr key={week.find(Boolean)?.iso}>
                         {week.map((c, i) => {
-                          // The spec's explicit gridcell role: not every assistive stack infers it for td in a role="grid" table.
+                          // See ADR-088: explicit gridcell role required for assistive tech compatibility
                           // oxlint-disable-next-line jsx-a11y/no-redundant-roles
                           if (!c) return <td key={`b${i}`} role="gridcell" />;
                           const r = rangeOf(c.iso);
                           const mk = byDay.get(c.iso) ?? [];
-                          // Up to two coded marks show as stacked codes (DR-047); every mark is in the name and title.
+                          // See ADR-088: show at most two stacked mark codes (DR-047); keep all in label
                           const codes = mk.filter((x) => x.code).slice(0, 2);
                           const dot = mk.find((x) => !x.code);
                           const tip = [...mk.map((x) => x.name), ...(c.iso === today ? ['Today'] : [])].join(' · ');
@@ -328,7 +300,7 @@ export const DateRange = React.forwardRef<HTMLDivElement, DateRangeProps>(({
             : 'No dates picked'}
         </p>
         <button type="button" className="sn-btn sn-btn--quiet" onClick={() => { emit([null, null], null); setSaid('Dates cleared.'); }}>Clear</button>
-        {/* Always the filled primary, inside the popover only (DR-044: the one exception to one primary per view). */}
+        {/* See ADR-088: filled primary in popover allowed by DR-044 */}
         <button type="button" className="sn-btn sn-btn--primary" aria-disabled={!from} onClick={() => { if (from) onApply([from, to ?? from]); }}>{outcome}</button>
       </div>
       <p className="sn-sr" role="status" aria-live="polite">{said}</p>

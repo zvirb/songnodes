@@ -1,15 +1,8 @@
-/**
- * Custom hooks for IntelligentBrowser
- * State management, keyboard navigation, and virtualization logic
- */
 
 import { useReducer, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { BrowserState, BrowserAction, Track, TrackRecommendation } from './types';
 
-/**
- * Browser state reducer
- */
 const browserReducer = (state: BrowserState, action: BrowserAction): BrowserState => {
   switch (action.type) {
     case 'SELECT_TRACK':
@@ -49,9 +42,6 @@ const browserReducer = (state: BrowserState, action: BrowserAction): BrowserStat
   }
 };
 
-/**
- * Hook for managing browser state
- */
 export const useBrowserState = () => {
   const initialState: BrowserState = {
     selectedTracks: new Set(),
@@ -65,9 +55,6 @@ export const useBrowserState = () => {
   return useReducer(browserReducer, initialState);
 };
 
-/**
- * Hook for keyboard navigation
- */
 export const useKeyboardNavigation = (
   recommendations: TrackRecommendation[],
   focusedTrackId: string | null,
@@ -134,9 +121,6 @@ export const useKeyboardNavigation = (
   }, [recommendations, focusedTrackId, onFocusChange, onSelect]);
 };
 
-/**
- * Hook for virtualized list rendering
- */
 export const useVirtualization = (
   recommendations: TrackRecommendation[],
   parentRef: React.RefObject<HTMLDivElement>,
@@ -153,9 +137,6 @@ export const useVirtualization = (
   });
 };
 
-/**
- * Hook for debounced search
- */
 export const useDebouncedValue = <T,>(value: T, delay: number): T => {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 
@@ -172,9 +153,6 @@ export const useDebouncedValue = <T,>(value: T, delay: number): T => {
   return debouncedValue;
 };
 
-/**
- * Hook for announcements to screen readers
- */
 export const useAnnouncer = () => {
   const [announcement, setAnnouncement] = useState<string>('');
   const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
@@ -186,7 +164,6 @@ export const useAnnouncer = () => {
 
     setAnnouncement(message);
 
-    // Clear announcement after it's been read
     timeoutRef.current = setTimeout(() => {
       setAnnouncement('');
     }, 1000);
@@ -195,9 +172,6 @@ export const useAnnouncer = () => {
   return { announcement, announce };
 };
 
-/**
- * Hook for managing command palette state
- */
 export const useCommandPalette = () => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -219,7 +193,4 @@ export const useCommandPalette = () => {
   return { isOpen, setIsOpen, open: () => setIsOpen(true), close: () => setIsOpen(false) };
 };
 
-/**
- * useState with type assertion to fix common TS issues
- */
 import { useState } from 'react';

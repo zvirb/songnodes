@@ -99,3 +99,6 @@ scrapers/spiders
 services/rest_api
 scrapers
 services/metadata-enrichment
+frontend/src/components/PathfinderPanel
+frontend/src/components/IntelligentBrowser
+frontend/src/components/ds

@@ -1,9 +1,3 @@
-/**
- * TrackItem Component
- * One recommendation row: artwork thumb, a design-system TrackCell
- * (`sn-track-cell`: "Artist – Title" on line one; BPM, key, duration, genre
- * and the top reason on line two, ellipsised) and the compatibility badges.
- */
 
 import React, { useRef } from 'react';
 import { Disc } from 'lucide-react';
@@ -13,11 +7,7 @@ import { Bpm, KeyBadge } from '../../lib/songnodes';
 import { CompatibilityBadge, KeyCompat } from '../ds';
 import styles from './IntelligentBrowser.module.css';
 
-/**
- * Virtual row height in px: the TrackCell's two-line height (--row-two-line,
- * 56) plus --space-2 (8) above and below. The list positions rows absolutely
- * at this height, so the row content must fit inside it (IB1).
- */
+// See ADR-088: fixed 72px virtual row height (--row-two-line + 2*--space-2, IB1)
 export const TRACK_ROW_HEIGHT = 56 + 2 * 8;
 
 interface TrackItemProps {
@@ -44,7 +34,6 @@ export const TrackItem = React.memo<TrackItemProps>(({
   const itemRef = useRef<HTMLDivElement>(null);
   const band = scoreBand(score);
 
-  // Auto-scroll to focused item
   React.useEffect(() => {
     if (isFocused && itemRef.current) {
       itemRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

@@ -51,7 +51,6 @@ describe('TrackItem (IB1: reason no longer overlaps the title)', () => {
     expect(name.getAttribute('title')).toBe('DkA – Anneessens');
     expect(name.querySelector('.sn-track-cell__artist')?.textContent).toBe('DkA –');
 
-    // The artwork sits beside the cell, not inside the title line.
     expect(cell.querySelector('img, svg')).toBeNull();
   });
 
@@ -65,7 +64,6 @@ describe('TrackItem (IB1: reason no longer overlaps the title)', () => {
     expect(meta.lastElementChild).toBe(mix);
     expect(mix.previousElementSibling?.className).toBe('sn-track-cell__sep');
     expect(meta.querySelector('.sn-track-cell__dur')?.textContent).toBe('9:57');
-    // Exactly one reason element in the whole row.
     expect(container.querySelectorAll('.sn-track-cell__mix')).toHaveLength(1);
   });
 

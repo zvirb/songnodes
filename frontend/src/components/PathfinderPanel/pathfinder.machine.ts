@@ -1,7 +1,3 @@
-/**
- * XState State Machine for PathfinderPanel Wizard
- * Manages wizard flow, validation, and side effects
- */
 
 import { setup, assign, fromPromise } from 'xstate';
 import {
@@ -32,7 +28,6 @@ const initialContext: PathfinderContext = {
 async function calculatePath(context: PathfinderContext): Promise<PathfinderResult> {
   const REST_API_BASE = API_BASE_URL;
 
-  // Prepare request body
   const requestBody = {
     start_track_id: context.startTrack!.id,
     end_track_id: context.endTrack?.id || null,
@@ -101,7 +96,6 @@ function exportPath(context: PathfinderContext, event: Extract<PathfinderEvent, 
       break;
   }
 
-  // Trigger download
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -133,12 +127,12 @@ export const pathfinderMachine = setup({
     exportPath: ({ context, event }) => {
       if (event.type === 'EXPORT_PATH') exportPath(context, event);
     },
-    // Shared by idle, success and error so a recalculation always sends the latest graph.
+    // See ADR-088: shared CALCULATE handler sends latest graph from idle/success/error
     assignCalculateInput: assign(({ event }) =>
       event.type === 'CALCULATE_PATH'
         ? { tracks: event.tracks, edges: event.edges, error: null, announcement: 'Calculating optimal path…' }
         : {}),
-    // A failure before the request is sent (graph not loaded, durations missing).
+    // See ADR-088: VALIDATION_FAILED handles pre-request failures before fetch
     assignPathError: assign(({ event }) =>
       event.type === 'PATH_ERROR'
         ? { error: event.error, result: null, announcement: `Error: ${event.error}` }

@@ -137,7 +137,6 @@ describe('DateRangeField', () => {
   });
 
   it('takes "today" for presets as the Melbourne date, not the UTC date', () => {
-    // 01:30 on 4 Oct 2026 in Melbourne (AEST, half an hour before DST starts) is still 3 Oct in UTC.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-03T15:30:00Z'));
     const spy = vi.fn<(v: Range) => void>();
@@ -175,7 +174,6 @@ describe('DateRangeField', () => {
     expect(spy).toHaveBeenLastCalledWith(['2026-11-09', '2026-11-13']);
     expect(values('From')).toEqual(['9', '11', '2026']);
     expect(shown('To')).toBe('Fri 13 Nov 2026');
-    // DR-045: the popover stays open after the second pick.
     expect(dialog.querySelector('.sn-date-range__sum')?.textContent).toBe('Mon 9 – Fri 13 Nov 2026 · 5 days');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use these dates' }));
     expect(screen.queryByRole('dialog')).toBeNull();

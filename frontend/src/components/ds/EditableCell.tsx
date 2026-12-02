@@ -12,15 +12,10 @@ export interface EditableCellProps<T = string | number> {
   type: EditableCellType;
   value: T;
   onSave: (value: T) => void | Promise<void>;
-  /** For 'number': min allowed value. */
   min?: number;
-  /** For 'number': max allowed value. */
   max?: number;
-  /** For 'number': step size (default 1). */
   step?: number;
-  /** For 'select': list of options. */
   options?: EditableCellOption[];
-  /** Accessible label for the input. */
   ariaLabel: string;
   className?: string;
   disabled?: boolean;
@@ -77,7 +72,6 @@ export function EditableCell<T extends string | number = string | number>({
         setStatus('idle');
       }, 1500);
     } catch {
-      // Rollback on error
       setCurrentValue(committedValue);
       setStatus('error');
       if (timerRef.current) window.clearTimeout(timerRef.current);

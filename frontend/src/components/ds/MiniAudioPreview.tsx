@@ -1,33 +1,18 @@
-/**
- * MiniAudioPreview (design system 1.2.0, Music).
- *
- * A 32px inline player for a track's preview clip: play/pause, a thin progress line and the
- * time in mono. States: paused, loading, playing, unavailable (no clip or it failed to load).
- * Only one preview plays at a time across the app (shared manager below).
- * Markup and behaviour: design-system/components/MiniAudioPreview/README.md.
- */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SnIcon, SN } from '../../lib/songnodes';
 
 export interface MiniAudioPreviewProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
-  /** Preview clip URL (about 30 seconds); missing or failing renders the unavailable state. */
   src?: string | null;
-  /** Track named in the button label ("Bicep – Glue"). */
   title: string;
-  /** Clip length in seconds when known before loading (default 30). */
   duration?: number;
 }
 
 type PreviewState = 'paused' | 'loading' | 'playing' | 'unavailable';
 
-/* ------------------------------------------------------------------ */
-/* One preview at a time                                               */
-/* ------------------------------------------------------------------ */
 
 type StopFn = () => void;
 let current: { id: symbol; stop: StopFn } | null = null;
 
-/** Shared audio manager: claiming playback stops whichever preview was playing. */
 export const previewAudioManager = {
   claim(id: symbol, stop: StopFn) {
     if (current && current.id !== id) current.stop();
@@ -36,7 +21,6 @@ export const previewAudioManager = {
   release(id: symbol) {
     if (current?.id === id) current = null;
   },
-  /** Stop any preview (route changes, dialogs opening). */
   stopAll() {
     const c = current;
     current = null;
@@ -47,7 +31,6 @@ export const previewAudioManager = {
   },
 };
 
-/* ------------------------------------------------------------------ */
 
 export const MiniAudioPreview = React.forwardRef<HTMLDivElement, MiniAudioPreviewProps>(({
   src,
@@ -64,7 +47,7 @@ export const MiniAudioPreview = React.forwardRef<HTMLDivElement, MiniAudioPrevie
   const [length, setLength] = useState(duration);
   const [prevSrc, setPrevSrc] = useState(src);
 
-  // A new clip resets the player (derived during render, no effect needed).
+  // See ADR-088: derive player reset during render when clip changes
   if (prevSrc !== src) {
     setPrevSrc(src);
     setState(src ? 'paused' : 'unavailable');
@@ -80,7 +63,6 @@ export const MiniAudioPreview = React.forwardRef<HTMLDivElement, MiniAudioPrevie
     audioRef.current = null;
   }, []);
 
-  // Release the audio when the clip changes or the component unmounts.
   useEffect(() => {
     const id = idRef.current;
     if (!src) return undefined;
@@ -114,7 +96,7 @@ export const MiniAudioPreview = React.forwardRef<HTMLDivElement, MiniAudioPrevie
     const p = a.play();
     if (p && typeof p.catch === 'function') {
       p.catch((err: unknown) => {
-        // An interrupted play (pause pressed while loading) is not a failure.
+        // See ADR-088: treat play() interrupted by pause during load as non-fatal
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setState('unavailable');
         previewAudioManager.release(idRef.current);
