@@ -26,7 +26,6 @@ import { filterNodes, filterEdges } from '../utils/filterNodes';
 import { Community, CommunityDetectionResult } from '../utils/communityDetection';
 import { API_BASE_URL } from '../lib/apiBase';
 
-// Music service credentials interface
 interface MusicServiceCredentials {
   tidal?: {
     clientId: string;
@@ -48,35 +47,26 @@ interface MusicServiceCredentials {
   };
 }
 
-// Main application state interface
 interface AppState {
-  // Graph data
   graphData: GraphData;
-  originalGraphData: GraphData | null; // Backup for filtering
+  originalGraphData: GraphData | null;
 
-  // UI state
   viewState: ViewState;
   panelState: PanelState;
 
-  // Search and filtering
   searchQuery: string;
   searchResults: SearchResult[];
   searchFilters: SearchFilters;
 
-  // Performance monitoring
   performanceMetrics: PerformanceMetrics;
 
-  // Setlist management
   currentSetlist: Setlist | null;
   savedSetlists: Setlist[];
 
-  // Path building
   pathfindingState: PathfindingState;
 
-  // Music service credentials
   musicCredentials: MusicServiceCredentials;
 
-  // Community detection state
   communityState: {
     communities: Community[];
     nodesCommunityMap: Map<string, number>;
@@ -89,19 +79,16 @@ interface AppState {
     lastDetectionTime: number | null;
   };
 
-  // Simulation state for performance optimization
   simulationState: {
     alpha: number;
     isSettled: boolean;
     lastAlphaUpdate: number;
   };
 
-  // Loading and error states
   isLoading: boolean;
   error: string | null;
 }
 
-// Action interfaces for complex state updates
 interface GraphActions {
   setGraphData: (data: GraphData) => void;
   updateNodePositions: (positions: Array<{ id: string; x: number; y: number }>) => void;
@@ -124,7 +111,7 @@ interface ViewActions {
   toggleEdgeTypeVisibility: (edgeType: GraphEdge['type']) => void;
   resetView: () => void;
   navigateToNode: (nodeId: string, options?: { highlight?: boolean; openModal?: boolean; selectNode?: boolean }) => void;
-  setGenreFilter: (genre: string | null) => void; // New: Set active genre filter
+  setGenreFilter: (genre: string | null) => void;
 }
 
 interface PanelActions {
@@ -206,9 +193,7 @@ interface SimulationActions {
   setSimulationSettled: (settled: boolean) => void;
 }
 
-// Combined store interface
 interface StoreState extends AppState {
-  // Actions
   graph: GraphActions;
   view: ViewActions;
   panels: PanelActions;
@@ -221,7 +206,6 @@ interface StoreState extends AppState {
   community: CommunityActions;
   simulation: SimulationActions;
 
-  // Legacy compatibility properties for components
   viewSettings: ViewState;
   updateViewSettings: (settings: Partial<ViewState>) => void;
   activePanel: PanelState['leftPanel'] | PanelState['rightPanel'] | PanelState['bottomPanel'];
@@ -243,7 +227,6 @@ interface StoreState extends AppState {
   edges: any[];
 }
 
-// Initial state
 const initialState: AppState = {
   graphData: { nodes: [], edges: [] },
   originalGraphData: null,
@@ -254,18 +237,18 @@ const initialState: AppState = {
     hoveredNode: null,
     zoom: DEFAULT_CONFIG.ui.defaultZoom,
     pan: { x: 0, y: 0 },
-    showLabels: true, // PERMANENT: Always show labels
-    showEdges: true,  // PERMANENT: Always show edges
+    showLabels: true, // See ADR-053: labels and edges are permanently enabled
+    showEdges: true,
     nodeSize: DEFAULT_CONFIG.graph.defaultRadius,
     edgeOpacity: 0.6,
     colorBy: 'genre',
     sizeBy: 'uniform',
     edgeDisplay: 'all',
-    hiddenEdgeTypes: new Set(), // Track which edge types are hidden
+    hiddenEdgeTypes: new Set(),
     performanceMode: 'balanced',
     showStats: false,
     navigationRequest: null,
-    viewMode: '2d', // Default to 2D view
+    viewMode: '2d',
     activeGenreFilter: null,
   },
 
@@ -334,14 +317,12 @@ const initialState: AppState = {
   error: null,
 };
 
-// Create the store with middleware
 export const useStore = create<StoreState>()(
   devtools(
     persist(
       subscribeWithSelector((set, get) => ({
         ...initialState,
 
-        // Graph actions
         graph: {
           setGraphData: (data) => {
             set((state) => {
@@ -368,11 +349,10 @@ export const useStore = create<StoreState>()(
               positions.forEach(({ id, x, y }) => {
                 const node = nodeMap.get(id);
                 if (node) {
-                  // ✅ CRITICAL: Validate positions from localStorage - reject exploded positions
+                  // See ADR-053: reject exploded cached node positions (> 5000) so simulation re-initializes them
                   const maxReasonablePosition = 5000;
                   if (Math.abs(x) > maxReasonablePosition || Math.abs(y) > maxReasonablePosition) {
                     rejectedCount++;
-                    // Don't set exploded positions - let simulation initialize them
                     return;
                   }
                   node.x = x;
@@ -380,7 +360,6 @@ export const useStore = create<StoreState>()(
                 }
               });
 
-              // Silently reject exploded positions without logging noise
 
               return {
                 ...state,
@@ -466,7 +445,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // View actions
         view: {
           setSelectedTool: (tool) => {
             set((state) => ({
@@ -490,11 +468,11 @@ export const useStore = create<StoreState>()(
           },
 
           toggleLabels: () => {
-            // DISABLED: Labels permanently enabled
+            // See ADR-053: toggleLabels is intentionally disabled (labels always shown)
           },
 
           toggleEdges: () => {
-            // DISABLED: Edges permanently enabled
+            // See ADR-053: toggleEdges is intentionally disabled (edges always shown)
           },
 
           setNodeSize: (size) => {
@@ -536,7 +514,6 @@ export const useStore = create<StoreState>()(
               };
             }, false, 'view/toggleEdgeTypeVisibility');
 
-            // Re-apply current filters to update graph with new edge type visibility
             get().search.applyFilters(get().searchFilters);
           },
 
@@ -576,16 +553,13 @@ export const useStore = create<StoreState>()(
               },
             }), false, 'view/setGenreFilter');
 
-            // Re-apply current filters to update graph with new genre filter
-            // This will trigger a re-render of the graph with filtered data
             get().search.applyFilters({
               ...get().searchFilters,
-              genre: genre ? [genre] : undefined, // Convert single genre string to array for SearchFilters
+              genre: genre ? [genre] : undefined,
             });
           },
         },
 
-        // Panel actions
         panels: {
           toggleLeftPanel: (panel) => {
             set((state) => ({
@@ -650,7 +624,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Search actions
         search: {
           setSearchQuery: (query) => {
             set((state) => ({
@@ -686,27 +659,21 @@ export const useStore = create<StoreState>()(
           },
 
           applyFilters: (filters) => {
-            // Update filters
             get().search.setSearchFilters(filters);
 
-            // Apply filters to graph data using unified filter utilities
             const state = get();
             const originalData = state.originalGraphData || state.graphData;
 
-            // Use unified filterNodes function for consistency with PathfinderPanel
             const filteredNodes = filterNodes(originalData.nodes, filters);
 
-            // Create a set of visible node IDs for edge filtering
             const visibleNodeIds = new Set(filteredNodes.map(n => n.id));
 
-            // Use unified filterEdges function with edge type filtering
             const filteredEdges = filterEdges(
               originalData.edges,
               visibleNodeIds,
               state.viewState.hiddenEdgeTypes
             );
 
-            // Update graph data with filtered results
             get().graph.setGraphData({
               nodes: filteredNodes,
               edges: filteredEdges
@@ -714,7 +681,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Setlist actions
         setlist: {
           createNewSetlist: (name) => {
             const newSetlist: Setlist = {
@@ -772,9 +738,7 @@ export const useStore = create<StoreState>()(
 
               const tracks = [...state.currentSetlist.tracks];
               if (position !== undefined) {
-                // Insert at specific position
                 tracks.splice(position, 0, newTrack);
-                // Update positions of subsequent tracks
                 tracks.forEach((t, i) => {
                   t.position = i;
                 });
@@ -824,7 +788,6 @@ export const useStore = create<StoreState>()(
               const [movedTrack] = tracks.splice(trackIndex, 1);
               tracks.splice(newPosition, 0, movedTrack);
 
-              // Update positions
               tracks.forEach((t, i) => {
                 t.position = i;
               });
@@ -865,7 +828,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Pathfinding actions
         pathfinding: {
           setStartTrack: (trackId) => {
             set((state) => ({
@@ -991,7 +953,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Performance actions
         performance: {
           updatePerformanceMetrics: (metrics) => {
             set((state) => ({
@@ -1015,7 +976,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // General actions
         general: {
           setLoading: (loading) => {
             set((state) => ({
@@ -1036,7 +996,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Credential management actions
         credentials: {
           updateCredentials: (service, credentials) => {
             const currentServiceCreds = get().musicCredentials[service] || {};
@@ -1048,7 +1007,6 @@ export const useStore = create<StoreState>()(
               },
             };
 
-            // ✅ 2025 Best Practice: Zustand persist auto-saves to localStorage
             set((state) => ({
               ...state,
               musicCredentials: newCredentials,
@@ -1066,7 +1024,6 @@ export const useStore = create<StoreState>()(
               newCredentials = {};
             }
 
-            // ✅ 2025 Best Practice: Zustand persist auto-handles localStorage
             set({
               musicCredentials: newCredentials,
             }, false, 'credentials/clear');
@@ -1081,13 +1038,11 @@ export const useStore = create<StoreState>()(
             }
 
             try {
-              // Set loading state
               set((state) => ({
                 ...state,
                 isLoading: true,
               }), false, 'credentials/testConnectionStart');
 
-              // Implement actual connection testing based on service
 
               switch (service) {
                 case 'tidal':
@@ -1164,13 +1119,11 @@ export const useStore = create<StoreState>()(
           },
 
           loadCredentialsFromStorage: () => {
-            // ✅ 2025 Best Practice: Zustand persist automatically loads on hydration
-            // This function is kept for backward compatibility but does nothing
+            // See ADR-053: no-op compatibility shim; Zustand persist auto-hydrates credentials
           },
 
           saveCredentialsToStorage: () => {
-            // ✅ 2025 Best Practice: Zustand persist automatically saves on state changes
-            // This function is kept for backward compatibility but does nothing
+            // See ADR-053: no-op compatibility shim; Zustand persist auto-saves credentials
           },
 
           setConnectionStatus: (service, isConnected) => {
@@ -1183,20 +1136,17 @@ export const useStore = create<StoreState>()(
               },
             };
 
-            // ✅ 2025 Best Practice: Zustand persist auto-handles localStorage
             set((state) => ({
               ...state,
               musicCredentials: newCredentials,
             }), false, `credentials/setConnectionStatus${service.charAt(0).toUpperCase() + service.slice(1)}`);
 
-            // Verify persistence worked
             setTimeout(() => {
               const stored = localStorage.getItem('songnodes-store');
               if (stored) {
                 try {
                   const parsed = JSON.parse(stored);
                   const hasCreds = parsed?.state?.musicCredentials?.[service]?.isConnected;
-                  // Persistence verified silently
                 } catch (e) {
                   console.error('❌ Failed to verify persistence:', e);
                 }
@@ -1205,7 +1155,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Community detection actions
         community: {
           detectCommunities: async (resolution = 1.0) => {
             set((state) => ({
@@ -1217,7 +1166,6 @@ export const useStore = create<StoreState>()(
             }), false, 'community/detectStart');
 
             try {
-              // Import detection function dynamically
               const { detectCommunities } = await import('../utils/communityDetection');
 
               const graphData = get().graphData;
@@ -1352,7 +1300,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Simulation actions
         simulation: {
           updateSimulationAlpha: (alpha) => {
             const ALPHA_SETTLED_THRESHOLD = 0.001;
@@ -1379,7 +1326,6 @@ export const useStore = create<StoreState>()(
           },
         },
 
-        // Legacy compatibility properties for components
         get viewSettings() {
           return get().viewState;
         },
@@ -1464,11 +1410,11 @@ export const useStore = create<StoreState>()(
         },
 
         get filteredNodes() {
-          return get().graphData.nodes; // In a real implementation, this would be filtered
+          return get().graphData.nodes;
         },
 
         get filteredEdges() {
-          return get().graphData.edges; // In a real implementation, this would be filtered
+          return get().graphData.edges;
         },
 
         get edges() {
@@ -1477,19 +1423,18 @@ export const useStore = create<StoreState>()(
       })),
       {
         name: 'songnodes-store',
-        version: 6, // v6: 2025 best practice - include musicCredentials in Zustand persist
-        storage: createJSONStorage(() => localStorage), // ✅ 2025 Required: Explicit storage adapter
-        skipHydration: false, // Ensure we hydrate from storage
+        version: 6, // See ADR-053: persist schema v6 adds musicCredentials
+        storage: createJSONStorage(() => localStorage),
+        skipHydration: false,
         partialize: (state) => {
           const partialState = {
-            // Only persist certain parts of state
             panelState: state.panelState,
             viewState: {
               ...state.viewState,
-              selectedNodes: [], // Convert Set to Array for JSON serialization
-              hiddenEdgeTypes: Array.from(state.viewState.hiddenEdgeTypes || []), // Convert Set to Array
-              hoveredNode: null, // Don't persist hover state
-              // The graph camera is not kept: /graph opens fitted to its tracks (GraphControls, "Fit").
+              selectedNodes: [],
+              hiddenEdgeTypes: Array.from(state.viewState.hiddenEdgeTypes || []),
+              hoveredNode: null,
+              // See ADR-053: do not persist graph camera pan/zoom (GR1)
               zoom: DEFAULT_CONFIG.ui.defaultZoom,
               pan: { x: 0, y: 0 },
             },
@@ -1497,29 +1442,24 @@ export const useStore = create<StoreState>()(
             savedSetlists: state.savedSetlists,
             pathfindingState: {
               ...state.pathfindingState,
-              selectedWaypoints: [], // Convert Set to Array for JSON serialization
-              isCalculating: false, // Don't persist calculating state
-              currentPath: null, // Don't persist current path
+              selectedWaypoints: [],
+              isCalculating: false,
+              currentPath: null,
               alternatives: [],
               previewPath: [],
               error: null,
             },
-            // ✅ 2025 Best Practice: Let Zustand persist handle credentials
-            musicCredentials: { ...state.musicCredentials }, // Create new object reference
+            musicCredentials: { ...state.musicCredentials },
           };
 
           return partialState;
         },
-        // ✅ CRITICAL: Zustand v4+ persist needs a merge function
-        // Use Object.assign to merge persisted data into currentState without triggering getters
+        // See ADR-053: merge with Object.assign instead of object spread to avoid evaluating store getters
         merge: (persistedState, currentState) => {
-          // Object.assign mutates currentState with persistedState properties
-          // This avoids spreading currentState (which would trigger getters)
           return Object.assign(currentState, persistedState || {});
         },
         onRehydrateStorage: () => {
           return (state) => {
-            // Convert arrays back to Sets after rehydration
             if (state) {
               if (Array.isArray(state.viewState?.selectedNodes)) {
                 state.viewState.selectedNodes = new Set(state.viewState.selectedNodes);
@@ -1527,20 +1467,18 @@ export const useStore = create<StoreState>()(
               if (Array.isArray(state.viewState?.hiddenEdgeTypes)) {
                 state.viewState.hiddenEdgeTypes = new Set(state.viewState.hiddenEdgeTypes);
               } else if (!state.viewState?.hiddenEdgeTypes) {
-                // Initialize if not present (for migration from old versions)
                 state.viewState.hiddenEdgeTypes = new Set();
               }
               if (Array.isArray(state.pathfindingState?.selectedWaypoints)) {
                 state.pathfindingState.selectedWaypoints = new Set(state.pathfindingState.selectedWaypoints);
               }
 
-              // A camera stored by an older version is dropped: the graph opens fitted, so nothing to warn about.
+              // See ADR-053: drop any persisted camera from older versions on rehydration (GR1)
               if (state.viewState) {
                 state.viewState.pan = { x: 0, y: 0 };
                 state.viewState.zoom = DEFAULT_CONFIG.ui.defaultZoom;
               }
 
-              // Credentials restored silently
             }
           };
         },
@@ -1552,7 +1490,6 @@ export const useStore = create<StoreState>()(
   )
 );
 
-// Selectors for commonly used derived state
 export const useGraphNodes = () => useStore(state => state.graphData.nodes);
 export const useGraphEdges = () => useStore(state => state.graphData.edges);
 export const useSelectedNodes = () => useStore(state => state.viewState.selectedNodes);
@@ -1561,10 +1498,8 @@ export const useCurrentSetlist = () => useStore(state => state.currentSetlist);
 export const usePathfindingState = () => useStore(state => state.pathfindingState);
 export const usePerformanceMetrics = () => useStore(state => state.performanceMetrics);
 
-// Export store for external access (useful for debugging)
 export default useStore;
 
-// Debugging utility - exposed to window for console access
 if (typeof window !== 'undefined') {
   (window as any).debugZustand = {
     getState: () => useStore.getState(),
@@ -1592,5 +1527,4 @@ if (typeof window !== 'undefined') {
     }
   };
 
-  // Debug utilities are available at window.debugZustand
 }

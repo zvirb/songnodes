@@ -3736,3 +3736,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/features/pipeline && npx tsc --noEmit -p . && npx vitest run src/features/pipeline` (4 files, 30 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt48-scrapers-utils-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT50` (`frontend/src/store`).
 <!-- SLOT:CMT49 END -->
+
+<!-- SLOT:CMT50 BEGIN -->
+### CMT50 — Comment ratchet cleanup for `frontend/src/store` (completed 2026-12-02)
+- Scope: Deleted 76 disallowed comment lines (+7 subsumed lines folded into `ADR-053` pointers) in `useStore.ts` (74 tautologies + 2 excuse lines on unfiltered `filteredNodes`/`filteredEdges`, Refs #89); moved permanent-labels/edges, exploded-position `> 5000` guard, Zustand persist v6 / compatibility shims, GR1 camera non-persistence, and `Object.assign` merge workaround across `useStore.ts` and `useStore.persist.test.ts` into `docs/adr/ADR-053-zustand-store-persistence-and-camera-reset.md` (11 pointers); left `/** @vitest-environment jsdom */` in `useStore.persist.test.ts` in place (76 deleted (+7 subsumed) / 19 lines moved (11 pointers) / 1 left); added `frontend/src/store` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): dead `setTimeout` persistence check in `setConnectionStatus` (`useStore.ts`) computes unused `hasCreds`.
+- Checks passed: `cd frontend && npx oxlint src/store && npx tsc --noEmit -p . && npx vitest run src/store` (2 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt49-frontend-pipeline-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT51` (`pipeline`).
+<!-- SLOT:CMT50 END -->
