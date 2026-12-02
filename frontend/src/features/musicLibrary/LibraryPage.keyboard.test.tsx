@@ -25,11 +25,9 @@ vi.mock('./storage', async (importOriginal) => {
   };
 });
 
-// TargetActionButton is mocked just enough to know if 't' triggered a click
 vi.mock('./targetAction/TargetActionButton', () => ({
   TargetActionButton: ({ track }: { track: any }) => (
     <button data-testid={`target-btn-${track.id}`} onClick={() => {
-      // Mock action
     }} aria-label={`Add ${track.a} – ${track.t} to target tracks`} title={`Add ${track.a} – ${track.t} to target tracks`}>T</button>
   )
 }));
@@ -78,16 +76,13 @@ describe('LibraryPage keyboard navigation', () => {
     const tableBox = document.querySelector('.sn-data-table__box') as HTMLElement;
     expect(tableBox).toBeTruthy();
 
-    // Focus tablebox
     tableBox.focus();
 
-    // J moves down
     fireEvent.keyDown(tableBox, { key: 'j' });
     let activeRow = document.querySelector('tr[data-active]');
     expect(activeRow).toBeTruthy();
     expect(activeRow?.getAttribute('data-id')).toBe('3');
 
-    // Live region
     const liveRegion = document.querySelector('p[aria-live="polite"]');
     expect(liveRegion?.textContent).toBe('1 of 3: Artist 3 – Title 3');
 
@@ -95,12 +90,10 @@ describe('LibraryPage keyboard navigation', () => {
     activeRow = document.querySelector('tr[data-active]');
     expect(activeRow?.getAttribute('data-id')).toBe('1');
 
-    // K moves up
     fireEvent.keyDown(tableBox, { key: 'k' });
     activeRow = document.querySelector('tr[data-active]');
     expect(activeRow?.getAttribute('data-id')).toBe('3');
 
-    // Action 't' triggers TargetActionButton
     const targetBtn = document.querySelector(`tr[data-id="3"] .sn-btn[title^="Add "]`) as HTMLButtonElement;
     if (targetBtn) {
       const spyT = vi.spyOn(targetBtn, 'click');
@@ -108,10 +101,8 @@ describe('LibraryPage keyboard navigation', () => {
       expect(spyT).toHaveBeenCalled();
     }
 
-    // Space presses the active row's preview button
     const previewBtn = document.querySelector(`tr[data-id="3"] .sn-mini-preview__btn`) as HTMLButtonElement;
     expect(previewBtn).toBeTruthy();
-    // The player sits in its own Preview cell; the actions cell keeps only the row's icon buttons
     expect(previewBtn.closest('td')?.getAttribute('data-label')).toBe('Preview');
     expect(previewBtn.closest('.sn-data-table__actions')).toBeNull();
     const spySpace = vi.spyOn(previewBtn, 'click').mockImplementation(() => {});
@@ -119,17 +110,14 @@ describe('LibraryPage keyboard navigation', () => {
     expect(spySpace).toHaveBeenCalled();
     expect(tableBox.getAttribute('aria-keyshortcuts')).toContain('Space');
 
-    // Action 'a' triggers addToSet which calls writeDraft
     fireEvent.keyDown(tableBox, { key: 'a' });
     expect(storage.writeDraft).toHaveBeenCalled();
 
-    // Test that typing in the search field does not move rows
     const searchInput = document.querySelector('input[type="text"]') || document.querySelector('input');
     if (searchInput) {
       fireEvent.keyDown(searchInput, { key: 'j' });
     }
 
-    // Row shouldn't have moved down to 1
     activeRow = document.querySelector('tr[data-active]');
     expect(activeRow?.getAttribute('data-id')).toBe('3');
   });

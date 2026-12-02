@@ -1,14 +1,4 @@
-/**
- * Deezer 30-second preview for one crate row (PV2), built on the design-system MiniAudioPreview
- * (design-system/components/MiniAudioPreview/README.md).
- *
- * The clip URL is fetched only when the person presses play (GET /api/v1/library/tracks/{id}/preview,
- * PV1), so a crate of hundreds of rows makes no requests up front. Until then the row shows the
- * card's paused markup; while the URL is fetched it shows the loading state (a second press cancels);
- * once known, MiniAudioPreview takes over and starts the clip the person asked for. Deezer having no
- * clip, or the lookup failing, is the card's unavailable state ("No preview"); a failure keeps its
- * cause in the tooltip.
- */
+// See ADR-080: fetch Deezer preview URLs lazily on play so crate rows make no upfront requests
 import React, { useEffect, useRef, useState } from 'react';
 import { MiniAudioPreview, previewAudioManager } from '../../../components/ds/MiniAudioPreview';
 import { SN, SnIcon } from '../../../lib/songnodes';
@@ -22,7 +12,6 @@ type Lookup =
 
 export class PreviewLookupError extends Error {}
 
-/** The Deezer preview URL for a library track, or null when Deezer has none. */
 export async function fetchPreviewUrl(trackId: string, signal?: AbortSignal): Promise<string | null> {
   const res = await fetch(`/api/v1/library/tracks/${encodeURIComponent(trackId)}/preview`, { signal });
   const body = await res.json().catch(() => null);
@@ -35,7 +24,6 @@ export async function fetchPreviewUrl(trackId: string, signal?: AbortSignal): Pr
 
 export interface LibraryRowPreviewProps {
   trackId: string;
-  /** Track named in the button label ("Bicep – Glue"). */
   title: string;
 }
 
@@ -47,7 +35,7 @@ export const LibraryRowPreview: React.FC<LibraryRowPreviewProps> = ({ trackId, t
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // The person pressed play before the URL was known: start the clip once the player is mounted.
+  // See ADR-080: auto-start clip once mounted when play was pressed before URL resolved
   useEffect(() => {
     if (lookup.kind !== 'ready' || !startWhenReady.current) return;
     startWhenReady.current = false;

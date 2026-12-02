@@ -4,7 +4,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { TargetActionButton } from './TargetActionButton';
 import { LibraryTrack } from '../data';
 
-// Mock dependencies
 vi.mock('../../../hooks/useUnifiedTracks', () => ({
   useUnifiedTracks: vi.fn(),
 }));
@@ -13,7 +12,6 @@ vi.mock('../../../services/trackSyncAdapter', () => ({
   syncTargetTrack: vi.fn(),
 }));
 
-// Mock SN icon
 vi.mock('../../../lib/songnodes', () => ({
   SnIcon: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
@@ -26,7 +24,7 @@ const mockTrack: LibraryTrack = {
   a: 'Artist',
   t: 'Title',
   m: 'Mix',
-  bpm: null, // Renders with missing BPM/key
+  bpm: null,
   k: null,
   d: 120,
   e: 5,
@@ -53,7 +51,7 @@ describe('TargetActionButton', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    cleanup(); // prevent multiple elements issue
+    cleanup();
     (useUnifiedTracks as any).mockReturnValue({
       targetTracks: [],
       setTrackAsTarget: mockSetTrackAsTarget,
@@ -88,12 +86,11 @@ describe('TargetActionButton', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('icon-check')).not.toBeNull();
-      expect(screen.queryByRole('button')).toBeNull(); // It becomes a span
+      expect(screen.queryByRole('button')).toBeNull();
     });
   });
 
   it('double click does not duplicate', async () => {
-    // We delay the fetch to keep it in "adding" state
     let resolveSync: (value: unknown) => void;
     const fetchMock = vi.fn().mockImplementation(() => new Promise((res) => { resolveSync = res; }));
     globalThis.fetch = fetchMock;

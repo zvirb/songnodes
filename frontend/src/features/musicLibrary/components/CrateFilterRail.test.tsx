@@ -33,7 +33,6 @@ function renderRail(query: string) {
   return { onQuery, onChange, searchRef, input: screen.getByRole('combobox', { name: 'Search tracks' }) };
 }
 
-/** Options in the field's popup (the source select has options of its own). */
 function popupOptions(): HTMLElement[] {
   const list = screen.queryByRole('listbox', { name: 'Search tracks: suggestions' });
   return list ? within(list).queryAllByRole('option') : [];

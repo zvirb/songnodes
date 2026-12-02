@@ -20,7 +20,6 @@ export async function importKey(text: string): Promise<string> {
   return `import-sha256-${hashHex}`;
 }
 
-/** Size limit for a library export; there was none before FileDrop, so it is set well above a full export. */
 const LIBRARY_MAX_MB = 50;
 
 interface LibraryImportDialogProps {
@@ -42,7 +41,7 @@ export const LibraryImportDialog: React.FC<LibraryImportDialogProps> = ({ open, 
   const [jobStatus, setJobStatus] = useState<string | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
 
-  /** The file whose read is current; a slower read of a replaced file is ignored. */
+  // See ADR-080: ignore slower reads from replaced files
   const latestRef = useRef<File | null>(null);
 
   useEffect(() => {
@@ -59,7 +58,6 @@ export const LibraryImportDialog: React.FC<LibraryImportDialogProps> = ({ open, 
     }
   }, [open]);
 
-  /** FileDrop has checked type and size; the page owns the one selected file. */
   const addFile = (added: File[]) => {
     const selected = added[0];
     if (!selected) return;
@@ -72,7 +70,6 @@ export const LibraryImportDialog: React.FC<LibraryImportDialogProps> = ({ open, 
     setFileHash(null);
   };
 
-  /** Read and hash the export; FileDrop shows the summary or the error on the file row. */
   const readFile = async (selectedFile: File): Promise<{ summary: string }> => {
     try {
       const parsed = await readExport(selectedFile);
@@ -165,12 +162,11 @@ export const LibraryImportDialog: React.FC<LibraryImportDialogProps> = ({ open, 
           setJobError(data.last_error || 'Import failed');
         }
       } catch (e) {
-        // ignore network errors on polling
       }
     };
 
     if (pollMs === 0) {
-      // test mode - run immediately without interval
+      // See ADR-080: run immediately without polling interval in test mode
       setTimeout(poll, 0);
       return;
     }

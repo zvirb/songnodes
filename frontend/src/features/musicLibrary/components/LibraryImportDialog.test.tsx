@@ -24,13 +24,11 @@ describe('LibraryImportDialog', () => {
   it('handles valid file upload, successful import and polling', async () => {
     const fetchMock = fetch as Mock;
 
-    // First fetch: the POST to ingest
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ job_id: 'test-job-123', status: 'queued', created: true })
     });
 
-    // Second fetch: the polling GET returning succeeded
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ status: 'succeeded', result: { tracks: 50 } })
@@ -55,7 +53,7 @@ describe('LibraryImportDialog', () => {
     fireEvent.click(importBtn);
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(2); // POST and GET
+      expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/library/ingest', expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({
@@ -82,19 +80,16 @@ describe('LibraryImportDialog', () => {
   it('handles dead status and retry', async () => {
     const fetchMock = fetch as Mock;
 
-    // First fetch: the POST to ingest
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ job_id: 'test-job-456', status: 'queued', created: true })
     });
 
-    // Second fetch: the polling GET returning dead
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ status: 'dead', last_error: 'Something went wrong' })
     });
 
-    // Third fetch: the retry POST
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ status: 'queued' })

@@ -30,20 +30,16 @@ export const BuyListPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // Filter state
   const [rotationFilter, setRotationFilter] = useState<'all' | 'high' | 'standard'>('all');
   const [storeFilter, setStoreFilter] = useState<'all' | 'beatport' | 'bandcamp'>('all');
 
-  // Mark bought dialog state
   const [buyingTrack, setBuyingTrack] = useState<BuyTrackItem | null>(null);
   const [localPathInput, setLocalPathInput] = useState('');
   const [isSubmittingBuy, setIsSubmittingBuy] = useState(false);
 
-  // Assisted Beatport sync job state
   const [syncJobActive, setSyncJobActive] = useState(false);
   const [syncStep, setSyncStep] = useState(0);
 
-  // Load tracks needing purchase (rot 1 or 2, without owned tag)
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
@@ -51,7 +47,6 @@ export const BuyListPage: React.FC = () => {
     loadLibrary()
       .then((file) => {
         if (cancelled) return;
-        // High (1) and Standard (2) rotation tracks not yet marked owned
         const buyItems: BuyTrackItem[] = file.tracks
           .filter((t) => (t.rot === 1 || t.rot === 2) && !t.tags?.includes('owned'))
           .map((t) => {
@@ -94,7 +89,6 @@ export const BuyListPage: React.FC = () => {
     });
   }, [tracks, rotationFilter, storeFilter]);
 
-  // Start assisted Beatport sync
   const handleStartBeatportSync = () => {
     setSyncJobActive(true);
     setSyncStep(1);
@@ -102,7 +96,6 @@ export const BuyListPage: React.FC = () => {
       setSyncStep(2);
       setTimeout(() => {
         setSyncStep(3);
-        // Mark waiting tracks as matched
         setTracks((prev) =>
           prev.map((t) =>
             t.beatportCheckState === 'waiting'
@@ -128,11 +121,9 @@ export const BuyListPage: React.FC = () => {
           local_path: localPathInput.trim() || `/Music/DJ/${buyingTrack.artist} - ${buyingTrack.title}.mp3`,
           bought: true,
         }).catch(() => {
-          // Graceful fallback
         });
       }
 
-      // Mark locally as bought
       setTracks((prev) =>
         prev.map((t) => (t.id === buyingTrack.id ? { ...t, isBought: true, localPath: localPathInput.trim() } : t)),
       );
@@ -242,7 +233,6 @@ export const BuyListPage: React.FC = () => {
   return (
     <main className="sn-page-log sn-page__main" id="main" tabIndex={-1} style={{ minWidth: 0 }}>
       <div className="sn-page-log__section" style={{ minWidth: 0 }}>
-        {/* Navigation back to library */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
           <Link
             to="/library"
@@ -254,7 +244,6 @@ export const BuyListPage: React.FC = () => {
           </Link>
         </div>
 
-        {/* Page Header */}
         <PageHeader
           mod="library"
           lead="Library"
@@ -275,7 +264,6 @@ export const BuyListPage: React.FC = () => {
           }
         />
 
-        {/* Assisted Beatport sync StagedProgress card */}
         {syncJobActive && (
           <section className="sn-card sn-m-library" style={{ margin: 'var(--space-4) 0' }}>
             <StagedProgress
@@ -309,9 +297,7 @@ export const BuyListPage: React.FC = () => {
           </section>
         )}
 
-        {/* Filters */}
         <div style={{ display: 'flex', gap: 'var(--space-4)', margin: 'var(--space-4) 0', flexWrap: 'wrap', alignItems: 'center' }}>
-          {/* Rotation filter chips */}
           <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="caption" style={{ color: 'var(--fg-3)', marginRight: 'var(--space-1)' }}>Rotation:</span>
             {[
@@ -330,7 +316,6 @@ export const BuyListPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Store filter chips */}
           <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="caption" style={{ color: 'var(--fg-3)', marginRight: 'var(--space-1)' }}>Store:</span>
             {[
@@ -350,7 +335,6 @@ export const BuyListPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Buy list DataTable */}
         <DataTable<BuyTrackItem>
           rows={filteredTracks}
           columns={columns}
@@ -375,7 +359,6 @@ export const BuyListPage: React.FC = () => {
           }}
         />
 
-        {/* Mark Bought Dialog */}
         {buyingTrack && (
           <ConfirmDialog
             open={!!buyingTrack}

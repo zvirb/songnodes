@@ -12,7 +12,7 @@ export const TargetActionButton: React.FC<Props> = ({ track }) => {
   const [status, setStatus] = useState<'idle' | 'adding' | 'added' | 'error'>('idle');
   const [announcement, setAnnouncement] = useState('');
 
-  // Detect existing targets by id, then by normalised artist + title
+  // See ADR-080: match existing targets by id then normalized artist and title
   const isTarget = targetTracks.some(
     (t) => t.id === track.id ||
            (t.artist.toLowerCase() === track.a.toLowerCase() && t.title.toLowerCase() === track.t.toLowerCase())

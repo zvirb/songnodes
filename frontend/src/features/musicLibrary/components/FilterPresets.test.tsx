@@ -27,21 +27,16 @@ describe('FilterPresets', () => {
     const onApply = vi.fn<(f: CrateFilters) => void>();
     render(<FilterPresets currentFilters={mockFilters} onApply={onApply} />);
 
-    // Open dialog
     fireEvent.click(screen.getByRole('button', { name: /Save current filters/i }));
 
-    // Type name
     const input = screen.getByLabelText('Preset name');
     fireEvent.change(input, { target: { value: 'Peak Acid Techno' } });
 
-    // Save
     fireEvent.click(screen.getByRole('button', { name: 'Save preset' }));
 
-    // Verify preset is displayed
     const presetChip = screen.getByRole('button', { name: 'Peak Acid Techno' });
     expect(presetChip).not.toBeNull();
 
-    // Verify it was saved in storage
     const favs = getFavorites<CrateFilters>('library-crate-presets');
     expect(favs).toHaveLength(1);
     expect(favs[0].label).toBe('Peak Acid Techno');
@@ -69,10 +64,8 @@ describe('FilterPresets', () => {
     const deleteBtn = screen.getByRole('button', { name: 'Delete preset Peak Acid Techno' });
     fireEvent.click(deleteBtn);
 
-    // Verify it's removed from UI
     expect(screen.queryByRole('button', { name: 'Peak Acid Techno' })).toBeNull();
 
-    // Verify it's removed from storage
     const favs = getFavorites<CrateFilters>('library-crate-presets');
     expect(favs).toHaveLength(0);
   });

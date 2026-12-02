@@ -1,8 +1,3 @@
-/**
- * Set builder rules, checked against the real library fixture (tests/e2e/data/library.fixture.json).
- * The rules are the Naarm Set Builder's: tiers 1–4 / 5–7 / 8–10, climbs of +1 with plateaus,
- * 2–3 point drops after a peak, locks survive rebuilds, a given seed always builds the same set.
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -36,11 +31,8 @@ describe('energy tiers', () => {
 });
 
 describe('shape targets (wave rules)', () => {
-  // From 14 slots (about 50 min) every segment has room to reach its peak.
   const sizes = [14, 18, 25, 42, 60, 100];
   for (const [key, shape] of Object.entries(SHAPES)) {
-    // Below 14 slots a segment can have fewer slots than levels, and the artifact's curve then
-    // skips a level (Journey at 6 slots: 4, 6, 5, 6, 8, 7). Ported as is; the strip flags it.
     it(`${key}: short sets stay inside the shape and never drop more than 3`, () => {
       const lo = Math.min(...shape.segs.map((s) => s[0])), hi = Math.max(...shape.segs.map((s) => s[1]));
       for (const n of [6, 7, 8, 10, 12]) {
@@ -61,7 +53,6 @@ describe('shape targets (wave rules)', () => {
           const d = tg[i] - tg[i - 1];
           expect([0, 1, -2, -3]).toContain(d);
         }
-        // a drop only ever follows the top of a climb (the segment's peak)
         tg.forEach((e, i) => {
           if (i && e - tg[i - 1] < 0) {
             const seg = shape.segs.find(([, b]) => b === tg[i - 1]);

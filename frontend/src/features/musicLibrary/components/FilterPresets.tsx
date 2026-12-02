@@ -13,7 +13,6 @@ const PRESETS_NS = 'library-crate-presets';
 
 const sameSet = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((v) => b.includes(v));
 
-/** True when two filter states select the same tracks (array order does not matter). */
 function sameFilters(a: CrateFilters, b: CrateFilters): boolean {
   return a.q === b.q && a.src === b.src && a.key === b.key && a.rev === b.rev && a.multi === b.multi
     && sameSet(a.pillar, b.pillar) && sameSet(a.tier, b.tier) && sameSet(a.rot, b.rot) && sameSet(a.tags, b.tags);
@@ -26,7 +25,7 @@ export const FilterPresets: React.FC<FilterPresetsProps> = ({ currentFilters, on
 
   const nameFormRef = useRef<HTMLFormElement>(null);
 
-  // The dialog focuses its close button; move focus to the name field once it opens.
+  // See ADR-080: move focus from dialog close button to preset name input on open
   useEffect(() => {
     if (!dialogOpen) return undefined;
     const t = window.setTimeout(() => nameFormRef.current?.querySelector('input')?.focus(), 0);
@@ -35,7 +34,6 @@ export const FilterPresets: React.FC<FilterPresetsProps> = ({ currentFilters, on
 
   const loadPresets = () => setPresets(getFavorites<CrateFilters>(PRESETS_NS));
 
-  // Presets saved in another tab show up here too.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === `sn-favs-${PRESETS_NS}`) setPresets(getFavorites<CrateFilters>(PRESETS_NS));
@@ -101,7 +99,7 @@ export const FilterPresets: React.FC<FilterPresetsProps> = ({ currentFilters, on
         </ul>
       )}
 
-      {/* Below the list (FilterChip README, Preset): the rail is too narrow to share a row with the legend. */}
+      {/* See ADR-080: place preset trigger below list because FilterRail is too narrow for legend row */}
       <div>
         <button
           type="button"
