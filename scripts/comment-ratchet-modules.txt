@@ -49,3 +49,4 @@ frontend/src/types
 services/dlq-manager
 frontend/src/features/aiSetlists
 services/websocket-api
+services/nlp-processor

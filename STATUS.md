@@ -3694,3 +3694,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/websocket-api/main.py services/websocket-api/test_authentication.py services/websocket-api/tests/conftest.py`, `python services/websocket-api/test_authentication.py`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt42-frontend-aisetlists-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT44` (`services/nlp-processor`).
 <!-- SLOT:CMT43 END -->
+
+<!-- SLOT:CMT44 BEGIN -->
+### CMT44 — Comment ratchet cleanup for `services/nlp-processor` (completed 2026-12-02)
+- Scope: Deleted 101 disallowed comments across `download_models.py` (1 stale + 1 tautology), `main.py` (59 tautologies), and `tracklist_extractor.py` (40 tautologies + 2 subsumed lines); moved spaCy/Ollama memory cleanup and `ID - ID` enrichment-skip decisions into `docs/adr/ADR-044-nlp-processor-memory-cleanup-and-id-track-handling.md` (8 pointers) and Helm default port alignment into `docs/adr/ADR-045-nlp-processor-default-port-helm-alignment.md` (1 pointer); left L1 `#!/usr/bin/env python3` in `download_models.py` in place (101 deleted / 11 lines moved (9 pointers) / 1 left); added `services/nlp-processor` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): stale `en_core_web_sm-3.7.0` / `en_core_web_md-3.7.0` pins in `download_models.py` vs `spacy==3.8.18` in `services/nlp-processor/requirements.txt`.
+- Checks passed: `python -m py_compile` on all 7 `.py` files in `services/nlp-processor`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt43-websocket-api-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT45` (`services/api-gateway-internal`).
+<!-- SLOT:CMT44 END -->
