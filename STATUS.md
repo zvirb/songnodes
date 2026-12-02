@@ -3708,3 +3708,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 9 `.py` files in `services/api-gateway-internal`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt44-nlp-processor-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT46` (`services/data-validator`).
 <!-- SLOT:CMT45 END -->
+
+<!-- SLOT:CMT46 BEGIN -->
+### CMT46 — Comment ratchet cleanup for `services/data-validator` (completed 2026-12-02)
+- Scope: Deleted 108 disallowed comments in `services/data-validator/main.py` (107 tautologies + 1 excuse at L61, Refs #83); moved `statement_cache_size=0` PgBouncer transaction-pooling constraint (`main.py` L1113) into `docs/adr/ADR-047-data-validator-pgbouncer-statement-cache.md` with `# See ADR-047: disable asyncpg statement cache for PgBouncer transaction pooling` (108 deleted / 1 moved / 0 left); added `services/data-validator` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 5 `.py` files in `services/data-validator`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt45-api-gateway-internal-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: Wave 7 next smallest unratcheted modules.
+<!-- SLOT:CMT46 END -->

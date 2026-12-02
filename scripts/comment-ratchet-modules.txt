@@ -51,3 +51,4 @@ frontend/src/features/aiSetlists
 services/websocket-api
 services/nlp-processor
 services/api-gateway-internal
+services/data-validator
