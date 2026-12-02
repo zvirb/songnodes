@@ -9,7 +9,6 @@ const ScraperProgressPage = React.lazy(() => import('../pages/ScraperProgressPag
 
 export type RouteDef = { path: string; element: React.ReactElement };
 
-// Base static routes, matching what App.tsx previously had directly.
 const STATIC_ROUTES: RouteDef[] = [
   { path: '/', element: <HomePage /> },
   { path: '/graph', element: <GraphPage /> },
@@ -23,7 +22,6 @@ const STATIC_ROUTES: RouteDef[] = [
 ];
 
 export function getAppRoutes(): RouteDef[] {
-  // Vite specific
   const modules = import.meta.glob('../features/*/route.tsx', { eager: true });
 
   const routes = [...STATIC_ROUTES];
@@ -39,12 +37,10 @@ export function getAppRoutes(): RouteDef[] {
         }
         discoveredPaths.add(def.path);
 
-        // Find existing route in static routes to replace
         const existingIndex = routes.findIndex(r => r.path === def.path);
         if (existingIndex >= 0) {
           routes[existingIndex] = def;
         } else {
-          // Add before wildcard/NotFound if it exists
           const wildcardIndex = routes.findIndex(r => r.path === '*');
           if (wildcardIndex >= 0) {
             routes.splice(wildcardIndex, 0, def);
