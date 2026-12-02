@@ -3398,3 +3398,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m pytest tests/unit/test_check_comments.py -v -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check` (exit 0), `python3 scripts/check_design_system.py --check` (exit 0), `npx tsc --noEmit -p .` (0 errors), `npx oxlint src` (0 errors, 1,369 warnings), `npx vitest run src/routes/registry.test.tsx` (1 passed).
 - Next task: Phase 1 comment audit of Module #2 (`contracts/`).
 <!-- SLOT:CMT1 END -->
+
+<!-- SLOT:CMT2 BEGIN -->
+### CMT2 — Comment ratchet cleanup for `contracts/` and `tests/contracts/` (completed 2026-12-02)
+- Scope: Cleaned up all 19 audited comments across `contracts/` and `tests/contracts/` (18 tautologies deleted; 1 Decision Record in `tests/contracts/test_normalise.py` line 6 moved to `docs/adr/ADR-001-contract-test-sys-path-bootstrap.md` with `# See ADR-001: keep repo-root sys.path bootstrap independent of PYTHONPATH`; 0 left in place; 0 excuses / 0 issues filed) and added `contracts` + `tests/contracts` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 4 Python files (exit 0), `python -m pytest tests/contracts tests/unit/test_check_comments.py -v -p no:cacheprovider --no-cov` (11 passed: 4 in `tests/contracts`, 7 in `tests/unit/test_check_comments.py`), `python3 scripts/check_comments.py --check` (exit 0).
+- Next task: Phase 1 comment audit of Module #3 (`services/reference_data/`).
+<!-- SLOT:CMT2 END -->
