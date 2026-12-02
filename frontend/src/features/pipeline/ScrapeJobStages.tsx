@@ -1,8 +1,4 @@
-/**
- * One scrape job as StagedProgress, polled from GET /api/v1/jobs/{job_id}/stages until every
- * stage is done or one has failed. There is no cancel API and a running scrape cannot be
- * retried (retry is for dead jobs only), so the card offers neither Cancel nor Try again.
- */
+// See ADR-051: omit Cancel and Retry on running scrapes (no cancel API; retry is dead-jobs only)
 import React, { useEffect, useState } from 'react';
 import { ErrorPanel, LoadingPanel, StagedProgress } from '../../components/ds';
 import { fetchJobStages, mapJobStages, type JobStagesResponse } from './jobStages';
@@ -12,7 +8,6 @@ const SOURCE_NAMES: Record<string, string> = { mixesdb: 'MixesDB', '1001tracklis
 
 export interface ScrapeJobStagesProps {
   jobId: string;
-  /** The search query, shown as the bold title; an en dash when missing. */
   query: string;
   source: string;
 }
@@ -29,7 +24,7 @@ export const ScrapeJobStages: React.FC<ScrapeJobStagesProps> = ({ jobId, query, 
 
     const load = async () => {
       window.clearTimeout(timer);
-      if (document.hidden) return; // the visibility listener picks it up again
+      if (document.hidden) return; // See ADR-051: visibilitychange listener resumes polling when tab becomes visible
       try {
         const res = await fetchJobStages(jobId, controller.signal);
         if (controller.signal.aborted) return;
@@ -39,7 +34,7 @@ export const ScrapeJobStages: React.FC<ScrapeJobStagesProps> = ({ jobId, query, 
         stopped = mapJobStages(res).finished;
       } catch (e) {
         if (controller.signal.aborted) return;
-        setData(null); // never show stages we could not read
+        setData(null); // See ADR-051: clear stale stage data on error to avoid showing unreadable state
         setError(e instanceof Error && e.message ? e.message : 'The stages request failed');
       }
       if (!stopped) timer = window.setTimeout(load, STAGES_POLL_MS);

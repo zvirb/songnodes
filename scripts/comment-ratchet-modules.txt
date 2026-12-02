@@ -54,3 +54,4 @@ services/api-gateway-internal
 services/data-validator
 scrapers/tests
 scrapers/utils
+frontend/src/features/pipeline

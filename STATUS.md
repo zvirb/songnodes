@@ -3729,3 +3729,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 5 `.py` files in `scrapers/utils`, `python -m pytest scrapers/tests/test_1001tracklists_search.py scrapers/tests/test_1001tracklists_spider.py -q -p no:cacheprovider --no-cov` (6 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt47-scrapers-tests-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT49` (`frontend/src/features/pipeline`).
 <!-- SLOT:CMT48 END -->
+
+<!-- SLOT:CMT49 BEGIN -->
+### CMT49 — Comment ratchet cleanup for `frontend/src/features/pipeline` (completed 2026-12-02)
+- Scope: Deleted 24 comments across `jobStages.ts` (3), `RunMonitor.tsx` (5), `RunsPage.tsx` (3 JSX comments), `ScrapeJobStages.tsx` (1), `ScrapeWindowCard.test.tsx` (1), `ScrapeWindowCard.tsx` (3), `usePipelineTelemetry.test.ts` (1), and `usePipelineTelemetry.ts` (7); moved 16 decision/contract comments into `docs/adr/ADR-051-pipeline-telemetry-and-stage-contracts.md` (14 pointers) and `docs/adr/ADR-052-scrape-window-calendar-and-button-hierarchy.md` (2 pointers); left 5 tooling pragmas (`@vitest-environment jsdom` and `oxlint-disable-next-line`) in place (24 deleted / 16 moved / 5 left); added `frontend/src/features/pipeline` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/pipeline && npx tsc --noEmit -p . && npx vitest run src/features/pipeline` (4 files, 30 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt48-scrapers-utils-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT50` (`frontend/src/store`).
+<!-- SLOT:CMT49 END -->
