@@ -56,13 +56,12 @@ class OllamaCaptchaSolver:
     Speed: 5-30 seconds per solve
     """
 
-    # Model recommendations by CAPTCHA type
     MODEL_RECOMMENDATIONS = {
-        'image': 'llama3.2-vision:11b',      # Best for image-based CAPTCHAs
-        'text': 'llama3.2:3b',               # Fast for text-only challenges
-        'logic': 'llama3.2:3b',              # Math and logic puzzles
-        'recaptcha': 'llama3.2-vision:11b',  # Image grid selection
-        'hcaptcha': 'llama3.2-vision:11b',   # Image classification
+        'image': 'llama3.2-vision:11b',
+        'text': 'llama3.2:3b',
+        'logic': 'llama3.2:3b',
+        'recaptcha': 'llama3.2-vision:11b',
+        'hcaptcha': 'llama3.2-vision:11b',
     }
 
     def __init__(self, ollama_url: str = None, default_model: str = None):
@@ -73,7 +72,6 @@ class OllamaCaptchaSolver:
             ollama_url: Ollama API URL (default: auto-detect Docker/localhost)
             default_model: Default model to use (default: llama3.2-vision:11b)
         """
-        # Auto-detect Ollama URL
         if ollama_url:
             self.ollama_url = ollama_url
         else:
@@ -105,7 +103,6 @@ class OllamaCaptchaSolver:
                 logger.info(f"✓ Connected to Ollama at {self.ollama_url}")
                 logger.info(f"✓ Available models: {', '.join(self.available_models)}")
 
-                # Check if vision model is available
                 vision_models = [m for m in self.available_models if 'vision' in m or 'llava' in m]
                 if not vision_models:
                     logger.warning(
@@ -137,7 +134,6 @@ class OllamaCaptchaSolver:
 
         start_time = time.time()
 
-        # Route to appropriate solver based on CAPTCHA type
         if captcha_type == 'recaptcha':
             result = self._solve_recaptcha(params, timeout)
         elif captcha_type == 'hcaptcha':
@@ -156,7 +152,7 @@ class OllamaCaptchaSolver:
 
             return {
                 'token': result['token'],
-                'cost': 0.0,  # Always free!
+                'cost': 0.0,
                 'backend': 'ollama',
                 'type': captcha_type,
                 'confidence': result.get('confidence', 0.5),
@@ -182,18 +178,12 @@ class OllamaCaptchaSolver:
         """
         logger.info("Attempting reCAPTCHA solve (image grid classification)")
 
-        # For now, return a mock solution with low confidence
-        # Real implementation would need to:
-        # 1. Extract the challenge image from the page
-        # 2. Parse the challenge text ("select all traffic lights")
-        # 3. Use vision model to analyze each grid cell
-        # 4. Return the selected cell indices
 
         logger.warning("⚠️  reCAPTCHA solving not fully implemented - returning mock solution")
 
         return {
             'token': f'ollama_recaptcha_mock_{int(time.time())}',
-            'confidence': 0.3,  # Low confidence for mock
+            'confidence': 0.3,
             'model': 'mock'
         }
 
@@ -237,7 +227,6 @@ class OllamaCaptchaSolver:
         """
         logger.info("Attempting generic CAPTCHA solve")
 
-        # Check if image data is provided
         if 'image_data' in params:
             return self._solve_image_captcha(params, timeout)
         elif 'text_challenge' in params:
@@ -253,24 +242,20 @@ class OllamaCaptchaSolver:
         Args:
             params: Must contain 'image_data' (base64 or bytes) or 'image_url'
         """
-        # Get vision model
         model = self._select_model('image')
         if not model:
             logger.error("No vision model available for image CAPTCHA solving")
             return None
 
-        # Extract image data
         image_b64 = None
 
         if 'image_data' in params:
-            # Already have image data
             if isinstance(params['image_data'], str):
                 image_b64 = params['image_data']
             elif isinstance(params['image_data'], bytes):
                 image_b64 = base64.b64encode(params['image_data']).decode('utf-8')
 
         elif 'image_url' in params:
-            # Download image from URL
             try:
                 response = requests.get(params['image_url'], timeout=10)
                 if response.status_code == 200:
@@ -283,7 +268,6 @@ class OllamaCaptchaSolver:
             logger.error("No image data available")
             return None
 
-        # Prepare prompt for vision model
         prompt = """You are analyzing a CAPTCHA image. Your task is to extract the text or solve the challenge shown in the image.
 
 Rules:
@@ -295,7 +279,6 @@ Rules:
 
 What is shown in this CAPTCHA image? Provide only the answer:"""
 
-        # Call Ollama vision API
         try:
             response = requests.post(
                 f"{self.ollama_url}/api/generate",
@@ -305,7 +288,7 @@ What is shown in this CAPTCHA image? Provide only the answer:"""
                     "images": [image_b64],
                     "stream": False,
                     "options": {
-                        "temperature": 0.1,  # Low temp for deterministic output
+                        "temperature": 0.1,  # See ADR-069: low temperature keeps Ollama CAPTCHA answers deterministic
                         "top_p": 0.9,
                     }
                 },
@@ -316,7 +299,6 @@ What is shown in this CAPTCHA image? Provide only the answer:"""
                 result = response.json()
                 answer_text = result.get('response', '').strip()
 
-                # Clean up the answer
                 answer = self._clean_captcha_answer(answer_text)
 
                 if answer:
@@ -406,13 +388,10 @@ Answer (just the answer, no explanation):"""
         """
         recommended = self.MODEL_RECOMMENDATIONS.get(captcha_category, self.default_model)
 
-        # Check if recommended model is available
         if recommended in self.available_models:
             return recommended
 
-        # Fallback logic
         if captcha_category in ['image', 'recaptcha', 'hcaptcha']:
-            # Need vision model
             vision_models = [m for m in self.available_models if 'vision' in m or 'llava' in m]
             if vision_models:
                 return vision_models[0]
@@ -420,7 +399,6 @@ Answer (just the answer, no explanation):"""
                 logger.error("No vision models available for image-based CAPTCHA")
                 return None
         else:
-            # Any text model will work
             if self.available_models:
                 return self.available_models[0]
             else:
@@ -439,7 +417,6 @@ Answer (just the answer, no explanation):"""
         if not raw_answer:
             return ""
 
-        # Remove common LLM prefixes
         prefixes_to_remove = [
             r'the answer is:?\s*',
             r'answer:?\s*',
@@ -456,17 +433,13 @@ Answer (just the answer, no explanation):"""
 
         cleaned = cleaned.strip()
 
-        # If it's a single word or number, return it
         if len(cleaned.split()) == 1:
             return cleaned.strip('"\'.,!?')
 
-        # Try to extract just alphanumeric answer
-        # Look for patterns like: "abc123" or "42" or "hello"
         matches = re.findall(r'\b[a-zA-Z0-9]+\b', cleaned)
         if matches:
             return matches[0]
 
-        # Return cleaned version
         return cleaned.strip('"\'.,!?')
 
     def _estimate_confidence(self, clean_answer: str, raw_response: str) -> float:
@@ -481,25 +454,20 @@ Answer (just the answer, no explanation):"""
         Returns:
             Confidence score 0.0-1.0
         """
-        confidence = 0.5  # Base confidence
+        confidence = 0.5
 
-        # Boost if answer is concise (<=10 chars)
         if len(clean_answer) <= 10:
             confidence += 0.15
 
-        # Boost if raw response is clean (mostly just the answer)
         if len(raw_response.strip()) <= len(clean_answer) * 2:
             confidence += 0.15
 
-        # Boost if answer is alphanumeric
         if clean_answer.isalnum():
             confidence += 0.1
 
-        # Penalize if answer seems too long (likely explanation mixed in)
         if len(clean_answer) > 20:
             confidence -= 0.2
 
-        # Penalize if raw response contains explanation phrases
         explanation_phrases = ['the answer', 'i see', 'it shows', 'appears to']
         if any(phrase in raw_response.lower() for phrase in explanation_phrases):
             confidence -= 0.1
@@ -520,7 +488,6 @@ Answer (just the answer, no explanation):"""
         }
 
 
-# Integration helper for scrapy captcha_middleware.py
 class OllamaCaptchaBackend:
     """
     Backend adapter to integrate OllamaCaptchaSolver with existing CAPTCHA middleware.
@@ -528,7 +495,6 @@ class OllamaCaptchaBackend:
     Provides same interface as TwoCaptchaBackend and AntiCaptchaBackend.
     """
 
-    # Pricing (always free!)
     PRICING = {
         'recaptcha': 0.0,
         'recaptcha_v3': 0.0,
@@ -548,7 +514,6 @@ class OllamaCaptchaBackend:
         """
         self.settings = settings or {}
 
-        # Get Ollama URL from settings or use default
         ollama_url = getattr(settings, 'OLLAMA_URL', None) if settings else None
 
         self.solver = OllamaCaptchaSolver(ollama_url=ollama_url)
@@ -565,14 +530,12 @@ class OllamaCaptchaBackend:
         result = self.solver.solve(captcha_type, params, timeout)
 
         if result:
-            # Add cost (always 0)
             result['cost'] = self.PRICING.get(captcha_type, 0.0)
             result['backend'] = 'ollama'
 
         return result
 
 
-# Standalone testing
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
 
@@ -582,7 +545,6 @@ if __name__ == '__main__':
 
     solver = OllamaCaptchaSolver()
 
-    # Test 1: Text challenge
     print("\n📝 Test 1: Text Math Challenge")
     result = solver.solve('generic', {
         'text_challenge': 'What is 7 + 5?'
@@ -593,7 +555,6 @@ if __name__ == '__main__':
     else:
         print("✗ Failed to solve")
 
-    # Test 2: Stats
     print("\n📊 Solver Stats:")
     stats = solver.get_stats()
     for key, value in stats.items():

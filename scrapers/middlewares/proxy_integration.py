@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 class ProxyEvent:
     """Represents a proxy-related event for cross-middleware communication."""
     proxy_url: str
-    event_type: str  # 'dirty', 'failed', 'success', 'timeout'
+    event_type: str
     reason: str
     timestamp: float = field(default_factory=time.time)
     metadata: Dict[str, Any] = field(default_factory=dict)
@@ -57,7 +57,6 @@ class ProxyMiddlewareIntegration:
         proxy_integration/last_event
     """
 
-    # Stats key prefixes
     PREFIX = 'proxy_integration'
     DIRTY_PROXIES_KEY = f'{PREFIX}/dirty_proxies'
     FAILED_PROXIES_KEY = f'{PREFIX}/failed_proxies'
@@ -85,9 +84,6 @@ class ProxyMiddlewareIntegration:
         if not self.stats.get_value(self.EVENTS_KEY):
             self.stats.set_value(self.EVENTS_KEY, [])
 
-    # =========================================================================
-    # PROXY MARKING API (Called by CaptchaSolvingMiddleware, RetryMiddleware)
-    # =========================================================================
 
     def mark_proxy_dirty(self, proxy_url: str, reason: str, metadata: Optional[Dict[str, Any]] = None):
         """
@@ -103,20 +99,16 @@ class ProxyMiddlewareIntegration:
         """
         logger.info(f"Marking proxy {proxy_url} as DIRTY - Reason: {reason}")
 
-        # Get current dirty proxies dict
         dirty_proxies = self.stats.get_value(self.DIRTY_PROXIES_KEY, {})
 
-        # Add or update proxy entry
         dirty_proxies[proxy_url] = {
             'reason': reason,
             'timestamp': time.time(),
             'metadata': metadata or {},
         }
 
-        # Store back to stats
         self.stats.set_value(self.DIRTY_PROXIES_KEY, dirty_proxies)
 
-        # Record event
         self._record_event(ProxyEvent(
             proxy_url=proxy_url,
             event_type='dirty',
@@ -124,7 +116,6 @@ class ProxyMiddlewareIntegration:
             metadata=metadata or {},
         ))
 
-        # Increment counter
         self.stats.inc_value(f'{self.PREFIX}/total_dirty_marked')
 
     def mark_proxy_failed(self, proxy_url: str, reason: str, metadata: Optional[Dict[str, Any]] = None):
@@ -140,20 +131,16 @@ class ProxyMiddlewareIntegration:
         """
         logger.warning(f"Marking proxy {proxy_url} as FAILED - Reason: {reason}")
 
-        # Get current failed proxies dict
         failed_proxies = self.stats.get_value(self.FAILED_PROXIES_KEY, {})
 
-        # Add or update proxy entry
         failed_proxies[proxy_url] = {
             'reason': reason,
             'timestamp': time.time(),
             'metadata': metadata or {},
         }
 
-        # Store back to stats
         self.stats.set_value(self.FAILED_PROXIES_KEY, failed_proxies)
 
-        # Record event
         self._record_event(ProxyEvent(
             proxy_url=proxy_url,
             event_type='failed',
@@ -161,7 +148,6 @@ class ProxyMiddlewareIntegration:
             metadata=metadata or {},
         ))
 
-        # Increment counter
         self.stats.inc_value(f'{self.PREFIX}/total_failed_marked')
 
     def mark_proxy_success(self, proxy_url: str):
@@ -171,14 +157,12 @@ class ProxyMiddlewareIntegration:
         Args:
             proxy_url: Proxy URL that succeeded
         """
-        # Remove from dirty list
         dirty_proxies = self.stats.get_value(self.DIRTY_PROXIES_KEY, {})
         if proxy_url in dirty_proxies:
             del dirty_proxies[proxy_url]
             self.stats.set_value(self.DIRTY_PROXIES_KEY, dirty_proxies)
             logger.info(f"Proxy {proxy_url} cleared from dirty list (successful request)")
 
-        # Record event
         self._record_event(ProxyEvent(
             proxy_url=proxy_url,
             event_type='success',
@@ -187,9 +171,6 @@ class ProxyMiddlewareIntegration:
 
         self.stats.inc_value(f'{self.PREFIX}/total_success_marked')
 
-    # =========================================================================
-    # PROXY QUERYING API (Called by ProxyRotationMiddleware)
-    # =========================================================================
 
     def get_dirty_proxies(self) -> Dict[str, Dict[str, Any]]:
         """
@@ -235,9 +216,6 @@ class ProxyMiddlewareIntegration:
         else:
             return 'unknown'
 
-    # =========================================================================
-    # CLEANUP API
-    # =========================================================================
 
     def cleanup_expired_dirty_proxies(self, max_age_seconds: int = 600):
         """
@@ -251,19 +229,16 @@ class ProxyMiddlewareIntegration:
         current_time = time.time()
         dirty_proxies = self.get_dirty_proxies()
 
-        # Find expired proxies
         expired = [
             proxy_url
             for proxy_url, data in dirty_proxies.items()
             if current_time - data['timestamp'] > max_age_seconds
         ]
 
-        # Remove expired proxies
         for proxy_url in expired:
             del dirty_proxies[proxy_url]
             logger.info(f"Proxy {proxy_url} removed from dirty list (cooldown expired)")
 
-        # Update stats
         if expired:
             self.stats.set_value(self.DIRTY_PROXIES_KEY, dirty_proxies)
             logger.info(f"Cleaned up {len(expired)} expired dirty proxies")
@@ -278,9 +253,6 @@ class ProxyMiddlewareIntegration:
         self.stats.set_value(self.FAILED_PROXIES_KEY, {})
         logger.info("Cleared all failed proxy markings")
 
-    # =========================================================================
-    # EVENT LOGGING
-    # =========================================================================
 
     def _record_event(self, event: ProxyEvent):
         """
@@ -289,10 +261,8 @@ class ProxyMiddlewareIntegration:
         Args:
             event: ProxyEvent to record
         """
-        # Get current events list
         events = self.stats.get_value(self.EVENTS_KEY, [])
 
-        # Add new event (convert to dict for serialization)
         event_dict = {
             'proxy_url': event.proxy_url,
             'event_type': event.event_type,
@@ -302,11 +272,10 @@ class ProxyMiddlewareIntegration:
         }
         events.append(event_dict)
 
-        # Keep only last 100 events (memory management)
+        # See ADR-069: cap proxy event history at 100 entries to bound stats memory
         if len(events) > 100:
             events = events[-100:]
 
-        # Store back to stats
         self.stats.set_value(self.EVENTS_KEY, events)
         self.stats.set_value(self.LAST_EVENT_KEY, event_dict)
 
@@ -321,15 +290,12 @@ class ProxyMiddlewareIntegration:
             List of event dicts (most recent first)
         """
         events = self.stats.get_value(self.EVENTS_KEY, [])
-        return events[-limit:][::-1]  # Return most recent first
+        return events[-limit:][::-1]
 
     def get_last_event(self) -> Optional[Dict[str, Any]]:
         """Get the most recent proxy event."""
         return self.stats.get_value(self.LAST_EVENT_KEY)
 
-    # =========================================================================
-    # STATISTICS
-    # =========================================================================
 
     def get_statistics(self) -> Dict[str, Any]:
         """
@@ -373,15 +339,12 @@ class ProxyRotationHelper:
         Returns:
             True if proxy should be rotated
         """
-        # Check explicit rotation flag
         if request.meta.get('rotate_proxy', False):
             return True
 
-        # Rotate on rate limit responses
         if response and response.status in [429, 403, 503]:
             return True
 
-        # Rotate on network exceptions
         if exception:
             return True
 
@@ -408,17 +371,12 @@ class ProxyRotationHelper:
         Returns:
             True if proxy should be used
         """
-        # Check explicit flag
         if 'use_proxy' in request.meta:
             return request.meta['use_proxy']
 
-        # Default: use proxy
         return True
 
 
-# =============================================================================
-# EXAMPLE USAGE
-# =============================================================================
 
 if __name__ == '__main__':
     """
@@ -427,7 +385,6 @@ if __name__ == '__main__':
     This demonstrates how middlewares communicate via shared state.
     """
 
-    # Mock stats collector
     class MockStats:
         def __init__(self):
             self._data = {}
@@ -441,34 +398,26 @@ if __name__ == '__main__':
         def inc_value(self, key, count=1):
             self._data[key] = self._data.get(key, 0) + count
 
-    # Create integration instance
     stats = MockStats()
     integration = ProxyMiddlewareIntegration(stats)
 
-    # Simulate CAPTCHA detection in CaptchaSolvingMiddleware
     print("Simulating CAPTCHA detection...")
     integration.mark_proxy_dirty('http://proxy1.example.com:8080', 'captcha_detected')
 
-    # Simulate rate limit in RetryMiddleware
     print("Simulating rate limit...")
     integration.mark_proxy_dirty('http://proxy2.example.com:8080', 'rate_limit_429')
 
-    # ProxyRotationMiddleware queries dirty proxies
     print("\nQuerying dirty proxies...")
     dirty = integration.get_dirty_proxies()
     print(f"Dirty proxies: {list(dirty.keys())}")
 
-    # Check proxy status
     print(f"\nProxy 1 status: {integration.get_proxy_status('http://proxy1.example.com:8080')}")
 
-    # Simulate successful request
     print("\nSimulating successful request...")
     integration.mark_proxy_success('http://proxy1.example.com:8080')
 
-    # Check status again
     print(f"Proxy 1 status after success: {integration.get_proxy_status('http://proxy1.example.com:8080')}")
 
-    # Get statistics
     print("\nStatistics:")
     stats_data = integration.get_statistics()
     for key, value in stats_data.items():

@@ -27,7 +27,6 @@ from scrapy.http import Request, Response
 from scrapy.exceptions import NotConfigured, IgnoreRequest
 import json
 
-# Import FREE Ollama backend (default)
 try:
     from .ollama_captcha_solver import OllamaCaptchaBackend
     OLLAMA_AVAILABLE = True
@@ -64,7 +63,6 @@ class CaptchaSolvingMiddleware:
         CAPTCHA_MIN_CONFIDENCE = 0.6  # For Ollama backend
     """
 
-    # CAPTCHA detection patterns
     CAPTCHA_INDICATORS = {
         'cloudflare': [
             b'<title>Just a moment...</title>',
@@ -98,24 +96,20 @@ class CaptchaSolvingMiddleware:
         self.crawler = crawler
         self.stats = crawler.stats
 
-        # Configuration
         settings = crawler.settings
         self.enabled = settings.getbool('CAPTCHA_ENABLED', False)
-        self.backend = settings.get('CAPTCHA_BACKEND', 'ollama')  # Default to FREE Ollama
-        self.api_key = settings.get('CAPTCHA_API_KEY')  # Only for paid backends
+        self.backend = settings.get('CAPTCHA_BACKEND', 'ollama')
+        self.api_key = settings.get('CAPTCHA_API_KEY')
         self.budget_limit = settings.getfloat('CAPTCHA_BUDGET_LIMIT', 100.0)
         self.max_retries = settings.getint('CAPTCHA_MAX_RETRIES', 3)
-        self.timeout = settings.getint('CAPTCHA_TIMEOUT', 120)  # seconds
-        self.min_confidence = settings.getfloat('CAPTCHA_MIN_CONFIDENCE', 0.6)  # For Ollama
+        self.timeout = settings.getint('CAPTCHA_TIMEOUT', 120)
+        self.min_confidence = settings.getfloat('CAPTCHA_MIN_CONFIDENCE', 0.6)
 
-        # Validate configuration
         if self.enabled:
             if self.backend == 'ollama':
-                # Ollama doesn't need API key
                 if not OLLAMA_AVAILABLE:
                     raise NotConfigured("Ollama backend not available. Install dependencies: pip install pillow requests")
             elif self.backend in ['2captcha', 'anticaptcha']:
-                # Paid backends require API key
                 if not self.api_key:
                     raise NotConfigured(f"CAPTCHA_BACKEND is '{self.backend}' but CAPTCHA_API_KEY is not set")
                 logger.warning(
@@ -123,17 +117,14 @@ class CaptchaSolvingMiddleware:
                     f"Consider using FREE 'ollama' backend instead (CAPTCHA_BACKEND='ollama')"
                 )
 
-        # Initialize backend
         if self.enabled:
             self.backend_client = self._initialize_backend()
         else:
             self.backend_client = None
 
-        # Budget tracking
         self.total_cost = 0.0
         self.captcha_count = 0
 
-        # Import proxy manager for integration
         self.proxy_manager = None
 
     @classmethod
@@ -141,7 +132,6 @@ class CaptchaSolvingMiddleware:
         """Factory method to create middleware from Scrapy crawler."""
         middleware = cls(crawler)
 
-        # Skip if disabled
         if not middleware.enabled:
             logger.info("CAPTCHA solving middleware is DISABLED")
             raise NotConfigured("CAPTCHA_ENABLED is False")
@@ -157,10 +147,8 @@ class CaptchaSolvingMiddleware:
         logger.info(f"CAPTCHA backend: {self.backend}")
         logger.info(f"Budget limit: ${self.budget_limit:.2f}")
 
-        # Get proxy manager from middleware if available
         self.proxy_manager = getattr(spider.crawler.engine.downloader, 'middleware', None)
         if self.proxy_manager:
-            # Try to get ProxyRotationMiddleware instance
             for mw in self.proxy_manager.middlewares:
                 if hasattr(mw, 'proxy_manager'):
                     self.proxy_manager = mw.proxy_manager
@@ -185,7 +173,6 @@ class CaptchaSolvingMiddleware:
             success_rate = (solved / self.captcha_count) * 100
             logger.info(f"Success rate: {success_rate:.1f}% ({solved}/{self.captcha_count})")
 
-        # Log per-type statistics
         for captcha_type in ['cloudflare', 'recaptcha', 'hcaptcha', 'generic']:
             count = self.stats.get_value(f'captcha_middleware/type_{captcha_type}', 0)
             if count > 0:
@@ -203,38 +190,31 @@ class CaptchaSolvingMiddleware:
         Returns:
             Response (unmodified) or new Request (with CAPTCHA solution)
         """
-        # Skip if CAPTCHA solving is disabled for this request
         if request.meta.get('skip_captcha_solving', False):
             return response
 
-        # Detect CAPTCHA
         captcha_type = self._detect_captcha(response)
 
         if captcha_type:
             logger.warning(f"CAPTCHA detected ({captcha_type}) on {request.url}")
 
-            # Track detection
             self.captcha_count += 1
             self.stats.inc_value('captcha_middleware/detected')
             self.stats.inc_value(f'captcha_middleware/type_{captcha_type}')
 
-            # Mark proxy as dirty if available
             self._mark_proxy_dirty(request, captcha_type)
 
-            # Check budget
             if self.total_cost >= self.budget_limit:
                 logger.error(f"CAPTCHA budget limit (${self.budget_limit:.2f}) exceeded - cannot solve")
                 self.stats.inc_value('captcha_middleware/budget_exceeded')
-                return response  # Return CAPTCHA page
+                return response
 
-            # Check retry count
             captcha_retry_count = request.meta.get('captcha_retry_count', 0)
             if captcha_retry_count >= self.max_retries:
                 logger.error(f"Max CAPTCHA retries ({self.max_retries}) reached for {request.url}")
                 self.stats.inc_value('captcha_middleware/max_retries_exceeded')
                 return response
 
-            # Attempt to solve CAPTCHA
             try:
                 solution = self._solve_captcha(captcha_type, response, request)
 
@@ -242,12 +222,10 @@ class CaptchaSolvingMiddleware:
                     logger.info(f"CAPTCHA solved successfully for {request.url}")
                     self.stats.inc_value('captcha_middleware/solved')
 
-                    # Track cost
                     cost = solution.get('cost', 0.0)
                     self.total_cost += cost
                     self.stats.set_value('captcha_middleware/total_cost', self.total_cost)
 
-                    # Create retry request with solution
                     retry_request = self._create_retry_request(request, solution, captcha_retry_count)
                     return retry_request
 
@@ -273,13 +251,11 @@ class CaptchaSolvingMiddleware:
         """
         body = response.body
 
-        # Check for specific CAPTCHA types
         for captcha_type, indicators in self.CAPTCHA_INDICATORS.items():
             for indicator in indicators:
                 if indicator in body:
                     return captcha_type
 
-        # Check HTTP status codes that often indicate CAPTCHA
         if response.status in [403, 429] and b'captcha' in body.lower():
             return 'generic'
 
@@ -304,14 +280,12 @@ class CaptchaSolvingMiddleware:
         logger.info(f"Attempting to solve {captcha_type} CAPTCHA using {self.backend} backend")
 
         try:
-            # Extract CAPTCHA parameters from response
             captcha_params = self._extract_captcha_params(captcha_type, response, request)
 
             if not captcha_params:
                 logger.error(f"Failed to extract CAPTCHA parameters from {request.url}")
                 return None
 
-            # Submit CAPTCHA to solving service
             solution = self.backend_client.solve(captcha_type, captcha_params, timeout=self.timeout)
 
             return solution
@@ -340,7 +314,6 @@ class CaptchaSolvingMiddleware:
         body_str = response.text
 
         if captcha_type == 'recaptcha':
-            # Extract reCAPTCHA site key
             import re
             match = re.search(r'data-sitekey="([^"]+)"', body_str)
             if not match:
@@ -351,7 +324,6 @@ class CaptchaSolvingMiddleware:
                 return params
 
         elif captcha_type == 'hcaptcha':
-            # Extract hCaptcha site key
             import re
             match = re.search(r'data-sitekey="([^"]+)"', body_str)
             if match:
@@ -359,13 +331,11 @@ class CaptchaSolvingMiddleware:
                 return params
 
         elif captcha_type == 'cloudflare':
-            # Cloudflare challenge - extract challenge parameters
             params['cookies'] = request.headers.get('Cookie', '')
             params['user_agent'] = request.headers.get('User-Agent', '')
             return params
 
         elif captcha_type == 'generic':
-            # Generic CAPTCHA - return basic params
             return params
 
         return None
@@ -385,18 +355,15 @@ class CaptchaSolvingMiddleware:
         retry_request = request.copy()
         retry_request.meta['captcha_retry_count'] = retry_count + 1
         retry_request.meta['captcha_solution'] = solution
-        retry_request.dont_filter = True  # Allow duplicate request
+        retry_request.dont_filter = True  # See ADR-069: disable dupefilter so solved CAPTCHA retries are not dropped
 
-        # Apply solution to request (depends on CAPTCHA type)
         token = solution.get('token')
         if token:
-            # Add solution as form data or cookie
             if 'recaptcha' in solution.get('type', ''):
                 retry_request.meta['recaptcha_token'] = token
             elif 'hcaptcha' in solution.get('type', ''):
                 retry_request.meta['hcaptcha_token'] = token
             elif 'cloudflare' in solution.get('type', ''):
-                # Cloudflare solution is typically a cookie
                 retry_request = retry_request.replace(
                     cookies={**retry_request.cookies, 'cf_clearance': token}
                 )
@@ -415,18 +382,15 @@ class CaptchaSolvingMiddleware:
             request: Request that encountered CAPTCHA
             captcha_type: Type of CAPTCHA detected
         """
-        # Check if proxy was used
         proxy_info = request.meta.get('proxy_info')
 
         if proxy_info:
             logger.warning(f"Marking proxy {proxy_info.url} as dirty due to {captcha_type} CAPTCHA")
 
-            # Store in stats for proxy_middleware to read
             self.stats.set_value('captcha_middleware/last_dirty_proxy', proxy_info.url)
             self.stats.set_value('captcha_middleware/last_dirty_reason', f'{captcha_type}_captcha')
             self.stats.inc_value('captcha_middleware/proxies_marked_dirty')
 
-            # Direct integration if proxy_manager is available
             if self.proxy_manager and hasattr(self.proxy_manager, 'record_failure'):
                 self.proxy_manager.record_failure(proxy_info, f'CAPTCHA_{captcha_type}')
                 logger.info(f"Proxy {proxy_info.url} marked as degraded in ProxyManager")
@@ -451,7 +415,6 @@ class CaptchaSolvingMiddleware:
             logger.info("✓ Initializing FREE Ollama CAPTCHA backend (cost: $0)")
             return OllamaCaptchaBackend(None, self.crawler.settings)
 
-        # Legacy paid backends (deprecated)
         elif self.backend == '2captcha':
             logger.warning("⚠️  Using LEGACY PAID backend: 2Captcha (~$0.002/solve)")
             logger.warning("💡 Switch to FREE Ollama: Set CAPTCHA_BACKEND='ollama'")
@@ -467,9 +430,6 @@ class CaptchaSolvingMiddleware:
             return MockCaptchaBackend(self.api_key, self.crawler.settings)
 
 
-# =============================================================================
-# CAPTCHA Backend Implementations
-# =============================================================================
 
 class CaptchaBackend:
     """Base class for CAPTCHA solving backends."""
@@ -510,7 +470,6 @@ class TwoCaptchaBackend(CaptchaBackend):
     API_SUBMIT_URL = 'https://2captcha.com/in.php'
     API_RESULT_URL = 'https://2captcha.com/res.php'
 
-    # Pricing per CAPTCHA type (USD)
     PRICING = {
         'recaptcha': 0.002,
         'recaptcha_v3': 0.003,
@@ -532,19 +491,16 @@ class TwoCaptchaBackend(CaptchaBackend):
         logger.info(f"Solving {captcha_type} CAPTCHA using 2Captcha API")
 
         try:
-            # Validate API key
             if not self.api_key or self.api_key == 'your_2captcha_api_key_here':
                 logger.error("2Captcha API key not configured")
                 return self._try_fallback(captcha_type, params, timeout)
 
-            # Submit CAPTCHA to 2Captcha
             captcha_id = self._submit_captcha(captcha_type, params)
 
             if not captcha_id:
                 logger.error("Failed to submit CAPTCHA to 2Captcha")
                 return self._try_fallback(captcha_type, params, timeout)
 
-            # Poll for result with exponential backoff
             token = self._poll_result(captcha_id, timeout)
 
             if token:
@@ -569,10 +525,9 @@ class TwoCaptchaBackend(CaptchaBackend):
         """Submit CAPTCHA to 2Captcha API."""
         import requests
 
-        # Build request data based on CAPTCHA type
         data = {
             'key': self.api_key,
-            'json': 1,  # Return JSON response
+            'json': 1,
         }
 
         if captcha_type == 'recaptcha':
@@ -615,7 +570,6 @@ class TwoCaptchaBackend(CaptchaBackend):
                 error_msg = result.get('request', 'Unknown error')
                 logger.error(f"2Captcha submission failed: {error_msg}")
 
-                # Check for specific errors
                 if 'ERROR_ZERO_BALANCE' in error_msg:
                     logger.error("2Captcha account has insufficient balance")
                 elif 'ERROR_WRONG_USER_KEY' in error_msg:
@@ -638,8 +592,8 @@ class TwoCaptchaBackend(CaptchaBackend):
         import time
 
         start_time = time.time()
-        delay = 5  # Start with 5 second delay
-        max_delay = 30  # Cap at 30 seconds
+        delay = 5
+        max_delay = 30
 
         while time.time() - start_time < timeout:
             try:
@@ -657,21 +611,17 @@ class TwoCaptchaBackend(CaptchaBackend):
                 result = response.json()
 
                 if result.get('status') == 1:
-                    # Success - return token
                     token = result.get('request')
                     logger.info(f"2Captcha solved in {time.time() - start_time:.1f}s")
                     return token
 
                 elif result.get('request') == 'CAPCHA_NOT_READY':
-                    # Still processing - wait and retry
                     logger.debug(f"2Captcha still processing, waiting {delay}s...")
                     time.sleep(delay)
 
-                    # Exponential backoff
                     delay = min(delay * 1.5, max_delay)
 
                 else:
-                    # Error occurred
                     error_msg = result.get('request', 'Unknown error')
                     logger.error(f"2Captcha result error: {error_msg}")
 
@@ -679,7 +629,6 @@ class TwoCaptchaBackend(CaptchaBackend):
                         logger.error("2Captcha reports CAPTCHA is unsolvable")
                         return None
 
-                    # Continue polling for other errors
                     time.sleep(delay)
 
             except requests.exceptions.Timeout:
@@ -723,7 +672,6 @@ class AntiCaptchaBackend(CaptchaBackend):
 
     API_URL = 'https://api.anti-captcha.com'
 
-    # Pricing per CAPTCHA type (USD)
     PRICING = {
         'recaptcha': 0.002,
         'recaptcha_v3': 0.003,
@@ -740,19 +688,16 @@ class AntiCaptchaBackend(CaptchaBackend):
         logger.info(f"Solving {captcha_type} CAPTCHA using Anti-Captcha API")
 
         try:
-            # Validate API key
             if not self.api_key or self.api_key == 'your_anticaptcha_api_key_here':
                 logger.error("Anti-Captcha API key not configured")
                 return None
 
-            # Create task
             task_id = self._create_task(captcha_type, params)
 
             if not task_id:
                 logger.error("Failed to create Anti-Captcha task")
                 return None
 
-            # Poll for result with exponential backoff
             token = self._poll_result(task_id, timeout)
 
             if token:
@@ -777,7 +722,6 @@ class AntiCaptchaBackend(CaptchaBackend):
         """Create CAPTCHA task in Anti-Captcha API."""
         import requests
 
-        # Build task data based on CAPTCHA type
         task_data = None
 
         if captcha_type == 'recaptcha':
@@ -814,7 +758,6 @@ class AntiCaptchaBackend(CaptchaBackend):
             logger.warning(f"Unsupported CAPTCHA type '{captcha_type}' for Anti-Captcha")
             return None
 
-        # Submit task
         try:
             response = requests.post(
                 f'{self.API_URL}/createTask',
@@ -836,7 +779,6 @@ class AntiCaptchaBackend(CaptchaBackend):
                 error_msg = result.get('errorDescription', 'Unknown error')
                 logger.error(f"Anti-Captcha task creation failed: {error_code} - {error_msg}")
 
-                # Check for specific errors
                 if error_code == 'ERROR_ZERO_BALANCE':
                     logger.error("Anti-Captcha account has insufficient balance")
                 elif error_code == 'ERROR_KEY_DOES_NOT_EXIST':
@@ -857,8 +799,8 @@ class AntiCaptchaBackend(CaptchaBackend):
         import time
 
         start_time = time.time()
-        delay = 5  # Start with 5 second delay
-        max_delay = 30  # Cap at 30 seconds
+        delay = 5
+        max_delay = 30
 
         while time.time() - start_time < timeout:
             try:
@@ -877,7 +819,6 @@ class AntiCaptchaBackend(CaptchaBackend):
                     status = result.get('status')
 
                     if status == 'ready':
-                        # Success - extract token
                         solution = result.get('solution', {})
                         token = solution.get('gRecaptchaResponse') or solution.get('token')
 
@@ -889,11 +830,9 @@ class AntiCaptchaBackend(CaptchaBackend):
                             return None
 
                     elif status == 'processing':
-                        # Still processing - wait and retry
                         logger.debug(f"Anti-Captcha still processing, waiting {delay}s...")
                         time.sleep(delay)
 
-                        # Exponential backoff
                         delay = min(delay * 1.5, max_delay)
 
                     else:
@@ -901,7 +840,6 @@ class AntiCaptchaBackend(CaptchaBackend):
                         time.sleep(delay)
 
                 else:
-                    # Error occurred
                     error_code = result.get('errorCode', 'Unknown')
                     error_msg = result.get('errorDescription', 'Unknown error')
                     logger.error(f"Anti-Captcha result error: {error_code} - {error_msg}")
@@ -933,7 +871,7 @@ class MockCaptchaBackend(CaptchaBackend):
             "This is NOT suitable for production! Configure a real CAPTCHA service."
         )
 
-        # Only allow in development/testing environments
+        # See ADR-069: restrict mock CAPTCHA backend to development and testing environments
         if self.settings.get('CAPTCHA_ALLOW_MOCK', False):
             return {
                 'token': f'mock_token_{int(time.time())}',

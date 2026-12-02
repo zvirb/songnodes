@@ -54,16 +54,12 @@ class EnhancedRetryMiddleware(RetryMiddleware):
         RETRY_BACKOFF_MAX_DELAY = 300  # seconds (5 minutes)
     """
 
-    # HTTP status codes that indicate rate limiting
     RATE_LIMIT_CODES = [429, 503, 408]
 
-    # HTTP status codes that indicate temporary failures
     TEMPORARY_FAILURE_CODES = [500, 502, 504, 522, 524]
 
-    # HTTP status codes that indicate authentication/permission issues
     AUTH_CODES = [401, 403, 407]
 
-    # Network exceptions that should trigger retry
     EXCEPTION_TYPES_TO_RETRY = (
         TimeoutError,
         DNSLookupError,
@@ -83,26 +79,22 @@ class EnhancedRetryMiddleware(RetryMiddleware):
         """
         super().__init__(settings)
 
-        # Enhanced retry configuration
         self.backoff_enabled = settings.getbool('RETRY_BACKOFF_ENABLED', True)
-        self.backoff_max_delay = settings.getint('RETRY_BACKOFF_MAX_DELAY', 300)  # 5 minutes
-        self.backoff_base = settings.getint('RETRY_BACKOFF_BASE', 2)  # Exponential base
+        self.backoff_max_delay = settings.getint('RETRY_BACKOFF_MAX_DELAY', 300)
+        self.backoff_base = settings.getint('RETRY_BACKOFF_BASE', 2)
 
-        # Statistics
         self.stats = None
-        self.retry_counts = {}  # Track retry attempts per URL
+        self.retry_counts = {}
 
     @classmethod
     def from_crawler(cls, crawler):
         """Factory method to create middleware from Scrapy crawler."""
-        # Check if retry is disabled
         if not crawler.settings.getbool('RETRY_ENABLED'):
             raise NotConfigured
 
         middleware = cls(crawler.settings)
         middleware.stats = crawler.stats
 
-        # Connect signals
         crawler.signals.connect(middleware.spider_opened, signal=signals.spider_opened)
         crawler.signals.connect(middleware.spider_closed, signal=signals.spider_closed)
 
@@ -134,7 +126,6 @@ class EnhancedRetryMiddleware(RetryMiddleware):
             logger.info(f"Rate limit retries: {rate_limit_retries}")
             logger.info(f"Max retries exceeded: {max_retries_exceeded}")
 
-            # Log per-status-code statistics
             for code in self.retry_http_codes:
                 count = self.stats.get_value(f'retry/status_{code}', 0)
                 if count > 0:
@@ -152,18 +143,14 @@ class EnhancedRetryMiddleware(RetryMiddleware):
         Returns:
             Response (success) or new Request (retry)
         """
-        # Check if response status should trigger retry
         if request.meta.get('dont_retry', False):
             return response
 
         if response.status in self.retry_http_codes:
-            # Determine retry strategy based on status code
             reason = self._get_retry_reason(response.status)
 
-            # Check if this is a rate limit response
             is_rate_limit = response.status in self.RATE_LIMIT_CODES
 
-            # Attempt retry with appropriate strategy
             retry_request = self._retry(
                 request=request,
                 reason=reason,
@@ -227,11 +214,9 @@ class EnhancedRetryMiddleware(RetryMiddleware):
         Returns:
             New Request or None (max retries exceeded)
         """
-        # Get retry count
         retry_times = request.meta.get('retry_times', 0) + 1
         max_retry_times = request.meta.get('max_retry_times', self.max_retry_times)
 
-        # Check if max retries exceeded
         if retry_times > max_retry_times:
             logger.warning(
                 f"Max retry times ({max_retry_times}) reached for {request.url} - Reason: {reason}"
@@ -242,16 +227,13 @@ class EnhancedRetryMiddleware(RetryMiddleware):
 
             return None
 
-        # Calculate backoff delay
         delay = self._calculate_backoff_delay(retry_times, is_rate_limit)
 
-        # Log retry
         logger.info(
             f"Retrying {request.url} (attempt {retry_times}/{max_retry_times}) "
             f"- Reason: {reason} - Delay: {delay:.1f}s"
         )
 
-        # Track statistics
         if self.stats:
             self.stats.inc_value('retry/count')
             if status_code:
@@ -261,17 +243,14 @@ class EnhancedRetryMiddleware(RetryMiddleware):
             if delay > 0:
                 self.stats.inc_value('retry/backoff_count')
 
-        # Create retry request
         retry_request = request.copy()
         retry_request.meta['retry_times'] = retry_times
         retry_request.meta['retry_reason'] = reason
-        retry_request.dont_filter = True  # Allow duplicate
+        retry_request.dont_filter = True  # See ADR-069: disable dupefilter so retried URLs are not dropped
 
-        # Add backoff delay if enabled
         if delay > 0:
             retry_request.meta['download_slot_delay'] = delay
 
-        # Mark that proxy should be rotated on retry (if using proxy middleware)
         if status_code in self.RATE_LIMIT_CODES or status_code in self.AUTH_CODES:
             retry_request.meta['rotate_proxy'] = True
 
@@ -293,14 +272,12 @@ class EnhancedRetryMiddleware(RetryMiddleware):
         if not self.backoff_enabled:
             return 0.0
 
-        # Calculate exponential backoff
         delay = self.backoff_base ** retry_count
 
-        # Double delay for rate limits
+        # See ADR-069: double exponential backoff delay for rate-limit responses
         if is_rate_limit:
             delay *= 2
 
-        # Apply max delay cap
         delay = min(delay, self.backoff_max_delay)
 
         return float(delay)
