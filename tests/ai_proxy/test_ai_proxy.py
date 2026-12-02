@@ -5,7 +5,7 @@ from unittest.mock import patch, MagicMock, AsyncMock
 import sys
 import os
 
-# Adjust paths to match CI
+# See ADR-010: keep services/rest_api and services on sys.path for CI imports
 sys.path.append("services/rest_api")
 sys.path.append("services")
 
@@ -13,14 +13,12 @@ from fastapi.testclient import TestClient
 from fastapi import FastAPI
 import aiohttp
 
-# Import the ai_proxy router directly
 from routers.ai_proxy import router as ai_proxy_router
 import routers.ai_proxy
 
 app = FastAPI()
 app.include_router(ai_proxy_router)
 
-# We need to mock get_api_key in the ai_proxy module where it's imported
 @pytest.fixture
 def mock_get_api_key():
     with patch('routers.ai_proxy.get_api_key', new_callable=AsyncMock) as mock:
@@ -36,17 +34,14 @@ def mock_aiohttp_session():
 
 @pytest.fixture
 def client():
-    # To prevent DB pool errors
     async def mock_get_db_pool():
         return MagicMock()
 
-    # We must patch get_db_pool inside the router module using dependency_overrides
     app.dependency_overrides[routers.ai_proxy.get_db_pool] = mock_get_db_pool
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 def test_claude_success(client, mock_get_api_key, mock_aiohttp_session):
-    # Setup mock response
     mock_resp = AsyncMock()
     mock_resp.status = 200
     mock_resp.json.return_value = {
@@ -70,7 +65,6 @@ def test_claude_success(client, mock_get_api_key, mock_aiohttp_session):
     assert data["provider"] == "claude"
     assert "fake-secret-key-12345" not in json.dumps(data)
 
-    # Verify the API key was passed in headers correctly
     mock_aiohttp_session.post.assert_called_once()
     call_args = mock_aiohttp_session.post.call_args
     assert call_args[1]["headers"]["x-api-key"] == "fake-secret-key-12345"
@@ -99,7 +93,6 @@ def test_openai_success(client, mock_get_api_key, mock_aiohttp_session):
     assert data["provider"] == "openai"
     assert "fake-secret-key-12345" not in json.dumps(data)
 
-    # Verify auth header
     call_args = mock_aiohttp_session.post.call_args
     assert call_args[1]["headers"]["Authorization"] == "Bearer fake-secret-key-12345"
 
@@ -127,7 +120,6 @@ def test_gemini_success(client, mock_get_api_key, mock_aiohttp_session):
     assert data["provider"] == "gemini"
     assert "fake-secret-key-12345" not in json.dumps(data)
 
-    # Verify auth header
     call_args = mock_aiohttp_session.post.call_args
     assert call_args[1]["headers"]["x-goog-api-key"] == "fake-secret-key-12345"
 
@@ -206,8 +198,7 @@ def test_upstream_timeout(client, mock_get_api_key, mock_aiohttp_session):
     assert "fake-secret-key-12345" not in response.text
 
 def test_oversized_body(client, mock_get_api_key):
-    # Simulate a large payload
-    headers = {"content-length": "200000"}  # ~200KB
+    headers = {"content-length": "200000"}
 
     response = client.post("/api/v1/ai/complete", headers=headers, json={
         "provider": "claude",
