@@ -31,7 +31,6 @@ def mock_pool():
 
     pool.acquire.return_value = AsyncContextManagerMock(conn)
 
-    # Load mock data from tsv
     isrcs_data = []
     with gzip.open("contracts/fixtures/staging/isrc.tsv.gz", "rt", encoding="utf-8") as f:
         for line in f:
@@ -49,7 +48,6 @@ def mock_pool():
     async def mock_fetch(query, *args):
         if "isrc i" in query:
             isrc = args[0]
-            # find recording with isrc
             rec_ids = [row["recording_id"] for row in isrcs_data if row["isrc"] == isrc]
             if not rec_ids:
                 return []
