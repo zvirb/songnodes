@@ -19,10 +19,8 @@ import glob
 import json
 from typing import List, Tuple, Set, Optional
 
-# Constants
 PENDING_FILE_PATH = "frontend/design-system-pending.txt"
 LAYOUT_BASELINE_PATH = "frontend/design-system-layout-baseline.txt"
-# Page containers the design system defines (design-system/13-page-patterns.md, Page container).
 PAGE_CONTAINERS = ("sn-page__main", "sn-page-error", "sn-page-auth", "sn-page-graph")
 MAIN_TAG_PATTERN = re.compile(r"<main\b([^>]*)>")
 CLASSNAME_LITERAL_PATTERN = re.compile(r"""className=(?:"([^"]*)"|'([^']*)'|\{\s*`([^`]*)`\s*\}|\{\s*["']([^"']*)["']\s*\})""")
@@ -35,7 +33,6 @@ EXCLUDED_PREFIXES = (
     "frontend/src/styles/design-system/",
 )
 
-# Rule regexes
 RAW_COLOUR_PATTERN = re.compile(
     r"(#[0-9a-fA-F]{3,8}\b|rgba?\s*\(|hsla?\s*\(|oklch\s*\(|oklab\s*\(|hwb\s*\()"
 )
@@ -73,7 +70,6 @@ def get_git_files(mode: str) -> List[str]:
         raise RuntimeError(f"Cannot enumerate source files with git: {e}") from e
 
     if mode == "staged":
-        # Filter staged files to frontend/src/**/*.{ts,tsx,css}
         filtered = []
         for f in files:
             if f.startswith("frontend/src/") and f.endswith((".ts", ".tsx", ".css")):
@@ -189,14 +185,12 @@ def has_unconditional_header_primary(tag_text: str) -> bool:
 
     for pm in re.finditer(r'sn-btn--primary', actions_body):
         prefix = actions_body[: pm.start()]
-        # Check dynamic className={... ? '...sn-btn--primary' : ...}
-        # If prefix ends with className={ without closing }, it is inside a dynamic className expression
+        # See ADR-076: detect dynamic className ternary/template primary buttons
         last_class = prefix.rfind('className=')
         if last_class != -1:
             cls_after = prefix[last_class + len('className='):].strip()
             if cls_after.startswith('{') and ('?' in cls_after or '&&' in cls_after):
                 continue
-        # Check conditional element rendering: {condition ? <button ...> : ...} or {condition && <button ...>}
         last_brace = prefix.rfind('{')
         if last_brace != -1:
             between = prefix[last_brace:]
@@ -252,23 +246,20 @@ def check_file(filepath: str) -> List[Tuple[int, str]]:
     is_code_file = filepath.endswith((".ts", ".tsx"))
 
     for i, raw_line in enumerate(raw_lines, 1):
-        # Rule 1: Raw colours
         if RAW_COLOUR_PATTERN.search(raw_line):
             if "design-system exception" not in raw_line:
-                # Exclude dynamic colour computation functions (e.g. getKeyColor HSL calculation)
+                # See ADR-076: exempt dynamic colour computation functions from raw-colour rule
                 if not ("${" in raw_line and ("hsl" in raw_line or "rgb" in raw_line)) and not ("return 'hsl(" in raw_line):
                     violations.append((i, "Raw colour found; use a design-system token"))
 
         code_line = code_lines[i - 1] if i <= len(code_lines) else ""
 
-        # Rule 2: Raw px font sizes
         if FONT_SIZE_PATTERN.search(code_line):
             if "design-system exception" not in raw_line:
-                # Exclude root HTML font-size definition in CSS base resets
+                # See ADR-076: exempt root html font-size base reset from raw-px rule
                 if not ("font-size: 16px;" in code_line and "rem calculations" in raw_line):
                     violations.append((i, "Raw px font size found; use design-system type tokens or classes"))
 
-        # Rule 3: Emoji outside code comments
         for emoji_match in EMOJI_PATTERN.finditer(code_line):
             glyph = emoji_match.group(0)
             if glyph not in ALLOWED_GLYPHS:
@@ -276,11 +267,9 @@ def check_file(filepath: str) -> List[Tuple[int, str]]:
                     violations.append((i, "Emoji found; use a Lucide icon plus a word"))
                     break
 
-        # Rule 4: Browser dialogs in code
         if is_code_file and DIALOG_PATTERN.search(code_line):
             violations.append((i, "Browser dialog found; use ConfirmDialog/Toast"))
 
-        # Rule 5: Raw pixel spacing
         if "design-system exception" not in raw_line:
             line_spacing_found = False
             for pattern in (RAW_SPACING_CSS_PATTERN, RAW_SPACING_JSX_PATTERN):
@@ -296,14 +285,12 @@ def check_file(filepath: str) -> List[Tuple[int, str]]:
                     line_spacing_found = True
                     break
 
-        # Rule 6: a <main> must use a design-system page container (gutters, max width)
         if is_code_file and "design-system exception" not in raw_line:
             for m in MAIN_TAG_PATTERN.finditer(code_line):
                 attrs = m.group(1)
                 if not any(c in attrs for c in PAGE_CONTAINERS):
                     violations.append((i, "<main> without a page container; use className=\"sn-page__main\" (design-system/13-page-patterns.md, Page container)"))
 
-    # Rule 7: One primary action when EmptyState carries it (INT-001, DR-058)
     if is_code_file and filepath.endswith(".tsx") and "PageHeader" in raw_content and "EmptyState" in raw_content:
         empty_tags = extract_jsx_elements(raw_content, "EmptyState")
         if any(empty_state_carries_primary(tag) for _, tag in empty_tags):
@@ -354,7 +341,7 @@ def used_sn_classes(filepath: str) -> List[Tuple[int, str]]:
     for i, line in enumerate(code_lines, 1):
         for m in CLASSNAME_LITERAL_PATTERN.finditer(line):
             text = next(g for g in m.groups() if g is not None)
-            # a class glued to an interpolation (sn-m-${key}) is built at runtime: skip it
+            # See ADR-076: skip interpolated runtime class names like sn-m-${key}
             text = re.sub(r"[\w-]*\$\{[^}]*\}[\w-]*", " ", text)
             for c in SN_CLASS_PATTERN.findall(text):
                 found.append((i, c))
@@ -392,7 +379,6 @@ def main():
     files_to_check = get_git_files(mode)
     pending_files = set(load_pending_files())
 
-    # Exclude files
     active_files = []
     for f in files_to_check:
         if f in EXCLUDED_FILES:
@@ -414,7 +400,7 @@ def main():
         baseline = set() if args.strict else load_layout_baseline()
         all_violations.extend(check_undefined_classes(files_to_check, baseline))
         all_violations.extend(check_previews_one_primary())
-        # Baseline is shrink-only: drop entries that no longer apply
+        # See ADR-076: design-system baseline is shrink-only; drop resolved entries
         css_defined = defined_sn_classes([f for f in files_to_check if f.endswith(".css")])
         still_used = {c for f in files_to_check if f.endswith(".tsx") for _, c in used_sn_classes(f)}
         mains_failing = set()
@@ -428,11 +414,9 @@ def main():
                     (kind == "main" and value not in mains_failing)
             if stale:
                 all_violations.append((LAYOUT_BASELINE_PATH, 1, f"'{entry}' is fixed; remove it from {LAYOUT_BASELINE_PATH}"))
-        # main-container debt listed in the baseline is not reported again
         all_violations = [v for v in all_violations
                           if not ("<main> without a page container" in v[2] and f"main {v[0]}" in baseline)]
 
-    # Shrink check for pending list (run during --check mode)
     if mode == "check":
         for pf in sorted(pending_files):
             if not has_unmigrated_violations(pf):

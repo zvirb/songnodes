@@ -46,12 +46,12 @@ def pending_edit_ok(base, head, changed_paths):
     active = lambda ls: {l for l in ls if l and not l.startswith('#')}
     removed = active(old) - active(new)
     if active(new) - active(old):
-        return False  # a path was added
+        return False
     if not removed <= changed_paths:
-        return False  # a line for a file this PR does not change was taken out
+        return False
     comments_old = [l for l in old if l.startswith('#')]
     new_comments = [l for l in new if l.startswith('#') and l not in comments_old]
-    # new comment lines must each name a path this PR took out of the list
+    # See ADR-076: require every new comment line in pending file to reference a path edited by this PR
     return all(any(path in c for path in removed) for c in new_comments)
 
 

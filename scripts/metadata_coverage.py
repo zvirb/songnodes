@@ -65,7 +65,7 @@ def track_presence(row):
 
 def write_new(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Evidence files are immutable: accidental reruns must not erase a baseline.
+    # See ADR-076: evidence files are immutable so reruns cannot overwrite baselines
     with path.open('x') as handle:
         json.dump(value, handle, indent=2, sort_keys=True)
         handle.write('\n')
@@ -138,7 +138,7 @@ def compare(before, after):
         old, new = summarize(bt, ids), summarize(at, ids)
         transitions = {}
         for field in FIELDS:
-            # Gains/losses only among surviving records; deletion is reported separately.
+            # See ADR-076: compute gains/losses over surviving records only; report deletions separately
             surviving = set(ids) & set(bt) & set(at)
             transitions[field] = {
                 'populated_gains': sum(not bt[i][field]['populated'] and at[i][field]['populated'] for i in surviving),
@@ -153,7 +153,7 @@ def compare(before, after):
 
 def main():
     if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8')   # the report uses arrows; a cp1252 console or pipe would crash after the file was written
+        sys.stdout.reconfigure(encoding='utf-8')  # See ADR-076: guard Unicode arrow printing against cp1252 consoles after file write
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     capture = commands.add_parser('snapshot')
@@ -186,7 +186,7 @@ def main():
                 print(f"{field} | {' | '.join(cells)}")
             print('Counts are exposed non-null values. 0/0 means no baseline; see JSON for percentages, populated counts and attrition.')
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as exc:
-        # Do not echo subprocess arguments/environment or database output.
+        # See ADR-076: avoid echoing subprocess arguments, env, or DB output in error messages
         parser.exit(1, f'Coverage command failed ({type(exc).__name__}); check paths, manifest compatibility and development database health.\n')
 
 
