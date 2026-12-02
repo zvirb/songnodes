@@ -37,7 +37,6 @@ from uuid import UUID
 from datetime import datetime
 import argparse
 
-# Add common directory to path for secrets manager
 sys.path.insert(0, '/app/common')
 try:
     from secrets_manager import get_database_config
@@ -45,7 +44,6 @@ try:
 except ImportError:
     SECRETS_AVAILABLE = False
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -53,10 +51,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-# Camelot Wheel Harmonic Compatibility
-# https://en.wikipedia.org/wiki/Camelot_Wheel
 CAMELOT_WHEEL = {
-    # Major keys (outer wheel)
     'C Major': {'camelot': '8B', 'compatible': ['7B', '9B', '8A']},
     'G Major': {'camelot': '9B', 'compatible': ['8B', '10B', '9A']},
     'D Major': {'camelot': '10B', 'compatible': ['9B', '11B', '10A']},
@@ -70,7 +65,6 @@ CAMELOT_WHEEL = {
     'Bb Major': {'camelot': '6B', 'compatible': ['5B', '7B', '6A']},
     'F Major': {'camelot': '7B', 'compatible': ['6B', '8B', '7A']},
 
-    # Minor keys (inner wheel)
     'A Minor': {'camelot': '8A', 'compatible': ['7A', '9A', '8B']},
     'E Minor': {'camelot': '9A', 'compatible': ['8A', '10A', '9B']},
     'B Minor': {'camelot': '10A', 'compatible': ['9A', '11A', '10B']},
@@ -101,7 +95,6 @@ def calculate_compatible_keys(key: Optional[str]) -> List[str]:
 
     compatible_camelot_codes = CAMELOT_WHEEL[key]['compatible']
 
-    # Convert Camelot codes back to key names
     compatible_keys = []
     for name, data in CAMELOT_WHEEL.items():
         if data['camelot'] in compatible_camelot_codes:
@@ -152,15 +145,12 @@ def calculate_enrichment_completeness(track_data: Dict[str, Any]) -> float:
     for field in enrichable_fields:
         value = track_data.get(field)
         if value is not None:
-            # Check for non-empty arrays
             if isinstance(value, list):
                 if len(value) > 0:
                     populated_count += 1
-            # Check for non-empty strings
             elif isinstance(value, str):
                 if value.strip() != '':
                     populated_count += 1
-            # Numeric fields
             else:
                 populated_count += 1
 
@@ -231,14 +221,12 @@ class SilverTracksToGoldETL:
             Dictionary with playlist_appearances, first_seen_at, last_played_at
         """
         try:
-            # Count playlist appearances
             playlist_count = await conn.fetchval("""
                 SELECT COUNT(DISTINCT playlist_id)
                 FROM silver_playlist_tracks
                 WHERE track_id = $1
             """, silver_track_id)
 
-            # Get first and last playlist appearance dates
             dates = await conn.fetchrow("""
                 SELECT
                     MIN(sep.event_date) as first_seen_date,
@@ -284,22 +272,18 @@ class SilverTracksToGoldETL:
             artist_name = silver_track['artist_name']
             track_title = silver_track['track_title']
 
-            # Skip invalid tracks
             if not artist_name or not track_title:
                 logger.warning(f"Skipping track with missing artist/title (id={track_id})")
                 self.stats['skipped_invalid'] += 1
                 return False
 
-            # Calculate metrics
             enrichment_completeness = calculate_enrichment_completeness(silver_track)
             compatible_keys = calculate_compatible_keys(silver_track.get('key'))
             key_family = calculate_key_family(silver_track.get('key'))
             aggregated_metrics = await self.calculate_aggregated_metrics(conn, track_id)
 
-            # Create full track name for display
             full_track_name = f"{artist_name} - {track_title}"
 
-            # Get primary genre (first genre in array)
             genres = silver_track.get('genre') or []
             genre_primary = genres[0] if genres and len(genres) > 0 else None
 
@@ -308,14 +292,12 @@ class SilverTracksToGoldETL:
                 self.stats['tracks_created'] += 1
                 return True
 
-            # Check if track already exists in gold layer
             existing_id = await conn.fetchval("""
                 SELECT id FROM gold_track_analytics
                 WHERE silver_track_id = $1
             """, track_id)
 
             if existing_id:
-                # Update existing track
                 await conn.execute("""
                     UPDATE gold_track_analytics
                     SET artist_name = $2,
@@ -365,7 +347,6 @@ class SilverTracksToGoldETL:
                 logger.debug(f"Updated gold track: {full_track_name} (id={existing_id})")
                 self.stats['tracks_updated'] += 1
             else:
-                # Insert new track
                 gold_id = await conn.fetchval("""
                     INSERT INTO gold_track_analytics (
                         silver_track_id, artist_name, track_title, full_track_name,
@@ -444,8 +425,6 @@ class SilverTracksToGoldETL:
 
         try:
             async with self.pool.acquire() as conn:
-                # Query silver tracks that need processing
-                # Process all tracks to ensure gold layer is up-to-date
                 query = """
                     SELECT
                         id, bronze_id, artist_name, track_title,
@@ -472,9 +451,8 @@ class SilverTracksToGoldETL:
                     await self.close()
                     return self.stats
 
-                # Process each silver track
                 for silver_track in silver_tracks:
-                    # Use savepoint for error isolation (not full transaction)
+                    # See ADR-077: isolate per-row ETL failures with savepoints rather than aborting batch transaction
                     try:
                         async with conn.transaction():
                             await self.transform_silver_track(conn, dict(silver_track))
@@ -486,7 +464,6 @@ class SilverTracksToGoldETL:
         finally:
             await self.close()
 
-        # Report statistics
         duration = (datetime.now() - start_time).total_seconds()
 
         logger.info("="*80)
@@ -520,7 +497,6 @@ async def main():
     try:
         stats = await etl.run(limit=args.limit)
 
-        # Exit with error code if there were errors
         if stats['errors'] > 0:
             logger.error(f"ETL completed with {stats['errors']} errors")
             sys.exit(1)

@@ -24,14 +24,12 @@ from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from fastapi.responses import PlainTextResponse
 import httpx
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Import secrets manager for unified credential management
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -43,36 +41,31 @@ except ImportError as e:
     logger.warning("Falling back to environment variables")
     ResourceMonitor = None
 
-# Prometheus metrics
 transformation_tasks_total = Counter('transformation_tasks_total', 'Total transformation tasks', ['operation', 'status'])
 active_transformations = Gauge('active_transformations', 'Number of active transformations', ['operation'])
 transformation_duration = Histogram('transformation_duration_seconds', 'Transformation duration', ['operation'])
 processed_records = Counter('processed_records_total', 'Total records processed', ['source', 'status'])
 
-# Performance optimization metrics
 batch_operation_duration = Histogram('batch_operation_duration_seconds', 'Batch operation duration', ['operation_type'])
 batch_size_histogram = Histogram('batch_size', 'Batch operation sizes', ['operation_type'], buckets=[1, 10, 50, 100, 500, 1000, 2000, 5000])
 connection_pool_usage = Gauge('connection_pool_usage', 'Connection pool utilization')
 database_operation_duration = Histogram('database_operation_duration_seconds', 'Database operation duration', ['operation_type'])
 
-# Initialize FastAPI app
 app = FastAPI(
     title="Data Transformer Service",
     description="Transforms and normalizes music track data",
     version="1.0.0"
 )
 
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for non-security-conscious app
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Redis connection with connection pooling (2025 best practices)
-# Synchronous Redis client for simple operations (kept for backward compatibility)
+# See ADR-077: retain sync Redis client for backwards compatibility alongside async worker client
 redis_connection_pool = redis.ConnectionPool(
     host=os.getenv("REDIS_HOST", "redis"),
     port=int(os.getenv("REDIS_PORT", 6379)),
@@ -82,10 +75,8 @@ redis_connection_pool = redis.ConnectionPool(
 )
 redis_client = redis.Redis(connection_pool=redis_connection_pool)
 
-# Async Redis client for background workers (REQUIRED for async operations)
 async_redis_client: Optional[aioredis.Redis] = None
 
-# Database configuration
 DATABASE_CONFIG = {
     "host": os.getenv("POSTGRES_HOST", "db-connection-pool"),
     "port": int(os.getenv("POSTGRES_PORT", 6432)),
@@ -94,13 +85,9 @@ DATABASE_CONFIG = {
     "password": (os.getenv('POSTGRES_PASSWORD') or os.getenv('DATABASE_PASSWORD'))
 }
 
-# Database connection pool
 db_pool = None
 resource_monitor = None
 
-# =====================
-# Data Models
-# =====================
 
 class TransformationOperation(str, Enum):
     NORMALIZE = "normalize"
@@ -193,77 +180,61 @@ class TransformationResult(BaseModel):
     results: List[NormalizedTrack] = []
     errors: List[str] = []
 
-# =====================
-# Data Transformation Classes
-# =====================
 
 class DataNormalizer:
     """Normalizes raw track data to standard format"""
     
     def __init__(self):
         self.title_cleaners = [
-            (r'\s*\(.*?\)\s*', ''),  # Remove content in parentheses
-            (r'\s*\[.*?\]\s*', ''),  # Remove content in brackets
-            (r'\s+', ' '),           # Multiple spaces to single
-            (r'^\s+|\s+$', ''),      # Trim whitespace
+            (r'\s*\(.*?\)\s*', ''),
+            (r'\s*\[.*?\]\s*', ''),
+            (r'\s+', ' '),
+            (r'^\s+|\s+$', ''),
         ]
         
         self.artist_cleaners = [
-            (r'\s*feat\.?\s*.*$', ''),  # Remove featuring artists
-            (r'\s*ft\.?\s*.*$', ''),    # Remove ft. artists
-            (r'\s*vs\.?\s*.*$', ''),    # Remove vs. artists
-            (r'\s*&.*$', ''),           # Remove & collaborations
-            (r'\s+', ' '),              # Multiple spaces to single
-            (r'^\s+|\s+$', ''),         # Trim whitespace
+            (r'\s*feat\.?\s*.*$', ''),
+            (r'\s*ft\.?\s*.*$', ''),
+            (r'\s*vs\.?\s*.*$', ''),
+            (r'\s*&.*$', ''),
+            (r'\s+', ' '),
+            (r'^\s+|\s+$', ''),
         ]
         
         self.genre_mapping = {
-            # Electronic genres
             'house': 'House', 'tech house': 'Tech House', 'techno': 'Techno',
             'trance': 'Trance', 'progressive': 'Progressive', 'dubstep': 'Dubstep',
             'drum and bass': 'Drum & Bass', 'dnb': 'Drum & Bass',
             'ambient': 'Ambient', 'downtempo': 'Downtempo',
-            # Hip-hop genres
             'hip hop': 'Hip-Hop', 'rap': 'Hip-Hop', 'trap': 'Trap',
-            # Rock genres
             'rock': 'Rock', 'alternative': 'Alternative Rock', 'indie': 'Indie Rock',
-            # Pop genres
             'pop': 'Pop', 'indie pop': 'Indie Pop',
-            # Other
             'jazz': 'Jazz', 'classical': 'Classical', 'reggae': 'Reggae'
         }
     
     async def normalize_track(self, track_data: TrackData) -> NormalizedTrack:
         """Normalize a single track"""
         try:
-            # Generate unique ID
             track_id = self._generate_track_id(track_data)
             
-            # Clean and normalize fields
             title = self._clean_title(track_data.title or "Unknown Title")
             artist = self._clean_artist(track_data.artist)
 
-            # Skip tracks without valid artists
             if not artist:
                 return None
             album = self._clean_text(track_data.album) if track_data.album else None
             genre = self._normalize_genre(track_data.genre) if track_data.genre else None
             label = self._clean_text(track_data.label) if track_data.label else None
             
-            # Parse dates and durations
             release_date = self._parse_date(track_data.release_date) if track_data.release_date else None
             duration_seconds = self._parse_duration(track_data.duration) if track_data.duration else None
             
-            # Parse BPM
             bpm = self._parse_bpm(track_data.bpm) if track_data.bpm else None
             
-            # Normalize key
             key = self._normalize_key(track_data.key) if track_data.key else None
             
-            # Generate fingerprint for deduplication
             fingerprint = self._generate_fingerprint(title, artist, album)
             
-            # Calculate confidence score
             confidence_score = self._calculate_confidence(track_data)
             
             normalized_track = NormalizedTrack(
@@ -332,7 +303,6 @@ class DataNormalizer:
         if not date_str:
             return None
         
-        # Common date formats
         date_formats = [
             "%Y-%m-%d",
             "%Y/%m/%d",
@@ -358,23 +328,20 @@ class DataNormalizer:
         if not duration_str:
             return None
         
-        # Handle different duration formats
         duration_str = str(duration_str).strip()
         
-        # Format: MM:SS or HH:MM:SS
         if ':' in duration_str:
             parts = duration_str.split(':')
             try:
-                if len(parts) == 2:  # MM:SS
+                if len(parts) == 2:
                     minutes, seconds = map(int, parts)
                     return minutes * 60 + seconds
-                elif len(parts) == 3:  # HH:MM:SS
+                elif len(parts) == 3:
                     hours, minutes, seconds = map(int, parts)
                     return hours * 3600 + minutes * 60 + seconds
             except ValueError:
                 pass
         
-        # Format: seconds only
         try:
             return int(float(duration_str))
         except ValueError:
@@ -388,7 +355,6 @@ class DataNormalizer:
         
         try:
             bpm = int(float(str(bpm_value)))
-            # Validate reasonable BPM range
             if 50 <= bpm <= 200:
                 return bpm
             else:
@@ -403,7 +369,6 @@ class DataNormalizer:
         if not key_str:
             return None
         
-        # Standard key mapping
         key_mapping = {
             'c': 'C', 'c#': 'C#', 'db': 'Db', 'd': 'D', 'd#': 'D#', 'eb': 'Eb',
             'e': 'E', 'f': 'F', 'f#': 'F#', 'gb': 'Gb', 'g': 'G', 'g#': 'G#',
@@ -412,7 +377,6 @@ class DataNormalizer:
         
         key_clean = key_str.strip().lower()
         
-        # Handle major/minor notation
         if key_clean.endswith('m') or key_clean.endswith('min'):
             key_note = key_clean.replace('m', '').replace('in', '').strip()
             if key_note in key_mapping:
@@ -422,7 +386,7 @@ class DataNormalizer:
             if key_note in key_mapping:
                 return key_mapping[key_note]
         
-        return key_str  # Return original if can't normalize
+        return key_str
     
     def _generate_track_id(self, track_data: TrackData) -> str:
         """Generate unique track ID"""
@@ -442,13 +406,11 @@ class DataNormalizer:
         """Calculate confidence score based on data completeness"""
         score = 0.0
         
-        # Required fields
         if track_data.title:
             score += 0.3
         if track_data.artist:
             score += 0.3
         
-        # Optional but valuable fields
         if track_data.album:
             score += 0.1
         if track_data.genre:
@@ -475,15 +437,12 @@ class DataEnricher:
     async def enrich_track(self, track: NormalizedTrack) -> NormalizedTrack:
         """Enrich track with external data"""
         try:
-            # Add genre classification
             if not track.genre:
                 track.genre = await self._classify_genre(track)
             
-            # Add missing metadata
             if not track.bpm:
                 track.bpm = await self._estimate_bpm(track)
             
-            # Update confidence score
             track.confidence_score = min(track.confidence_score + 0.1, 1.0)
             
             return track
@@ -494,16 +453,13 @@ class DataEnricher:
     
     async def _classify_genre(self, track: NormalizedTrack) -> Optional[str]:
         """Classify genre based on track metadata"""
-        # Simple genre classification based on patterns
         title_lower = track.title.lower()
         artist_lower = track.artist.lower()
         
-        # Electronic music patterns
         if any(pattern in title_lower for pattern in ['remix', 'mix', 'edit', 'bootleg']):
             if track.bpm and track.bpm > 120:
                 return "Electronic"
         
-        # Classical patterns
         if any(pattern in title_lower for pattern in ['symphony', 'concerto', 'sonata', 'prelude']):
             return "Classical"
         
@@ -514,7 +470,6 @@ class DataEnricher:
         if not track.genre:
             return None
         
-        # Genre-based BPM ranges
         bpm_ranges = {
             "House": (120, 130),
             "Tech House": (125, 132),
@@ -528,14 +483,10 @@ class DataEnricher:
         
         if track.genre in bpm_ranges:
             min_bpm, max_bpm = bpm_ranges[track.genre]
-            # Return middle of range as estimate
             return (min_bpm + max_bpm) // 2
         
         return None
 
-# =====================
-# Transformation Engine
-# =====================
 
 class TransformationEngine:
     """Main transformation processing engine"""
@@ -551,17 +502,14 @@ class TransformationEngine:
         task.status = ProcessingStatus.PROCESSING
         task.started_at = start_time
         
-        # Store task status in Redis
         await self._update_task_status(task)
         
         try:
-            # Convert source_data to list if single item
             if isinstance(task.source_data, TrackData):
                 input_data = [task.source_data]
             else:
                 input_data = task.source_data
             
-            # Process based on operation type
             if task.operation == TransformationOperation.NORMALIZE:
                 results = await self._normalize_tracks(input_data)
             elif task.operation == TransformationOperation.CLEAN:
@@ -573,11 +521,9 @@ class TransformationEngine:
             else:
                 raise ValueError(f"Unsupported operation: {task.operation}")
             
-            # Update task status
             task.status = ProcessingStatus.COMPLETED
             task.completed_at = datetime.now()
             
-            # Calculate metrics
             processing_time = (task.completed_at - start_time).total_seconds()
             
             result = TransformationResult(
@@ -592,14 +538,12 @@ class TransformationEngine:
                 results=results
             )
             
-            # Update metrics
             transformation_tasks_total.labels(
                 operation=task.operation.value,
                 status="success"
             ).inc()
             transformation_duration.labels(operation=task.operation.value).observe(processing_time)
             
-            # Store result in database
             await self._store_results(result)
             
             return result
@@ -653,10 +597,8 @@ class TransformationEngine:
     
     async def _enrich_tracks(self, tracks: List[TrackData]) -> List[NormalizedTrack]:
         """Enrich tracks with additional metadata"""
-        # First normalize
         normalized_tracks = await self._normalize_tracks(tracks)
         
-        # Then enrich
         enriched_tracks = []
         for track in normalized_tracks:
             try:
@@ -664,7 +606,7 @@ class TransformationEngine:
                 enriched_tracks.append(enriched)
             except Exception as e:
                 logger.error(f"Failed to enrich track {track.id}: {str(e)}")
-                enriched_tracks.append(track)  # Keep original if enrichment fails
+                enriched_tracks.append(track)  # See ADR-077: preserve original track record if enrichment fails
         
         return enriched_tracks
     
@@ -672,7 +614,6 @@ class TransformationEngine:
         """Remove duplicate tracks"""
         normalized_tracks = await self._normalize_tracks(tracks)
         
-        # Group by fingerprint
         fingerprint_groups = {}
         for track in normalized_tracks:
             fingerprint = track.fingerprint
@@ -680,13 +621,11 @@ class TransformationEngine:
                 fingerprint_groups[fingerprint] = []
             fingerprint_groups[fingerprint].append(track)
         
-        # Keep highest confidence track from each group
         deduplicated = []
         for tracks_group in fingerprint_groups.values():
             if len(tracks_group) == 1:
                 deduplicated.append(tracks_group[0])
             else:
-                # Keep track with highest confidence
                 best_track = max(tracks_group, key=lambda t: t.confidence_score)
                 deduplicated.append(best_track)
                 logger.info(f"Deduplicated {len(tracks_group)} tracks to 1")
@@ -697,26 +636,22 @@ class TransformationEngine:
         """Update task status in Redis"""
         task_key = f"transformation:task:{task.id}"
         redis_client.hset(task_key, mapping=task.dict())
-        redis_client.expire(task_key, 86400)  # Expire after 24 hours
+        redis_client.expire(task_key, 86400)
     
     async def _store_results(self, result: TransformationResult):
         """Store transformation results in database with optimized batch operations"""
         if not db_pool:
             return
         
-        # Performance measurement
         store_start_time = datetime.now()
         
         try:
-            # Monitor connection pool usage
             if hasattr(db_pool, '_holders'):
                 pool_usage = len(db_pool._holders) / db_pool._maxsize if db_pool._maxsize > 0 else 0
                 connection_pool_usage.set(pool_usage)
             
             async with db_pool.acquire() as conn:
-                # Use a transaction for atomic batch operations
                 async with conn.transaction():
-                    # Store transformation result record
                     db_start = datetime.now()
                     await conn.execute("""
                         INSERT INTO transformation_results 
@@ -729,15 +664,12 @@ class TransformationEngine:
                     db_duration = (datetime.now() - db_start).total_seconds()
                     database_operation_duration.labels(operation_type="insert_result").observe(db_duration)
                     
-                    # OPTIMIZED: Batch INSERT for normalized tracks
                     if result.results:
                         batch_start = datetime.now()
                         batch_size = len(result.results)
                         
-                        # Record batch size metrics
                         batch_size_histogram.labels(operation_type="track_insert").observe(batch_size)
                         
-                        # Prepare batch data for all tracks
                         batch_data = []
                         for track in result.results:
                             batch_data.append((
@@ -748,7 +680,6 @@ class TransformationEngine:
                                 json.dumps(track.metadata), track.normalized_at
                             ))
                         
-                        # Single batch operation instead of N individual INSERTs
                         await conn.executemany("""
                             INSERT INTO normalized_tracks 
                             (id, source, source_id, title, artist, album, genre, label,
@@ -761,12 +692,10 @@ class TransformationEngine:
                             normalized_at = EXCLUDED.normalized_at
                         """, batch_data)
                         
-                        # Record batch operation metrics
                         batch_duration = (datetime.now() - batch_start).total_seconds()
                         batch_operation_duration.labels(operation_type="track_batch_insert").observe(batch_duration)
                         database_operation_duration.labels(operation_type="batch_insert").observe(batch_duration)
                         
-                        # Log performance improvement with detailed metrics
                         store_duration = (datetime.now() - store_start_time).total_seconds()
                         avg_per_track = (store_duration / batch_size * 1000) if batch_size > 0 else 0
                         throughput = batch_size / store_duration if store_duration > 0 else 0
@@ -774,7 +703,6 @@ class TransformationEngine:
                         logger.info(f"PERFORMANCE: Batch stored {batch_size} tracks in {store_duration:.3f}s "
                                   f"(avg {avg_per_track:.1f}ms per track, {throughput:.1f} tracks/sec)")
                         
-                        # Performance threshold monitoring
                         if store_duration > 1.0:
                             logger.warning(f"SLOW_BATCH: Batch operation took {store_duration:.3f}s for {batch_size} tracks")
                         elif store_duration < 0.1:
@@ -784,12 +712,8 @@ class TransformationEngine:
             store_duration = (datetime.now() - store_start_time).total_seconds()
             logger.error(f"Failed to store results after {store_duration:.3f}s: {str(e)}")
 
-# Initialize transformation engine
 transformation_engine = TransformationEngine()
 
-# =====================
-# Database Initialization
-# =====================
 
 async def init_redis():
     """Initialize async Redis client for background workers"""
@@ -799,8 +723,7 @@ async def init_redis():
         redis_port = int(os.getenv("REDIS_PORT", 6379))
         redis_password = os.getenv("REDIS_PASSWORD")
 
-        # Create async Redis connection pool with minimal, tested parameters
-        # FIXED: Use only parameters confirmed to work in WebSocket API
+        # See ADR-077: restrict async Redis pool args to parameters verified with redis-py
         pool = aioredis.ConnectionPool(
             host=redis_host,
             port=redis_port,
@@ -809,10 +732,8 @@ async def init_redis():
             decode_responses=True
         )
 
-        # Create Redis client from pool
         async_redis_client = aioredis.Redis(connection_pool=pool)
 
-        # Test connection
         await async_redis_client.ping()
         logger.info("✅ Async Redis client initialized successfully with connection pool")
 
@@ -825,7 +746,6 @@ async def init_database():
     """Initialize database connection pool with optimized configuration for batch operations and automatic retry"""
     global db_pool, resource_monitor
 
-    # Get reconnection settings from environment
     reconnect_enabled = os.getenv("DB_RECONNECT_ENABLED", "true").lower() == "true"
     max_retries = int(os.getenv("DB_RECONNECT_MAX_RETRIES", "5"))
     retry_interval = int(os.getenv("DB_RECONNECT_INTERVAL", "5"))
@@ -833,20 +753,18 @@ async def init_database():
     retry_count = 0
     while retry_count < max_retries:
         try:
-            # Optimized pool configuration for batch operations
             pool_config = {
                 **DATABASE_CONFIG,
-                "min_size": 10,          # Increased minimum connections for consistent performance
-                "max_size": 50,          # Increased maximum for high throughput
-                "command_timeout": 60,   # Increased timeout for batch operations
-                # Note: server_settings removed - asyncpg handles these automatically
+                "min_size": 10,
+                "max_size": 50,
+                "command_timeout": 60,
+                # See ADR-077: omit custom server_settings because asyncpg manages pool defaults
             }
 
             db_pool = await asyncpg.create_pool(**pool_config)
             logger.info("✅ Optimized database connection pool initialized with batch operation support")
             logger.info(f"Pool configuration: min_size=10, max_size=50, command_timeout=60s")
 
-            # Initialize resource monitor
             if ResourceMonitor:
                 resource_monitor = ResourceMonitor(
                     service_name="data-transformer",
@@ -854,7 +772,6 @@ async def init_database():
                 )
                 logger.info("✅ Resource monitor initialized")
 
-            # Create tables if they don't exist
             async with db_pool.acquire() as conn:
                 await conn.execute("""
                     CREATE TABLE IF NOT EXISTS normalized_tracks (
@@ -896,7 +813,6 @@ async def init_database():
                     );
                 """)
 
-            # Successfully initialized
             logger.info(f"✅ Database tables verified/created successfully")
             return
 
@@ -913,9 +829,6 @@ async def init_database():
                     logger.warning("DB_RECONNECT_ENABLED=false, not retrying")
                 break
 
-# =====================
-# Background Workers
-# =====================
 
 async def task_processor():
     """Background worker to process transformation tasks from Redis queue with robust async handling
@@ -936,36 +849,29 @@ async def task_processor():
 
     while True:
         try:
-            # Use async blpop with timeout (non-blocking for event loop)
             try:
-                # blpop with 5-second timeout - returns None if queue empty (NOT an error)
+                # See ADR-077: treat 5s async blpop empty-queue timeouts as normal, not errors
                 task_data = await async_redis_client.blpop(["transformation:queue"], timeout=5)
             except aioredis.ConnectionError as e:
-                # Connection error - needs exponential backoff
                 consecutive_errors += 1
                 logger.error(f"Redis connection error (attempt {consecutive_errors}): {str(e)}")
                 await asyncio.sleep(min(5 * consecutive_errors, 60))
                 continue
             except aioredis.TimeoutError:
-                # Timeout is NORMAL when queue is empty - don't log as error
                 consecutive_errors = 0
                 await asyncio.sleep(1)
                 continue
             except Exception as e:
-                # Unexpected Redis error
                 logger.warning(f"Unexpected Redis error: {str(e)}")
                 await asyncio.sleep(5)
                 continue
 
-            # Successfully got response from Redis
             consecutive_errors = 0
 
             if task_data is None:
-                # Timeout - no tasks in queue (this is normal)
                 await asyncio.sleep(1)
                 continue
 
-            # Task retrieved successfully
             queue_name, task_json = task_data
 
             try:
@@ -974,7 +880,6 @@ async def task_processor():
 
                 logger.info(f"Processing transformation task: {task.id} (operation: {task.operation.value})")
 
-                # Process task with metrics
                 active_transformations.labels(operation=task.operation.value).inc()
                 try:
                     result = await transformation_engine.process_task(task)
@@ -989,7 +894,6 @@ async def task_processor():
             except Exception as e:
                 logger.error(f"Error parsing task: {str(e)}")
 
-            # Check for too many consecutive errors
             if consecutive_errors >= max_consecutive_errors:
                 logger.critical(f"Task processor experienced {consecutive_errors} consecutive errors. Pausing for recovery.")
                 consecutive_errors = 0
@@ -999,19 +903,14 @@ async def task_processor():
             logger.info("Task processor cancelled - shutting down gracefully")
             break
         except Exception as e:
-            # Catch-all for unexpected errors
             logger.error(f"Unexpected error in task processor loop: {str(e)}", exc_info=True)
             consecutive_errors += 1
             await asyncio.sleep(min(5 * consecutive_errors, 60))
 
-# =====================
-# API Endpoints
-# =====================
 
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup"""
-    # Validate secrets on startup
     try:
         if not validate_secrets():
             logger.error("❌ Required secrets missing - exiting")
@@ -1020,13 +919,10 @@ async def startup_event():
     except NameError:
         logger.warning("⚠️ Secrets manager not available - skipping validation")
 
-    # Initialize async Redis client (REQUIRED before task processor)
     await init_redis()
 
-    # Initialize database connection pool
     await init_database()
 
-    # Start background workers
     asyncio.create_task(task_processor())
 
     logger.info("✅ Data Transformer Service started successfully")
@@ -1046,16 +942,12 @@ async def health_check():
     from fastapi import HTTPException
 
     try:
-        # Check resource thresholds first (memory, DB pool)
         if resource_monitor and ResourceMonitor:
             try:
-                # Check system memory
                 memory_check = resource_monitor.check_memory()
 
-                # Check database pool
                 pool_check = resource_monitor.check_database_pool()
 
-                # If any critical threshold exceeded, return 503
                 if memory_check.get("status") == "critical" or pool_check.get("status") == "critical":
                     return JSONResponse(
                         status_code=503,
@@ -1071,10 +963,8 @@ async def health_check():
                         }
                     )
             except HTTPException as he:
-                # Resource threshold exceeded - return 503
                 raise he
 
-        # Check database connection
         db_status = "healthy"
         db_response_time = None
         pool_stats = {}
@@ -1084,9 +974,8 @@ async def health_check():
                 db_start = datetime.now()
                 async with db_pool.acquire() as conn:
                     await conn.fetchval("SELECT 1")
-                db_response_time = (datetime.now() - db_start).total_seconds() * 1000  # ms
+                db_response_time = (datetime.now() - db_start).total_seconds() * 1000
 
-                # Get connection pool statistics
                 if hasattr(db_pool, '_holders') and hasattr(db_pool, '_maxsize'):
                     pool_stats = {
                         "active_connections": len(db_pool._holders),
@@ -1100,7 +989,6 @@ async def health_check():
         else:
             db_status = "not_initialized"
 
-        # Check Redis connection (use async client for accurate health check)
         redis_status = "healthy"
         redis_response_time = None
         async_redis_status = "healthy"
@@ -1108,7 +996,7 @@ async def health_check():
             if async_redis_client:
                 redis_start = datetime.now()
                 await async_redis_client.ping()
-                redis_response_time = (datetime.now() - redis_start).total_seconds() * 1000  # ms
+                redis_response_time = (datetime.now() - redis_start).total_seconds() * 1000
             else:
                 async_redis_status = "not_initialized"
                 redis_status = "degraded"
@@ -1117,11 +1005,10 @@ async def health_check():
             async_redis_status = "unhealthy"
             logger.error(f"Redis health check failed: {str(e)}")
 
-        # Performance status assessment
         performance_status = "optimal"
         performance_issues = []
 
-        if db_response_time and db_response_time > 100:  # > 100ms is concerning
+        if db_response_time and db_response_time > 100:
             performance_status = "degraded"
             performance_issues.append(f"Database response time: {db_response_time:.1f}ms")
 
@@ -1155,7 +1042,6 @@ async def health_check():
             }
         }
 
-        # Add resource monitoring checks
         if resource_monitor:
             health_response['resources'] = {
                 'memory': resource_monitor.check_memory(),
@@ -1168,7 +1054,6 @@ async def health_check():
         return health_response
 
     except HTTPException:
-        # Re-raise 503 errors from resource checks
         raise
     except Exception as e:
         logger.error(f"Health check failed: {str(e)}")
@@ -1185,17 +1070,14 @@ async def health_check():
 @app.post("/transform")
 async def submit_transformation_task(task: TransformationTask):
     """Submit a transformation task"""
-    # Generate task ID if not provided
     if not task.id:
         task.id = f"transform_{datetime.now().timestamp()}"
     
     task.created_at = datetime.now()
     
-    # Add to Redis queue
     task_json = json.dumps(task.dict(), default=str)
     redis_client.rpush("transformation:queue", task_json)
     
-    # Store task metadata
     task_key = f"transformation:task:{task.id}"
     redis_client.hset(task_key, mapping=task.dict())
     redis_client.expire(task_key, 86400)
@@ -1236,14 +1118,12 @@ async def get_transformation_stats():
     
     try:
         async with db_pool.acquire() as conn:
-            # Get counts by source
             source_counts = await conn.fetch("""
                 SELECT source, COUNT(*) as count
                 FROM normalized_tracks
                 GROUP BY source
             """)
             
-            # Get recent transformations
             recent_transformations = await conn.fetch("""
                 SELECT operation, status, COUNT(*) as count
                 FROM transformation_results
@@ -1251,7 +1131,6 @@ async def get_transformation_stats():
                 GROUP BY operation, status
             """)
             
-            # Get quality metrics
             quality_stats = await conn.fetchrow("""
                 SELECT 
                     AVG(confidence_score) as avg_confidence,
