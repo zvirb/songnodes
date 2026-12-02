@@ -3448,3 +3448,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile tests/fakes/fake_music_services.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt7-tests-library-reconcile-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT9` (`tests/library_model/`).
 <!-- SLOT:CMT8 END -->
+
+<!-- SLOT:CMT9 BEGIN -->
+### CMT9 — Comment ratchet cleanup for `tests/library_model` (completed 2026-12-02)
+- Scope: Deleted 6 comments across `tests/library_model/{test_reconcile_view_sql.py,test_saved_sets_outbox.py}` (3 tautologies + 3-line excuse above `pass` in `test_apply_migrations_if_postgres_available` after filing https://github.com/zvirb/songnodes/issues/26) (6 deleted / 0 moved / 0 left), and added `tests/library_model` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `PYTHONPATH=services python -m pytest tests/library_model tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (12 passed: 5 + 7), `python3 scripts/check_comments.py --check --diff cmt8-tests-fakes-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT10` (`tests/live/`).
+<!-- SLOT:CMT9 END -->
