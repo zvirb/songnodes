@@ -102,3 +102,4 @@ services/metadata-enrichment
 frontend/src/components/PathfinderPanel
 frontend/src/components/IntelligentBrowser
 frontend/src/components/ds
+frontend/src/components/GraphVisualization.tsx
