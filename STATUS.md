@@ -3525,3 +3525,11 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile tests/performance/load_tests.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt18-docs-scripts-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT20` (`services/db-connection-pool/`).
 <!-- SLOT:CMT19 END -->
+
+<!-- SLOT:CMT20 BEGIN -->
+### CMT20 — Comment ratchet cleanup for `services/db-connection-pool` (completed 2026-12-02)
+- Scope: Deleted 27 comments in `services/db-connection-pool/main.py` (25 tautologies, 1 stale LLM artifact `# ... (rest of the file)`, 1 CORS excuse on line 288 after filing https://github.com/zvirb/songnodes/issues/40), moved 2 Decision Records on PgBouncer admin pool sizing and startup delay (lines 95, 107) to `docs/adr/ADR-015-pgbouncer-dual-pool-startup-delay.md` (27 deleted / 2 moved / 0 left), and added `services/db-connection-pool` to `scripts/comment-ratchet-modules.txt`.
+- Separate flag (not refactored): `services/db-connection-pool/main.py` has a mid-file import `from fastapi.responses import JSONResponse, PlainTextResponse` right above `/metrics`.
+- Checks passed: `python -m py_compile services/db-connection-pool/main.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt19-tests-performance-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT21` (`scrapers/scripts/`).
+<!-- SLOT:CMT20 END -->
