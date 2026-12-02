@@ -3518,3 +3518,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile docs/design-system/build_standalone.py docs/design-system/gen_code_reference.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt17-gold-layer-processor-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT19` (`tests/performance/`).
 <!-- SLOT:CMT18 END -->
+
+<!-- SLOT:CMT19 BEGIN -->
+### CMT19 — Comment ratchet cleanup for `tests/performance` (completed 2026-12-02)
+- Scope: Deleted 23 comments in `tests/performance/load_tests.py` (22 tautologies + 1 excuse `# This could be logged to a metrics system` on line 317 after filing https://github.com/zvirb/songnodes/issues/38), moved 3 Decision Records on expected non-200 status codes to `docs/adr/ADR-014-load-test-acceptable-status-codes.md` (lines 76, 131, 397) (23 deleted / 3 moved / 0 left), and added `tests/performance` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/performance/load_tests.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt18-docs-scripts-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT20` (`services/db-connection-pool/`).
+<!-- SLOT:CMT19 END -->

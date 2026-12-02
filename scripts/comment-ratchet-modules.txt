@@ -22,3 +22,4 @@ tests/scope_guard
 tests/fixtures
 services/gold_layer_processor.py
 docs
+tests/performance
