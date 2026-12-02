@@ -1,6 +1,3 @@
-/**
- * Fastify type declarations for Enhanced Visualization Service
- */
 
 import { DatabaseService } from '../services/database.js';
 import { RedisService } from '../services/redis.js';

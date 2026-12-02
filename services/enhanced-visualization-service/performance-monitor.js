@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Performance Monitoring Tool
- * Continuous monitoring of system resources and service performance
- */
 
 import { performance } from 'perf_hooks';
 import { exec } from 'child_process';
@@ -13,8 +9,8 @@ const execAsync = promisify(exec);
 
 const config = {
   monitoring: {
-    interval: 5000, // 5 seconds
-    duration: 300000, // 5 minutes
+    interval: 5000,
+    duration: 300000,
     services: [
       'enhanced-visualization-service',
       'musicdb-postgres',
@@ -22,9 +18,9 @@ const config = {
     ]
   },
   thresholds: {
-    cpu: 80, // 80% CPU usage
-    memory: 80, // 80% memory usage
-    responseTime: 1000, // 1 second response time
+    cpu: 80,
+    memory: 80,
+    responseTime: 1000,
   }
 };
 
@@ -78,19 +74,15 @@ class PerformanceMonitor {
 
   async getSystemMetrics() {
     try {
-      // CPU usage
       const cpuResult = await execAsync("top -bn1 | grep 'Cpu(s)' | awk '{print $2}' | cut -d'%' -f1");
       const cpuUsage = parseFloat(cpuResult.stdout.trim()) || 0;
 
-      // Memory usage
       const memResult = await execAsync("free | grep Mem | awk '{printf \"%.1f\", $3/$2 * 100.0}'");
       const memUsage = parseFloat(memResult.stdout.trim()) || 0;
 
-      // Load average
       const loadResult = await execAsync("uptime | awk -F'load average:' '{print $2}' | awk '{print $1}' | sed 's/,//'");
       const loadAverage = parseFloat(loadResult.stdout.trim()) || 0;
 
-      // Disk usage
       const diskResult = await execAsync("df -h / | awk 'NR==2{printf \"%s\", $5}' | sed 's/%//'");
       const diskUsage = parseFloat(diskResult.stdout.trim()) || 0;
 
@@ -116,12 +108,10 @@ class PerformanceMonitor {
     
     for (const service of config.monitoring.services) {
       try {
-        // Check if container is running
         const runningResult = await execAsync(`docker ps --filter "name=${service}" --format "{{.Names}}"`);
         const isRunning = runningResult.stdout.trim() === service;
 
         if (isRunning) {
-          // Get container stats
           const statsResult = await execAsync(`docker stats ${service} --no-stream --format "table {{.CPUPerc}},{{.MemUsage}},{{.NetIO}},{{.BlockIO}}"`);
           const statsLines = statsResult.stdout.trim().split('\n');
           
@@ -151,7 +141,6 @@ class PerformanceMonitor {
   async getServiceMetrics() {
     const services = {};
 
-    // Test enhanced-visualization-service
     try {
       const startTime = performance.now();
       const healthResult = await execAsync('curl -s -o /dev/null -w "%{http_code}" http://localhost:8090/health');
@@ -170,7 +159,6 @@ class PerformanceMonitor {
       };
     }
 
-    // Test database
     try {
       const startTime = performance.now();
       const dbResult = await execAsync('pg_isready -h localhost -p 5433 -U musicdb_user');
@@ -187,7 +175,6 @@ class PerformanceMonitor {
       };
     }
 
-    // Test Redis
     try {
       const startTime = performance.now();
       const redisResult = await execAsync('redis-cli -h localhost -p 6380 ping');
@@ -209,11 +196,9 @@ class PerformanceMonitor {
 
   async getNetworkMetrics() {
     try {
-      // Network connections
       const connectionsResult = await execAsync("netstat -an | grep ':80\\|:443\\|:8080\\|:8090\\|:5433\\|:6380' | wc -l");
       const activeConnections = parseInt(connectionsResult.stdout.trim()) || 0;
 
-      // Network traffic (bytes in/out)
       const trafficResult = await execAsync("cat /proc/net/dev | grep eth0 | awk '{print $2,$10}' || echo '0 0'");
       const [bytesIn, bytesOut] = trafficResult.stdout.trim().split(' ').map(x => parseInt(x) || 0);
 
@@ -235,7 +220,6 @@ class PerformanceMonitor {
   analyzeMetrics(metrics) {
     const timestamp = metrics.timestamp;
 
-    // Check system thresholds
     if (metrics.system.cpu > config.thresholds.cpu) {
       this.alerts.push({
         timestamp,
@@ -254,7 +238,6 @@ class PerformanceMonitor {
       });
     }
 
-    // Check service response times
     Object.entries(metrics.services).forEach(([service, data]) => {
       if (data.responseTime && data.responseTime > config.thresholds.responseTime) {
         this.alerts.push({
@@ -275,7 +258,6 @@ class PerformanceMonitor {
       }
     });
 
-    // Check container status
     Object.entries(metrics.containers).forEach(([container, data]) => {
       if (!data.running) {
         this.alerts.push({
@@ -289,11 +271,9 @@ class PerformanceMonitor {
   }
 
   printCurrentMetrics(metrics) {
-    // System metrics
     console.log('🖥️  System:');
     console.log(`   CPU: ${metrics.system.cpu.toFixed(1)}%  Memory: ${metrics.system.memory.toFixed(1)}%  Load: ${metrics.system.loadAverage.toFixed(2)}`);
 
-    // Container status
     console.log('📦 Containers:');
     Object.entries(metrics.containers).forEach(([name, data]) => {
       const status = data.running ? '🟢' : '🔴';
@@ -301,7 +281,6 @@ class PerformanceMonitor {
       console.log(`   ${status} ${name}: CPU=${cpu} Mem=${data.memory || 'N/A'}`);
     });
 
-    // Service status
     console.log('🔧 Services:');
     Object.entries(metrics.services).forEach(([name, data]) => {
       const status = data.available ? '🟢' : '🔴';
@@ -309,12 +288,10 @@ class PerformanceMonitor {
       console.log(`   ${status} ${name}: ${responseTime}`);
     });
 
-    // Network
     console.log(`🌐 Network: ${metrics.network.activeConnections} connections`);
 
-    // Recent alerts
     const recentAlerts = this.alerts.filter(alert => 
-      Date.now() - new Date(alert.timestamp).getTime() < 30000 // Last 30 seconds
+      Date.now() - new Date(alert.timestamp).getTime() < 30000
     );
 
     if (recentAlerts.length > 0) {
@@ -340,7 +317,6 @@ class PerformanceMonitor {
     console.log(`  Alerts: ${this.alerts.length}`);
 
     if (this.metrics.length > 0) {
-      // Calculate averages
       const avgCpu = this.metrics.reduce((sum, m) => sum + m.system.cpu, 0) / this.metrics.length;
       const avgMemory = this.metrics.reduce((sum, m) => sum + m.system.memory, 0) / this.metrics.length;
       const maxCpu = Math.max(...this.metrics.map(m => m.system.cpu));
@@ -350,7 +326,6 @@ class PerformanceMonitor {
       console.log(`  CPU - Avg: ${avgCpu.toFixed(1)}%  Max: ${maxCpu.toFixed(1)}%`);
       console.log(`  Memory - Avg: ${avgMemory.toFixed(1)}%  Max: ${maxMemory.toFixed(1)}%`);
 
-      // Service availability
       console.log(`\n🔧 SERVICE AVAILABILITY:`);
       const services = ['enhancedVisualization', 'database', 'redis'];
       services.forEach(service => {
@@ -360,7 +335,6 @@ class PerformanceMonitor {
       });
     }
 
-    // Alert summary
     if (this.alerts.length > 0) {
       console.log(`\n🚨 ALERT SUMMARY:`);
       const alertTypes = {};
@@ -383,7 +357,6 @@ class PerformanceMonitor {
       }
     }
 
-    // Recommendations
     console.log(`\n💡 RECOMMENDATIONS:`);
     if (avgCpu > 70) {
       console.log(`  • High CPU usage detected - consider optimizing or scaling`);
@@ -398,7 +371,6 @@ class PerformanceMonitor {
       console.log(`  • Slow response times detected - optimize service performance`);
     }
 
-    // Write detailed report
     await this.writeDetailedReport();
     
     console.log('\n='.repeat(70));
@@ -457,7 +429,6 @@ class PerformanceMonitor {
   }
 }
 
-// Handle graceful shutdown
 process.on('SIGINT', () => {
   console.log('\n🛑 Received SIGINT, stopping monitor...');
   if (monitor) {
@@ -466,6 +437,5 @@ process.on('SIGINT', () => {
   process.exit(0);
 });
 
-// Create and start monitor
 const monitor = new PerformanceMonitor();
 monitor.start().catch(console.error);

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Comprehensive Performance Testing Coordinator
- * Runs all performance tests and generates a unified report
- */
 
 import { exec } from 'child_process';
 import { promisify } from 'util';
@@ -46,18 +42,14 @@ class PerformanceTestCoordinator {
     console.log('='.repeat(80));
 
     try {
-      // Create output directory
       await this.ensureOutputDirectory();
 
-      // Check system prerequisites
       await this.checkPrerequisites();
 
-      // Run all performance tests
       for (const test of config.tests) {
         await this.runTest(test);
       }
 
-      // Generate unified report
       await this.generateUnifiedReport();
 
       console.log('\n🎉 All performance tests completed!');
@@ -121,8 +113,8 @@ class PerformanceTestCoordinator {
     try {
       const result = await execAsync(`node ${test.script}`, {
         cwd: process.cwd(),
-        timeout: 300000, // 5 minute timeout
-        maxBuffer: 1024 * 1024 * 10 // 10MB buffer
+        timeout: 300000,
+        maxBuffer: 1024 * 1024 * 10
       });
 
       output = result.stdout;
@@ -153,7 +145,6 @@ class PerformanceTestCoordinator {
 
     console.log(`\n${success ? '✅' : '❌'} ${test.name} completed in ${(duration / 1000).toFixed(1)}s`);
 
-    // Try to copy generated reports
     await this.collectTestArtifacts(test, testResult);
   }
 
@@ -172,7 +163,6 @@ class PerformanceTestCoordinator {
         await fs.copyFile(source, destination);
         console.log(`  📄 Collected: ${artifact}`);
       } catch (error) {
-        // Artifact doesn't exist or can't be copied - not critical
       }
     }
   }
@@ -180,20 +170,15 @@ class PerformanceTestCoordinator {
   async generateUnifiedReport() {
     console.log('\n📊 Generating Unified Performance Report...');
 
-    // Calculate summary statistics
     this.calculateSummary();
 
-    // Generate recommendations
     this.generateRecommendations();
 
-    // Create unified markdown report
     const report = this.createMarkdownReport();
 
-    // Write report
     const reportPath = path.join(config.reporting.outputDir, config.reporting.unifiedReport);
     await fs.writeFile(reportPath, report);
 
-    // Write JSON data
     const jsonPath = path.join(config.reporting.outputDir, 'unified-performance-results.json');
     await fs.writeFile(jsonPath, JSON.stringify(this.results, null, 2));
 
@@ -224,7 +209,6 @@ class PerformanceTestCoordinator {
       );
     }
 
-    // Parse outputs for specific recommendations
     this.results.testRuns.forEach(test => {
       if (test.output.includes('Database connection') && test.output.includes('failed')) {
         this.results.recommendations.push(
@@ -245,7 +229,6 @@ class PerformanceTestCoordinator {
       }
     });
 
-    // General recommendations
     this.results.recommendations.push(
       '📊 MONITORING: Implement continuous performance monitoring',
       '🔄 AUTOMATION: Add performance regression testing to CI/CD pipeline',
@@ -316,12 +299,10 @@ ${this.results.recommendations.map((rec, index) => `${index + 1}. ${rec}`).join(
   }
 }
 
-// Handle graceful shutdown
 process.on('SIGINT', () => {
   console.log('\n🛑 Received interrupt signal, stopping tests...');
   process.exit(1);
 });
 
-// Run the coordinator
 const coordinator = new PerformanceTestCoordinator();
 coordinator.run().catch(console.error);

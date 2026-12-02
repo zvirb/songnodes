@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Security Audit Script for Enhanced Visualization Service
- * Validates security configuration and identifies potential vulnerabilities
- */
 
 import fs from 'fs';
 import path from 'path';
@@ -21,9 +17,6 @@ class SecurityAuditor {
     this.lowCount = 0;
   }
 
-  /**
-   * Add a security finding
-   */
   addFinding(severity, category, description, recommendation) {
     const finding = {
       severity,
@@ -51,13 +44,9 @@ class SecurityAuditor {
     }
   }
 
-  /**
-   * Audit environment configuration
-   */
   auditEnvironment() {
     console.log('🔍 Auditing environment configuration...');
 
-    // Check for .env file in repository
     if (fs.existsSync('.env')) {
       this.addFinding(
         'CRITICAL',
@@ -67,7 +56,6 @@ class SecurityAuditor {
       );
     }
 
-    // Check for .env.template
     if (!fs.existsSync('.env.template')) {
       this.addFinding(
         'MEDIUM',
@@ -77,7 +65,6 @@ class SecurityAuditor {
       );
     }
 
-    // Check required environment variables
     const requiredVars = [
       'JWT_SECRET',
       'DB_PASSWORD'
@@ -113,16 +100,12 @@ class SecurityAuditor {
     }
   }
 
-  /**
-   * Audit JWT configuration
-   */
   auditJWT() {
     console.log('🔐 Auditing JWT configuration...');
 
     const jwtSecret = process.env.JWT_SECRET;
     
     if (jwtSecret) {
-      // Check secret length
       if (jwtSecret.length < 32) {
         this.addFinding(
           'HIGH',
@@ -132,7 +115,6 @@ class SecurityAuditor {
         );
       }
 
-      // Check for weak patterns
       if (/^(.)\1+$/.test(jwtSecret)) {
         this.addFinding(
           'CRITICAL',
@@ -151,7 +133,6 @@ class SecurityAuditor {
         );
       }
 
-      // Check entropy
       const uniqueChars = new Set(jwtSecret).size;
       if (uniqueChars < 16) {
         this.addFinding(
@@ -164,9 +145,6 @@ class SecurityAuditor {
     }
   }
 
-  /**
-   * Audit source code for security issues
-   */
   auditSourceCode() {
     console.log('📝 Auditing source code...');
 
@@ -175,7 +153,6 @@ class SecurityAuditor {
     sourceFiles.forEach(filePath => {
       const content = fs.readFileSync(filePath, 'utf8');
       
-      // Check for hardcoded secrets (excluding environment variable usage)
       const secretPatterns = [
         /password\s*[:=]\s*['"][a-zA-Z0-9]{8,}['"]/i,
         /secret\s*[:=]\s*['"][a-zA-Z0-9]{16,}['"]/i,
@@ -195,7 +172,6 @@ class SecurityAuditor {
         }
       });
 
-      // Check for console.log with sensitive data (excluding sanitized logging)
       const sensitiveLogging = /console\.log.*(?:password|secret|token)(?!.*\*\*\*)/i;
       if (sensitiveLogging.test(content) && !content.includes('***configured***')) {
         this.addFinding(
@@ -206,7 +182,6 @@ class SecurityAuditor {
         );
       }
 
-      // Check for SQL injection vulnerabilities
       if (/query.*\+|query.*\$\{/.test(content) && !content.includes('pool.query')) {
         this.addFinding(
           'HIGH',
@@ -216,7 +191,6 @@ class SecurityAuditor {
         );
       }
 
-      // Check for missing input validation
       if (/req\.(body|query|params)/.test(content) && !content.includes('zod') && !content.includes('validate')) {
         this.addFinding(
           'MEDIUM',
@@ -228,21 +202,17 @@ class SecurityAuditor {
     });
   }
 
-  /**
-   * Audit dependencies for known vulnerabilities
-   */
   auditDependencies() {
     console.log('📦 Auditing dependencies...');
 
     try {
       const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
       
-      // Check for potentially vulnerable packages
       const vulnerablePackages = [
-        'lodash', // Often has vulnerabilities
-        'moment', // Deprecated, should use date-fns or dayjs
-        'request', // Deprecated
-        'nodemailer' // Often misconfigured
+        'lodash',
+        'moment',
+        'request',
+        'nodemailer'
       ];
 
       Object.keys(packageJson.dependencies || {}).forEach(dep => {
@@ -256,7 +226,6 @@ class SecurityAuditor {
         }
       });
 
-      // Check for missing security headers middleware
       const securityDeps = ['helmet', '@fastify/helmet'];
       const hasSecurityMiddleware = securityDeps.some(dep => 
         packageJson.dependencies[dep] || packageJson.devDependencies[dep]
@@ -281,16 +250,12 @@ class SecurityAuditor {
     }
   }
 
-  /**
-   * Audit Docker configuration
-   */
   auditDocker() {
     console.log('🐳 Auditing Docker configuration...');
 
     if (fs.existsSync('Dockerfile')) {
       const dockerfile = fs.readFileSync('Dockerfile', 'utf8');
 
-      // Check for running as root
       if (!dockerfile.includes('USER ') || dockerfile.includes('USER root')) {
         this.addFinding(
           'HIGH',
@@ -300,7 +265,6 @@ class SecurityAuditor {
         );
       }
 
-      // Check for COPY vs ADD
       if (dockerfile.includes('ADD ') && !dockerfile.includes('ADD --chown=')) {
         this.addFinding(
           'MEDIUM',
@@ -310,7 +274,6 @@ class SecurityAuditor {
         );
       }
 
-      // Check for .dockerignore
       if (!fs.existsSync('.dockerignore')) {
         this.addFinding(
           'MEDIUM',
@@ -322,9 +285,6 @@ class SecurityAuditor {
     }
   }
 
-  /**
-   * Get all source files recursively
-   */
   getSourceFiles(dir) {
     const files = [];
     
@@ -350,14 +310,10 @@ class SecurityAuditor {
     return files;
   }
 
-  /**
-   * Generate audit report
-   */
   generateReport() {
     console.log('\n📊 SECURITY AUDIT REPORT');
     console.log('========================\n');
 
-    // Summary
     console.log('📈 SUMMARY:');
     console.log(`  🔴 Critical: ${this.criticalCount}`);
     console.log(`  🟠 High:     ${this.highCount}`);
@@ -365,7 +321,6 @@ class SecurityAuditor {
     console.log(`  🟢 Low:      ${this.lowCount}`);
     console.log(`  📋 Total:    ${this.findings.length}\n`);
 
-    // Risk assessment
     let riskLevel = 'LOW';
     if (this.criticalCount > 0) {
       riskLevel = 'CRITICAL';
@@ -377,7 +332,6 @@ class SecurityAuditor {
 
     console.log(`🎯 OVERALL RISK LEVEL: ${riskLevel}\n`);
 
-    // Detailed findings
     if (this.findings.length > 0) {
       console.log('🔍 DETAILED FINDINGS:\n');
       
@@ -399,7 +353,6 @@ class SecurityAuditor {
       console.log('✅ No security issues found!\n');
     }
 
-    // Recommendations
     console.log('💡 SECURITY RECOMMENDATIONS:');
     console.log('─'.repeat(50));
     console.log('1. Regularly update dependencies and scan for vulnerabilities');
@@ -424,9 +377,6 @@ class SecurityAuditor {
     };
   }
 
-  /**
-   * Get severity icon
-   */
   getSeverityIcon(severity) {
     const icons = {
       'CRITICAL': '🔴',
@@ -437,9 +387,6 @@ class SecurityAuditor {
     return icons[severity] || '⚪';
   }
 
-  /**
-   * Run complete security audit
-   */
   async runAudit() {
     console.log('🛡️  ENHANCED VISUALIZATION SERVICE - SECURITY AUDIT');
     console.log('==================================================\n');
@@ -452,7 +399,6 @@ class SecurityAuditor {
 
     const report = this.generateReport();
 
-    // Exit with error code if critical issues found
     if (this.criticalCount > 0) {
       console.log('❌ Audit failed due to critical security issues!');
       process.exit(1);
@@ -466,7 +412,6 @@ class SecurityAuditor {
   }
 }
 
-// Run audit if script is executed directly
 if (import.meta.url === `file://${process.argv[1]}`) {
   const auditor = new SecurityAuditor();
   auditor.runAudit();
