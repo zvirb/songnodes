@@ -98,6 +98,31 @@ def test_directives_allowlist(tmp_path: Path) -> None:
     assert len(cc.check_file_comments(bad_py, "bad/b.py")) == 1
 
 
+def test_ds_bundle_header_allowlist(tmp_path: Path) -> None:
+    """Line-1 @ds-bundle metadata JSON comment passes; non-line-1 or invalid prose fails."""
+    ok_js = _write(
+        tmp_path,
+        "ok/bundle.js",
+        '/* @ds-bundle: {"format":4,"namespace":"SongNodes","components":[]} */\n'
+        "window.SongNodes = {};\n",
+    )
+    assert cc.check_file_comments(ok_js, "ok/bundle.js") == []
+
+    bad_line2 = _write(
+        tmp_path,
+        "bad/bundle.js",
+        'window.SongNodes = {};\n'
+        '/* @ds-bundle: {"format":4,"namespace":"SongNodes","components":[]} */\n',
+    )
+    bad_prose = _write(
+        tmp_path,
+        "bad/prose.js",
+        "/* @ds-bundle: some freeform prose */\n",
+    )
+    assert len(cc.check_file_comments(bad_line2, "bad/bundle.js")) == 1
+    assert len(cc.check_file_comments(bad_prose, "bad/prose.js")) == 1
+
+
 def test_strings_globs_templates_and_regex_no_false_positives(tmp_path: Path) -> None:
     """Slashes and comment tokens inside literals or regexes are ignored."""
     f = _write(
