@@ -33,7 +33,6 @@ class RedditValidationPipeline:
     but rather as a 'social listening' or lead-generation tool for track discovery."
     """
 
-    # Minimum similarity threshold for Spotify match (0.0 - 1.0)
     SIMILARITY_THRESHOLD = 0.7
 
     def __init__(self, spotify_client_id: str = None, spotify_client_secret: str = None):
@@ -69,7 +68,6 @@ class RedditValidationPipeline:
         if cred:
             return cred
 
-        # Try centralized secrets manager
         try:
             from common.secrets_manager import get_secret
             cred = get_secret(env_var, required=False)
@@ -82,7 +80,6 @@ class RedditValidationPipeline:
 
     def _get_spotify_token(self) -> Optional[str]:
         """Get or refresh Spotify access token (OAuth Client Credentials)"""
-        # Check if token is still valid
         if self.access_token and self.token_expiry and datetime.utcnow() < self.token_expiry:
             return self.access_token
 
@@ -90,7 +87,6 @@ class RedditValidationPipeline:
             logger.warning("Spotify credentials not available - skipping validation")
             return None
 
-        # Request new token
         try:
             auth_str = f"{self.spotify_client_id}:{self.spotify_client_secret}"
             auth_bytes = auth_str.encode('utf-8')
@@ -126,14 +122,12 @@ class RedditValidationPipeline:
         """Process Reddit items and validate track mentions"""
         adapter = ItemAdapter(item)
 
-        # Only process items from Reddit spider
         data_source = adapter.get('data_source')
         if data_source != 'reddit':
             return item
 
         self.stats['reddit_mentions_processed'] += 1
 
-        # Get track mention data
         track_name = adapter.get('track_name')
         artist_name = adapter.get('original_artist') or adapter.get('artist_name')
 
@@ -141,7 +135,6 @@ class RedditValidationPipeline:
             logger.debug("Reddit item missing track or artist - skipping validation")
             return item
 
-        # Stage 2: Validate with Spotify
         try:
             spotify_match = self._validate_with_spotify(
                 artist=artist_name,
@@ -149,15 +142,12 @@ class RedditValidationPipeline:
             )
 
             if spotify_match:
-                # Stage 3: Confirmed match - enrich item
                 self._enrich_with_spotify_data(adapter, spotify_match)
                 self.stats['spotify_validated'] += 1
                 logger.info(f"✓ Reddit mention validated: {artist_name} - {track_name}")
             else:
-                # Rejected - low confidence or no match
                 self.stats['spotify_rejected'] += 1
                 logger.debug(f"✗ Reddit mention rejected: {artist_name} - {track_name}")
-                # Mark as unvalidated in metadata
                 metadata = json.loads(adapter.get('metadata', '{}'))
                 metadata['spotify_validated'] = False
                 adapter['metadata'] = json.dumps(metadata)
@@ -183,7 +173,6 @@ class RedditValidationPipeline:
         if not token:
             return None
 
-        # Construct search query
         query = f"artist:{artist} track:{title}"
 
         headers = {
@@ -209,10 +198,8 @@ class RedditValidationPipeline:
             if not tracks:
                 return None
 
-            # Stage 3: Analyze results for high-confidence match
             top_result = tracks[0]
 
-            # Calculate similarity score
             similarity = self._calculate_similarity(
                 query_artist=artist.lower(),
                 query_title=title.lower(),
@@ -220,7 +207,6 @@ class RedditValidationPipeline:
                 result_title=top_result['name'].lower()
             )
 
-            # Check against threshold
             if similarity >= self.SIMILARITY_THRESHOLD:
                 logger.debug(f"Match score {similarity:.2f}: {artist} - {title}")
                 return top_result
@@ -249,24 +235,19 @@ class RedditValidationPipeline:
         """
         from difflib import SequenceMatcher
 
-        # Artist similarity
         artist_sim = SequenceMatcher(None, query_artist, result_artist).ratio()
 
-        # Title similarity
         title_sim = SequenceMatcher(None, query_title, result_title).ratio()
 
-        # Weighted average (artist match more important)
         similarity = (artist_sim * 0.6) + (title_sim * 0.4)
 
         return similarity
 
     def _enrich_with_spotify_data(self, adapter: ItemAdapter, spotify_data: Dict):
         """Enrich Reddit item with validated Spotify data"""
-        # Add canonical Spotify IDs
         adapter['spotify_id'] = spotify_data.get('id')
         adapter['isrc'] = spotify_data.get('external_ids', {}).get('isrc')
 
-        # Add metadata
         metadata = json.loads(adapter.get('metadata', '{}'))
         metadata['spotify_validated'] = True
         metadata['spotify'] = {
@@ -281,7 +262,6 @@ class RedditValidationPipeline:
         }
         adapter['metadata'] = json.dumps(metadata)
 
-        # Update external URLs
         external_urls = json.loads(adapter.get('external_urls', '{}'))
         if 'spotify' in spotify_data.get('external_urls', {}):
             external_urls['spotify'] = spotify_data['external_urls']['spotify']

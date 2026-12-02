@@ -26,7 +26,6 @@ from typing import Dict, Any, Optional, List
 from datetime import datetime
 from scrapy import Spider
 
-# Import remix parser (2025 Best Practice)
 try:
     from utils.remix_parser import TrackTitleParser
     REMIX_PARSER_AVAILABLE = True
@@ -35,7 +34,6 @@ except ImportError:
     logger = logging.getLogger(__name__)
     logger.warning("⚠️ Remix parser not available - remix extraction disabled")
 
-# RapidFuzz for genre normalization (2025 Best Practice)
 try:
     from rapidfuzz import fuzz, process
     RAPIDFUZZ_AVAILABLE = True
@@ -47,26 +45,18 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
-# Genre taxonomy for fuzzy matching
 STANDARD_GENRES = [
-    # Electronic
     'Techno', 'House', 'Deep House', 'Tech House', 'Progressive House', 'Trance',
     'Drum and Bass', 'Dubstep', 'Garage', 'Hardstyle', 'Hardcore', 'Ambient',
     'Downtempo', 'Electronica', 'IDM', 'Breakbeat', 'Jungle', 'UK Garage',
     'Future Bass', 'Bass House', 'Melodic Techno', 'Minimal Techno',
-    # Hip-Hop / Rap
     'Hip-Hop', 'Rap', 'Trap', 'Drill', 'Grime', 'R&B',
-    # Rock / Metal
     'Rock', 'Alternative Rock', 'Indie Rock', 'Hard Rock', 'Metal', 'Heavy Metal',
     'Death Metal', 'Black Metal', 'Punk', 'Punk Rock', 'Post-Punk', 'Grunge',
-    # Pop
     'Pop', 'Synth-Pop', 'Dream Pop', 'Indie Pop', 'K-Pop', 'J-Pop',
-    # Jazz / Soul / Funk
     'Jazz', 'Soul', 'Funk', 'Disco', 'Blues', 'Gospel',
-    # World / Folk
     'Reggae', 'Dancehall', 'Latin', 'Salsa', 'Reggaeton', 'Afrobeat',
     'World Music', 'Folk', 'Country', 'Bluegrass',
-    # Classical
     'Classical', 'Opera', 'Symphony', 'Chamber Music',
 ]
 
@@ -86,27 +76,19 @@ class EnrichmentPipeline:
 
     def __init__(self):
         """Initialize enrichment pipeline."""
-        # Remix parser configuration (2025 Best Practice)
         self.enable_remix_parser = REMIX_PARSER_AVAILABLE
         if self.enable_remix_parser:
             self.remix_parser = TrackTitleParser()
 
-        # NLP Fallback configuration (moved from nlp_fallback_pipeline.py)
         self.enable_nlp_fallback = os.getenv('ENABLE_NLP_FALLBACK', 'true').lower() in ('true', '1', 'yes')
         self.min_track_threshold = int(os.getenv('NLP_MIN_TRACK_THRESHOLD', '3'))
         self.nlp_processor_url = os.getenv('NLP_PROCESSOR_URL', 'http://nlp-processor:8021')
 
-        # Fuzzy matching configuration (2025 Best Practices)
         self.enable_fuzzy_genres = RAPIDFUZZ_AVAILABLE
-        # Multi-tier thresholds based on 2025 research:
-        # - High confidence: 90+ (exact match with minor variations)
-        # - Medium confidence: 80-89 (probable match)
-        # - Low confidence: 70-79 (possible match, needs review)
         self.fuzzy_high_threshold = 90
         self.fuzzy_medium_threshold = 80
         self.fuzzy_low_threshold = 70
 
-        # Fuzzy Artist Matcher configuration (NEW - runs BEFORE Spotify/MusicBrainz lookup)
         try:
             from fuzzy_matcher import FuzzyArtistMatcher
             self.fuzzy_artist_matcher = FuzzyArtistMatcher()
@@ -117,11 +99,9 @@ class EnrichmentPipeline:
             self.enable_fuzzy_artist = False
             logger.warning("⚠️ FuzzyArtistMatcher not available - fuzzy artist matching disabled")
 
-        # Artist database cache (loaded lazily on first use)
         self.known_artists_cache = None
         self.cache_loaded = False
 
-        # Statistics
         self.stats = {
             'total_items': 0,
             'nlp_enriched': 0,
@@ -163,15 +143,13 @@ class EnrichmentPipeline:
         """
         self.stats['total_items'] += 1
 
-        # Apply enrichment operations
         item = self._add_timestamps(item)
-        item = self._extract_artist_from_title(item)  # NEW: Extract artist from track title FIRST
+        item = self._extract_artist_from_title(item)
         item = self._normalize_text_fields(item)
-        item = self._parse_remix_info(item)  # NEW: Parse remix/version/label info
+        item = self._parse_remix_info(item)
         item = self._normalize_genre(item)
         item = self._derive_fields(item)
 
-        # NLP fallback enrichment (if needed)
         if self.enable_nlp_fallback:
             item = self._enrich_with_nlp_if_needed(item, spider)
 
@@ -194,22 +172,18 @@ class EnrichmentPipeline:
         Returns:
             Item with artist_name populated (if extraction succeeded)
         """
-        # Only process track items that are missing artist attribution
         if item.get('item_type') not in ['track', 'enhancedtrack']:
             return item
 
-        # Skip if artist already exists and is valid
         existing_artist = item.get('artist_name', '')
         if existing_artist and existing_artist not in ['', 'Unknown Artist']:
             return item
 
-        # Try to extract from track_name or track_title
         title_field = item.get('track_name') or item.get('track_title') or item.get('title')
         if not title_field or not isinstance(title_field, str):
             return item
 
         try:
-            # STAGE 1: Regex parsing with parse_track_string
             try:
                 from spiders.utils import parse_track_string
             except ImportError:
@@ -223,23 +197,19 @@ class EnrichmentPipeline:
             clean_title = title_field
 
             if parsed and parsed.get('primary_artists'):
-                # Extract ALL primary artists (handle collaborations)
                 artists = parsed['primary_artists']
                 if len(artists) == 1:
                     extracted_artist = artists[0]
                 else:
-                    # Multiple artists - join with " / " (collaboration separator)
                     extracted_artist = " / ".join(artists)
                     logger.debug(f"Multiple artists extracted: {extracted_artist}")
 
                 clean_title = parsed.get('track_name', title_field)
 
-            # STAGE 2: Fuzzy matching against known artists (if available)
             if extracted_artist:
                 matched_artist = self._fuzzy_match_artist(extracted_artist)
 
                 if matched_artist:
-                    # Use the matched canonical artist name from database
                     final_artist = matched_artist['name']
                     confidence = matched_artist.get('confidence', 1.0)
                     self.stats['artist_fuzzy_matched'] += 1
@@ -248,18 +218,15 @@ class EnrichmentPipeline:
                         f"(confidence: {confidence:.2f})"
                     )
                 else:
-                    # No fuzzy match, use extracted artist as-is
                     final_artist = extracted_artist
 
-                # Update item with extracted/matched artist
                 try:
                     item['artist_name'] = final_artist
                     self.stats['artist_extracted'] += 1
                     logger.debug(f"✓ Extracted artist: '{final_artist}' from '{title_field}'")
                 except KeyError:
-                    pass  # Item schema doesn't support artist_name field
+                    pass
 
-                # Update track_name to clean version
                 if clean_title != title_field:
                     try:
                         item['track_name'] = clean_title
@@ -291,14 +258,12 @@ class EnrichmentPipeline:
             return None
 
         try:
-            # Load known artists cache if not already loaded
             if not self.cache_loaded:
                 self._load_known_artists()
 
             if not self.known_artists_cache or len(self.known_artists_cache) == 0:
                 return None
 
-            # Match against known artists
             match_result = self.fuzzy_artist_matcher.match_artist(
                 scraped_name=artist_name,
                 db_candidates=self.known_artists_cache
@@ -322,23 +287,19 @@ class EnrichmentPipeline:
         Builds a deduplicated list of known artist names with aliases.
         """
         try:
-            # Import database utilities
             import asyncio
             import asyncpg
             from pathlib import Path
             import sys
 
-            # Add common module to path
             common_path = Path(__file__).parent.parent.parent / 'common'
             if str(common_path) not in sys.path:
                 sys.path.insert(0, str(common_path))
 
             from secrets_manager import get_database_config
 
-            # Get database config
             db_config = get_database_config()
 
-            # Connect and fetch known artists
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
 
@@ -353,7 +314,6 @@ class EnrichmentPipeline:
                     )
 
                     try:
-                        # Fetch distinct artists from silver layer
                         rows = await conn.fetch("""
                             SELECT DISTINCT artist_name as name
                             FROM silver_enriched_tracks
@@ -392,26 +352,25 @@ class EnrichmentPipeline:
         """
         now = datetime.utcnow()
 
-        # Safely add timestamps - Scrapy Items have fixed schemas, so use try/except
+        # See ADR-078: guard optional Scrapy Item field assignments against fixed-schema KeyError
         try:
             if 'created_at' not in item or item.get('created_at') is None:
                 item['created_at'] = now
                 self.stats['timestamp_added'] += 1
         except KeyError:
-            pass  # Item doesn't support this field
+            pass
 
         try:
             if 'updated_at' not in item or item.get('updated_at') is None:
                 item['updated_at'] = now
         except KeyError:
-            pass  # Item doesn't support this field
+            pass
 
         try:
-            # Also add scrape_timestamp if not present
             if 'scrape_timestamp' not in item or item.get('scrape_timestamp') is None:
                 item['scrape_timestamp'] = now
         except KeyError:
-            pass  # Item doesn't support this field
+            pass
 
         return item
 
@@ -435,12 +394,10 @@ class EnrichmentPipeline:
 
         for field in text_fields:
             if field in item and item[field]:
-                # Strip and clean whitespace
                 original = item[field]
                 normalized = re.sub(r'\s+', ' ', str(original).strip())
                 item[field] = normalized
 
-                # Generate normalized version - wrapped in try/except for Scrapy Items
                 try:
                     if field == 'artist_name' and 'normalized_name' not in item:
                         item['normalized_name'] = normalized.lower()
@@ -458,7 +415,6 @@ class EnrichmentPipeline:
                         item['normalized_name'] = normalized.lower()
                         self.stats['text_normalized'] += 1
                 except KeyError:
-                    # Item doesn't support normalized fields (e.g., EnhancedTrackArtistItem)
                     pass
 
         return item
@@ -483,27 +439,21 @@ class EnrichmentPipeline:
         if not self.enable_remix_parser:
             return item
 
-        # Get track title from various possible fields
         title = item.get('track_name') or item.get('title') or item.get('name')
 
         if not title or not isinstance(title, str):
             return item
 
         try:
-            # Parse the title
             parsed = self.remix_parser.parse(title)
 
-            # Update item with parsed information
-            # Only update fields that exist in the item schema (wrapped in try/except for Scrapy Items)
             try:
-                # Update clean title if different
                 if parsed['clean_title'] != title:
                     item['track_name'] = parsed['clean_title']
                     item['title'] = parsed['clean_title']
             except KeyError:
                 pass
 
-            # Update remix flags
             try:
                 if parsed['is_remix']:
                     item['is_remix'] = True
@@ -516,7 +466,6 @@ class EnrichmentPipeline:
             except KeyError:
                 pass
 
-            # Update other flags
             try:
                 if parsed['is_mashup']:
                     item['is_mashup'] = True
@@ -527,7 +476,6 @@ class EnrichmentPipeline:
             except KeyError:
                 pass
 
-            # Update label information
             try:
                 if parsed['label']:
                     item['record_label'] = parsed['label']
@@ -562,17 +510,14 @@ class EnrichmentPipeline:
         if not genre or not isinstance(genre, str):
             return item
 
-        # Find best match in standard genres using token_sort_ratio
-        # (handles word reordering: "House Deep" matches "Deep House")
+        # See ADR-078: use token_sort_ratio for word-order-invariant genre matching
         best_match, score, _ = process.extractOne(
             genre,
             STANDARD_GENRES,
             scorer=fuzz.token_sort_ratio
         )
 
-        # Multi-tier matching logic (2025 Best Practice)
         if score >= self.fuzzy_high_threshold:
-            # High confidence - auto-apply
             if genre.lower() != best_match.lower():
                 item['original_genre'] = genre
                 item['genre'] = best_match
@@ -583,7 +528,6 @@ class EnrichmentPipeline:
                     f"Genre normalized (HIGH): '{genre}' → '{best_match}' (score: {score})"
                 )
         elif score >= self.fuzzy_medium_threshold:
-            # Medium confidence - apply with flag
             item['original_genre'] = genre
             item['genre'] = best_match
             item['genre_confidence'] = 'medium'
@@ -593,7 +537,6 @@ class EnrichmentPipeline:
                 f"Genre normalized (MEDIUM): '{genre}' → '{best_match}' (score: {score})"
             )
         elif score >= self.fuzzy_low_threshold:
-            # Low confidence - store as suggestion only
             item['genre_suggestion'] = best_match
             item['genre_suggestion_score'] = score
             item['genre_confidence'] = 'low'
@@ -620,13 +563,10 @@ class EnrichmentPipeline:
         Returns:
             Item with derived fields
         """
-        # Duration conversion
         if 'duration_ms' in item and item['duration_ms'] and 'duration_seconds' not in item:
             item['duration_seconds'] = int(item['duration_ms'] / 1000)
 
-        # BPM range for setlists
         if 'tracks' in item and isinstance(item['tracks'], list):
-            # Handle both dict tracks (track objects) and string tracks (track names)
             bpms = [t.get('bpm') for t in item['tracks'] if isinstance(t, dict) and t.get('bpm') and isinstance(t.get('bpm'), (int, float))]
             if bpms:
                 item['bpm_range'] = {
@@ -653,11 +593,9 @@ class EnrichmentPipeline:
         Returns:
             Enriched item (or original if enrichment not needed/failed)
         """
-        # Check if item needs enrichment
         if not self._should_enrich_with_nlp(item, spider):
             return item
 
-        # Try to enrich with NLP
         enriched_item = self._enrich_with_nlp(item, spider)
 
         if enriched_item:
@@ -683,12 +621,10 @@ class EnrichmentPipeline:
         """
         item_type = item.get('item_type', '')
 
-        # Check playlist/setlist items
         if item_type in ['playlist', 'setlist']:
             tracks = item.get('tracks', [])
             total_tracks = item.get('total_tracks', 0)
 
-            # Enrich if track count is low
             if isinstance(tracks, list) and len(tracks) < self.min_track_threshold:
                 logger.debug(f"Low track count detected: {len(tracks)} tracks")
                 return True
@@ -697,13 +633,11 @@ class EnrichmentPipeline:
                 logger.debug(f"Low total_tracks detected: {total_tracks}")
                 return True
 
-        # Check extraction method
         extraction_method = item.get('extraction_method', '')
         if extraction_method in ['failed', 'partial', 'incomplete']:
             logger.debug(f"Failed extraction method detected: {extraction_method}")
             return True
 
-        # Check for missing critical fields
         if item_type in ['playlist', 'setlist']:
             if not item.get('name') and not item.get('setlist_name'):
                 logger.debug("Missing critical fields detected")
@@ -728,17 +662,14 @@ class EnrichmentPipeline:
                 logger.warning("Cannot enrich item without source_url")
                 return None
 
-            # Check if spider has NLP fallback capability
             if not hasattr(spider, 'extract_via_nlp_sync'):
                 logger.debug(f"Spider {spider.name} does not support NLP fallback")
                 return None
 
-            # Get cached response if available
             if hasattr(spider, 'last_response') and spider.last_response:
                 response = spider.last_response
                 html = response.body.decode('utf-8') if isinstance(response.body, bytes) else str(response.body)
             else:
-                # Fetch URL if no cached response
                 import httpx
                 import asyncio
 
@@ -756,14 +687,12 @@ class EnrichmentPipeline:
                 finally:
                     loop.close()
 
-            # Extract tracks via NLP
             tracks = spider.extract_via_nlp_sync(html, source_url)
 
             if not tracks or len(tracks) < self.min_track_threshold:
                 logger.debug(f"NLP extraction yielded insufficient tracks: {len(tracks) if tracks else 0}")
                 return None
 
-            # Enrich item with NLP tracks
             item['tracks'] = tracks
             item['total_tracks'] = len(tracks)
             item['extraction_method'] = 'nlp_enriched'
@@ -795,7 +724,6 @@ class EnrichmentPipeline:
         logger.info(f"  ⏰ Timestamps added: {self.stats['timestamp_added']}")
         logger.info(f"  📝 Text normalized: {self.stats['text_normalized']}")
 
-        # Calculate enrichment rates
         if self.stats['total_items'] > 0:
             artist_rate = (self.stats['artist_extracted'] / self.stats['total_items']) * 100
             fuzzy_rate = (self.stats['artist_fuzzy_matched'] / self.stats['total_items']) * 100

@@ -23,7 +23,6 @@ from scrapy import Spider
 from scrapy.exceptions import DropItem
 from pydantic import ValidationError
 
-# Import Pydantic validation functions
 try:
     from pydantic_adapter import (
         validate_artist_item,
@@ -67,7 +66,6 @@ class ValidationPipeline:
             'validation_errors': []
         }
 
-        # Check if Pydantic is available
         if not PYDANTIC_AVAILABLE:
             logger.error("❌ ValidationPipeline cannot function without pydantic_adapter")
             logger.error("   Please ensure pydantic_adapter.py and pydantic_models.py are available")
@@ -96,24 +94,19 @@ class ValidationPipeline:
         """
         self.stats['total_items'] += 1
 
-        # Check if Pydantic is available
         if not PYDANTIC_AVAILABLE:
             logger.warning("⚠️ Pydantic validation unavailable - passing item through without validation")
             return item
 
-        # Determine item type
         item_type = self._determine_item_type(item)
 
-        # Track items by type
         if item_type not in self.stats['items_by_type']:
             self.stats['items_by_type'][item_type] = {'total': 0, 'valid': 0, 'invalid': 0}
         self.stats['items_by_type'][item_type]['total'] += 1
 
-        # Get data source from spider or item
         data_source = item.get('data_source') or item.get('source') or getattr(spider, 'name', 'unknown')
 
         try:
-            # Validate based on item type
             if item_type == 'artist':
                 self._validate_artist(item, data_source)
             elif item_type == 'track':
@@ -125,11 +118,9 @@ class ValidationPipeline:
             elif item_type == 'track_artist' or item_type == 'playlist_track':
                 self._validate_track_artist(item, data_source)
             else:
-                # Unknown item type - log warning but pass through
                 logger.warning(f"⚠️ Unknown item type '{item_type}' - skipping validation")
                 return item
 
-            # Validation succeeded
             self.stats['valid_items'] += 1
             self.stats['items_by_type'][item_type]['valid'] += 1
 
@@ -137,7 +128,6 @@ class ValidationPipeline:
             return item
 
         except ValidationError as e:
-            # Validation failed - drop item
             self.stats['invalid_items'] += 1
             self.stats['items_by_type'][item_type]['invalid'] += 1
 
@@ -150,7 +140,6 @@ class ValidationPipeline:
             raise DropItem(f"Invalid {item_type}: {e}")
 
         except Exception as e:
-            # Unexpected error - drop item
             self.stats['invalid_items'] += 1
             self.stats['items_by_type'][item_type]['invalid'] += 1
 
@@ -170,25 +159,21 @@ class ValidationPipeline:
         Returns:
             Item type string
         """
-        # Check explicit item_type field
         if 'item_type' in item:
             return item['item_type']
 
-        # Infer from item class name
         if hasattr(item, '__class__'):
             class_name = item.__class__.__name__.lower()
             if 'artist' in class_name and 'track' not in class_name:
                 return 'artist'
-            # Check for setlist-track relationship items BEFORE generic setlist check
+            # See ADR-078: detect setlist-track relationship items before generic setlist items
             elif ('setlist' in class_name and 'track' in class_name) or 'setlisttrack' in class_name:
                 return 'playlist_track'
-            # CRITICAL FIX: Explicit PlaylistItem detection for bronze_playlists routing
             elif 'playlistitem' in class_name:
                 logger.info(f"✓ Detected playlist from PlaylistItem class: {class_name}")
                 return 'playlist'
             elif 'track' in class_name and 'adjacency' not in class_name and 'artist' not in class_name:
                 return 'track'
-            # Check for EnhancedSetlistItem (legacy format) - also routes to playlist processing
             elif 'setlist' in class_name or 'enhancedsetlist' in class_name:
                 logger.debug(f"Detected setlist from class name: {class_name}")
                 return 'setlist'
@@ -197,7 +182,6 @@ class ValidationPipeline:
             elif 'trackartist' in class_name:
                 return 'track_artist'
 
-        # Infer from item fields
         if 'artist_name' in item and 'track_name' not in item and 'setlist_name' not in item and 'name' not in item:
             return 'artist'
         elif 'track_name' in item or 'title' in item:
@@ -205,17 +189,13 @@ class ValidationPipeline:
                 return 'track_adjacency'
             elif 'artist_role' in item:
                 return 'track_artist'
-            # Check for setlist-track relationship (has both setlist and track fields)
             elif 'setlist_name' in item and 'track_order' in item:
                 return 'playlist_track'
             else:
                 return 'track'
-        # CRITICAL FIX: Explicit PlaylistItem field detection
-        # PlaylistItem has 'name' + 'source' + ('dj_name' or 'total_tracks' or 'tracklist_count')
         elif 'name' in item and 'source' in item and ('total_tracks' in item or 'tracklist_count' in item or 'dj_name' in item):
             logger.info(f"✓ Detected playlist from fields: name + source + total_tracks/dj_name")
             return 'playlist'
-        # EnhancedSetlistItem detection (legacy format with setlist_name or dj_artist_name)
         elif 'setlist_name' in item or ('name' in item and 'dj_artist_name' in item):
             logger.debug(f"Detected setlist from fields: setlist_name or name+dj_artist_name")
             return 'setlist'
@@ -315,17 +295,13 @@ class ValidationPipeline:
         Raises:
             ValidationError: If validation fails
         """
-        # For playlist_track items, validate minimal fields
-        # Handle both playlist_name+position and setlist_name+track_order
         if ('position' in item and 'playlist_name' in item) or ('track_order' in item and 'setlist_name' in item):
-            # Minimal validation for playlist tracks
             if not item.get('track_name') and not item.get('title'):
                 raise ValidationError("playlist_track requires track_name or title")
             position_value = item.get('position') or item.get('track_order', -1)
             if position_value < 0:
                 raise ValidationError("position/track_order must be >= 0")
         else:
-            # Full track-artist relationship validation
             validate_track_artist_item(item, data_source=data_source)
 
     def close_spider(self, spider: Spider):
@@ -343,12 +319,10 @@ class ValidationPipeline:
         logger.info(f"  ✅ Valid items: {self.stats['valid_items']}")
         logger.info(f"  ❌ Invalid items dropped: {self.stats['invalid_items']}")
 
-        # Calculate validation rate
         if self.stats['total_items'] > 0:
             validation_rate = (self.stats['valid_items'] / self.stats['total_items']) * 100
             logger.info(f"  📈 Validation success rate: {validation_rate:.2f}%")
 
-        # Log statistics by item type
         if self.stats['items_by_type']:
             logger.info("")
             logger.info("  Items by type:")
@@ -361,7 +335,6 @@ class ValidationPipeline:
                     type_rate = (type_stats['valid'] / type_stats['total']) * 100
                     logger.info(f"      Success rate: {type_rate:.2f}%")
 
-        # Log sample validation errors (first 10)
         if self.stats['validation_errors']:
             logger.info("")
             logger.info(f"  ⚠️ Sample validation errors (showing first 10 of {len(self.stats['validation_errors'])}):")

@@ -35,7 +35,7 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-# Prometheus metrics (lazy import to avoid hard dependency)
+# See ADR-078: lazy-import Prometheus metrics to avoid a hard dependency
 try:
     from prometheus_client import Counter, Histogram
     PROMETHEUS_AVAILABLE = True
@@ -72,16 +72,13 @@ class APIEnrichmentPipeline:
         self.enable_fallback = enable_fallback
         self.timeout = timeout
 
-        # Create persistent HTTP client with connection pooling
         self.http_client = httpx.AsyncClient(
             timeout=httpx.Timeout(self.timeout, connect=10.0),
             limits=httpx.Limits(max_keepalive_connections=20, max_connections=50)
         )
 
-        # Prometheus metrics
         self._init_metrics()
 
-        # Statistics
         self.stats = {
             'total_tracks': 0,
             'enriched': 0,
@@ -133,29 +130,24 @@ class APIEnrichmentPipeline:
         """Delegate enrichment to metadata-enrichment service"""
         adapter = ItemAdapter(item)
 
-        # Skip track-artist relationship items
         item_class_name = item.__class__.__name__
         if 'TrackArtist' in item_class_name or 'Adjacency' in item_class_name:
             return item
 
-        # Only process tracks (not playlists, artists, etc.)
         item_type = adapter.get('item_type')
         if item_type and item_type != 'track':
             return item
 
         self.stats['total_tracks'] += 1
 
-        # Skip if already enriched (has spotify_id)
         if adapter.get('spotify_id'):
             self.stats['already_enriched'] += 1
             logger.debug(f"Track already enriched (has spotify_id): {adapter.get('artist_name')} - {adapter.get('track_name')}")
             return item
 
-        # Extract required fields
         artist = self._get_primary_artist(adapter)
         title = adapter.get('track_name') or adapter.get('title')
 
-        # Try parsing from source_context if missing
         if not title:
             source_context = adapter.get('source_context')
             if source_context and ' - ' in source_context:
@@ -163,7 +155,6 @@ class APIEnrichmentPipeline:
                 logger.debug(f"Parsed title from source_context: '{title}'")
 
         if not (artist and title):
-            # Log which field is missing for better debugging
             missing_fields = []
             if not artist:
                 missing_fields.append('artist')
@@ -184,7 +175,6 @@ class APIEnrichmentPipeline:
 
         logger.debug(f"Attempting to enrich track: {artist} - {title}")
 
-        # Call enrichment service
         try:
             enrichment_data = await self._enrich_via_service(
                 track_id=adapter.get('track_id') or adapter.get('id'),
@@ -196,11 +186,9 @@ class APIEnrichmentPipeline:
             )
 
             if enrichment_data and enrichment_data.get('status') in ['completed', 'partial']:
-                # Apply enrichment to item
                 metadata_acquired = enrichment_data.get('metadata_acquired', {})
                 sources_used = enrichment_data.get('sources_used', [])
 
-                # Log what data was actually acquired
                 acquired_fields = [k for k, v in metadata_acquired.items() if v is not None]
                 logger.info(
                     f"✓ Enriched '{artist} - {title}': status={enrichment_data.get('status')}, "
@@ -218,7 +206,6 @@ class APIEnrichmentPipeline:
                 self._apply_enrichment_data(adapter, enrichment_data)
                 self.stats['enriched'] += 1
 
-                # Track metrics
                 if self.metrics:
                     self.metrics['enrichment_requests_total'].labels(status='success').inc()
             else:
@@ -291,7 +278,6 @@ class APIEnrichmentPipeline:
         """
         import time
 
-        # Clean kwargs - remove None values
         payload = {k: v for k, v in kwargs.items() if v is not None}
 
         start_time = time.time()
@@ -304,7 +290,6 @@ class APIEnrichmentPipeline:
 
             duration = time.time() - start_time
 
-            # Track duration metric
             if self.metrics:
                 self.metrics['enrichment_duration_seconds'].observe(duration)
 
@@ -332,7 +317,7 @@ class APIEnrichmentPipeline:
 
         except httpx.RequestError as e:
             logger.error(f"Failed to connect to enrichment service: {e}")
-            raise  # Re-raise to be caught by ConnectError handler
+            raise
 
     def _apply_enrichment_data(self, adapter: ItemAdapter, data: Dict):
         """
@@ -343,17 +328,14 @@ class APIEnrichmentPipeline:
         """
         metadata_acquired = data.get('metadata_acquired', {})
 
-        # Apply all enriched fields
         for field, value in metadata_acquired.items():
             if value is not None:
-                # Handle JSONB fields specially
                 if field in ['metadata', 'external_urls']:
-                    # These are already JSON strings from the service
+                    # See ADR-078: JSONB fields arrive pre-serialized as JSON strings from enrichment API
                     adapter[field] = value if isinstance(value, str) else json.dumps(value)
                 else:
                     adapter[field] = value
 
-        # Add enrichment provenance to metadata
         if metadata_acquired:
             try:
                 metadata = json.loads(adapter.get('metadata', '{}'))
@@ -370,7 +352,6 @@ class APIEnrichmentPipeline:
 
     def _get_primary_artist(self, adapter: ItemAdapter) -> Optional[str]:
         """Extract primary artist from various field names or parse from source_context"""
-        # Try standard artist fields first
         artist = (
             adapter.get('original_artist') or
             adapter.get('artist_name') or
@@ -381,7 +362,6 @@ class APIEnrichmentPipeline:
         if artist:
             return artist
 
-        # Fallback: Parse artist from source_context (format: "Artist - Title (Remix)")
         source_context = adapter.get('source_context')
         if source_context and ' - ' in source_context:
             artist = source_context.split(' - ')[0].strip()
@@ -393,7 +373,6 @@ class APIEnrichmentPipeline:
         """Close HTTP client and log stats"""
         await self.http_client.aclose()
 
-        # Calculate success rate
         total_processed = self.stats['enriched'] + self.stats['service_errors'] + self.stats['service_unavailable']
         success_rate = (self.stats['enriched'] / total_processed * 100) if total_processed > 0 else 0.0
 

@@ -30,7 +30,6 @@ from datetime import datetime, date
 from typing import Dict, List, Any, Optional
 from scrapy import Spider
 
-# Add Prometheus metrics for monitoring
 try:
     from prometheus_client import Counter, Gauge
     METRICS_AVAILABLE = True
@@ -40,7 +39,6 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-# Define Prometheus metrics if available
 if METRICS_AVAILABLE:
     playlists_created = Counter(
         'playlists_created_total',
@@ -132,9 +130,7 @@ class PersistencePipeline:
         """
         import os
 
-        # Use centralized secrets manager if available
         try:
-            # Try to import from parent directory (scrapers/../services/common/)
             import sys
             parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             services_common = os.path.join(parent_dir, 'services', 'common')
@@ -145,11 +141,8 @@ class PersistencePipeline:
             db_config = get_database_config()
             logger.info("✅ Using centralized secrets manager for database configuration")
         except ImportError:
-            # Fallback to environment variables
-            # First try parsing DATABASE_URL if available (common in containers)
             database_url = os.getenv('DATABASE_URL')
             if database_url and database_url.startswith('postgresql'):
-                # Parse postgresql://user:password@host:port/database
                 from urllib.parse import urlparse
                 parsed = urlparse(database_url)
                 db_config = {
@@ -161,7 +154,6 @@ class PersistencePipeline:
                 }
                 logger.info(f"✅ Using DATABASE_URL: {parsed.hostname}:{parsed.port}/{parsed.path.lstrip('/')}")
             else:
-                # Fall back to individual env vars
                 db_config = {
                     'host': os.getenv('DATABASE_HOST', 'postgres'),
                     'port': int(os.getenv('DATABASE_PORT', '5432')),
@@ -184,58 +176,48 @@ class PersistencePipeline:
         self.connection_pool: Optional[asyncpg.Pool] = None
         self.logger = logging.getLogger(__name__)
 
-        # Batch processing configuration
         self.batch_size = 50
         self.item_batches: Dict[str, List[Dict[str, Any]]] = {
-            'bronze_tracks': [],  # NEW: Bronze layer for raw track data
-            'bronze_playlists': [],  # NEW: Bronze layer for raw playlist data
+            'bronze_tracks': [],
+            'bronze_playlists': [],
             'artists': [],
-            'tracks': [],  # Silver layer tracks
-            'playlists': [],  # Silver layer playlists
+            'tracks': [],
+            'playlists': [],
             'playlist_tracks': [],
-            'song_adjacency': [],  # Track adjacency relationships (transitions)
+            'song_adjacency': [],
         }
 
-        # Track processed items to avoid duplicates within same scraping session
         self.processed_items: Dict[str, set] = {
             'artists': set(),
-            'tracks': set(),  # Changed from 'songs' to 'tracks'
+            'tracks': set(),
             'playlists': set(),
-            # Bronze playlist tracks are keyed on (playlist, position), not title::artist, so a
-            # track in several playlists, or after its standalone item, still gets its bronze row.
+            # See ADR-078: key bronze playlist tracks by (playlist, position) so duplicate tracks across sets persist
             'bronze_tracks': set()
         }
 
-        # Internal statistics tracking
         self.stats: Dict[str, Any] = {
             'total_items': 0,
-            # Rows written across ALL tables (bronze, silver, artists, adjacency): a mixed total,
-            # not a playlist or track count.
             'records_written': 0,
-            # Per-job bronze counts: rows queued for bronze and rows the bronze inserts returned.
             'bronze_playlists_queued': 0,
             'bronze_playlists_written': 0,
             'bronze_tracks_queued': 0,
             'bronze_tracks_written': 0,
-            # Playlists flagged bronze_incomplete because one of their track rows could not be saved.
             'bronze_playlists_incomplete': 0,
             'failed_items': 0,
-            'silent_failures': 0,  # NEW: Track silent failures
+            'silent_failures': 0,
             'items_by_type': {}
         }
 
-        # CRITICAL: Playlist context tracking for bronze_scraped_tracks FK relationships
-        # Maps playlist_name -> bronze_scraped_playlists.id for linking tracks to playlists
-        self._current_bronze_playlist_id: Optional[str] = None  # Current playlist being processed
-        self._playlist_id_map: Dict[str, str] = {}  # Map playlist_name -> bronze_id
+        self._current_bronze_playlist_id: Optional[str] = None
+        self._playlist_id_map: Dict[str, str] = {}
 
-        # Periodic flushing to bypass Scrapy/Twisted async close_spider() issue
-        self.flush_interval = 10  # seconds
+        # See ADR-078: flush periodically in background thread to bypass Scrapy/Twisted close_spider limits
+        self.flush_interval = 10
         self.flush_thread: Optional[threading.Thread] = None
         self._stop_flushing = threading.Event()
         self._flushing_lock = threading.Lock()
-        self._pool_ready = threading.Event()  # Signal when pool is initialized
-        self._persistent_loop = None  # The event loop used by the persistent thread
+        self._pool_ready = threading.Event()
+        self._persistent_loop = None
 
     def _periodic_flush_thread_target(self):
         """
@@ -248,21 +230,18 @@ class PersistencePipeline:
         CRITICAL: This thread also initializes the connection pool to ensure
         the pool and event loop are in the same thread.
         """
-        # Create new event loop for this thread
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        self._persistent_loop = loop  # Store for use by close_spider
+        self._persistent_loop = loop
 
         self.logger.info(f"🔄 Starting persistent async thread for database operations")
 
         try:
-            # Initialize connection pool in THIS thread's event loop
             connection_string = (
                 f"postgresql://{self.config['user']}:{self.config['password']}"
                 f"@{self.config['host']}:{self.config['port']}/{self.config['database']}"
             )
-            # Configure database connection with proper schema search path
-            # server_settings ensures queries search musicdb schema first, then public
+            # See ADR-078: set asyncpg search_path to musicdb,public on pool connections
             self.connection_pool = loop.run_until_complete(asyncpg.create_pool(
                 connection_string,
                 min_size=5,
@@ -273,16 +252,12 @@ class PersistencePipeline:
                 server_settings={'search_path': 'musicdb,public'}
             ))
             self.logger.info("✓ Database connection pool initialized in persistent thread")
-            self._pool_ready.set()  # Signal that pool is ready
+            self._pool_ready.set()
 
-            # Now start periodic flushing
             while not self._stop_flushing.is_set():
-                # Wait for flush interval or stop signal
                 if self._stop_flushing.wait(timeout=self.flush_interval):
-                    # Stop signal received - do final flush before exiting
                     break
 
-                # Check if there's anything to flush
                 with self._flushing_lock:
                     total_items = sum(len(batch) for batch in self.item_batches.values())
                     if total_items > 0:
@@ -299,9 +274,9 @@ class PersistencePipeline:
             self.logger.error(f"Error in persistent async thread: {e}")
             import traceback
             self.logger.error(traceback.format_exc())
-            self._pool_ready.set()  # Unblock waiting threads even on error
+            self._pool_ready.set()
         finally:
-            # Don't close loop yet - close_spider might need it
+            # See ADR-078: keep worker event loop open until close_spider finishes final flush
             pass
 
     def open_spider(self, spider: Spider):
@@ -315,7 +290,6 @@ class PersistencePipeline:
         Args:
             spider: Spider instance
         """
-        # Start persistent async thread (it will initialize the pool)
         self._stop_flushing.clear()
         self._pool_ready.clear()
         self.flush_thread = threading.Thread(
@@ -325,7 +299,6 @@ class PersistencePipeline:
         )
         self.flush_thread.start()
 
-        # Wait for the pool to be initialized (with timeout)
         if not self._pool_ready.wait(timeout=30):
             raise RuntimeError("Timeout waiting for database connection pool initialization")
 
@@ -346,7 +319,6 @@ class PersistencePipeline:
             Exception: If processing fails
         """
         try:
-            # Ensure connection pool is initialized
             if not self.connection_pool:
                 self.logger.error("Connection pool not initialized! open_spider was not called properly.")
                 self.logger.warning("Attempting emergency initialization...")
@@ -354,10 +326,8 @@ class PersistencePipeline:
 
             self.stats['total_items'] += 1
 
-            # Determine item type (with fallback if not explicitly set)
             item_type = self._determine_item_type(item)
 
-            # Log item ENTRY to pipeline
             item_class_name = item.__class__.__name__ if hasattr(item, '__class__') else 'dict'
             self.logger.info(
                 f"🔍 Processing item #{self.stats['total_items']}: class={item_class_name}, type={item_type}"
@@ -377,12 +347,10 @@ class PersistencePipeline:
                 self.logger.warning(f"❌ Unknown item type: {item_type} (class={item_class_name})")
                 return item
 
-            # Track statistics
             if item_type not in self.stats['items_by_type']:
                 self.stats['items_by_type'][item_type] = 0
             self.stats['items_by_type'][item_type] += 1
 
-            # Log successful queuing with batch routing info
             batch_sizes = {k: len(v) for k, v in self.item_batches.items() if v}
             self.logger.info(
                 f"✓ Queued {item_type} item to batches. Current batch sizes: {batch_sizes}"
@@ -447,10 +415,7 @@ class PersistencePipeline:
         artist_name = item.get('artist_name', '').strip()
         track_key = f"{track_name}::{artist_name}"
 
-        # MEDALLION: Add to BRONZE batch (raw data preservation) BEFORE the title::artist dedupe,
-        # so every positioned playlist track gets one row per playlist + position.
-        # Playlist context (_bronze_playlist_id, _track_position) comes from _process_playlist_track_item.
-        # SKIP bronze insertion for standalone tracks (no playlist context) to avoid NULL FK violations.
+        # See ADR-078: queue bronze before title::artist dedupe and skip standalone tracks lacking playlist FK
         has_playlist_context = item.get('_bronze_playlist_id') is not None or item.get('_track_position') is not None
         if has_playlist_context:
             bronze_key = (
@@ -459,29 +424,25 @@ class PersistencePipeline:
             )
             if bronze_key not in self.processed_items['bronze_tracks']:
                 self.processed_items['bronze_tracks'].add(bronze_key)
-                self.item_batches['bronze_tracks'].append(item)  # Store complete raw item
+                self.item_batches['bronze_tracks'].append(item)
                 self.stats['bronze_tracks_queued'] += 1
                 self.logger.debug(
                     f"✓ Track '{track_name}' queued to bronze_tracks (has playlist context: "
                     f"playlist_id={item.get('_bronze_playlist_id')}, position={item.get('_track_position')})"
                 )
-                # Flush bronze if batch full (bronze must flush before silver)
                 if len(self.item_batches['bronze_tracks']) >= self.batch_size:
                     await self._flush_batch('bronze_tracks')
         else:
-            # A standalone track has no bronze row, so it cannot reach silver (no layer skipping).
-            # Leave the title::artist slot free for the positioned item that follows it.
+            # See ADR-078: drop standalone tracks from silver so no item skips bronze or claims positioned dedupe slot
             self.logger.debug(
                 f"⊘ Track '{track_name}' skipped for bronze_tracks and silver (no playlist context - standalone track)"
             )
             return
 
-        # Silver and artist writes stay de-duplicated on title::artist within the job.
         if track_key in self.processed_items['tracks']:
             self.logger.debug(f"Duplicate track skipped for silver: {track_key}")
             return
 
-        # Log missing critical fields
         missing_fields = []
         if not artist_name:
             missing_fields.append('artist_name')
@@ -501,17 +462,14 @@ class PersistencePipeline:
 
         self.processed_items['tracks'].add(track_key)
 
-        # Update Prometheus metric for tracks extracted
         if METRICS_AVAILABLE:
             source = item.get('data_source', 'unknown')
             tracks_extracted.labels(source=source).inc()
 
-        # First ensure artist exists
         artist_name = item.get('artist_name', '').strip()
         if artist_name and artist_name not in self.processed_items['artists']:
             await self._process_artist_item({'artist_name': artist_name, 'genre': item.get('genre')})
 
-        # MEDALLION: Add to SILVER batch (enriched data)
         silver_item = {
             'track_id': item.get('track_id'),
             'title': track_name,
@@ -522,7 +480,6 @@ class PersistencePipeline:
             'duration_seconds': item.get('duration_seconds'),
             'release_year': item.get('release_date', '').split('-')[0] if item.get('release_date') else None,
             'label': item.get('record_label') or item.get('label'),
-            # Streaming platform IDs
             'spotify_id': item.get('spotify_id'),
             'musicbrainz_id': item.get('musicbrainz_id'),
             'tidal_id': item.get('tidal_id'),
@@ -531,7 +488,6 @@ class PersistencePipeline:
             'soundcloud_id': item.get('soundcloud_id'),
             'deezer_id': item.get('deezer_id'),
             'youtube_music_id': item.get('youtube_music_id') or item.get('youtube_id'),
-            # Audio features
             'energy': item.get('energy'),
             'danceability': item.get('danceability'),
             'valence': item.get('valence'),
@@ -540,23 +496,20 @@ class PersistencePipeline:
             'liveness': item.get('liveness'),
             'speechiness': item.get('speechiness'),
             'loudness': item.get('loudness'),
-            # Track characteristics
             'is_remix': item.get('is_remix', False),
             'is_mashup': item.get('is_mashup', False),
             'is_live': item.get('is_live', False),
             'is_cover': item.get('is_cover', False),
             'is_instrumental': item.get('is_instrumental', False),
             'is_explicit': item.get('is_explicit', False),
-            # Normalized fields
             'normalized_title': item.get('normalized_title'),
             'popularity_score': item.get('popularity_score'),
-            # MEDALLION: Reference to raw data (will be set during flush)
-            '_raw_item': item  # Keep reference to get bronze_id later
+            '_raw_item': item
         }
         self.item_batches['tracks'].append(silver_item)
 
         if len(self.item_batches['tracks']) >= self.batch_size:
-            # Bronze first, so every queued silver track already has its _bronze_id.
+            # See ADR-078: flush bronze before silver so queued silver rows carry valid _bronze_id FKs
             await self._flush_batch('bronze_tracks')
             await self._flush_batch('tracks')
 
@@ -578,16 +531,13 @@ class PersistencePipeline:
         self.processed_items['playlists'].add(playlist_name)
         self.logger.info(f"✅ Processing playlist: {playlist_name} - adding to bronze_playlists batch")
 
-        # Extract validation fields
         tracklist_count = item.get('tracklist_count', item.get('total_tracks', 0))
         scrape_error = item.get('scrape_error')
         parsing_version = item.get('parsing_version', 'unknown')
         source = item.get('data_source') or item.get('source') or item.get('platform') or 'unknown'
 
-        # CRITICAL: Validate tracklist count
         if tracklist_count == 0:
             if scrape_error:
-                # Expected failure - log as warning
                 self.logger.warning(
                     f"⚠️ Playlist '{playlist_name}' failed to extract tracks: {scrape_error}",
                     extra={
@@ -598,7 +548,6 @@ class PersistencePipeline:
                     }
                 )
             else:
-                # UNEXPECTED: 0 tracks with no error = SILENT FAILURE
                 self.logger.error(
                     f"🚨 SILENT FAILURE DETECTED: Playlist '{playlist_name}' has 0 tracks with no scrape_error",
                     extra={
@@ -608,36 +557,28 @@ class PersistencePipeline:
                         'severity': 'CRITICAL'
                     }
                 )
-                # Increment critical failure metric
                 self.stats['silent_failures'] = self.stats.get('silent_failures', 0) + 1
 
-                # Update Prometheus metric if available
                 if METRICS_AVAILABLE:
                     silent_failures.labels(
                         source=source,
                         parsing_version=parsing_version
                     ).inc()
 
-                # Generate synthetic error for DB constraint compliance
                 scrape_error = f"Silent failure: 0 tracks extracted by {parsing_version}"
 
-        # Update Prometheus metrics if available
         if METRICS_AVAILABLE:
             playlists_created.labels(
                 source=source,
                 tracklist_count='0' if tracklist_count == 0 else 'non_zero'
             ).inc()
 
-        # Convert date string to date object if present
         event_date = item.get('set_date') or item.get('playlist_date') or item.get('event_date')
         if event_date and isinstance(event_date, str):
             try:
-                # Parse ISO format date string
                 if 'T' in event_date:
-                    # Full ISO timestamp like '2025-09-29T17:28:42.632833'
                     event_date = datetime.fromisoformat(event_date.replace('Z', '+00:00').split('.')[0]).date()
                 else:
-                    # Already a date string like '2025-09-29'
                     event_date = datetime.strptime(event_date, '%Y-%m-%d').date()
             except Exception as e:
                 self.logger.warning(f"Could not parse date {event_date}: {e}")
@@ -647,13 +588,12 @@ class PersistencePipeline:
         elif not isinstance(event_date, date):
             event_date = None
 
-        # MEDALLION: Add to BRONZE batch (raw data preservation)
         bronze_batch_size_before = len(self.item_batches['bronze_playlists'])
         self.logger.info(
             f"➕ Routing playlist '{playlist_name}' to bronze_playlists batch "
             f"(current size: {bronze_batch_size_before}/{self.batch_size})"
         )
-        self.item_batches['bronze_playlists'].append(item)  # Store complete raw item
+        self.item_batches['bronze_playlists'].append(item)
         self.stats['bronze_playlists_queued'] += 1
         bronze_batch_size_after = len(self.item_batches['bronze_playlists'])
         self.logger.info(
@@ -661,7 +601,6 @@ class PersistencePipeline:
             f"(new size: {bronze_batch_size_after}/{self.batch_size}) - CONFIRMED: item added (delta={bronze_batch_size_after - bronze_batch_size_before})"
         )
 
-        # MEDALLION: Add to SILVER batch (enriched data)
         silver_playlist = {
             'name': playlist_name,
             'source': source,
@@ -672,14 +611,11 @@ class PersistencePipeline:
             'scrape_error': scrape_error,
             'last_scrape_attempt': datetime.utcnow(),
             'parsing_version': parsing_version,
-            # MEDALLION: Reference to raw data (will be set during flush)
-            '_raw_item': item  # Keep reference to get bronze_id later
+            '_raw_item': item
         }
         self.item_batches['playlists'].append(silver_playlist)
 
-        # CRITICAL FIX: Flush playlist batches IMMEDIATELY to populate _playlist_id_map
-        # This ensures subsequent EnhancedSetlistTrackItem objects can look up the bronze_playlist_id
-        # Without immediate flush, _playlist_id_map remains empty when tracks are processed
+        # See ADR-078: flush playlist batch immediately so _playlist_id_map populates before track items
         self.logger.info(
             f"🚀 IMMEDIATE FLUSH: Flushing bronze_playlists to populate _playlist_id_map for '{playlist_name}'"
         )
@@ -696,11 +632,9 @@ class PersistencePipeline:
         Args:
             item: Playlist track item
         """
-        # Handle both playlist_name and setlist_name
         playlist_name = (item.get('playlist_name') or item.get('setlist_name', '')).strip()
         track_name = item.get('track_name', '').strip()
         artist_name = item.get('artist_name', '').strip()
-        # Handle both position and track_order
         position = item.get('position') or item.get('track_order')
 
         if not playlist_name:
@@ -713,13 +647,9 @@ class PersistencePipeline:
             self.logger.warning(f"Missing position/track_order in playlist_track item: {item.keys()}")
             return
 
-        # FIRST: Queue the track itself (so it exists when we create the relationship)
-        # Use _process_track_item to handle this properly
-        # Generate synthetic track_id for bronze layer (artist::title format)
-        # We append position so two mixes, or one mix playing a track twice, never share a bronze row.
+        # See ADR-078: append position to bronze track ID so repeated plays never collide
         synthetic_track_id = f"{artist_name}::{track_name}#{position}" if artist_name and track_name else None
 
-        # CRITICAL: Resolve playlist_id from playlist_name for bronze FK relationship
         bronze_playlist_id = self._playlist_id_map.get(playlist_name)
         if not bronze_playlist_id:
             self.logger.warning(
@@ -727,12 +657,10 @@ class PersistencePipeline:
                 f"(map size={len(self._playlist_id_map)}, keys={list(self._playlist_id_map.keys())[:5]}). "
                 f"Querying database for fallback..."
             )
-            # FALLBACK: Query database directly for playlist_id
-            # This handles cases where map wasn't populated due to timing issues
+            # See ADR-078: fall back to DB playlist lookup when _playlist_id_map missed a flush race
             try:
                 if self.connection_pool:
                     async with self.connection_pool.acquire() as conn:
-                        # Query for most recent playlist with matching name
                         bronze_playlist_id = await conn.fetchval("""
                             SELECT id FROM bronze_scraped_playlists
                             WHERE playlist_name = $1
@@ -745,7 +673,6 @@ class PersistencePipeline:
                                 f"✅ Database fallback succeeded: Found playlist_id={bronze_playlist_id} "
                                 f"for playlist_name='{playlist_name}'. Updating map cache."
                             )
-                            # Update map for future lookups
                             self._playlist_id_map[playlist_name] = bronze_playlist_id
                         else:
                             self.logger.error(
@@ -760,7 +687,6 @@ class PersistencePipeline:
         await self._process_track_item({
             'track_name': track_name,
             'artist_name': artist_name,
-            # CRITICAL: Include source_track_id so bronze layer doesn't skip this track
             'source_track_id': synthetic_track_id,
             'data_source': item.get('source') or item.get('data_source', 'playlist_track'),
             'source_url': item.get('source_url', 'unknown'),
@@ -776,13 +702,11 @@ class PersistencePipeline:
             'soundcloud_id': item.get('soundcloud_id'),
             'beatport_id': item.get('beatport_id'),
             'metadata': item.get('metadata'),
-            # CRITICAL: Pass playlist context for bronze_scraped_tracks FK
-            '_bronze_playlist_id': bronze_playlist_id,  # FK to bronze_scraped_playlists
-            '_track_position': position,  # Position in playlist (for transitions)
-            '_playlist_name': playlist_name  # For flush-time database fallback lookup
+            '_bronze_playlist_id': bronze_playlist_id,
+            '_track_position': position,
+            '_playlist_name': playlist_name
         })
 
-        # SECOND: Queue the playlist_track relationship
         self.item_batches['playlist_tracks'].append({
             'playlist_name': playlist_name,
             'track_name': track_name,
@@ -831,28 +755,24 @@ class PersistencePipeline:
         Returns:
             Item type string
         """
-        # Check explicit item_type field
         if 'item_type' in item:
             return item['item_type']
 
-        # Infer from item class name
         if hasattr(item, '__class__'):
             class_name = item.__class__.__name__.lower()
             self.logger.debug(f"Item class name: {class_name}")
 
             if 'artist' in class_name and 'track' not in class_name:
                 return 'artist'
-            # Check for setlist-track relationship items BEFORE generic setlist check
+            # See ADR-078: detect setlist-track relationship items before generic setlist items
             elif ('setlist' in class_name and 'track' in class_name) or 'setlisttrack' in class_name:
                 self.logger.info(f"✓ Detected playlist_track from class name: {class_name}")
                 return 'playlist_track'
-            # CRITICAL FIX: Explicit PlaylistItem detection for bronze_playlists routing
             elif 'playlistitem' in class_name:
                 self.logger.info(f"✓ Detected playlist from PlaylistItem class: {class_name}")
                 return 'playlist'
             elif 'track' in class_name and 'adjacency' not in class_name and 'artist' not in class_name:
                 return 'track'
-            # Check for EnhancedSetlistItem (legacy format) - also routes to playlist processing
             elif 'setlist' in class_name or 'enhancedsetlist' in class_name:
                 self.logger.debug(f"Detected setlist from class name: {class_name}")
                 return 'setlist'
@@ -861,7 +781,6 @@ class PersistencePipeline:
             elif 'trackartist' in class_name:
                 return 'track_artist'
 
-        # Infer from item fields
         if 'artist_name' in item and 'track_name' not in item and 'setlist_name' not in item and 'name' not in item:
             return 'artist'
         elif 'track_name' in item or 'title' in item:
@@ -869,18 +788,14 @@ class PersistencePipeline:
                 return 'track_adjacency'
             elif 'artist_role' in item:
                 return 'track_artist'
-            # Check for setlist-track relationship (has both setlist and track fields)
             elif 'setlist_name' in item and 'track_order' in item:
                 self.logger.info(f"✓ Detected playlist_track from fields: setlist_name + track_order")
                 return 'playlist_track'
             else:
                 return 'track'
-        # CRITICAL FIX: Explicit PlaylistItem field detection
-        # PlaylistItem has 'name' + 'source' + ('dj_name' or 'total_tracks' or 'tracklist_count')
         elif 'name' in item and 'source' in item and ('total_tracks' in item or 'tracklist_count' in item or 'dj_name' in item):
             self.logger.info(f"✓ Detected playlist from fields: name + source + total_tracks/dj_name")
             return 'playlist'
-        # EnhancedSetlistItem detection (legacy format with setlist_name or dj_artist_name)
         elif 'setlist_name' in item or ('name' in item and 'dj_artist_name' in item):
             self.logger.debug(f"Detected setlist from fields: setlist_name or name+dj_artist_name")
             return 'setlist'
@@ -905,7 +820,6 @@ class PersistencePipeline:
             self.logger.debug(f"Skipping empty batch: {batch_type}")
             return
 
-        # Determine target table based on batch type
         table_map = {
             'bronze_tracks': 'bronze_scraped_tracks',
             'bronze_playlists': 'bronze_scraped_playlists',
@@ -935,7 +849,6 @@ class PersistencePipeline:
                             f"(skipped={skipped_count}, errors={error_count})",
                         )
                     elif batch_type == 'bronze_playlists':
-                        # _bronze_id already set inside _insert_bronze_playlists_batch
                         results = await self._insert_bronze_playlists_batch(conn, batch)
                         committed_summary = (
                             'bronze_playlists_written', len(results),
@@ -952,14 +865,12 @@ class PersistencePipeline:
                     elif batch_type == 'song_adjacency':
                         await self._insert_song_adjacency_batch(conn, batch)
 
-            # BRZ1: the transaction has committed. Only now are bronze rows counted and the
-            # "Inserted N ... to bronze layer" line logged (its format is parsed by the scraper API).
+            # See ADR-078: BRZ1 log bronze row counts only after commit using format parsed by scraper API
             if committed_summary:
                 stat_key, written, summary_line = committed_summary
                 self.stats[stat_key] += written
                 self.logger.info(summary_line)
                 if batch_type == 'bronze_tracks':
-                    # Store bronze_ids in items for silver layer linkage
                     for result in results:
                         result['item']['_bronze_id'] = result['bronze_id']
             self.stats['records_written'] += len(batch)
@@ -997,33 +908,24 @@ class PersistencePipeline:
 
         for idx, item in enumerate(batch):
             try:
-                # Get source metadata with detailed logging for missing values
                 source = item.get('data_source') or item.get('source') or item.get('platform') or 'unknown'
                 source_url = item.get('source_url', 'unknown')
                 source_track_id = item.get('source_track_id') or item.get('track_id')
                 scraper_version = item.get('scraper_version', 'v1.0.0')
 
-                # Extract fields for generating synthetic ID if needed
                 artist_name = item.get('artist_name', '').strip()
                 track_title = item.get('track_name') or item.get('title', '')
 
-                # CRITICAL: Extract playlist context for FK relationship
-                # These fields are set by _process_playlist_track_item via _process_track_item
-                bronze_playlist_id = item.get('_bronze_playlist_id')  # FK to bronze_scraped_playlists
-                track_position = item.get('_track_position')  # Position in playlist
+                bronze_playlist_id = item.get('_bronze_playlist_id')
+                track_position = item.get('_track_position')
 
-                # CRITICAL FIX: Database fallback if playlist_id is None
-                # This handles race condition where tracks are batched before playlist flush completes
                 if track_position is not None and bronze_playlist_id is None:
-                    # Try to resolve playlist_id from the item's playlist_name
                     playlist_name = item.get('_playlist_name')
                     if playlist_name:
-                        # First check in-memory map
                         bronze_playlist_id = self._playlist_id_map.get(playlist_name)
                         if not bronze_playlist_id:
-                            # Fallback: Query database directly
                             try:
-                                async with conn.transaction():  # savepoint: a failure must not abort the batch
+                                async with conn.transaction():  # See ADR-078: isolate bronze playlist lookup in savepoint so errors cannot abort batch
                                     bronze_playlist_id = await conn.fetchval("""
                                         SELECT id FROM bronze_scraped_playlists
                                         WHERE playlist_name = $1
@@ -1035,7 +937,6 @@ class PersistencePipeline:
                                         f"✅ Flush-time database fallback: Found playlist_id={bronze_playlist_id} "
                                         f"for playlist_name='{playlist_name}'"
                                     )
-                                    # Update map cache
                                     self._playlist_id_map[playlist_name] = bronze_playlist_id
                                 else:
                                     self.logger.error(
@@ -1048,11 +949,8 @@ class PersistencePipeline:
                                 f"✅ Flush-time map lookup: Found playlist_id={bronze_playlist_id} for '{playlist_name}'"
                             )
 
-                # CRITICAL FIX: Generate synthetic source_track_id if missing
-                # This prevents tracks from being skipped in bronze layer
                 if not source_track_id:
                     if artist_name and track_title:
-                        # Generate deterministic ID based on artist + title
                         source_track_id = f"{artist_name}::{track_title}"
                         self.logger.debug(
                             f"Bronze track #{idx}: Generated synthetic source_track_id='{source_track_id}'"
@@ -1069,7 +967,6 @@ class PersistencePipeline:
                         skipped_count += 1
                         continue
 
-                # Log warnings for default values being used
                 if source == 'unknown':
                     self.logger.debug(
                         f"Bronze track #{idx}: Using default source='unknown' (missing data_source/source/platform)"
@@ -1079,7 +976,6 @@ class PersistencePipeline:
                         f"Bronze track #{idx}: Using default source_url='unknown'"
                     )
 
-                # Serialize complete item as raw_json
                 try:
                     raw_json = _bronze_raw_json(item)
                 except (TypeError, ValueError) as e:
@@ -1090,9 +986,7 @@ class PersistencePipeline:
                     error_count += 1
                     continue
 
-                # Note: artist_name and track_title already extracted above for ID generation
 
-                # Log missing critical fields
                 if not artist_name:
                     self.logger.debug(f"Bronze track #{idx}: Missing artist_name")
                 if not track_title:
@@ -1101,7 +995,6 @@ class PersistencePipeline:
                         extra={'source': source, 'source_track_id': source_track_id}
                     )
 
-                # CRITICAL: Log playlist context before INSERT for debugging
                 if bronze_playlist_id or track_position:
                     self.logger.info(
                         f"🔗 Bronze track #{idx} has playlist context: "
@@ -1109,9 +1002,7 @@ class PersistencePipeline:
                         f"artist='{artist_name}', title='{track_title}'"
                     )
 
-                # Insert with RETURNING id
-                # CRITICAL: Include playlist_id and position for FK relationship and transition creation
-                # BRZ1: own savepoint, so a failing row rolls back alone (see docstring)
+                # See ADR-078: BRZ1 isolate per-row bronze track inserts in savepoints
                 async with conn.transaction():
                     bronze_id = await conn.fetchval("""
                         INSERT INTO bronze_scraped_tracks (
@@ -1184,7 +1075,7 @@ class PersistencePipeline:
                 'reason': 'track_insert_failed', 'failed_positions': sorted(positions),
             }})
             try:
-                async with conn.transaction():  # savepoint
+                async with conn.transaction():  # See ADR-078: isolate per-row bronze playlist inserts in savepoints
                     await conn.execute("""
                         UPDATE bronze_scraped_playlists
                         SET raw_json = (CASE WHEN jsonb_typeof(raw_json) = 'object' THEN raw_json
@@ -1212,20 +1103,16 @@ class PersistencePipeline:
         results = []
         for idx, item in enumerate(batch):
             self.logger.info(f"🔍 Processing bronze playlist #{idx+1}/{len(batch)}: {item.get('name') or item.get('setlist_name')}")
-            # Get source metadata
             source = item.get('data_source') or item.get('source') or item.get('platform') or 'unknown'
             source_url, source_playlist_id = _bronze_playlist_identity(item)
             scraper_version = item.get('scraper_version', 'v1.0.0')
 
-            # Serialize complete item as raw_json (a JSON object, BRZ2)
             raw_json = _bronze_raw_json(item)
 
-            # Extract fields for indexing
             playlist_name = item.get('setlist_name') or item.get('name', '')
             artist_name = self._extract_artist_from_playlist_name(playlist_name)
             event_name = item.get('event_name')
 
-            # Parse event_date (datetime already imported at module level, line 27)
             event_date = item.get('set_date') or item.get('playlist_date') or item.get('event_date')
             if event_date and isinstance(event_date, str):
                 try:
@@ -1238,7 +1125,6 @@ class PersistencePipeline:
             elif isinstance(event_date, datetime):
                 event_date = event_date.date()
 
-            # Insert with RETURNING id
             self.logger.info(f"🔍 Executing INSERT for playlist: source={source}, url={source_url}, name={playlist_name}")
             bronze_id = await conn.fetchval("""
                 INSERT INTO bronze_scraped_playlists (
@@ -1260,11 +1146,8 @@ class PersistencePipeline:
             self.logger.info(f"✅ Successfully inserted playlist to bronze layer: bronze_id={bronze_id}, name={playlist_name}")
             results.append({'item': item, 'bronze_id': bronze_id})
 
-            # CRITICAL: Store playlist context for subsequent track items
-            # This allows EnhancedSetlistTrackItem to link to the correct playlist
             self._current_bronze_playlist_id = bronze_id
             self._playlist_id_map[playlist_name] = bronze_id
-            # Also store bronze_id in the item for downstream pipeline access
             item['_bronze_id'] = bronze_id
             self.logger.info(
                 f"🔗 Stored playlist context: playlist_name='{playlist_name}' -> bronze_id={bronze_id} "
@@ -1317,7 +1200,6 @@ class PersistencePipeline:
         skipped_count = 0
 
         for idx, item in enumerate(batch):
-            # CRITICAL: Validate bronze_id FK reference
             bronze_id = item.get('_raw_item', {}).get('_bronze_id')
             if not bronze_id:
                 self.logger.error(
@@ -1344,7 +1226,6 @@ class PersistencePipeline:
                 skipped_count += 1
                 continue
 
-            # Log warnings for missing optional enrichment fields
             missing_enrichment = []
             if not item.get('spotify_id'):
                 missing_enrichment.append('spotify_id')
@@ -1369,7 +1250,6 @@ class PersistencePipeline:
             self.logger.error("❌ No valid silver tracks to insert! All items were skipped.")
             return
 
-        # Insert valid items
         try:
             await conn.executemany("""
                 INSERT INTO silver_enriched_tracks (
@@ -1380,22 +1260,22 @@ class PersistencePipeline:
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
             """, [
                 (
-                    item.get('_raw_item', {}).get('_bronze_id'),  # bronze_id FK (validated above)
-                    item.get('artist_name') or 'Unknown Artist',  # artist_name (REQUIRED, denormalized)
-                    item.get('track_name') or item.get('title'),  # track_title
-                    item.get('spotify_id'),  # spotify_id
-                    item.get('isrc'),  # isrc
-                    None,  # release_date (TODO: parse from item if available)
-                    int(item.get('duration_ms', 0)) if item.get('duration_ms') else None,  # duration_ms
-                    float(item.get('bpm', 0)) if item.get('bpm') else None,  # bpm
-                    item.get('key') or item.get('musical_key'),  # key
-                    [item.get('genre')] if item.get('genre') else None,  # genre[] array
-                    float(item.get('energy', 0)) if item.get('energy') is not None else None,  # energy
-                    float(item.get('valence', 0)) if item.get('valence') is not None else None,  # valence
-                    float(item.get('danceability', 0)) if item.get('danceability') is not None else None,  # danceability
-                    'valid',  # validation_status (REQUIRED)
-                    self._calculate_quality_score(item),  # data_quality_score (REQUIRED)
-                    '{}'  # enrichment_metadata (REQUIRED JSONB, empty for now)
+                    item.get('_raw_item', {}).get('_bronze_id'),
+                    item.get('artist_name') or 'Unknown Artist',
+                    item.get('track_name') or item.get('title'),
+                    item.get('spotify_id'),
+                    item.get('isrc'),
+                    None,
+                    int(item.get('duration_ms', 0)) if item.get('duration_ms') else None,
+                    float(item.get('bpm', 0)) if item.get('bpm') else None,
+                    item.get('key') or item.get('musical_key'),
+                    [item.get('genre')] if item.get('genre') else None,
+                    float(item.get('energy', 0)) if item.get('energy') is not None else None,
+                    float(item.get('valence', 0)) if item.get('valence') is not None else None,
+                    float(item.get('danceability', 0)) if item.get('danceability') is not None else None,
+                    'valid',
+                    self._calculate_quality_score(item),
+                    '{}'
                 ) for item in valid_items
             ])
 
@@ -1415,12 +1295,10 @@ class PersistencePipeline:
     def _calculate_quality_score(self, item: Dict[str, Any]) -> float:
         """Calculate data quality score based on field completeness (0.00-1.00)."""
         score = 0.0
-        # Critical fields (40% weight)
         if item.get('track_name') or item.get('title'):
             score += 0.20
         if item.get('artist_name'):
             score += 0.20
-        # Important fields (40% weight)
         if item.get('bpm'):
             score += 0.10
         if item.get('key') or item.get('musical_key'):
@@ -1429,7 +1307,6 @@ class PersistencePipeline:
             score += 0.10
         if item.get('spotify_id'):
             score += 0.10
-        # Optional fields (20% weight)
         if item.get('genre'):
             score += 0.05
         if item.get('duration_ms'):
@@ -1451,12 +1328,9 @@ class PersistencePipeline:
         Returns artist name or "Unknown DJ" if parsing fails.
         """
         try:
-            # Split on " - " and take the second part
             parts = playlist_name.split(' - ', 2)
             if len(parts) >= 2:
-                # Second part contains artist, potentially with venue/event
                 artist_part = parts[1]
-                # Remove venue (after @) or event details
                 if ' @ ' in artist_part:
                     artist_part = artist_part.split(' @ ')[0]
                 elif '(' in artist_part:
@@ -1472,17 +1346,14 @@ class PersistencePipeline:
     def _calculate_playlist_quality_score(self, item: Dict[str, Any]) -> float:
         """Calculate playlist quality score based on completeness (0.00-1.00)."""
         score = 0.0
-        # Critical fields (60% weight)
         if item.get('name'):
             score += 0.30
         if item.get('tracklist_count', 0) > 0:
             score += 0.30
-        # Important fields (30% weight)
         if item.get('source'):
             score += 0.15
         if item.get('event_date'):
             score += 0.15
-        # Optional fields (10% weight)
         if item.get('source_url'):
             score += 0.05
         if item.get('playlist_type'):
@@ -1512,14 +1383,14 @@ class PersistencePipeline:
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         """, [
             (
-                item.get('_raw_item', {}).get('_bronze_id'),  # bronze_id FK (links to raw data)
-                item.get('name'),  # playlist_name (REQUIRED)
-                self._extract_artist_from_playlist_name(item.get('name', '')),  # artist_name (parsed from name)
-                item.get('event_date'),  # event_date (optional)
-                item.get('tracklist_count', 0),  # track_count
-                'valid' if item.get('tracklist_count', 0) > 0 else 'failed',  # validation_status (constraint allows: valid, warning, needs_review, failed)
-                self._calculate_playlist_quality_score(item),  # data_quality_score
-                '{}'  # enrichment_metadata (REQUIRED JSONB, empty for now)
+                item.get('_raw_item', {}).get('_bronze_id'),
+                item.get('name'),
+                self._extract_artist_from_playlist_name(item.get('name', '')),
+                item.get('event_date'),
+                item.get('tracklist_count', 0),
+                'valid' if item.get('tracklist_count', 0) > 0 else 'failed',
+                self._calculate_playlist_quality_score(item),
+                '{}'
             ) for item in batch
         ])
 
@@ -1537,7 +1408,6 @@ class PersistencePipeline:
 
         for idx, item in enumerate(batch):
             try:
-                # Handle both playlist_name and setlist_name
                 playlist_name = item.get('playlist_name') or item.get('setlist_name')
                 if not playlist_name:
                     self.logger.warning(
@@ -1547,7 +1417,6 @@ class PersistencePipeline:
                     error_count += 1
                     continue
 
-                # Handle both position and track_order
                 position = item.get('position') or item.get('track_order')
                 if position is None:
                     self.logger.warning(
@@ -1567,7 +1436,6 @@ class PersistencePipeline:
                     error_count += 1
                     continue
 
-                # Get playlist ID from medallion table
                 playlist_result = await conn.fetchrow(
                     "SELECT id FROM silver_enriched_playlists WHERE playlist_name = $1 LIMIT 1",
                     playlist_name
@@ -1585,7 +1453,6 @@ class PersistencePipeline:
                     missing_playlist_count += 1
                     continue
 
-                # Get track ID from medallion table (match by artist_name + track_title for better accuracy)
                 track_result = await conn.fetchrow(
                     "SELECT id FROM silver_enriched_tracks WHERE track_title = $1 AND artist_name = $2 LIMIT 1",
                     track_name,
@@ -1605,7 +1472,6 @@ class PersistencePipeline:
                     missing_track_count += 1
                     continue
 
-                # Insert playlist track (with upsert on conflict)
                 await conn.execute("""
                     INSERT INTO silver_playlist_tracks (playlist_id, track_id, position, cue_time_ms)
                     VALUES ($1, $2, $3, $4)
@@ -1615,7 +1481,7 @@ class PersistencePipeline:
                     playlist_result['id'],
                     track_result['id'],
                     position,
-                    item.get('cue_time_ms')  # Optional cue time
+                    item.get('cue_time_ms')
                 )
 
                 success_count += 1
@@ -1659,7 +1525,6 @@ class PersistencePipeline:
 
         for idx, item in enumerate(batch):
             try:
-                # Extract track names - handle various field naming conventions
                 track1_name = item.get('track_1_name') or item.get('track1_name') or item.get('source_track_name', '').strip()
                 track2_name = item.get('track_2_name') or item.get('track2_name') or item.get('target_track_name', '').strip()
 
@@ -1670,7 +1535,6 @@ class PersistencePipeline:
                     skipped_count += 1
                     continue
 
-                # Look up track IDs from silver_enriched_tracks (medallion architecture)
                 track1_result = await conn.fetchrow(
                     "SELECT id FROM silver_enriched_tracks WHERE track_title = $1 LIMIT 1",
                     track1_name
@@ -1684,10 +1548,9 @@ class PersistencePipeline:
                     source_track_id = track1_result['id']
                     target_track_id = track2_result['id']
 
-                    # Extract metadata
                     occurrence_count = item.get('occurrence_count', 1)
                     distance = item.get('distance', 1)
-                    weight = 1.0 / float(distance) if distance > 0 else 1.0  # Inverse distance weighting
+                    weight = 1.0 / float(distance) if distance > 0 else 1.0
                     source = item.get('data_source') or item.get('source', 'scraped')
 
                     adjacencies_with_ids.append({
@@ -1786,17 +1649,15 @@ class PersistencePipeline:
         4. Junction tables (playlist_tracks)
         5. Track adjacency (song_adjacency, explicit spider yields)
         """
-        # Define flush order to respect foreign key dependencies
-        # CRITICAL: Bronze before silver for medallion architecture
-        # CRITICAL: bronze_playlists BEFORE bronze_tracks (tracks FK to playlists)
+        # See ADR-078: enforce strict FK flush order (bronze playlists -> bronze tracks -> artists -> silver -> junctions)
         flush_order = [
-            'bronze_playlists',   # 1. Bronze layer playlists (raw data) - MUST BE FIRST
-            'bronze_tracks',      # 2. Bronze layer tracks (raw data, FK to bronze_playlists)
-            'artists',            # 3. Legacy artists table
-            'tracks',             # 4. Silver layer tracks (links to bronze via bronze_id)
-            'playlists',          # 5. Silver layer playlists (links to bronze via bronze_id)
-            'playlist_tracks',    # 6. Junction table (triggers adjacency via DB triggers)
-            'song_adjacency'      # 7. Track adjacency/transitions (depends on tracks existing)
+            'bronze_playlists',
+            'bronze_tracks',
+            'artists',
+            'tracks',
+            'playlists',
+            'playlist_tracks',
+            'song_adjacency'
         ]
 
         for batch_type in flush_order:
@@ -1804,20 +1665,16 @@ class PersistencePipeline:
                 continue
 
             try:
-                # Shield the flush operation from cancellation to ensure data persistence
+                # See ADR-078: shield batch flush from task cancellation to preserve data persistence
                 await asyncio.shield(self._flush_batch(batch_type))
             except asyncio.CancelledError:
-                # Task was cancelled - log but allow to continue to other batches
                 self.logger.warning(f"⚠️ Flush of {batch_type} batch was cancelled - batch may be incomplete")
-                # Don't clear batch - retry on next flush
             except (GeneratorExit, KeyboardInterrupt, SystemExit):
-                # Don't catch these - they indicate shutdown/cancellation
                 raise
             except Exception as e:
                 self.logger.error(f"Error flushing {batch_type} batch (continuing with other batches): {e}")
                 import traceback
                 self.logger.error(traceback.format_exc())
-                # Clear the failed batch to prevent retry loops
                 self.item_batches[batch_type] = []
 
     def close_spider(self, spider: Spider):
@@ -1833,7 +1690,6 @@ class PersistencePipeline:
         self.logger.info("🔄 close_spider called - stopping flush thread and performing final cleanup...")
         self.logger.info("=" * 80)
         try:
-            # Log batch sizes before flushing
             with self._flushing_lock:
                 total_pending = sum(len(batch) for batch in self.item_batches.values())
                 for batch_type, batch in self.item_batches.items():
@@ -1841,7 +1697,6 @@ class PersistencePipeline:
                         self.logger.info(f"  📦 Pending {batch_type}: {len(batch)} items")
                 self.logger.info(f"  📊 Total pending items across all batches: {total_pending}")
 
-            # 1. Signal periodic flush thread to stop and join it first
             if self.flush_thread and self.flush_thread.is_alive():
                 self.logger.info("Stopping periodic flush thread...")
                 self._stop_flushing.set()
@@ -1851,15 +1706,13 @@ class PersistencePipeline:
                 else:
                     self.logger.info("✓ Periodic flush thread stopped")
 
-            # 2. Run final batch flush directly on the event loop
             if self._persistent_loop and not self._persistent_loop.is_closed():
                 if self.connection_pool:
                     def _run_coro_safely(coro):
                         try:
                             return self._persistent_loop.run_until_complete(coro)
                         except RuntimeError:
-                            # If another event loop is running on this thread (e.g. Scrapy's reactor loop),
-                            # run_until_complete cannot be called directly on this thread. Run in a one-off thread.
+                            # See ADR-078: run final flush in helper thread when Scrapy/Twisted already owns the thread event loop
                             import concurrent.futures
                             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
                                 return ex.submit(lambda: self._persistent_loop.run_until_complete(coro)).result()
@@ -1871,7 +1724,6 @@ class PersistencePipeline:
                     except Exception as e:
                         self.logger.error(f"❌ Error during final flush: {e}")
 
-                    # 3. Safely close asyncpg connection pool on loop
                     try:
                         self.logger.info("Closing database connection pool...")
                         _run_coro_safely(self.connection_pool.close())
@@ -1879,19 +1731,17 @@ class PersistencePipeline:
                     except Exception as e:
                         self.logger.error(f"Error closing connection pool: {e}")
 
-                # 4. Close event loop without producing unawaited coroutine warnings
                 self._persistent_loop.close()
                 self.logger.info("✓ Persistent event loop closed")
             else:
                 self.logger.warning("⚠️ No active persistent loop - skipping final flush")
 
-            # Log persistence statistics
             self.logger.info("=" * 80)
             self.logger.info("PERSISTENCE PIPELINE STATISTICS")
             self.logger.info("=" * 80)
             self.logger.info(f"  Spider: {spider.name}")
             self.logger.info(f"  Total items processed: {self.stats['total_items']}")
-            # unified_scraper_api._extract_stats parses these labels; keep them in step.
+            # See ADR-078: keep stats log labels in sync with unified_scraper_api._extract_stats parser
             self.logger.info(f"  Bronze playlists queued: {self.stats['bronze_playlists_queued']}")
             self.logger.info(f"  Bronze playlists written: {self.stats['bronze_playlists_written']}")
             self.logger.info(f"  Bronze tracks queued: {self.stats['bronze_tracks_queued']}")
@@ -1901,12 +1751,10 @@ class PersistencePipeline:
             self.logger.info(f"  ❌ Items failed: {self.stats['failed_items']}")
             self.logger.info(f"  🚨 Silent failures detected: {self.stats.get('silent_failures', 0)}")
 
-            # Calculate persistence rate
             if self.stats['total_items'] > 0:
                 persistence_rate = (self.stats['records_written'] / self.stats['total_items']) * 100
                 self.logger.info(f"  📈 Persistence success rate: {persistence_rate:.2f}%")
 
-            # Log statistics by item type
             if self.stats['items_by_type']:
                 self.logger.info("")
                 self.logger.info("  Items by type:")

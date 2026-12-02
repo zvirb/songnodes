@@ -89,3 +89,4 @@ frontend/vite.config.ts
 plan
 scripts
 services/data-transformer
+scrapers/pipelines
