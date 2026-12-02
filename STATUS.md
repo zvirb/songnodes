@@ -3434,3 +3434,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `tsc --noEmit -p .` (0 errors), `oxlint src/App.tsx src/main.tsx src/vite-env.d.ts` (0 errors, 8 warnings), `npx vitest run src/routes/registry.test.tsx` (1 passed), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt5-worker-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT7` (`tests/library_reconcile/`).
 <!-- SLOT:CMT6 END -->
+
+<!-- SLOT:CMT7 BEGIN -->
+### CMT7 — Comment ratchet cleanup for `tests/library_reconcile` (completed 2026-12-02)
+- Scope: Deleted all 6 comments in `tests/library_reconcile/test_reconcile_cli.py` (3 stale scratchpad lines 16–18 and 3 tautologies lines 25, 28, 32), confirmed `test_reconcile_match.py` has 0 comments (6 deleted / 0 moved / 0 left), and added `tests/library_reconcile` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/library_reconcile tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (9 passed), `python3 scripts/check_comments.py --check --diff cmt6-frontend-entrypoints-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT8` (`tests/fakes/`).
+<!-- SLOT:CMT7 END -->
