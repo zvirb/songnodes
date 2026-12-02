@@ -15,7 +15,6 @@ async function validateCriticalFix() {
 
     const page = await context.newPage();
 
-    // Collect all errors and console messages
     const errors = [];
     const consoleMessages = [];
     let criticalError = null;
@@ -36,7 +35,6 @@ async function validateCriticalFix() {
             timestamp: new Date().toISOString()
         });
 
-        // Check if this is the critical D3 error we fixed
         if (error.message.includes('node not found: undefined')) {
             criticalError = error;
             console.log('❌ CRITICAL ERROR STILL EXISTS:', error.message);
@@ -54,11 +52,9 @@ async function validateCriticalFix() {
 
         console.log('✅ Page loaded successfully');
 
-        // Wait for React to mount and initialize
         console.log('\n📍 Phase 2: Waiting for React app initialization...');
         await page.waitForTimeout(8000);
 
-        // Check for React app content
         const appContent = await page.evaluate(() => {
             const root = document.getElementById('root');
             return {
@@ -70,7 +66,6 @@ async function validateCriticalFix() {
 
         console.log('App Content Check:', JSON.stringify(appContent, null, 2));
 
-        // Check for graph visualization elements
         console.log('\n📍 Phase 3: Checking for graph visualization...');
         const visualizationElements = await page.evaluate(() => {
             const canvases = document.querySelectorAll('canvas');
@@ -91,7 +86,6 @@ async function validateCriticalFix() {
 
         console.log('Visualization Elements:', JSON.stringify(visualizationElements, null, 2));
 
-        // Check for PIXI.js availability
         console.log('\n📍 Phase 4: Checking PIXI.js initialization...');
         const pixiStatus = await page.evaluate(() => {
             return {
@@ -102,24 +96,20 @@ async function validateCriticalFix() {
 
         console.log('PIXI Status:', JSON.stringify(pixiStatus, null, 2));
 
-        // Wait a bit more to see if components load
         console.log('\n📍 Phase 5: Extended wait for component rendering...');
         await page.waitForTimeout(10000);
 
-        // Take final screenshot
         await page.screenshot({
             path: '/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/fix-validation-final.png',
             fullPage: true
         });
 
-        // Final check for the critical error
         if (criticalError) {
             console.log('\n❌ VALIDATION FAILED: Critical D3 error still present');
             console.log('Error details:', criticalError.message);
             return { success: false, reason: 'D3 force simulation error persists' };
         }
 
-        // Check for successful initialization
         const hasSuccessfulInit = consoleMessages.some(msg =>
             msg.text.includes('SongNodes DJ Interface loaded') ||
             msg.text.includes('Force simulation completed')
@@ -159,7 +149,6 @@ async function validateCriticalFix() {
     }
 }
 
-// Run validation
 validateCriticalFix()
     .then(result => {
         console.log('\n' + '='.repeat(50));

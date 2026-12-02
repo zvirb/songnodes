@@ -1,19 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { CHROMIUM_GL_ARGS } from './tests/setup/webgl';
 
-// Set PLAYWRIGHT_BASE_URL to test an already running frontend (for example the dev
-// Compose stack from inside the Playwright container); otherwise Vite is started.
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3006';
 
-/**
- * Playwright configuration for the SongNodes E2E suite (tests/e2e, CLAUDE.md §4).
- *
- * - Sequential (one worker) and no retries: a flaky test is a failing test.
- * - Every test fails on a console error or uncaught page error (tests/e2e/fixtures.ts).
- * - Chromium uses SwiftShader for WebGL so the graph renders without a GPU.
- * - Visual baselines are made only in the Linux Playwright image (scripts/e2e-docker.sh)
- *   and are checked in chromium only.
- */
+// See ADR-073: single worker, zero retries, SwiftShader WebGL, and Linux-only visual baselines
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',

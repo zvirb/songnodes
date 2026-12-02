@@ -1,6 +1,5 @@
 import { test, expect, openRoute } from './fixtures';
 
-/** AppHeader and NavDrawer (design-system 10-navigation): the drawer is the only site navigation. */
 
 const DRAWER_ROWS: [string, RegExp][] = [
   ['Home', /\/$/],
@@ -24,7 +23,6 @@ test('the drawer opens from the header and closes with Escape, returning focus',
   const drawer = page.getByRole('dialog', { name: 'Site navigation' });
   await expect(drawer).toBeVisible();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  // Focus starts on the current page's row
   await expect(drawer.getByRole('link', { name: 'Home' })).toBeFocused();
 
   await page.keyboard.press('Escape');
@@ -58,7 +56,6 @@ test('every drawer row navigates and is then marked current', async ({ page }) =
     await page.waitForLoadState('networkidle');
 
     await page.getByRole('button', { name: 'Open navigation' }).click();
-    // Preferences is a section of the Services settings page, so Services is the current row there
     const current = label === 'Preferences' ? 'Services' : label;
     await expect(drawer.getByRole('link', { name: current, exact: true })).toHaveAttribute('aria-current', 'page');
     await page.keyboard.press('Escape');

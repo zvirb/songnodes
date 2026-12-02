@@ -2,9 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 
-// Cache busting comes from the content hashes in asset file names (build.rollupOptions.output).
-// Do not append ?v= query strings to the entry script: lazy chunks import the entry by its
-// plain URL, so a query string makes the browser load and run the app a second time.
+// See ADR-072: rely on content hashes; never append ?v= to entry script or lazy chunks reload app
 
 export default defineConfig({
   plugins: [react()],
@@ -22,7 +20,6 @@ export default defineConfig({
     cors: true,
     allowedHosts: ['alienware', 'localhost', '127.0.0.1', '.local'],
     headers: {
-      // Completely disable caching
       'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
       'Pragma': 'no-cache',
       'Expires': '0',
@@ -48,14 +45,13 @@ export default defineConfig({
     },
   },
   build: {
-    // Cache busting with content hashes to force browser updates
     rollupOptions: {
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash].[ext]',
         codeSplitting: {
-          // Vendor groups come first: an earlier group takes the modules its members import.
+          // See ADR-072: keep vendor codeSplitting groups first so they capture imported modules
           groups: [
             {
               name: 'pixi-vendor',
@@ -80,9 +76,9 @@ export default defineConfig({
     target: 'esnext',
     minify: 'oxc',
     sourcemap: true,
-    chunkSizeWarningLimit: 1000, // Increase threshold to 1MB for large components
-    // CRITICAL: Fix PIXI.js worker loading
-    assetsInlineLimit: 0, // Don't inline workers
+    chunkSizeWarningLimit: 1000,
+    // See ADR-072: keep assetsInlineLimit at 0 so PIXI.js workers are not inlined
+    assetsInlineLimit: 0,
   },
   worker: {
     format: 'es',

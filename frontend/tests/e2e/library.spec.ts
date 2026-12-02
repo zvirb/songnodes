@@ -2,7 +2,6 @@ import { readFileSync } from 'fs';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, openRoute } from './fixtures';
 
-/** Library (Melbourne crate) against the checked-in frontend/tests/e2e/data/library.fixture.json. */
 const library = JSON.parse(readFileSync(new URL('./data/library.fixture.json', import.meta.url), 'utf-8'));
 const TOTAL: number = library.tracks.length;
 const sample = library.tracks.find((t: { a: string; t: string }) => t.a && t.t);
@@ -52,19 +51,15 @@ test('sorting by a column marks the header', async ({ page }) => {
 
 test('Build set from crate opens the set builder with the crate as the pool', async ({ page }) => {
   await page.getByRole('button', { name: 'Build set from crate' }).click();
-  // The set builder reads ?pool=crate and then clears the query (replace), so assert the result
+  // See ADR-073: assert rendered pool because ?pool=crate query is replaced on load
   await expect(page).toHaveURL(/\/sets(\?|$)/);
   await expect(page.getByRole('combobox', { name: 'Pool' })).toHaveValue('crate');
 });
 
-/**
- * AX2: the row icon buttons meet WCAG 2.5.8 target size (24 × 24 CSS px; the design system draws them at
- * control-sm, 32px) and name their track. The accessibility spec opens /library without the fixture, so on a
- * fresh database it sees no rows; this checks the rows themselves in both themes.
- */
+// See ADR-073: verify AX2 WCAG 2.5.8 row icon target sizes against fixture rows
 for (const theme of ['dark', 'light'] as const) {
   test(`row icon buttons meet the target size and name their track in ${theme}`, async ({ page }) => {
-    await page.evaluate((t) => { try { localStorage.setItem('sn-theme', t); } catch { /* storage blocked */ } }, theme);
+    await page.evaluate((t) => { try { localStorage.setItem('sn-theme', t); } catch {} }, theme);
     await openRoute(page, '/library');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 

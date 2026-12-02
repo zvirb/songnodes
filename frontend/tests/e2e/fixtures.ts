@@ -1,10 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { useLibraryFixture } from './libraryApi';
 
-/**
- * Shared test: every test fails if the page logs a console error or throws an
- * uncaught error (CLAUDE.md §4: zero console errors). Nothing is filtered out.
- */
+// See ADR-073: fail every E2E test on any console error or uncaught page error
 export const test = base.extend<{ consoleErrors: string[], withLibraryApi: void }>({
   consoleErrors: [
     async ({ page }, use) => {
@@ -26,10 +23,8 @@ export const test = base.extend<{ consoleErrors: string[], withLibraryApi: void 
 
 export { expect };
 
-/** Routes in the shell, as listed in the NavDrawer (plus Home). */
 export const SHELL_ROUTES = ['/', '/graph', '/library', '/sets', '/paths', '/harmony', '/sources/targets', '/pipeline', '/settings'];
 
-/** Open a route and wait until its page has rendered and its requests have settled. */
 export async function openRoute(page: Page, route: string) {
   const response = await page.goto(route);
   expect(response?.status(), `HTTP status of ${route}`).toBe(200);

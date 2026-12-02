@@ -1,37 +1,23 @@
 #!/usr/bin/env node
 
-/**
- * SongNodes System Diagnostic Script
- *
- * Tests fundamental functionality to identify where the system is failing:
- * 1. Frontend loading at localhost:3006
- * 2. React application mounting
- * 3. API connectivity (localhost:8088 and localhost:8084)
- * 4. Graph data loading
- * 5. PIXI canvas initialization
- * 6. WebGL context creation
- *
- * Usage: node diagnostic-script.js
- */
 
 import { chromium } from 'playwright';
 import fs from 'fs/promises';
 import path from 'path';
 
-// Use Node.js built-in fetch (Node 18+) or polyfill
 const fetch = globalThis.fetch;
 
 const TIMEOUTS = {
-  PAGE_LOAD: 10000,      // 10 seconds for page load
-  API_REQUEST: 5000,     // 5 seconds for API requests
-  ELEMENT_WAIT: 3000,    // 3 seconds for element appearance
-  NAVIGATION: 15000      // 15 seconds for navigation
+  PAGE_LOAD: 10000,
+  API_REQUEST: 5000,
+  ELEMENT_WAIT: 3000,
+  NAVIGATION: 15000
 };
 
 const URLS = {
   frontend: 'http://localhost:3006',
   apiGateway: 'http://localhost:8088',
-  graphApi: 'http://localhost:8088' // Now proxied through API Gateway
+  graphApi: 'http://localhost:8088'
 };
 
 class DiagnosticResults {
@@ -45,7 +31,7 @@ class DiagnosticResults {
   addResult(test, status, message, details = null) {
     const result = {
       test,
-      status, // 'PASS', 'FAIL', 'SKIP', 'WARN'
+      status,
       message,
       details,
       timestamp: Date.now() - this.startTime
@@ -53,12 +39,11 @@ class DiagnosticResults {
 
     this.results.push(result);
 
-    // Color output for console
     const colors = {
-      'PASS': '\x1b[32m', // Green
-      'FAIL': '\x1b[31m', // Red
-      'SKIP': '\x1b[33m', // Yellow
-      'WARN': '\x1b[93m'  // Bright Yellow
+      'PASS': '\x1b[32m',
+      'FAIL': '\x1b[31m',
+      'SKIP': '\x1b[33m',
+      'WARN': '\x1b[93m'
     };
 
     const reset = '\x1b[0m';
@@ -107,31 +92,22 @@ class SystemDiagnostic {
     console.log('🔧 Starting SongNodes System Diagnostic...\n');
 
     try {
-      // Step 1: Test API connectivity (before browser tests)
       await this.testApiConnectivity();
 
-      // Step 2: Initialize browser
       await this.initializeBrowser();
 
-      // Step 3: Test frontend loading
       await this.testFrontendLoading();
 
-      // Step 4: Test React mounting
       await this.testReactMounting();
 
-      // Step 5: Test API data loading
       await this.testApiDataLoading();
 
-      // Step 6: Test graph component rendering
       await this.testGraphComponentRendering();
 
-      // Step 7: Test PIXI canvas initialization
       await this.testPixiInitialization();
 
-      // Step 8: Test WebGL context
       await this.testWebGLContext();
 
-      // Step 9: Performance check
       await this.testPerformanceMetrics();
 
     } catch (error) {
@@ -146,7 +122,6 @@ class SystemDiagnostic {
   async testApiConnectivity() {
     console.log('\n📡 Testing API Connectivity...');
 
-    // Test API Gateway Health
     try {
       const response = await fetch(`${URLS.apiGateway}/health`, {
         timeout: TIMEOUTS.API_REQUEST,
@@ -163,7 +138,6 @@ class SystemDiagnostic {
       this.results.addResult('API_GATEWAY_HEALTH', 'FAIL', 'API Gateway unreachable', error.message);
     }
 
-    // Test Graph API Health
     try {
       const response = await fetch(`${URLS.graphApi}/health`, {
         timeout: TIMEOUTS.API_REQUEST,
@@ -180,7 +154,6 @@ class SystemDiagnostic {
       this.results.addResult('GRAPH_API_HEALTH', 'FAIL', 'Graph API unreachable', error.message);
     }
 
-    // Test Graph Data Endpoints (now proxied through API Gateway)
     try {
       const nodesResponse = await fetch(`${URLS.graphApi}/api/graph/nodes`, {
         timeout: TIMEOUTS.API_REQUEST,
@@ -219,7 +192,7 @@ class SystemDiagnostic {
 
     try {
       this.browser = await chromium.launch({
-        headless: false, // Show browser for debugging
+        headless: false,
         devtools: true,
         args: [
           '--disable-web-security',
@@ -231,7 +204,6 @@ class SystemDiagnostic {
 
       this.page = await this.browser.newPage();
 
-      // Setup console logging
       this.page.on('console', msg => {
         const type = msg.type();
         const text = msg.text();
@@ -244,7 +216,6 @@ class SystemDiagnostic {
         }
       });
 
-      // Capture page errors
       this.page.on('pageerror', error => {
         console.log(`💥 Page Error: ${error.message}`);
         this.results.addError('PAGE_ERROR', error);
@@ -283,7 +254,6 @@ class SystemDiagnostic {
         return false;
       }
 
-      // Wait a bit for initial rendering
       await this.page.waitForTimeout(2000);
       await this.takeScreenshot('02-after-initial-wait.png', 'After initial wait');
 
@@ -300,20 +270,17 @@ class SystemDiagnostic {
     console.log('\n⚛️ Testing React Application Mounting...');
 
     try {
-      // Check for React root element
       const reactRoot = await this.page.locator('#root').first();
       await reactRoot.waitFor({ timeout: TIMEOUTS.ELEMENT_WAIT });
 
       this.results.addResult('REACT_ROOT', 'PASS', 'React root element found');
 
-      // Check for App component mounting by looking for the main app container
       try {
         const appContainer = await this.page.locator('.app-container').first();
         await appContainer.waitFor({ timeout: TIMEOUTS.ELEMENT_WAIT });
 
         this.results.addResult('REACT_APP_MOUNT', 'PASS', 'React App component mounted successfully');
 
-        // Check for header element
         const header = await this.page.locator('.app-header').first();
         if (await header.count() > 0) {
           const headerText = await header.textContent();
@@ -340,15 +307,12 @@ class SystemDiagnostic {
     console.log('\n📊 Testing API Data Loading...');
 
     try {
-      // Wait for any loading indicators to appear/disappear
       await this.page.waitForTimeout(2000);
 
-      // Check for loading state
       const loadingOverlay = this.page.locator('.loading-overlay');
       if (await loadingOverlay.count() > 0) {
         this.results.addResult('API_LOADING_STATE', 'PASS', 'Loading overlay detected - app is trying to load data');
 
-        // Wait for loading to complete (up to 15 seconds)
         try {
           await loadingOverlay.waitFor({ state: 'hidden', timeout: 15000 });
           this.results.addResult('API_LOADING_COMPLETE', 'PASS', 'Loading completed');
@@ -359,7 +323,6 @@ class SystemDiagnostic {
         this.results.addResult('API_LOADING_STATE', 'WARN', 'No loading overlay found');
       }
 
-      // Check for error messages
       const errorMessage = this.page.locator('.error, [class*="error"]').first();
       if (await errorMessage.count() > 0) {
         const errorText = await errorMessage.textContent();
@@ -368,7 +331,6 @@ class SystemDiagnostic {
         this.results.addResult('API_ERROR_CHECK', 'PASS', 'No error messages visible');
       }
 
-      // Check for data indicators in header (track count, connections)
       const header = this.page.locator('.app-header');
       if (await header.count() > 0) {
         const headerText = await header.textContent();
@@ -390,18 +352,15 @@ class SystemDiagnostic {
     console.log('\n📈 Testing Graph Component Rendering...');
 
     try {
-      // Check for graph canvas container
       const graphContainer = this.page.locator('.app-content, .graph-canvas, [class*="graph"]').first();
       await graphContainer.waitFor({ timeout: TIMEOUTS.ELEMENT_WAIT });
 
       this.results.addResult('GRAPH_CONTAINER', 'PASS', 'Graph container element found');
 
-      // Check for canvas element (PIXI creates a canvas)
       const canvas = this.page.locator('canvas').first();
       if (await canvas.count() > 0) {
         this.results.addResult('GRAPH_CANVAS', 'PASS', 'Canvas element found');
 
-        // Get canvas dimensions
         const canvasBox = await canvas.boundingBox();
         if (canvasBox && canvasBox.width > 0 && canvasBox.height > 0) {
           this.results.addResult('GRAPH_CANVAS_SIZE', 'PASS', 'Canvas has valid dimensions', {
@@ -415,7 +374,6 @@ class SystemDiagnostic {
         this.results.addResult('GRAPH_CANVAS', 'FAIL', 'No canvas element found');
       }
 
-      // Check for "No graph data" message
       const noDataMessage = this.page.locator('text="No graph data available"').first();
       if (await noDataMessage.count() > 0) {
         this.results.addResult('GRAPH_DATA_CHECK', 'WARN', 'No graph data message visible - data may not be loading');
@@ -434,7 +392,6 @@ class SystemDiagnostic {
     console.log('\n🎮 Testing PIXI Canvas Initialization...');
 
     try {
-      // Test PIXI availability in page context
       const pixiAvailable = await this.page.evaluate(() => {
         return typeof window.PIXI !== 'undefined' || typeof PIXI !== 'undefined';
       });
@@ -445,7 +402,6 @@ class SystemDiagnostic {
         this.results.addResult('PIXI_LIBRARY', 'WARN', 'PIXI library not found in global scope (may be module-scoped)');
       }
 
-      // Check for canvas with PIXI characteristics
       const canvasInfo = await this.page.evaluate(() => {
         const canvases = Array.from(document.querySelectorAll('canvas'));
         return canvases.map(canvas => ({
@@ -459,7 +415,6 @@ class SystemDiagnostic {
       if (canvasInfo.length > 0) {
         this.results.addResult('PIXI_CANVAS_INFO', 'PASS', 'Canvas information retrieved', canvasInfo);
 
-        // Check if any canvas has WebGL context
         const hasWebGL = canvasInfo.some(info => info.webgl === 'available');
         if (hasWebGL) {
           this.results.addResult('PIXI_WEBGL_CONTEXT', 'PASS', 'WebGL context available on canvas');
@@ -480,7 +435,6 @@ class SystemDiagnostic {
 
     try {
       const webglTest = await this.page.evaluate(() => {
-        // Test WebGL availability
         const canvas = document.createElement('canvas');
         const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
 
@@ -488,7 +442,6 @@ class SystemDiagnostic {
           return { available: false, error: 'WebGL context not available' };
         }
 
-        // Get WebGL info
         const vendor = gl.getParameter(gl.VENDOR);
         const renderer = gl.getParameter(gl.RENDERER);
         const version = gl.getParameter(gl.VERSION);
@@ -500,7 +453,7 @@ class SystemDiagnostic {
           renderer,
           version,
           extensionCount: extensions ? extensions.length : 0,
-          extensions: extensions ? extensions.slice(0, 5) : [] // First 5 extensions
+          extensions: extensions ? extensions.slice(0, 5) : []
         };
       });
 
@@ -519,10 +472,8 @@ class SystemDiagnostic {
     console.log('\n⚡ Testing Performance Metrics...');
 
     try {
-      // Wait a moment for any performance monitoring to initialize
       await this.page.waitForTimeout(1000);
 
-      // Check for performance monitor in the UI
       const perfMonitor = this.page.locator('.performance-monitor').first();
       if (await perfMonitor.count() > 0) {
         const perfText = await perfMonitor.textContent();
@@ -531,7 +482,6 @@ class SystemDiagnostic {
         this.results.addResult('PERFORMANCE_MONITOR', 'WARN', 'Performance monitor not visible (may be disabled)');
       }
 
-      // Get browser performance metrics
       const performanceMetrics = await this.page.evaluate(() => {
         const perf = performance.getEntriesByType('navigation')[0];
         return {
@@ -578,7 +528,6 @@ class SystemDiagnostic {
 
     const summary = this.results.getSummary();
 
-    // Console summary
     console.log('\n' + '='.repeat(60));
     console.log('🔧 SONGNODES SYSTEM DIAGNOSTIC REPORT');
     console.log('='.repeat(60));
@@ -588,10 +537,10 @@ class SystemDiagnostic {
     console.log('Results:');
     Object.entries(summary.counts).forEach(([status, count]) => {
       const colors = {
-        'PASS': '\x1b[32m', // Green
-        'FAIL': '\x1b[31m', // Red
-        'SKIP': '\x1b[33m', // Yellow
-        'WARN': '\x1b[93m'  // Bright Yellow
+        'PASS': '\x1b[32m',
+        'FAIL': '\x1b[31m',
+        'SKIP': '\x1b[33m',
+        'WARN': '\x1b[93m'
       };
       const color = colors[status] || '';
       const reset = '\x1b[0m';
@@ -602,7 +551,6 @@ class SystemDiagnostic {
     console.log('Screenshots:', summary.screenshots.length);
     console.log('Errors:', summary.errors.length);
 
-    // Identify likely issues
     console.log('\n🔍 LIKELY ISSUES:');
     const failedTests = summary.results.filter(r => r.status === 'FAIL');
     if (failedTests.length === 0) {
@@ -621,7 +569,6 @@ class SystemDiagnostic {
       });
     }
 
-    // Save detailed JSON report
     const reportPath = path.join(process.cwd(), 'diagnostic-report.json');
     await fs.writeFile(reportPath, JSON.stringify(summary, null, 2));
     console.log(`\n📄 Detailed report saved to: ${reportPath}`);
@@ -629,7 +576,6 @@ class SystemDiagnostic {
 
     console.log('\n' + '='.repeat(60));
 
-    // Return exit code based on results
     const hasCriticalFailures = failedTests.some(test =>
       ['FRONTEND_LOAD', 'REACT_APP_MOUNT', 'API_GATEWAY_HEALTH', 'GRAPH_API_HEALTH'].includes(test.test)
     );
@@ -647,7 +593,6 @@ class SystemDiagnostic {
   }
 }
 
-// Run the diagnostic
 const diagnostic = new SystemDiagnostic();
 diagnostic.run().catch(error => {
   console.error('💥 Fatal error running diagnostic:', error);

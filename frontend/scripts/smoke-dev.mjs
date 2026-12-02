@@ -1,5 +1,3 @@
-// Exercises the real development database, API, Vite proxy, and browser.
-// Temporary synthetic records are removed even when an assertion fails.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -61,7 +59,7 @@ try {
   console.log('PASS: Browser track-detail client reads the silver catalog through Vite');
 
   const checkTransport = async (reload = false) => page.evaluate(async ({ ids, reload }) => {
-    // Vite can timestamp imports after edits; use the exact module loaded by React.
+    // See ADR-073: reuse exact Vite-timestamped module URL loaded by React
     const storeUrl = performance.getEntriesByType('resource').map(entry => entry.name)
       .find(url => url.includes('/src/store/useStore.ts'));
     if (!storeUrl) throw new Error('React store module was not loaded');

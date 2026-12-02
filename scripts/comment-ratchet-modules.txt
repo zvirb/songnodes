@@ -76,3 +76,13 @@ services/audio-analysis
 scrapers/middlewares
 services/api-gateway
 frontend/src/pages
+frontend/scripts
+frontend/tests
+frontend/comprehensive-failure-analysis.cjs
+frontend/critical-fix-validation.cjs
+frontend/diagnostic-script.js
+frontend/edge-analysis.js
+frontend/playwright.config.ts
+frontend/postcss.config.js
+frontend/verify-test-setup.js
+frontend/vite.config.ts

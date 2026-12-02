@@ -6,7 +6,6 @@ import { CHROMIUM_GL_ARGS } from './webgl';
 async function globalSetup(config: FullConfig) {
   console.log('🚀 Starting SongNodes WebGL E2E Test Setup...');
 
-  // Ensure test directories exist
 
   const testDirs = [
     'tests/reports',
@@ -30,7 +29,6 @@ async function globalSetup(config: FullConfig) {
 
   console.log('✅ Test directories created');
 
-  // Verify WebGL support in test environment
   console.log('🔍 Verifying WebGL support for graph visualization...');
   const browser = await chromium.launch({ args: CHROMIUM_GL_ARGS });
 
@@ -62,7 +60,6 @@ async function globalSetup(config: FullConfig) {
       console.log(`   Max Texture Size: ${webglInfo.maxTextureSize}`);
       console.log(`   Extensions: ${webglInfo.extensions}`);
 
-      // Store WebGL info for tests
       fs.writeFileSync(
         path.resolve('test-results', 'webgl-info.json'),
         JSON.stringify(webglInfo, null, 2)

@@ -15,7 +15,6 @@ async function comprehensiveFailureAnalysis() {
 
     const page = await context.newPage();
 
-    // Collect all console messages and errors
     const consoleMessages = [];
     const errors = [];
 
@@ -37,7 +36,6 @@ async function comprehensiveFailureAnalysis() {
         console.log('PAGE ERROR:', error.message);
     });
 
-    // Monitor network requests
     const networkRequests = [];
     page.on('request', request => {
         networkRequests.push({
@@ -66,7 +64,6 @@ async function comprehensiveFailureAnalysis() {
     };
 
     try {
-        // Phase 1: Initial Load Analysis
         console.log('\n🔍 PHASE 1: Initial Application Load');
         const startTime = Date.now();
 
@@ -78,7 +75,6 @@ async function comprehensiveFailureAnalysis() {
         const loadTime = Date.now() - startTime;
         console.log(`✅ Page loaded in ${loadTime}ms`);
 
-        // Take initial screenshot
         await page.screenshot({
             path: '/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/analysis-01-initial-load.png',
             fullPage: true
@@ -90,7 +86,6 @@ async function comprehensiveFailureAnalysis() {
             timestamp: new Date().toISOString()
         };
 
-        // Phase 2: DOM Structure Analysis
         console.log('\n🔍 PHASE 2: DOM Structure Analysis');
 
         const domStructure = await page.evaluate(() => {
@@ -113,17 +108,13 @@ async function comprehensiveFailureAnalysis() {
         console.log('DOM Structure:', JSON.stringify(domStructure, null, 2));
         analysis.phases.domStructure = domStructure;
 
-        // Phase 3: React Component Mounting Analysis
         console.log('\n🔍 PHASE 3: React Component Analysis');
 
-        // Wait for React components to potentially mount
         await page.waitForTimeout(5000);
 
         const reactAnalysis = await page.evaluate(() => {
-            // Check for React DevTools
             const hasReact = !!(window.React || window.__REACT_DEVTOOLS_GLOBAL_HOOK__);
 
-            // Check for common SongNodes components
             const componentSelectors = [
                 '[class*="App"]',
                 '[class*="graph"]',
@@ -155,7 +146,6 @@ async function comprehensiveFailureAnalysis() {
         console.log('React Analysis:', JSON.stringify(reactAnalysis, null, 2));
         analysis.phases.reactAnalysis = reactAnalysis;
 
-        // Phase 4: PIXI.js WebGL Analysis
         console.log('\n🔍 PHASE 4: PIXI.js WebGL Analysis');
 
         const pixiAnalysis = await page.evaluate(() => {
@@ -166,7 +156,6 @@ async function comprehensiveFailureAnalysis() {
             }
 
             try {
-                // Test WebGL support
                 const canvas = document.createElement('canvas');
                 const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
 
@@ -177,7 +166,6 @@ async function comprehensiveFailureAnalysis() {
                     version: gl ? gl.getParameter(gl.VERSION) : null
                 };
 
-                // Test PIXI Application creation
                 let pixiAppTest = null;
                 try {
                     pixiAppTest = new pixiGlobal.Application({
@@ -213,16 +201,12 @@ async function comprehensiveFailureAnalysis() {
         console.log('PIXI Analysis:', JSON.stringify(pixiAnalysis, null, 2));
         analysis.phases.pixiAnalysis = pixiAnalysis;
 
-        // Phase 5: API Data Loading Analysis
         console.log('\n🔍 PHASE 5: API Data Loading Analysis');
 
-        // Check for API calls and data
         const apiAnalysis = await page.evaluate(() => {
-            // Check for common data loading indicators
             const loadingElements = document.querySelectorAll('[class*="loading"], [class*="spinner"]');
             const errorElements = document.querySelectorAll('[class*="error"]');
 
-            // Check for data in Redux store or global state
             let storeData = null;
             if (window.__REDUX_DEVTOOLS_EXTENSION__) {
                 try {
@@ -245,10 +229,8 @@ async function comprehensiveFailureAnalysis() {
         console.log('API Analysis:', JSON.stringify(apiAnalysis, null, 2));
         analysis.phases.apiAnalysis = apiAnalysis;
 
-        // Phase 6: Graph Visualization Specific Analysis
         console.log('\n🔍 PHASE 6: Graph Visualization Analysis');
 
-        // Wait longer for graph to potentially load
         await page.waitForTimeout(10000);
 
         const graphAnalysis = await page.evaluate(() => {
@@ -272,7 +254,6 @@ async function comprehensiveFailureAnalysis() {
                 };
             });
 
-            // Check for D3 elements
             const d3Elements = document.querySelectorAll('svg, [class*="d3"]');
 
             return {
@@ -285,7 +266,6 @@ async function comprehensiveFailureAnalysis() {
         console.log('Graph Analysis:', JSON.stringify(graphAnalysis, null, 2));
         analysis.phases.graphAnalysis = graphAnalysis;
 
-        // Take final screenshot
         await page.screenshot({
             path: '/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/analysis-02-final-state.png',
             fullPage: true
@@ -300,7 +280,6 @@ async function comprehensiveFailureAnalysis() {
             timestamp: new Date().toISOString()
         });
 
-        // Take error screenshot
         try {
             await page.screenshot({
                 path: '/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/analysis-error.png',
@@ -311,12 +290,10 @@ async function comprehensiveFailureAnalysis() {
         }
     }
 
-    // Collect final data
     analysis.errors = analysis.errors.concat(errors);
     analysis.consoleMessages = consoleMessages;
     analysis.networkRequests = networkRequests;
 
-    // Save comprehensive analysis
     const analysisPath = '/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/comprehensive-analysis.json';
     fs.writeFileSync(analysisPath, JSON.stringify(analysis, null, 2));
 
@@ -327,7 +304,6 @@ async function comprehensiveFailureAnalysis() {
     console.log(`Total network requests: ${networkRequests.length}`);
     console.log(`Analysis saved to: ${analysisPath}`);
 
-    // Generate summary
     const summary = generateSummary(analysis);
     console.log('\n📋 SUMMARY OF FINDINGS:');
     console.log(summary);
@@ -339,7 +315,6 @@ async function comprehensiveFailureAnalysis() {
 function generateSummary(analysis) {
     let summary = '';
 
-    // Check critical failures
     const criticalIssues = [];
 
     if (!analysis.phases.initialLoad?.success) {
@@ -376,5 +351,4 @@ function generateSummary(analysis) {
     return summary;
 }
 
-// Run the analysis
 comprehensiveFailureAnalysis().catch(console.error);

@@ -1,11 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Test Setup Verification Script
- *
- * Verifies that the Playwright testing environment is properly configured
- * for WebGL/PIXI.js graph visualization testing.
- */
 
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -20,7 +14,6 @@ async function verifyTestSetup() {
   let allGood = true;
   const issues = [];
 
-  // Check if Playwright is installed
   console.log('📦 Checking Playwright installation...');
   try {
     await import('@playwright/test');
@@ -31,7 +24,6 @@ async function verifyTestSetup() {
     allGood = false;
   }
 
-  // Check test configuration
   console.log('\n⚙️ Checking test configuration...');
   const configPath = path.join(__dirname, 'playwright.config.ts');
   if (fs.existsSync(configPath)) {
@@ -50,7 +42,6 @@ async function verifyTestSetup() {
     allGood = false;
   }
 
-  // Check test directories
   console.log('\n📁 Checking test directory structure...');
   const requiredDirs = [
     'tests',
@@ -69,7 +60,6 @@ async function verifyTestSetup() {
     }
   });
 
-  // Check test utilities
   console.log('\n🛠️ Checking test utilities...');
   const utilFiles = [
     'tests/utils/graph-test-helpers.ts',
@@ -87,7 +77,6 @@ async function verifyTestSetup() {
     }
   });
 
-  // Test WebGL support
   console.log('\n🎮 Testing WebGL support...');
   try {
     const browser = await chromium.launch({
@@ -138,13 +127,11 @@ async function verifyTestSetup() {
     allGood = false;
   }
 
-  // Test PIXI.js loading capability
   console.log('\n🎯 Testing PIXI.js compatibility...');
   try {
     const browser = await chromium.launch();
     const page = await browser.newPage();
 
-    // Test if we can load PIXI.js from CDN
     const pixiTest = await page.evaluate(() => {
       return new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -194,7 +181,6 @@ async function verifyTestSetup() {
     console.log('⚠️ PIXI.js test failed:', error.message);
   }
 
-  // Check package.json scripts
   console.log('\n📜 Checking test scripts...');
   const packagePath = path.join(__dirname, 'package.json');
   if (fs.existsSync(packagePath)) {
@@ -227,7 +213,6 @@ async function verifyTestSetup() {
     }
   }
 
-  // Final report
   console.log('\n' + '='.repeat(50));
   if (allGood) {
     console.log('🎉 Test setup verification PASSED!');
@@ -252,7 +237,6 @@ async function verifyTestSetup() {
   return allGood;
 }
 
-// Run verification if called directly
 if (import.meta.url === `file://${process.argv[1]}`) {
   verifyTestSetup().then(success => {
     process.exit(success ? 0 : 1);
