@@ -3426,3 +3426,11 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/worker/celery_app.py services/worker/migrate.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt4-reference-data-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT6` (`frontend/src` root entrypoints).
 <!-- SLOT:CMT5 END -->
+
+<!-- SLOT:CMT6 BEGIN -->
+### CMT6 — Comment ratchet cleanup for `frontend/src/{App.tsx,main.tsx,vite-env.d.ts}` (completed 2026-12-02)
+- Scope: Deleted 8 comments (4 tautology/stale JSDoc lines + 3 stale routing lines in `App.tsx`; 2 tautology lines in `main.tsx`; 1 tautology line in `vite-env.d.ts`), moved 4 Decision Records to `docs/adr/ADR-003..006` with one-line ADR pointers, left 1 `/// <reference types="vite/client" />` directive in place (8 deleted / 4 moved / 1 left), and added all 3 entrypoints to `scripts/comment-ratchet-modules.txt`.
+- Separate flag (not refactored): `frontend/src/App.tsx` lines 34–37 slice a leading `/` while the stale deleted comment previously claimed absolute paths were passed unchanged.
+- Checks passed: `tsc --noEmit -p .` (0 errors), `oxlint src/App.tsx src/main.tsx src/vite-env.d.ts` (0 errors, 8 warnings), `npx vitest run src/routes/registry.test.tsx` (1 passed), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt5-worker-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT7` (`tests/library_reconcile/`).
+<!-- SLOT:CMT6 END -->

@@ -7,3 +7,6 @@ tests/graph_projection
 services/reference_data
 tests/resolver
 services/worker
+frontend/src/App.tsx
+frontend/src/main.tsx
+frontend/src/vite-env.d.ts
