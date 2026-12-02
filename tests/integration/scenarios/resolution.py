@@ -38,7 +38,6 @@ async def main():
         e = await track(conn, B, 'Different Song', 400100)
         lonely = await track(conn, f'Resolve Solo {MARKER}', 'Only One', 100)
 
-        # --- shadow run is resumable by artist and records pairs without merging anything
         first = await er.run_shadow(conn, max_artists=1)
         assert first['artists'] == 1 and first['status'] == 'running', first
         rest = await er.run_shadow(conn, max_artists=10)
@@ -54,12 +53,10 @@ async def main():
         assert (await conn.fetchval('SELECT count(*) FROM er_decisions WHERE left_id = ANY($1::uuid[])', CLEAN)) == len(rows), 'rescoring is idempotent'
         assert again['status'] == 'running' or again['status'] == 'complete'
 
-        # --- review queue lists both, most similar first
         queue = await er.pending_review(conn, 50)
         mine = [q for q in queue if q['left_title'] and MARKER in q['left_title']]
         assert [q['decision'] for q in mine][0] == 'auto_match' and len(mine) == 2, [dict(q) for q in mine]
 
-        # --- a human verdict of "same" promotes through the reversible merge; "different" blocks the pair
         typo = by_pair[frozenset(('Phoebus Apollo', 'Phoebus Apolo'))]
         verdict = await er.review(conn, typo['id'], 'same')
         assert verdict['merge_history_id'] is not None
@@ -74,11 +71,9 @@ async def main():
         auto = by_pair[frozenset(('Strobe', 'strobe'))]
         await er.review(conn, auto['id'], 'different')
         assert await conn.fetchval('SELECT count(*) FROM silver_enriched_tracks WHERE id = ANY($1::uuid[])', [a1, a2]) == 2, '"different" never merges'
-        # a reviewed verdict survives re-scoring
         await conn.execute("DELETE FROM backfill_checkpoints WHERE name = $1", er.CHECKPOINT)
         await er.run_shadow(conn, max_artists=100)
         assert await conn.fetchval('SELECT reviewed_outcome FROM er_decisions WHERE id = $1', auto['id']) == 'different'
-        # and the merge is reversible
         await identity.unmerge_tracks(conn, verdict['merge_history_id'])
         assert await conn.fetchval('SELECT count(*) FROM silver_enriched_tracks WHERE id = ANY($1::uuid[])', [c, d]) == 2
         for bad in ('maybe', ''):

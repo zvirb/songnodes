@@ -66,3 +66,4 @@ tests/test_check_feature_imports.py
 tests/validate_test_framework.py
 frontend/src/services
 services/graph-visualization-api
+tests/integration

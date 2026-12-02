@@ -20,7 +20,6 @@ async def main():
         assert seen == ['one', 'two', 'three'] and stats['processed'] >= 3, (seen, stats)
         assert (await outbox.drain(a, CONSUMER, collect))['processed'] == 0, 'consumed events are not redelivered'
 
-        # A transaction that is still open hides every newer event, so nothing can be skipped.
         seen.clear()
         tx_b = b.transaction()
         await tx_b.start()
@@ -35,11 +34,10 @@ async def main():
         assert await outbox.backlog(probe, CONSUMER) == 1, 'backlog counts committed events the cutoff still hides'
         await tx_b.commit()
         await outbox.drain(probe, CONSUMER, collect)
-        assert seen == ['older-tx-late-id', 'older-tx-later-still', 'newer-tx-early-id'], seen  # (txid, id) order, none skipped
+        assert seen == ['older-tx-late-id', 'older-tx-later-still', 'newer-tx-early-id'], seen
         assert len(seen) == 3, 'every event exactly once'
         await probe.close()
 
-        # Handler failure rolls back its writes and is retried; the offset moves only with success.
         seen.clear()
         attempts = {'n': 0}
 
@@ -54,9 +52,8 @@ async def main():
         await outbox.append(a, TYPE, uuid.uuid4(), 'flaky')
         await outbox.drain(a, CONSUMER, flaky)
         row = await a.fetchrow('SELECT processed FROM backfill_checkpoints WHERE name = $1', f'flaky-{MARKER}')
-        assert attempts['n'] == 2 and row['processed'] == 0, (attempts, dict(row)) # first attempt rolled back
+        assert attempts['n'] == 2 and row['processed'] == 0, (attempts, dict(row))
 
-        # A permanently failing event is dead-lettered without blocking later events, then replayable.
         seen.clear()
         fail_for = {'bad'}
 

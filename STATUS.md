@@ -3771,3 +3771,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 12 `.py` files in `services/graph-visualization-api`, `$env:PYTHONPATH="services;services\graph-visualization-api"; python -m pytest services/graph-visualization-api/tests/unit -q -p no:cacheprovider --no-cov` (18 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt53-frontend-services-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT55` (`tests/integration`).
 <!-- SLOT:CMT54 END -->
+
+<!-- SLOT:CMT55 BEGIN -->
+### CMT55 — Comment ratchet cleanup for `tests/integration` (completed 2026-12-02)
+- Scope: Deleted 60 disallowed comments (+3 subsumed lines folded into pointers) across `conftest.py` (1 subsumed), `scenarios/{evidence,identity,ingest,outbox,outbox_restore,projection,resolution,worker}.py` (46 + 1 subsumed), and `test_dev_{catalog_writes,datalayer_api,worker,workflows}.py` (13); moved integration safety guards, outbox restore txid regression, catalog read contract assertions, LIFO `remove_orphans` cleanup ordering, and source-before-derived worker teardown into `docs/adr/ADR-059-integration-test-safety-and-cleanup-invariants.md` with 16 `# See ADR-059: ...` pointers; left `# noqa: E731` in `test_dev_datalayer_api.py` L42 in place (60 deleted (+3 subsumed) / 19 lines moved (16 pointers) / 1 left); added `tests/integration` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 20 `.py` files in `tests/integration`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt54-graph-visualization-api-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT56` (`services/browser-collector`).
+<!-- SLOT:CMT55 END -->

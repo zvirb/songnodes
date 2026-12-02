@@ -50,14 +50,13 @@ async def row(conn, track_id):
 async def main():
     conn = await connect()
     if await conn.fetchval('SELECT count(*) FROM silver_enriched_tracks') or await conn.fetchval('SELECT count(*) FROM projection_tracks'):
-        # The backfill and the projection consumer act on the whole catalog; never run them against real data.
+        # See ADR-059: never run whole-catalog backfill/consumer against populated data
         print('SCENARIO-SKIP catalog is not empty')
         await conn.close()
         return
     owns_backfill = await conn.fetchval("SELECT NOT EXISTS(SELECT 1 FROM backfill_checkpoints WHERE name = 'enrichment_backfill')")
     owns_consumer = await conn.fetchval("SELECT NOT EXISTS(SELECT 1 FROM outbox_consumers WHERE consumer = 'projection_tracks')")
     try:
-        # --- waterfall: TIDAL pins ISRC and duration, which then guard Deezer
         t = await track(conn, 'Strobe (Extended Mix)', bpm=120)
         tidal = Fake('tidal', [cand('tidal', name('Strobe (Extended Mix)'), isrc='QM6MZ2651268', duration=637000, ref='t1',
                                     tidal_id='t1', mix_name='Extended Mix', bpm=128.0, key='A minor')])
@@ -79,14 +78,12 @@ async def main():
         assert again['evidence'] == 0, 're-enrichment writes no duplicate evidence'
         assert await conn.fetchval("SELECT count(*) FROM silver_track_metadata_evidence WHERE track_id = $1 AND field = 'bpm' AND source <> 'legacy'", t) == 2
 
-        # --- version-aware: a radio-edit target never takes the extended candidate
         radio = await track(conn, 'Opus (Radio Edit)')
         both = Fake('tidal', [cand('tidal', name('Opus (Extended Mix)'), duration=540000, ref='ext', tidal_id='ext'),
                               cand('tidal', name('Opus (Radio Edit)'), duration=200000, ref='rad', tidal_id='rad')])
         await enrichment.enrich_track(conn, radio, [both])
         assert (await row(conn, radio))['tidal_id'] == 'rad'
 
-        # --- ambiguous unknown-duration candidates are review items, not evidence
         amb = await track(conn, 'Ambiguous')
         twin = Fake('deezer', [cand('deezer', name('Ambiguous'), ref='a', deezer_id='a'), cand('deezer', name('Ambiguous'), ref='b', deezer_id='b')])
         out = await enrichment.enrich_track(conn, amb, [twin])
@@ -97,13 +94,11 @@ async def main():
         r = await row(conn, amb)
         assert (out['matched'][0]['reasons'][-1], r['deezer_id'], r['metadata_review_reasons']) == ('unique_text_match_duration_unknown', 'a', []), (out, dict(r))
 
-        # --- providers that are down or disabled are reported, never treated as "no match"
         down = await track(conn, 'Down')
         out = await enrichment.enrich_track(conn, down, [Fake('tidal', [], error=ProviderUnavailable('tidal', 'quota'))])
         assert out['unavailable'] and not out['matched'], out
         assert (await row(conn, down))['enriched_at'] is None, 'an outage is not an attempt; the track stays eligible'
 
-        # --- backfill: resumable, stops at throttling without skipping the throttled track, completes idempotently
         batch = [await track(conn, f'Backfill {n}') for n in range(5)]
         batch.sort()
         throttle_at = {'id': None}
@@ -118,7 +113,6 @@ async def main():
         await backfill.reset(conn, f'bf-{MARKER}')
         mine = set(CLEAN)
         throttle_at['id'] = str(batch[2])
-        # the batch covers every missing track in the table; the catalog only contains this scenario's rows
         first = await backfill.run_batch(conn, [], 50, f'bf-{MARKER}', enrich=flaky)
         assert first['status'] == 'throttled' and first['unavailable_for'] == str(batch[2]), first
         cp = await backfill.checkpoint(conn, f'bf-{MARKER}')
@@ -132,7 +126,6 @@ async def main():
         third = await backfill.run_batch(conn, [], 50, f'bf-{MARKER}', enrich=flaky)
         assert (third['processed'], third['status']) == (0, 'complete'), 'a finished pass processes nothing twice'
 
-        # --- jobs: retry then dead-letter, follow-up chaining with idempotent keys, projection catch-up
         ctx = Context(providers=lambda: [Fake('tidal', [cand('tidal', name('Job Track'), isrc='USAAA0000042', duration=180000, ref='j1', tidal_id='j1', bpm=124.0)])])
         job_track = await track(conn, 'Job Track')
         job, _ = await jobs.enqueue(conn, 'enrich_track', f'{KIND_PREFIX}-ok', {'track_id': str(job_track)})
@@ -142,14 +135,13 @@ async def main():
 
         bad, _ = await jobs.enqueue(conn, 'enrich_track', f'{KIND_PREFIX}-bad', {'track_id': 'not-a-uuid'}, max_attempts=2)
         first_try = await runner.run_one(conn, ctx, ['enrich_track'])
-        assert first_try['status'] == 'dead' and 'payload.track_id' in first_try['error'], first_try   # invalid request: no retries
+        assert first_try['status'] == 'dead' and 'payload.track_id' in first_try['error'], first_try
         assert (await conn.fetchval('SELECT attempts FROM ingestion_jobs WHERE id = $1', bad['id'])) == 1
         assert await runner.run_one(conn, ctx, ['enrich_track']) is None
 
-        # scrape: unreachable scraper is retried (transient), success enqueues ingest exactly once
         def scraper(request):
             body = json.loads(request.content)
-            assert body == {'source': 'mixesdb', 'search_query': 'Deadmau5 Strobe', 'limit': 2}, body   # the real /scrape contract
+            assert body == {'source': 'mixesdb', 'search_query': 'Deadmau5 Strobe', 'limit': 2}, body
             return httpx.Response(200, json={'status': 'completed', 'bronze_playlists_persisted': 1, 'bronze_tracks_persisted': 14})
 
         http_ok = Context(http=httpx.AsyncClient(transport=httpx.MockTransport(scraper)), scraper_url='http://scraper.test')
@@ -185,7 +177,6 @@ async def main():
         timed_out = await runner.run_one(conn, Context(http=httpx.AsyncClient(transport=httpx.MockTransport(slow_gateway))), ['scrape'])
         assert timed_out['status'] == 'queued' and timed_out['transient'], timed_out
 
-        # ingest -> projection chain with a real bronze playlist
         bronze = uuid.uuid4()
         await conn.execute("""INSERT INTO bronze_scraped_playlists (id, source, source_url, source_playlist_id, scraper_version, raw_json, playlist_name, artist_name)
                               VALUES ($1, 'fixture', $2, 'chain', 'test', '{}', $3, $4)""", bronze, f'https://example.invalid/{MARKER}/chain', name('Chain Set'), f'DJ Worker {MARKER}')

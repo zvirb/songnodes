@@ -15,7 +15,7 @@ class DataLayerApi(unittest.TestCase):
     def setUp(self):
         self.marker = uuid4().hex[:12]
         started = started_at(sql)
-        self.addCleanup(lambda: remove_orphans(sql, started))   # registered first, so it runs last
+        self.addCleanup(lambda: remove_orphans(sql, started))  # See ADR-059: register remove_orphans first so LIFO cleanup runs it last
         self.addCleanup(self.cleanup)
 
     def cleanup(self):
@@ -85,7 +85,6 @@ class DataLayerApi(unittest.TestCase):
         restored = request(8082, f'/api/v1/artists/{lose}')[1]
         self.assertEqual((restored['name'], restored['aliases']), (f'Lose {self.marker}', [f'Alias {self.marker}']))
         self.assertEqual(request(8082, f'/api/v1/artists/{keep}')[1]['aliases'], None, 'survivor aliases return to their pre-merge value')
-        # a name taken in the meantime blocks the revert instead of overwriting it
         second = request(8082, f'/api/v1/artists/{lose}/merge', 'POST', {'new_name': f'Keep {self.marker}'})[1]
         request(8082, '/api/v1/artists', 'POST', {'artist_name': f'Lose {self.marker}', 'data_source': 'spotify'})
         self.assertEqual(request(8082, f"/api/v1/merges/{second['history_id']}/revert", 'POST')[0], 409)
@@ -125,7 +124,6 @@ class DataLayerApi(unittest.TestCase):
         for key, value in expected.items():
             self.assertEqual(node['metadata'][key], value, f'graph {key}')
         self.assertNotEqual(node['metadata']['label'], f'Label {self.marker}', 'display label stays distinct from the record label')
-        # Legacy 0-1 energy is never relabelled as canonical, and uncalibrated or unknown energy has no band.
         sql(f"UPDATE silver_enriched_tracks SET energy_calibrated = false WHERE id = '{track}'")
         self.assertEqual(request(8082, f'/api/v1/tracks/{track}')[1]['energy_band'], None)
         sql(f"UPDATE silver_enriched_tracks SET energy_canonical = NULL, energy_source = NULL, energy_calibrated = NULL, energy_contract_version = NULL WHERE id = '{track}'")

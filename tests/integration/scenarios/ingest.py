@@ -51,7 +51,6 @@ async def main():
     A = f'Artist A {MARKER}'
     B = f'Artist B {MARKER}'
     try:
-        # --- a complete playlist: invalid artist at position 3 breaks the chain, the rest links up
         p1 = await bronze_playlist(conn, 'p1', [(1, A, name('one')), (2, A, name('two')), (3, 'Unknown Artist', name('hidden')),
                                                 (4, B, name('four')), (5, B, name('five'))])
         out = await ingest.ingest_playlist(conn, p1)
@@ -64,12 +63,10 @@ async def main():
         assert (playlist['validation_status'], playlist['artist_name'], playlist['track_count']) == ('valid', DJ, 5)
         assert await count(conn, 'silver_enriched_artists', 'canonical_name', f'%{MARKER}') == 3, 'one canonical artist per name (A, B and the DJ)'
 
-        # --- replay is a no-op
         again = await ingest.ingest_playlist(conn, p1)
         assert again['status'] == 'already_ingested'
         assert await edges(conn) == [('four', 'five', 1), ('one', 'two', 1)]
 
-        # --- the same transition seen in another set increases the observation count
         p2 = await bronze_playlist(conn, 'p2', [(1, A, name('one')), (2, A, name('two')), (3, A, name('three'))])
         out = await ingest.ingest_playlist(conn, p2)
         assert (out['created'], out['updated'], out['transitions']) == (1, 2, 2), out
@@ -77,7 +74,6 @@ async def main():
         t1 = await conn.fetchrow("SELECT additional_bronze_ids FROM silver_enriched_tracks WHERE track_title = $1", name('one'))
         assert t1['additional_bronze_ids'], 'second source is kept as lineage'
 
-        # --- incomplete playlists are recorded as failed and create nothing else
         gap = await bronze_playlist(conn, 'gap', [(1, A, name('g1')), (3, A, name('g3'))])
         out = await ingest.ingest_playlist(conn, gap)
         assert out['status'] == 'rejected' and out['errors']['reason'] == 'position_gap' and out['errors']['missing'] == [2], out
@@ -90,12 +86,10 @@ async def main():
         late = await bronze_playlist(conn, 'late', [(2, A, name('l2')), (3, A, name('l3'))])
         assert (await ingest.ingest_playlist(conn, late))['errors']['reason'] == 'position_gap', 'positions must start at 1'
 
-        # --- raw_json fallback when only the playlist payload carries the tracks
         raw = await bronze_playlist(conn, 'raw', [(1, B, name('r1')), (2, B, name('r2'))], raw_tracks=True)
         out = await ingest.ingest_playlist(conn, raw)
         assert (out['status'], out['created'], out['transitions']) == ('ingested', 2, 1), out
 
-        # --- provider-supplied metadata becomes evidence and flows to the track
         meta = await bronze_playlist(conn, 'meta', [
             (1, B, name('meta1'), {'bpm': 128, 'key': 'A minor', 'isrc': 'qm6mz2651268', 'genre': 'House', 'duration_ms': 300000}),
             (2, B, name('meta2'), {'bpm': 0, 'key': '???', 'energy': 0.9, 'valence': 0.4})], source='beatport')
@@ -107,7 +101,6 @@ async def main():
         sources = {r['source'] for r in await conn.fetch("SELECT DISTINCT e.source FROM silver_track_metadata_evidence e JOIN silver_enriched_tracks t ON t.id = e.track_id WHERE t.track_title = $1", name('meta1'))}
         assert sources == {'beatport'}, sources
 
-        # --- adoption: a silver playlist the legacy pipeline already wrote is adopted without duplicating edges
         adopt = await bronze_playlist(conn, 'adopt', [(1, A, name('one')), (2, A, name('two'))])
         legacy = uuid.uuid4()
         await conn.execute("""INSERT INTO silver_enriched_playlists (id, bronze_id, playlist_name, artist_name, validation_status, enrichment_metadata)
@@ -119,7 +112,6 @@ async def main():
         assert (await ingest.ingest_playlist(conn, adopt))['status'] == 'already_ingested'
         assert await conn.fetchval('SELECT count(*) FROM silver_enriched_playlists WHERE bronze_id = $1', adopt) == 1
 
-        # --- pending ingestion handles only what is left, standalone tracks included
         solo = uuid.uuid4()
         await conn.execute("""INSERT INTO bronze_scraped_tracks (id, source, source_url, source_track_id, scraper_version, raw_json, artist_name, track_title)
                               VALUES ($1, 'chart', $2, 'solo', 'test', '{"bpm": 124}', $3, $4)""", solo, f'https://example.invalid/{MARKER}/solo', B, name('solo'))
@@ -130,7 +122,6 @@ async def main():
         quiet = await ingest.ingest_pending(conn, limit=500)
         assert (quiet['playlists']['examined'], quiet['tracks']['examined']) == (0, 0), quiet
 
-        # --- concurrent workers never create the same track twice
         c1, c2 = await connect(), await connect()
         shared = name('shared')
         x1 = await bronze_playlist(conn, 'x1', [(1, A, shared), (2, A, name('x1b'))])

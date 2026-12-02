@@ -111,7 +111,7 @@ class IngestionJobs(unittest.TestCase):
     def setUp(self):
         self.marker = uuid4().hex[:12]
         started = started_at(sql)
-        self.addCleanup(lambda: remove_orphans(sql, started))   # registered first, so it runs last
+        self.addCleanup(lambda: remove_orphans(sql, started))  # See ADR-059: register remove_orphans first so LIFO cleanup runs it last
         self.addCleanup(lambda: sql(f"DELETE FROM ingestion_jobs WHERE payload::text LIKE '%{self.marker}%' "
                                     f"OR kind LIKE '%{self.marker}%'"))
         self.addCleanup(lambda: sql(f"DELETE FROM silver_enriched_tracks WHERE track_title LIKE '%{self.marker}%'"))

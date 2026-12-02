@@ -16,10 +16,9 @@ def quote(value):
 
 class CatalogWrites(unittest.TestCase):
     def setUp(self):
-        # One marker per test keeps counts independent of the other tests' synthetic rows.
         self.marker = uuid4().hex[:12]
         started = started_at(sql)
-        self.addCleanup(lambda: remove_orphans(sql, started))   # registered first, so it runs last
+        self.addCleanup(lambda: remove_orphans(sql, started))  # See ADR-059: register remove_orphans first so LIFO cleanup runs it last
         self.addCleanup(self.cleanup)
 
     def cleanup(self):
@@ -206,7 +205,6 @@ class CatalogWrites(unittest.TestCase):
         self.assertEqual((status, [e['position'] for e in entries]), (200, [1, 2, 3]))
         self.assertEqual([e['track']['title'] for e in entries], [self.name(t) for t in ('One', 'Two', 'Three')])
 
-        # Replaying the identical ordered list changes nothing (no duplicate records or transitions).
         status, replay = request(8082, '/api/v1/tracks/import-tracklist', 'POST',
                                  {'tracks': tracks, 'dj_artist': self.name('Imp DJ'), 'name': self.name('Imp Set')})
         self.assertEqual((status, replay['replayed'], replay['created'], replay['transitions_created']), (200, True, 0, 0))
@@ -214,12 +212,11 @@ class CatalogWrites(unittest.TestCase):
         count = sql(f"SELECT count(*) FROM silver_enriched_tracks WHERE track_title LIKE '%{self.marker}%'").strip()
         self.assertEqual(count, '3')
 
-        # A different list that repeats a pair is a new occurrence and reuses existing tracks and artists.
         status, second = request(8082, '/api/v1/tracks/import-tracklist', 'POST', {'tracks': tracks[:2]})
         self.assertEqual((status, second['updated'], second['created'], second['replayed']), (200, 2, 0, False))
         self.assertEqual(self.transitions('One', 'Two', 'Three'), ['One>Two:2', 'Two>Three:1'])
         artists = sql(f"SELECT count(*) FROM silver_enriched_artists WHERE canonical_name LIKE '%{self.marker}%'").strip()
-        self.assertEqual(artists, '3')  # Imp Artist, Imp Other, Imp DJ
+        self.assertEqual(artists, '3')
 
     def test_import_skips_invalid_rows_without_bridging_the_gap(self):
         tracks = [self.entry('Gap Artist', 'Before'), {'artist': 'Unknown Artist', 'title': self.name('Gap Bad')},

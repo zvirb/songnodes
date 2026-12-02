@@ -80,7 +80,7 @@ class CatalogReads(unittest.TestCase):
             for key, value in expected.items():
                 self.assertEqual(known[key], value, key)
             for key in ['bpm', 'energy', 'duration_ms', 'key']:
-                self.assertIsNone(unknown[key], key)  # Explicit silver NULL beats stale JSON.
+                self.assertIsNone(unknown[key], key)  # See ADR-059: explicit silver NULL must override stale JSON
             for route in ['/api/graph/data', '/api/graph', '/api/v1/graph',
                           f"/api/graph/neighborhood/song_{v['t1']}"]:
                 status, graph = request(8084, route)
@@ -103,7 +103,7 @@ class CatalogReads(unittest.TestCase):
                 self.assertEqual(row['id'], self.ids['t1'])
                 self.assertEqual(row['song_id'], row['track_id'])
                 self.assertEqual(row['source_track_id'], 'provider:one')
-                self.assertEqual(row['bpm'], 240)  # Valid silver value outside scraper's 60–200 rule.
+                self.assertEqual(row['bpm'], 240)  # See ADR-059: preserve valid silver BPM outside scraper 60-200 range
                 self.assertEqual(row['energy'], 0)
                 self.assertEqual(row['duration_ms'], 210500)
                 self.assertEqual(row['duration'], 210.5)
@@ -139,7 +139,7 @@ class CatalogReads(unittest.TestCase):
         row = self.get('/api/v1/artists/' + self.ids['a1'])
         self.assertEqual(row['artist_name'], self.name)
         self.assertEqual(row['track_count'], 2)
-        self.assertIsNone(row['data_source'])  # There is no unique primary provider.
+        self.assertIsNone(row['data_source'])  # See ADR-059: multi-provider tracks expose no single primary data_source
         self.assertEqual(row['data_sources'], ['fixture-a', 'fixture-b'])
         listed = []
         offset = 0

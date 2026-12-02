@@ -46,10 +46,10 @@ async def main():
         await edge(conn, survivor, x, 2, 'S>X')
         await edge(conn, duplicate, x, 3, 'D>X')
         await edge(conn, y, duplicate, 1, 'Y>D')
-        await edge(conn, duplicate, survivor, 4, 'D>S')   # becomes a self-loop and must be dropped
+        await edge(conn, duplicate, survivor, 4, 'D>S')
         await evidence.record(conn, duplicate, 'isrc', 'SE1234567890', 'tidal')
         await evidence.record(conn, duplicate, 'bpm', 128, 'deezer')
-        await evidence.record(conn, survivor, 'bpm', 128, 'deezer')   # identical row already on the survivor
+        await evidence.record(conn, survivor, 'bpm', 128, 'deezer')
         ids = [survivor, duplicate, x, y]
         before = await state(conn, ids, playlist)
 
@@ -71,7 +71,6 @@ async def main():
             "SELECT event_type FROM outbox_events WHERE aggregate_id = ANY($1::uuid[]) ORDER BY id", [survivor, duplicate])]
         assert 'merged' in kinds and 'updated' in kinds, kinds
 
-        # Unmerge restores the exact earlier state.
         await identity.unmerge_tracks(conn, history)
         restored = await state(conn, ids, playlist)
         for name in ('tracks', 'edges', 'members', 'evidence'):
@@ -83,7 +82,6 @@ async def main():
         except errors.CatalogError as error:
             assert error.status == 409
 
-        # Later activity on a merged edge blocks unmerge instead of silently losing it.
         history = await identity.merge_tracks(conn, survivor, duplicate, 'second merge')
         await conn.execute('UPDATE silver_track_transitions SET occurrence_count = occurrence_count + 1, updated_at = NOW() + interval \'1 second\' WHERE from_track_id = $1 AND to_track_id = $2', survivor, x)
         try:
@@ -92,7 +90,6 @@ async def main():
         except errors.CatalogError as error:
             assert error.status == 409 and 'Transitions changed' in error.detail
 
-        # Redirect chains flatten: merging the survivor onward keeps old ids resolvable.
         target = await track(conn, 'target')
         await identity.merge_tracks(conn, target, survivor, 'chain')
         assert await identity.resolve_id(conn, 'track', duplicate) == target
