@@ -45,11 +45,9 @@ async def test_importer_records_only_allowed_evidence_fields(mock_conn, mocker, 
     stats = await _process_payload(mock_conn, payload)
 
     assert stats['tracks']['inserted'] == 1
-    # Check that skipped field stats are updated
     assert 'skipped' in stats['tracks']
     assert stats['tracks']['skipped'] == 1
 
-    # Verify log output for skipped fields
     assert "Skipped 1 tracks due to unallowed evidence fields (e.g. release_year)" in caplog.text or "release_year" in caplog.text
 
     expected_calls = [
@@ -62,7 +60,6 @@ async def test_importer_records_only_allowed_evidence_fields(mock_conn, mocker, 
 
     record_evidence.assert_has_calls(expected_calls, any_order=True)
 
-    # Assert release_year is not recorded
     for call_args in record_evidence.call_args_list:
         assert call_args[0][2] != 'release_year'
         assert call_args[0][2] != 'label'
@@ -84,12 +81,10 @@ async def test_importer_processes_musiclibrary_export_runs(mock_conn):
     run_calls = [c for c in calls if "INSERT INTO library.runs" in c[0][0]]
     assert len(run_calls) == 2
 
-    # 2026-10-24 midnight Melbourne
     assert run_calls[0][0][1] == datetime(2026, 10, 24, tzinfo=MELBOURNE)
     assert run_calls[0][0][2] == 'completed'
     assert '"added": 25' in run_calls[0][0][3]
 
-    # 2026-10-27 midnight Melbourne
     assert run_calls[1][0][1] == datetime(2026, 10, 27, tzinfo=MELBOURNE)
     assert run_calls[1][0][2] == 'completed'
     assert '"added": 20' in run_calls[1][0][3]
@@ -132,8 +127,7 @@ async def test_importer_skips_runs_without_valid_dates(mock_conn, caplog):
     assert "Skipping run at index 2 due to missing valid date" in caplog.text
 
 
-# asyncpg rejects text for timestamptz parameters ("expected a datetime.date or datetime.datetime instance"),
-# so every date from the payload must reach the query as a datetime.
+# See ADR-011: asyncpg rejects ISO text for timestamptz parameters
 def test_ts_turns_payload_dates_into_datetimes():
     assert _ts('2026-10-24') == datetime(2026, 10, 24, tzinfo=MELBOURNE)
     assert _ts('2026-10-23T20:27:14') == datetime(2026, 10, 23, 20, 27, 14, tzinfo=MELBOURNE)
@@ -163,7 +157,7 @@ EXPORT = {
 def test_export_is_mapped_onto_the_ingest_sections():
     assert _is_export(EXPORT) and not _is_export({'tracks': [{'artist': 'A', 'title': 'T'}]})
     out = _from_export(EXPORT)
-    assert [t['id'] for t in out['tracks']] == ['x1']  # a track without an artist is never imported
+    assert [t['id'] for t in out['tracks']] == ['x1']
     t = out['tracks'][0]
     assert (t['artist'], t['title'], t['mix_name'], t['label'], t['genre'], t['energy']) == ('Bicep', 'Glue', 'Original Mix', 'Ninja Tune', 'House', 7)
     assert t['duration_ms'] == 269000 and t['tidal_id'] == '1' and t['deezer_id'] is None

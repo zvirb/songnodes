@@ -17,7 +17,6 @@ ALLOWED_MIGRATION_014_EVIDENCE_FIELDS = {
     'tidal_id',
     'deezer_id',
     'musicbrainz_id',
-    # Additional allowed metadata fields mentioned in specification:
     'title',
     'artist',
     'album',
