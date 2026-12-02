@@ -86,3 +86,4 @@ frontend/playwright.config.ts
 frontend/postcss.config.js
 frontend/verify-test-setup.js
 frontend/vite.config.ts
+plan

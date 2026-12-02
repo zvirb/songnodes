@@ -42,7 +42,6 @@ def deps(f):
     return out
 
 
-# code, title, route, entry files (not followed past App.tsx/main.tsx)
 ENTRIES = [
     ("DS1", "App shell, navigation drawer and home page", "/ (HomePage, AppShell)", ["pages/HomePage.tsx", "shell/AppShell.tsx", "App.tsx", "main.tsx", "routes/registry.tsx"]),
     ("DS2", "Graph page", "/graph", ["pages/GraphPage.tsx"]),
@@ -59,7 +58,7 @@ ENTRIES = [
 FOLLOW_STOP = {"App.tsx", "main.tsx", "routes/registry.tsx"} | {rel(f) for f in files if f.endswith(os.sep + "route.tsx")}
 
 owned, taken = {}, set()
-# smaller pages claim shared files first, so each page owns its own components; the big graph page goes last
+# See ADR-075: sort DS2 last so smaller pages claim shared components first
 for code, _t, _r, entries in sorted(ENTRIES, key=lambda e: e[0] == "DS2"):
     seen, st = set(), [os.path.abspath(SRC / e) for e in entries]
     while st:
@@ -72,7 +71,7 @@ for code, _t, _r, entries in sorted(ENTRIES, key=lambda e: e[0] == "DS2"):
     owned[code] = sorted(rel(f) for f in seen if f not in taken)
     taken |= seen
 
-# the graph page reaches ~70 files: split it in two so one agent is not overloaded
+# See ADR-075: split DS2 (~70 files) into DS2A and DS2B to avoid overloading one agent
 g = owned.pop("DS2")
 half = len(g) // 2
 owned["DS2A"], owned["DS2B"] = g[:half], g[half:]

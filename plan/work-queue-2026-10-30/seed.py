@@ -21,7 +21,7 @@ for t in TASKS:
 (HERE / "seed.json").write_text(json.dumps(ops, indent=1, ensure_ascii=False), encoding="utf-8")
 print(f"{len(TASKS)} tasks, {len(ops)} ops")
 
-# One JSON file per document, so the ArtifactData batch can pass each by file_path.
+# See ADR-075: emit one JSON file per document for ArtifactData file_path batching
 out = HERE / "seed"
 out.mkdir(exist_ok=True)
 writes = []

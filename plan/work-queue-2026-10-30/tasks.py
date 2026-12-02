@@ -29,7 +29,6 @@ Read first: AGENTS.md ("Working rules for agents"), CLAUDE.md, plan/RESTRUCTURE.
 - An open question is a stop point: lay out the evidence and ask Markus; never guess.
 """
 
-# status: Prompt ready / In progress / Waiting on user / Proposal queued / Live
 TASKS = [
     dict(
         id="MRG1", order=1, group="Merge", area="Owner merge step",
