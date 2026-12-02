@@ -3617,3 +3617,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 5 edited files, `PYTHONPATH=services python -m pytest tests/library_reconcile tests/library_model tests/library_importer -q` (16 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt31-health-monitor-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT33` (`tests/unit/`).
 <!-- SLOT:CMT32 END -->
+
+<!-- SLOT:CMT33 BEGIN -->
+### CMT33 — Comment ratchet cleanup for `tests/unit` (completed 2026-12-02)
+- Scope: Deleted 10 tautology comments across `test_1001tracklists_spider.py` (1) and `test_mixesdb_spider.py` (9), moved 5 comment lines into 4 ADRs (`ADR-030` through `ADR-033`) with single-line `# See ADR-NNN: ...` pointers in `tests/unit/scrapers/conftest.py` and `test_1001tracklists_spider.py` (10 deleted / 5 lines moved / 0 left), and added `tests/unit` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/unit -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt32-services-library-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT34` (`shared/`).
+<!-- SLOT:CMT33 END -->

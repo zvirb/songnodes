@@ -29,19 +29,15 @@ class TestMixesdbSpider:
         response = make_response(html)
         results = list(spider.parse_mix_page(response))
 
-        # Check the yielded tracks
         tracks = self.items_of(results, EnhancedSetlistTrackItem)
         assert len(tracks) == 5
 
-        # Verify track positions are 1..5 continuously
         positions = [track['track_order'] for track in tracks]
         assert positions == [1, 2, 3, 4, 5]
 
-        # Verify track titles and handling of ID
         titles = [track['track_name'] for track in tracks]
         assert titles == ['Track Alpha', 'Track Beta', 'ID - ID', 'Track Gamma', 'Track Delta']
 
-        # Verify source URL propagation
         for track in tracks:
             assert track['source_url'] == TEST_URL
 
@@ -50,8 +46,6 @@ class TestMixesdbSpider:
         """Test that the persistence pipeline adds #<position> to the synthetic source track id."""
         pipeline = PersistencePipeline(database_config={})
 
-        # We need to test the logic of _process_playlist_track_item
-        # Because we only modified the string construction, we can unit-test just the logic
         item = {
             'setlist_name': 'Test DJ - Awesome Mix',
             'track_name': 'Track Beta',
@@ -60,10 +54,8 @@ class TestMixesdbSpider:
             'source_url': TEST_URL
         }
 
-        # Mocking required bits for the pipeline
         pipeline._playlist_id_map['Test DJ - Awesome Mix'] = 123
 
-        # Catch what gets queued to process_track_item
         processed_tracks = []
         async def mock_process_track(track_item):
             processed_tracks.append(track_item)
@@ -151,5 +143,4 @@ class TestMixesdbMixPagesOnly:
         assert [t['track_name'] for t in setlist_tracks] == [
             'Track Alpha', 'Track Beta', 'ID - ID', 'Track Gamma', 'Track Delta'
         ]
-        # The playlist is yielded before any of its tracks.
         assert results.index(playlists[0]) < results.index(setlist_tracks[0])

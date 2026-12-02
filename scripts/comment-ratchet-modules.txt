@@ -38,3 +38,4 @@ tests/utils
 frontend/src/features/trackDetail
 services/health-monitor
 services/library
+tests/unit
