@@ -31,7 +31,7 @@ class RawJsonConn(FakeConn):
 
     def __init__(self):
         super().__init__()
-        self.playlist_raw = {}  # playlist_name -> raw_json text
+        self.playlist_raw = {}
         self.track_raw = []
 
     async def fetchval(self, query, *args):
@@ -77,5 +77,4 @@ def test_nested_items_and_odd_values_serialise_as_objects():
     assert stored['playlist'] == {'name': 'inner', 'total_tracks': 2}
     assert stored['tracks'] == [{'name': 'inner', 'total_tracks': 2}, ['a', 'b']]
     assert stored['event_date'] == '2024-05-01'
-    # A bare Item at the top level becomes an object too.
     assert json.loads(_bronze_raw_json(inner)) == {'name': 'inner', 'total_tracks': 2}

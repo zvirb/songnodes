@@ -18,7 +18,7 @@ def test_feed_counts_pages_and_bronze_rows_and_moves_updated_at_only_on_change()
     record.feed(CRAWLED.format(3, 0))
     assert (record.pages, record.updated_at != 'before') == (3, True)
     record.updated_at = 'still'
-    record.feed(CRAWLED.format(3, 0))  # LogStats repeats an unchanged count: not progress
+    record.feed(CRAWLED.format(3, 0))
     assert record.updated_at == 'still'
     record.feed('INFO: ✓ Inserted 2 playlists to bronze layer (total)')
     record.feed('INFO: ✓ Inserted 6 tracks to bronze layer (skipped=0, errors=0)')

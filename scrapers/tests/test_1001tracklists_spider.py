@@ -7,7 +7,7 @@ import sys
 from unittest.mock import MagicMock, patch
 import pytest
 
-# Ensure scrapy_playwright.page is mockable on environments without playwright installed
+# See ADR-048: stub scrapy_playwright in sys.modules when playwright is absent
 if "scrapy_playwright" not in sys.modules:
     playwright_mock = MagicMock()
     page_mock = MagicMock()
@@ -34,7 +34,6 @@ def test_1001tracklists_start_is_async_generator(mock_spider_init):
     spider = OneThousandOneTracklistsSpider(start_urls=["https://www.1001tracklists.com/tracklist/123/test.html"])
     gen = spider.start()
 
-    # Contract check: must have __aiter__ and be an async generator
     assert hasattr(gen, "__aiter__"), "Spider.start() must have __aiter__"
     assert inspect.isasyncgen(gen), "Spider.start() must be an async generator"
 

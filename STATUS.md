@@ -3715,3 +3715,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile` on all 5 `.py` files in `services/data-validator`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt45-api-gateway-internal-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: Wave 7 next smallest unratcheted modules.
 <!-- SLOT:CMT46 END -->
+
+<!-- SLOT:CMT47 BEGIN -->
+### CMT47 — Comment ratchet cleanup for `scrapers/tests` (completed 2026-12-02)
+- Scope: Deleted 46 disallowed comment lines (+2 subsumed lines of the 3-line savepoint comment folded into the pointer) across `conftest.py` (14 tautologies + 2 excuse lines, Refs #85), `test_1001tracklists_spider.py` (1), `test_bronze_batch_bad_row.py` (8 tautologies + 2 subsumed), `test_bronze_playlist_identity.py` (1), `test_bronze_raw_json_object.py` (2), `test_mixesdb_api_search.py` (1), `test_persistence_bronze_every_track.py` (3), `test_persistence_pipeline.py` (6), `test_remix_type_kept.py` (2), `test_scrape_counts_agree.py` (5), and `test_scrape_progress.py` (1); moved 8 comment lines into `docs/adr/ADR-048-scraper-test-doubles-and-postgres-semantics.md` (5 pointers) and `docs/adr/ADR-033-scrapy-playwright-uses-pagemethod-not-coroutines.md` (1 pointer in `test_1001tracklists_search.py` L40); left 4 `# noqa` pragmas in place (46 deleted / 8 lines moved (6 pointers) / 4 left); added `scrapers/tests` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 14 `.py` files in `scrapers/tests`, `python -m pytest scrapers/tests -q -p no:cacheprovider --no-cov` (47 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt46-data-validator-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT48` (`scrapers/utils`).
+<!-- SLOT:CMT47 END -->

@@ -62,5 +62,5 @@ async def test_mixesdb_tracks_reach_silver_with_bronze_id(mock_db_config, mock_s
 
 @pytest.mark.asyncio
 async def test_silver_flush_mid_run_never_outruns_bronze(mock_db_config, mock_spider):
-    # Small batches force mid-run silver flushes while bronze rows are still queued.
+    # See ADR-048: small batch_size=3 forces mid-run silver flushes while bronze is queued
     _assert_every_track_linked(await _run(mock_db_config, mock_spider, batch_size=3))
