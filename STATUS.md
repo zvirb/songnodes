@@ -3589,3 +3589,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `cd frontend && npx oxlint src/shell && npx tsc --noEmit -p . && npx vitest run src/shell` (6 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt27-root-scripts-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT29` (`tests/utils/`).
 <!-- SLOT:CMT28 END -->
+
+<!-- SLOT:CMT29 BEGIN -->
+### CMT29 — Comment ratchet cleanup for `tests/utils` (completed 2026-12-02)
+- Scope: Deleted 23 comments in `tests/utils/generate_test_report.py` (21 tautologies, 1 stale comment `# Parse coverage to make recommendations` at L254 flagged for dead/unparsed coverage logic, and 1 excuse at L170 after filing https://github.com/zvirb/songnodes/issues/51), left line-1 `#!/usr/bin/env python3` shebang in place (23 deleted / 0 moved / 1 left), and added `tests/utils` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/utils/generate_test_report.py`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt28-frontend-shell-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT30` (`frontend/src/features/trackDetail/`).
+<!-- SLOT:CMT29 END -->
