@@ -10,12 +10,10 @@ export const useKeyboardShortcuts = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't interfere with input fields
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
 
-      // Panel shortcuts
       if (e.altKey || e.metaKey) {
         switch (e.key) {
           case '1':
@@ -45,7 +43,6 @@ export const useKeyboardShortcuts = () => {
         }
       }
 
-      // Other shortcuts
       switch (e.key) {
         case 'Escape':
           clearHighlights();

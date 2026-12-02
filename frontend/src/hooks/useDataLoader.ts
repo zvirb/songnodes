@@ -5,7 +5,6 @@ import { graphNodeFromApi } from '../utils/trackMetadata';
 import { hasValidArtist } from '../utils/dataLoaderUtils';
 
 export interface DataLoaderOptions {
-  /** Skip the fetch when the graph store already holds nodes (a page visited after the graph). */
   onlyIfEmpty?: boolean;
 }
 
@@ -23,11 +22,9 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
       setError(null);
 
       try {
-        // FIX: Use API Gateway proxy for proper CORS handling and service discovery
-        // The API Gateway (port 3006) proxies requests to graph-visualization-api (port 8084)
+        // See ADR-062: fetch via same-origin API Gateway proxy instead of direct port 8084
         const response = await fetch('/api/graph/data?limit=10000&offset=0');
 
-        // Check if request was successful
         if (!response.ok) {
           throw new Error(`The graph API answered ${response.status}`);
         }
@@ -36,18 +33,14 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
         const nodesData = { nodes: data.nodes || [] };
         const edgesData = { edges: data.edges || [] };
 
-        // Transform nodes with safety check
-        // FILTER: Exclude tracks without valid artist attribution
+        // See ADR-062: exclude tracks without valid artist attribution
         const allNodes = (nodesData.nodes || [])
           .filter((node: any) => hasValidArtist(node));
 
         const nodes: GraphNode[] = allNodes.map(graphNodeFromApi);
 
-        // Create a set of loaded node IDs for quick lookup
         const nodeIds = new Set(nodes.map(n => n.id));
 
-        // Transform edges - only include edges where both nodes are in our loaded set
-        // Safety check: ensure edgesData.edges is an array
         const rawEdges = Array.isArray(edgesData.edges) ? edgesData.edges : [];
         const edges: GraphEdge[] = rawEdges
           .filter((edge: any) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
@@ -60,8 +53,7 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
             type: edge.type || edge.edge_type || 'adjacency',
           }));
 
-        // CRITICAL: Filter out isolated nodes (nodes with no edges)
-        // A node should only be displayed if it has at least one connection
+        // See ADR-062: exclude isolated nodes with no edges
         const connectedNodeIds = new Set<string>();
         edges.forEach(edge => {
           connectedNodeIds.add(edge.source);
@@ -77,13 +69,12 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
         console.error('Failed to load graph data:', error);
         setError(`${error instanceof Error ? error.message : 'The graph API did not answer'}.`);
 
-        // Fallback: try loading from legacy endpoints
         try {
           const response = await fetch('/api/graph');
           if (!response.ok) throw new Error(`Graph fallback failed: ${response.status}`);
           const data = await response.json();
 
-          // FILTER: Exclude tracks without valid artist attribution (fallback endpoint too)
+          // See ADR-062: exclude tracks without valid artist attribution
           const validNodes = (data.nodes || []).filter((node: any) => hasValidArtist(node));
 
           const nodes: GraphNode[] = validNodes.map(graphNodeFromApi);
@@ -97,7 +88,7 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
             type: 'mix',
           }));
 
-          // CRITICAL: Filter out isolated nodes (fallback path too)
+          // See ADR-062: exclude isolated nodes with no edges
           const connectedNodeIds = new Set<string>();
           edges.forEach(edge => {
             connectedNodeIds.add(edge.source);

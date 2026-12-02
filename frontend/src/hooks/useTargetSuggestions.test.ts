@@ -36,7 +36,6 @@ describe('useTargetSuggestions', () => {
 
     expect(result.current.loading).toBe(true);
 
-    // Wait for the async useEffect to complete
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });

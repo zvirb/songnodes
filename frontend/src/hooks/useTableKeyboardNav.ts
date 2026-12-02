@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from 'react';
 
-/** The parts of a keydown event the hook reads; a React KeyboardEvent satisfies it. */
 export type TableNavKeyEvent = Pick<KeyboardEvent<HTMLElement>, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'target' | 'preventDefault'>;
 
 interface UseTableKeyboardNavProps {
@@ -23,12 +22,10 @@ export function useTableKeyboardNav({
   const currentIndex = activeId ? rowIds.indexOf(activeId) : -1;
 
   const handleKeyDown = (e: TableNavKeyEvent) => {
-    // Ignore if Ctrl/Meta/Alt are held
     if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
     }
 
-    // Ignore if focus is in an input, select, contenteditable, or dialog
     const target = e.target;
     if (!(target instanceof HTMLElement)) return;
     const tagName = target.tagName.toLowerCase();
@@ -49,7 +46,6 @@ export function useTableKeyboardNav({
     const isUp = key === 'k' || key === 'K' || key === 'ArrowUp';
     const isEnter = key === 'Enter';
 
-    // Normalize single letter shortcuts for matching
     const shortcutKey = key === ' ' ? ' ' : key.toLowerCase();
 
     if (isDown) {

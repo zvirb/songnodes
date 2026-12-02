@@ -84,7 +84,7 @@ describe('useTableKeyboardNav', () => {
     act(() => {
       result.current.boxProps.onKeyDown(createKeyDownEvent('ArrowUp'));
     });
-    expect(onActiveChangeMock).not.toHaveBeenCalled(); // doesn't call if already at 0
+    expect(onActiveChangeMock).not.toHaveBeenCalled();
   });
 
   it('calls onOpen on Enter', () => {
@@ -108,7 +108,7 @@ describe('useTableKeyboardNav', () => {
     expect(shortcutsMock['t']).toHaveBeenCalledWith('id-2');
 
     act(() => {
-      result.current.boxProps.onKeyDown(createKeyDownEvent('X')); // tests case insensitivity
+      result.current.boxProps.onKeyDown(createKeyDownEvent('X'));
     });
     expect(shortcutsMock['x']).toHaveBeenCalledWith('id-2');
   });

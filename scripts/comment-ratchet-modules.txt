@@ -69,3 +69,4 @@ services/graph-visualization-api
 tests/integration
 services/browser-collector
 common
+frontend/src/hooks

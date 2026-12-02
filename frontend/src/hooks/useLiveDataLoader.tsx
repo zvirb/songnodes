@@ -18,14 +18,6 @@ export interface LiveDataLoaderProps {
   maxRetries?: number;
 }
 
-/**
- * A hook to integrate the LiveDataLoader's functionality into a component.
- * It provides refresh functions, loading status, and live pipeline telemetry
- * metrics for ScraperProgressPage and monitoring widgets.
- *
- * @param {Partial<LiveDataLoaderProps>} options - Configuration options for the LiveDataLoader.
- * @returns An object with loading status, refresh function, telemetry state, and the LiveDataLoader component.
- */
 export const useLiveDataLoader = (options?: Partial<LiveDataLoaderProps>) => {
   const [isLoading, setIsLoading] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now());
