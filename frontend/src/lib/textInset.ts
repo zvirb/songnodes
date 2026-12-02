@@ -1,21 +1,9 @@
-/**
- * Text inset geometry for the rendered design check (DR-050; design-system/05-layout.md, Text inset).
- *
- * Text in a box that draws an edge (a border, a fill different from what is behind it, or an
- * inset ring) keeps at least `space-2` (8px) between its rendered text and that edge, inline
- * (left and right). 4–7px is "tight" and fails the check; under 4px is a defect of its own and
- * is reported as "touching", not by this check.
- *
- * Pure functions only: tests/e2e/design-rules.spec.ts collects computed styles and rects in the
- * browser and classifies them here, so the rules are unit-tested (textInset.test.ts) without a
- * browser. Nothing in the app imports this file.
- */
+// See ADR-064: DR-050 pure text-inset geometry shared with E2E design checks
 
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 
 export interface Rect { left: number; right: number; top: number; bottom: number }
 
-/** Computed style of one element, as getComputedStyle reports it. Arrays are top, right, bottom, left. */
 export interface BoxStyle {
   backgroundColor: string;
   backgroundImage: string;
@@ -26,29 +14,19 @@ export interface BoxStyle {
 }
 
 export interface ChainElement {
-  /** `tag.class.class`, for the failure message. */
   label: string;
   classes: string[];
   style: BoxStyle;
-  /** The padding edge: the border box less the border widths. */
   paddingBox: Rect;
 }
 
-/** `space-1`: below this the text touches the edge (a defect, not this check). */
 export const TOUCHING_BELOW = 4;
-/** `space-2`: the least inline inset DR-050 accepts. */
 export const INSET_MIN = 8;
-/** Sub-pixel layout tolerance: 7.6px from an 8px padding is still 8px. */
+// See ADR-064: 0.5px sub-pixel layout tolerance prevents false-positive tight inset failures
 const EPS = 0.5;
 
-/**
- * Boxes the design system draws with an inline inset under 8px on purpose. Text whose nearest
- * edged box carries one of these classes is not measured.
- */
 export const EXCLUDED_BOX_CLASSES: Record<string, string> = {
-  // KeyPicker card (design-system/components/KeyPicker/README.md, Accessibility): a 12 x 2 grid of
-  // keys "36px tall and at least 24px wide", padded `space-1` with the code centred, so the inset
-  // shrinks with the column; 05-layout lets the keys wrap instead of spilling.
+  // See ADR-064: exempt KeyPicker cells from 8px text-inset rule per design-system spec
   'sn-key-picker__key': 'KeyPicker keys are at least 24px wide with space-1 padding (KeyPicker card)',
 };
 
@@ -58,7 +36,6 @@ function alphaOf(token: string): number {
   return token.endsWith('%') ? parseFloat(token) / 100 : parseFloat(token);
 }
 
-/** Alpha of a computed colour: 0 for `transparent`, the `/ a` or fourth comma value, else 1. */
 export function colourAlpha(colour: string): number {
   const s = (colour || '').trim().toLowerCase();
   if (!s || s === 'transparent' || s === 'none') return 0;
@@ -69,7 +46,6 @@ export function colourAlpha(colour: string): number {
   return 1;
 }
 
-/** Split a comma list at depth 0 (commas inside parentheses belong to a colour). */
 function splitTopLevel(value: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -87,11 +63,6 @@ function splitTopLevel(value: string): string[] {
   return out.map((p) => p.trim()).filter(Boolean);
 }
 
-/**
- * Sides a computed box-shadow draws. An outer shadow, or an inset one with blur or spread (a ring),
- * draws every side; a hard inset shadow with only an offset draws a bar on the offset side
- * (`inset 0 -3px 0` is a bottom bar).
- */
 export function shadowSides(shadow: string): Set<Side> {
   const out = new Set<Side>();
   if (!shadow || shadow.trim() === 'none') return out;
@@ -119,10 +90,6 @@ function sameColour(a: string, b: string): boolean {
   return a.replace(/\s+/g, '') === b.replace(/\s+/g, '');
 }
 
-/**
- * Sides of a box that draw an edge. `behind` is the colour the box sits on (the nearest
- * ancestor fill), or '' when nothing behind it is filled.
- */
 export function drawnSides(style: BoxStyle, behind: string): Set<Side> {
   const out = new Set<Side>();
   const filled = colourAlpha(style.backgroundColor) > 0 && !(behind && sameColour(style.backgroundColor, behind));
@@ -138,7 +105,6 @@ export function drawnSides(style: BoxStyle, behind: string): Set<Side> {
   return out;
 }
 
-/** The fill behind chain[index]: the first filled ancestor further out, or ''. */
 export function backgroundBehind(chain: ChainElement[], index: number): string {
   for (let j = index + 1; j < chain.length; j += 1) {
     if (colourAlpha(chain[j].style.backgroundColor) > 0) return chain[j].style.backgroundColor;
@@ -148,11 +114,6 @@ export function backgroundBehind(chain: ChainElement[], index: number): string {
 
 export interface EdgeBox { index: number; sides: Set<Side> }
 
-/**
- * The nearest element in chain[0..scope) that draws an inline (left or right) edge. `chain` runs
- * from the text's parent outwards to the root; elements at or past `scope` (the page container and
- * above) only supply the background behind.
- */
 export function nearestEdgeBox(chain: ChainElement[], scope: number): EdgeBox | null {
   for (let i = 0; i < Math.min(scope, chain.length); i += 1) {
     const sides = drawnSides(chain[i].style, backgroundBehind(chain, i));
@@ -161,14 +122,12 @@ export function nearestEdgeBox(chain: ChainElement[], scope: number): EdgeBox | 
   return null;
 }
 
-/** The excluded class a box carries, if any. */
 export function excludedClass(el: ChainElement): string | null {
   return el.classes.find((c) => c in EXCLUDED_BOX_CLASSES) ?? null;
 }
 
 export interface InlineInset { side: 'left' | 'right'; inset: number }
 
-/** Least inline distance from the text's line rects to the drawn padding edges of its box. */
 export function inlineInset(textRects: Rect[], box: Rect, sides: Set<Side>): InlineInset | null {
   let best: InlineInset | null = null;
   for (const r of textRects) {
@@ -186,7 +145,6 @@ export function inlineInset(textRects: Rect[], box: Rect, sides: Set<Side>): Inl
 
 export type InsetClass = 'ok' | 'tight' | 'touching';
 
-/** DR-050: 4 <= inset < 8 is tight (fails); under 4 is touching; 8 and over is ok. */
 export function classifyInset(inset: number): InsetClass {
   if (inset < TOUCHING_BELOW - EPS) return 'touching';
   if (inset < INSET_MIN - EPS) return 'tight';
@@ -201,10 +159,6 @@ export interface InsetFinding {
   text: string;
 }
 
-/**
- * Measure one text node. Returns a finding when its inset is tight, otherwise null (no edged box,
- * an excluded box, an ok inset, or a touching one, which this check does not judge).
- */
 export function tightTextInset(
   text: string,
   textRects: Rect[],
@@ -227,7 +181,6 @@ export function tightTextInset(
   };
 }
 
-/** One line of the failure message: page, width, selector, inset and a text snippet. */
 export function formatFinding(route: string, width: number, f: InsetFinding): string {
   return `${route} @${width}: ${f.textLabel} "${f.text}" sits ${f.inset}px from the ${f.side} edge of ${f.boxLabel} (needs ${INSET_MIN}px)`;
 }

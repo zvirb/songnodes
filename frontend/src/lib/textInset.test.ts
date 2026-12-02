@@ -13,7 +13,6 @@ import {
   tightTextInset,
 } from './textInset';
 
-// Computed-style colour strings in the form getComputedStyle returns them (test inputs, not styling).
 const srgbColour = (...n: number[]) => `${n.length === 4 ? 'rgba' : 'rgb'}(${n.join(', ')})`;
 const CLEAR = srgbColour(0, 0, 0, 0);
 const PAGE = srgbColour(10, 10, 12);

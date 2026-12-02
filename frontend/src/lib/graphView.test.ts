@@ -7,7 +7,6 @@ import {
 
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
-// A ternary tree: three links from the anchor reach 1 + 3 + 9 + 27 = 40 tracks (GraphControls → View, DR-057).
 const tree = (n: number) => {
   const ids = Array.from({ length: n }, (_, i) => `t${i}`);
   const links = ids.slice(1).map((id, i) => ({ source: `t${Math.floor(i / 3)}`, target: id, weight: 1 + ((i + 1) % 3) }));
@@ -79,7 +78,6 @@ describe('remembered per device', () => {
   });
 });
 
-// Second method: the label rules written out independently of shouldRenderNodeLabel.
 const expectedLabel = (zoom: number, focused: boolean, neighbour: boolean, ring: number) => {
   if (focused) return true;
   if (zoom < 0.25) return false;

@@ -1,12 +1,6 @@
-/**
- * Graph colours from design-system tokens (design-system/19-songnodes-migration.md,
- * "Graph colours from tokens"). PIXI needs numbers, so CSS variables are read
- * from :root at runtime and re-read whenever the theme (`data-theme`) changes.
- * Never hard-code a colour in the graph; add a token instead.
- */
+// See ADR-064: resolve PIXI graph colours from CSS tokens at runtime instead of hard-coding
 const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${n}`).trim();
 
-/** Resolve a token to a 0xRRGGBB number. Alias tokens resolve through a probe element. */
 export function tokenHex(n: string): number {
   return hex(n);
 }
@@ -14,7 +8,7 @@ export function tokenHex(n: string): number {
 function hex(n: string): number {
   let v = css(n);
   if (!v.startsWith('#')) {
-    // var() aliases and functional colours: let the browser resolve them
+    // See ADR-064: resolve var() aliases and functional colours through a DOM probe element
     const probe = document.createElement('span');
     probe.style.color = `var(--${n})`;
     probe.style.display = 'none';
@@ -43,7 +37,7 @@ export interface GraphColours {
 
 export function graphColours(): GraphColours {
   return {
-    node: { default: hex('fg-2'), selected: hex('brand'), now: hex('now'), path: hex('mod-paths'), hovered: hex('fg') }, // now = amber, selected = lavender
+    node: { default: hex('fg-2'), selected: hex('brand'), now: hex('now'), path: hex('mod-paths'), hovered: hex('fg') },
     edge: { default: hex('fg-3'), selected: hex('brand'), path: hex('mod-paths') },
     label: { fill: hex('fg'), stroke: hex('bg') },
     bg: hex('bg'),
@@ -64,11 +58,10 @@ export function graphColours(): GraphColours {
   };
 }
 
-/** Call `cb` with fresh colours whenever the theme changes. Returns an unsubscribe function. */
 export function onThemeChange(cb: (c: GraphColours) => void): () => void {
   const obs = new MutationObserver(() => cb(graphColours()));
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  // "system" theme follows the OS without touching data-theme
+  // See ADR-064: watch prefers-color-scheme because system theme does not mutate data-theme
   const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
   const onMq = () => cb(graphColours());
   mq?.addEventListener?.('change', onMq);

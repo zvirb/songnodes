@@ -70,3 +70,4 @@ tests/integration
 services/browser-collector
 common
 frontend/src/hooks
+frontend/src/lib

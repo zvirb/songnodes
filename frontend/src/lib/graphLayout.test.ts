@@ -7,7 +7,6 @@ import {
 } from './graphLayout';
 import { SN } from './songnodes';
 
-// Spec values from design-system/tokens.json (graph group) and components/GraphStyles/README.md.
 const SPEC = { first: 58, step: 40, aspect: 1.7, seatGap: 30 };
 
 const chain = (n: number) => {
@@ -51,7 +50,6 @@ describe('seatTracks', () => {
     for (const id of ['t0', 't2']) {
       const { x, y, ring } = seats[id];
       expect(ring).toBe(1);
-      // On the ring-1 ellipse: vertical radius 58, horizontal 58 × 1.7.
       expect((x / (SPEC.first * SPEC.aspect)) ** 2 + (y / SPEC.first) ** 2).toBeCloseTo(1, 2);
     }
   });
@@ -62,8 +60,6 @@ describe('seatTracks', () => {
     expect(Object.keys(seats)).toHaveLength(300);
     const nn = nearest(seats).sort((a, b) => a - b);
     const median = nn[Math.floor(nn.length / 2)];
-    // Each seat keeps clear its node and its 120px label at zoom 1.5, so neighbours sit about one seat box apart.
-    // (The old force layout put the same tracks 150–900px apart by link distance.)
     expect(median).toBeLessThan(100);
     expect(Math.max(...nn)).toBeLessThan(150);
   });
@@ -98,7 +94,6 @@ describe('fitTransform', () => {
   it('centres and scales the bounds into the padded canvas', () => {
     const t = fitTransform([{ x: -100, y: -50 }, { x: 300, y: 150 }], viewport, 50)!;
     expect(t.k).toBeCloseTo(Math.min(900 / 400, 700 / 200));
-    // Offsets are from the canvas centre: the bounds centre (100, 50) lands on it.
     expect(t.x).toBeCloseTo(-100 * t.k);
     expect(t.y).toBeCloseTo(-50 * t.k);
   });
@@ -125,7 +120,7 @@ describe('cssEase', () => {
     const ease = cssEase('cubic-bezier(0.2, 0, 0, 1)');
     expect(ease(0)).toBe(0);
     expect(ease(1)).toBe(1);
-    expect(ease(0.5)).toBeGreaterThan(0.5); // ease-standard decelerates
+    expect(ease(0.5)).toBeGreaterThan(0.5);
     expect(cssEase('cubic-bezier(0, 0, 1, 1)')(0.3)).toBeCloseTo(0.3, 3);
   });
 
@@ -166,7 +161,6 @@ describe('edge bands', () => {
   });
 
   it('scales occurrence counts by the strongest link and keeps 0–1 strengths as they are', () => {
-    // Live weights 1–3: 1/3 Fair, 2/3 Strong, 3/3 Very strong with the default cuts 0.25 / 0.50 / 0.75.
     expect([1, 2, 3].map((w) => edgeBandOf(w, 3))).toEqual([2, 3, 4]);
     expect([0.1, 0.3, 0.6, 0.9].map((w) => edgeBandOf(w, 0.9))).toEqual([1, 2, 3, 4]);
     expect(edgeBandOf(0, 0)).toBe(1);
@@ -174,7 +168,6 @@ describe('edge bands', () => {
 });
 
 describe('seating the live graph shape (report 2 Nov 2026)', () => {
-  // 463 linked tracks in 23 components (largest 76, 44, 28), 454 links with weights 1–3, all API positions (0, 0).
   const sizes = [76, 44, 28, ...Array.from({ length: 20 }, (_, i) => 15 + (i % 3))];
   sizes[sizes.length - 1] += 463 - sizes.reduce((a, b) => a + b, 0);
   const tracks: SeatTrack[] = [];
@@ -202,16 +195,11 @@ describe('seating the live graph shape (report 2 Nov 2026)', () => {
 });
 
 const ringOf = (seats: Record<string, { ring: number }>, ids: string[]) => Math.max(...ids.map((id) => seats[id].ring));
-// Angle as the layout measures it: on the ring ellipse, x is divided by the aspect.
 const angle = (p: { x: number; y: number }) => Math.atan2(p.y, p.x / SPEC.aspect);
 const angDiff = (a: number, b: number) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
 const link = (source: string, target: string, weight: number): SeatLink => ({ source, target, weight });
 
 describe('ring layout across components (GX1, reproduced on the synced design system)', () => {
-  // The anchor's component: a binary tree of 31 tracks (parent of t<i> is t<floor((i - 1) / 2)>), so most tracks are
-  // reached through another track, not the anchor. Then 20 other components of 3 tracks and 10 unlinked tracks.
-  // The anchor's own links are its strongest (weight 4): the system seats strongest links first, so a weaker anchor
-  // link may move out a ring when stronger links further out took the ring-1 seats (GraphStyles, Which ring).
   const tracks: SeatTrack[] = [];
   const links: SeatLink[] = [];
   const parent: Record<string, string> = {};
@@ -234,10 +222,8 @@ describe('ring layout across components (GX1, reproduced on the synced design sy
     expect(Object.keys(seats)).toHaveLength(tracks.length);
     const own = ringOf(seats, tracks.slice(0, 31).map((t) => t.id));
     const all = ringOf(seats, tracks.map((t) => t.id));
-    // One ring per component would need at least own + 30 rings (20 components + 10 unlinked tracks).
     expect(all - own).toBeLessThan(30);
     expect(all - own).toBeLessThanOrEqual(4);
-    // Every other track sits outside the anchor's component.
     tracks.slice(31).forEach((t) => expect(seats[t.id].ring).toBeGreaterThan(own));
   });
 
@@ -251,8 +237,6 @@ describe('ring layout across components (GX1, reproduced on the synced design sy
   });
 
   it('keeps the anchor at (0, 0), its own links on ring 1 and the same seats for the same input', () => {
-    // Without labels, as in 'puts the anchor at the centre': a 120px label (80px at zoom 1.5) next to now playing's
-    // own label and Now tag leaves no free ring-1 seat box (GraphStyles, Seat box), which is the system's rule.
     const first = seatTracks(tracks.map(({ id }) => ({ id })), links, 't0', SPEC);
     expect(first.seats.t0).toEqual({ x: 0, y: 0, ring: 0 });
     expect(first.seats.t1.ring).toBe(1);
@@ -271,14 +255,11 @@ describe('computeEdgeVisibility', () => {
     expect(result.method).toBe('default');
     expect(result.cuts).toEqual([0.25, 0.5, 0.75]);
     expect(result.agree).toBeNull();
-    // Cross-check by the second method: the same band edgeBandOf gives each link.
     result.edges.forEach((e) => expect(e.band).toBe(edgeBandOf(e.link.weight, 4)));
-    // Weakest first (draw order).
     expect(result.edges.map((e) => e.link.weight)).toEqual([1, 2, 3, 4]);
   });
 
   it('shows a Weak link only when it is one of either end\'s two strongest, touches the anchor or a focused track', () => {
-    // hub has five links: three strong ones and two Weak ones; leaves w1 and w2 have only their Weak link.
     const links = [
       link('hub', 's1', 10), link('hub', 's2', 10), link('hub', 's3', 10),
       link('hub', 'w1', 1), link('hub', 'w2', 1), link('s1', 's2', 1), link('s2', 's3', 1), link('s1', 's3', 1),
@@ -286,7 +267,6 @@ describe('computeEdgeVisibility', () => {
     ];
     const shown = (opts = {}) => computeEdgeVisibility(links, opts).edges
       .filter((e) => e.band === 1 && e.show).map((e) => `${e.link.source}-${e.link.target}`).sort();
-    // w1 and w2 keep their only link; the s-s Weak links are no end's top two.
     expect(shown()).toEqual(['hub-w1', 'hub-w2']);
     expect(shown({ anchor: 's1' })).toEqual(['hub-w1', 'hub-w2', 's1-s2', 's1-s3']);
     const focused = computeEdgeVisibility(links, { focus: ['s3'] }).edges.filter((e) => e.focus);
@@ -298,7 +278,6 @@ describe('computeEdgeVisibility', () => {
     const links = [link('a', 'b', 1), link('b', 'c', 2), link('c', 'd', 3), link('d', 'e', 4)];
     expect(computeEdgeVisibility(links).edges.every((e) => e.show)).toBe(true);
     const strong = computeEdgeVisibility(links, { minStrength: 3, anchor: 'a', focus: ['b'] });
-    // Weights 1-4 scaled by 4 give bands 2, 3, 4, 4; the second method is edgeBandOf on the same links.
     const expected = links.map((l) => edgeBandOf(l.weight, 4)).filter((band) => band >= 3);
     expect(expected).toEqual([3, 4, 4]);
     expect(strong.edges.filter((e) => e.show).map((e) => e.band)).toEqual(expected);
@@ -308,10 +287,8 @@ describe('computeEdgeVisibility', () => {
     const links = Array.from({ length: 200 }, (_, i) => link(`n${i}`, `n${i + 1}`, (i % 100) / 100));
     const fitted = computeEdgeVisibility(links);
     expect(fitted.method).toBe('quartiles');
-    // Second method: linear-interpolated quartiles of the same weights, worked out here and rounded to 0.01.
     const w = links.map((l) => l.weight).sort((a, b) => a - b);
     const q = (p: number) => { const i = (w.length - 1) * p, lo = Math.floor(i); return w[lo] + (w[Math.ceil(i)] - w[lo]) * (i - lo); };
-    // The system rounds each cut to 0.01, so a cut may differ from the exact quartile by half of that.
     [0.25, 0.5, 0.75].forEach((p, i) => expect(Math.abs(fitted.cuts[i] - q(p))).toBeLessThanOrEqual(0.005 + 1e-9));
     expect(typeof fitted.agree).toBe('boolean');
     const given = computeEdgeVisibility(links, { cuts: [0.1, 0.2, 0.3] });
@@ -336,7 +313,6 @@ describe('interpolateSeats', () => {
 
   it('moves each track the same share of its straight-line path as t', () => {
     const mid = interpolateSeats(from, to, 0.25);
-    // Second method: the distance travelled is t × the whole distance, and the point lies on the line.
     (['a', 'b'] as const).forEach((id) => {
       const whole = Math.hypot(to[id].x - from[id].x, to[id].y - from[id].y);
       expect(Math.hypot(mid[id].x - from[id].x, mid[id].y - from[id].y)).toBeCloseTo(0.25 * whole, 6);
@@ -396,7 +372,6 @@ describe('GX5 seatAnchorTransition', () => {
     expect(res1.seats.B).toEqual({ x: 0, y: 0, ring: 0 });
     expect(res1.seats.A.ring).toBe(1);
 
-    // Exact Ring 1 ellipse membership and exact -v direction (-80, -40).
     const { x, y } = res1.seats.A;
     expect((x / (SPEC.first * SPEC.aspect)) ** 2 + (y / SPEC.first) ** 2).toBeCloseTo(1, 2);
     expect(angDiff(Math.atan2(y, x), Math.atan2(-40, -80))).toBeLessThan(0.02);
@@ -431,7 +406,6 @@ describe('GX5 seatAnchorTransition', () => {
     for (const id of ['newSame', 'newCompat', 'newClash']) {
       expect(seats[id].x * vx + seats[id].y * vy).toBeGreaterThan(0);
     }
-    // Check ordering by Camelot compatibility when weights tie: perfect (8A) gets first +v slot closest to thetaV.
     expect(SN.compat('8A', '8A').level).toBe('perfect');
     expect(SN.compat('8A', '9A').level).toBe('compatible');
     expect(SN.compat('8A', '2B').level).toBe('clash');
@@ -451,12 +425,10 @@ describe('GX5 interpolateSeatsPolar', () => {
     const to = { orb: { x: r * Math.cos(a1), y: r * Math.sin(a1), ring: 1 } };
 
     const mid = interpolateSeatsPolar(from, to, 0.5, (t) => t);
-    // Passes through 180° (x = -100, y ≈ 0), not across 0° or along a straight chord.
     expect(mid.orb.x).toBeCloseTo(-100, 4);
     expect(mid.orb.y).toBeCloseTo(0, 4);
     expect(Math.hypot(mid.orb.x, mid.orb.y)).toBeCloseTo(100, 4);
 
-    // Straight-chord midpoint would cut inside the ring; polar glide stays on the orbit.
     const straight = interpolateSeats(from, to, 0.5);
     expect(Math.hypot(mid.orb.x, mid.orb.y)).toBeGreaterThan(Math.hypot(straight.orb.x, straight.orb.y));
   });
@@ -466,7 +438,6 @@ describe('GX5 interpolateSeatsPolar', () => {
     const to = { a: { x: -100, y: 0, ring: 1 }, b: { x: 0, y: 0, ring: 0 }, c: { x: 50, y: 50, ring: 2 } };
 
     const mid = interpolateSeatsPolar(from, to, 0.5);
-    // Default ease-out (cubic-bezier(0.22, 1, 0.36, 1)) is ahead of linear 0.5.
     expect(mid.a.y).toBeCloseTo(0, 6);
     expect(mid.a.x).toBeLessThan(-50);
     expect(mid.b.x).toBeCloseTo(0, 6);
@@ -491,14 +462,12 @@ describe('GX5 filterConnectedCore & packComponentIslands', () => {
   const buildComponents = () => {
     const tracks: SeatTrack[] = [];
     const links: SeatLink[] = [];
-    // 12 components of size 4 (>= 3)
     for (let c = 0; c < 12; c++) {
       for (let i = 0; i < 4; i++) {
         tracks.push({ id: `c${c}_${i}`, labelWidth: 120 });
         if (i > 0) links.push(link(`c${c}_0`, `c${c}_${i}`, 2));
       }
     }
-    // 3 pairs (size 2) and 5 singletons (size 1)
     for (let p = 0; p < 3; p++) {
       tracks.push({ id: `p${p}_0` }, { id: `p${p}_1` });
       links.push(link(`p${p}_0`, `p${p}_1`, 1));
@@ -531,13 +500,11 @@ describe('GX5 filterConnectedCore & packComponentIslands', () => {
     expect(islands[0].x).toBe(0);
     expect(islands[0].y).toBe(0);
 
-    // Every pair of circular islands stays cleanly separated by at least islandGap.
     for (let i = 0; i < islands.length; i++) {
       for (let j = i + 1; j < islands.length; j++) {
         const d = Math.hypot(islands[i].x - islands[j].x, islands[i].y - islands[j].y);
         expect(d).toBeGreaterThanOrEqual(islands[i].radius + islands[j].radius + 60 - 1e-2);
       }
-      // Every track in an island sits within its bounding circle.
       for (const id of islands[i].trackIds) {
         const s = packed.seats[id];
         expect(Math.hypot(s.x - islands[i].x, s.y - islands[i].y)).toBeLessThanOrEqual(islands[i].radius);
