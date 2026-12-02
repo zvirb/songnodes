@@ -13,3 +13,4 @@ frontend/src/vite-env.d.ts
 tests/library_reconcile
 tests/fakes
 tests/library_model
+tests/live

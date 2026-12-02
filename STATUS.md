@@ -3455,3 +3455,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `PYTHONPATH=services python -m pytest tests/library_model tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (12 passed: 5 + 7), `python3 scripts/check_comments.py --check --diff cmt8-tests-fakes-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT10` (`tests/live/`).
 <!-- SLOT:CMT9 END -->
+
+<!-- SLOT:CMT10 BEGIN -->
+### CMT10 — Comment ratchet cleanup for `tests/live` (completed 2026-12-02)
+- Scope: Moved Decision Record in `tests/live/test_provider_contracts.py` line 51 to `docs/adr/ADR-008-tidal-array-style-live-probe.md` (`# See ADR-008: probe both comma and repeat array encodings for API drift`), left 2 `# noqa: E402` pragmas on lines 18–19 in place (0 deleted / 1 moved / 2 left), and added `tests/live` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/live/test_provider_contracts.py` (exit 0), `python -m pytest tests/live tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed, 4 skipped), `python3 scripts/check_comments.py --check --diff cmt9-tests-library-model-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT11` (`scrapers/parser_configs/`).
+<!-- SLOT:CMT10 END -->
