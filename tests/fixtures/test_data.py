@@ -94,7 +94,6 @@ class APIResponseFactory(factory.Factory):
     timestamp = factory.LazyAttribute(lambda obj: datetime.now().isoformat())
 
 
-# Sample data collections
 SAMPLE_TRACKS = [
     {
         "track_name": "Levels",
@@ -165,7 +164,6 @@ SAMPLE_SCRAPING_TASKS = [
     }
 ]
 
-# HTML fixtures for spider testing
 SAMPLE_HTML_1001TRACKLISTS = """
 <!DOCTYPE html>
 <html>
@@ -224,7 +222,6 @@ SAMPLE_HTML_MIXESDB = """
 </html>
 """
 
-# Mock API responses
 MOCK_API_RESPONSES = {
     "health_check": {
         "status": "healthy",
@@ -262,22 +259,20 @@ MOCK_API_RESPONSES = {
     }
 }
 
-# Performance test data
 PERFORMANCE_TEST_CONFIG = {
     "target_host": "http://localhost:8080",
     "users": 50,
     "spawn_rate": 5,
     "run_time": "120s",
     "thresholds": {
-        "avg_response_time": 100,  # ms
-        "p95_response_time": 200,  # ms
-        "error_rate": 0.01,  # 1%
+        "avg_response_time": 100,
+        "p95_response_time": 200,
+        "error_rate": 0.01,
         "requests_per_second": 100,
         "throughput_tracks_per_hour": 20000
     }
 }
 
-# Database test data
 DATABASE_TEST_DATA = {
     "tracks": [
         {
@@ -351,7 +346,6 @@ def get_mock_api_response(endpoint: str) -> Dict[str, Any]:
     return MOCK_API_RESPONSES.get(endpoint, {"error": "Unknown endpoint"})
 
 
-# Test environment configuration
 TEST_CONFIG = {
     "database": {
         "host": "localhost",
@@ -369,8 +363,8 @@ TEST_CONFIG = {
         "timeout": 30
     },
     "performance": {
-        "max_response_time": 100,  # ms
-        "target_throughput": 20000,  # tracks/hour
-        "max_error_rate": 0.01  # 1%
+        "max_response_time": 100,
+        "target_throughput": 20000,
+        "max_error_rate": 0.01
     }
 }
