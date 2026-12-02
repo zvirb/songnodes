@@ -15,14 +15,6 @@ def has_valid_attribution(artist, title) -> bool:
 
 
 async def get_target_suggestions(pool, limit: int = 20) -> List[Dict[str, Any]]:
-    # 1. We want tracks from silver_enriched_tracks
-    # 2. Priority tracks played on >=2 Melbourne shows. We can check `event_location ILIKE '%Melbourne%'`
-    #    in silver_enriched_playlists, joined through silver_playlist_tracks.
-    # 3. 0 existing target/scrape records. target_tracks table has `title` and `artist`.
-    #    We should exclude tracks that match existing target_tracks by title and artist, or join by something if there's an ID.
-    #    Actually target_tracks has `title` and `artist`.
-    # 4. low graph edge density: maybe check gold_track_graph or silver_track_transitions?
-    #    We can check `gold_track_graph.total_outgoing_edges` or simply the count of transitions from `silver_track_transitions`.
 
     query = """
     WITH melbourne_shows AS (
@@ -80,8 +72,6 @@ async def get_target_suggestions(pool, limit: int = 20) -> List[Dict[str, Any]]:
             score += 50
             rationales.append(f"Heard on {row['melbourne_shows']} Melbourne shows")
 
-        # We need "tracks in camelot keys with low graph edge density"
-        # Let's say edge_count <= 2 is low. We can adjust.
         if row['camelot_key'] and row['edge_count'] <= 2:
             score += 30
             rationales.append(f"Low graph edge density in key {row['camelot_key']} ({row['edge_count']} edges)")
@@ -89,11 +79,9 @@ async def get_target_suggestions(pool, limit: int = 20) -> List[Dict[str, Any]]:
             score += 15
             rationales.append(f"Low graph edge density ({row['edge_count']} edges)")
 
-        # Give some base score for not being in targets (which is all of them based on the WHERE clause)
         score += 10
         rationales.append("0 existing target records")
 
-        # Basic cleanup for genres array which could be None
         genres = row["genres"] if row["genres"] else []
 
         suggestions.append({
@@ -104,7 +92,6 @@ async def get_target_suggestions(pool, limit: int = 20) -> List[Dict[str, Any]]:
             "priority_score": score
         })
 
-    # Sort by priority_score descending
     suggestions.sort(key=lambda x: x["priority_score"], reverse=True)
 
     return suggestions[:limit]

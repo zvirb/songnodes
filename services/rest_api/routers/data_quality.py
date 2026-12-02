@@ -12,9 +12,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Import your database session dependency
-# Adjust import based on your project structure
-# from ..database import get_db_session
 
 router = APIRouter(prefix="/api/data-quality", tags=["data-quality"])
 
@@ -43,30 +40,25 @@ class TrackReviewItem(BaseModel):
     title: str
     artist_name: Optional[str] = None
 
-    # Original scraped data
     scraped_genre: Optional[str] = None
     scraped_artist: Optional[str] = None
     scraped_title: Optional[str] = None
 
-    # Enrichment suggestions
     suggested_genre: Optional[str] = None
     suggested_artist: Optional[str] = None
     genre_confidence: Optional[Literal["high", "medium", "low"]] = None
     genre_match_score: Optional[float] = None
 
-    # Metadata quality indicators
     has_spotify_id: bool = False
     has_musicbrainz_id: bool = False
     has_isrc: bool = False
     enrichment_sources: List[str] = Field(default_factory=list)
 
-    # Setlist context (if available)
     setlist_contexts: List[SetlistContext] = Field(
         default_factory=list,
         description="All setlists where this track appears"
     )
 
-    # Review metadata
     created_at: datetime
     last_scraped: Optional[datetime] = None
     review_count: int = 0
@@ -105,7 +97,6 @@ class ReviewStats(BaseModel):
     rejected_today: int = 0
 
 
-# @router.get("/tracks/needs-review", response_model=List[TrackReviewItem])
 async def get_tracks_needing_review(
     confidence_level: Optional[Literal["high", "medium", "low"]] = Query(
         None,
@@ -117,7 +108,6 @@ async def get_tracks_needing_review(
     ),
     limit: int = Query(50, ge=1, le=200, description="Max tracks to return"),
     offset: int = Query(0, ge=0, description="Pagination offset"),
-    # db: AsyncSession = Depends(get_db_session)
 ):
     """
     Get tracks that need human review.
@@ -130,11 +120,9 @@ async def get_tracks_needing_review(
     Includes setlist context to help reviewers make informed decisions.
     """
 
-    # Build dynamic query based on filters
     where_clauses = []
     params = {"limit": limit, "offset": offset}
 
-    # Base condition: tracks with confidence flags or suggestions
     base_condition = """
         (metadata->>'genre_confidence' IS NOT NULL
          OR metadata->>'genre_suggestion' IS NOT NULL
@@ -142,12 +130,10 @@ async def get_tracks_needing_review(
     """
     where_clauses.append(base_condition)
 
-    # Filter by confidence level
     if confidence_level:
         where_clauses.append("metadata->>'genre_confidence' = :confidence_level")
         params["confidence_level"] = confidence_level
 
-    # Filter by issue type
     if issue_type == "missing_genre":
         where_clauses.append("genre IS NULL")
     elif issue_type == "low_confidence":
@@ -221,11 +207,7 @@ async def get_tracks_needing_review(
         LEFT JOIN setlist_data sd ON td.track_id = sd.track_id
     """)
 
-    # Execute query (uncomment when db session is available)
-    # result = await db.execute(query, params)
-    # rows = result.fetchall()
 
-    # For now, return mock data structure
     return [
         {
             "track_id": "mock-track-id",
@@ -246,11 +228,9 @@ async def get_tracks_needing_review(
     ]
 
 
-# @router.get("/tracks/{track_id}/context", response_model=List[SetlistContext])
 async def get_track_setlist_context(
     track_id: str,
     context_size: int = Query(3, ge=1, le=10, description="Tracks before/after")
-    # db: AsyncSession = Depends(get_db_session)
 ):
     """
     Get setlist context for a track (surrounding tracks).
@@ -310,14 +290,11 @@ async def get_track_setlist_context(
         SELECT * FROM context_tracks
     """)
 
-    # Mock response
     return []
 
 
-# @router.post("/tracks/approve", status_code=200)
 async def approve_suggestion(
     approval: ApprovalRequest,
-    # db: AsyncSession = Depends(get_db_session)
 ):
     """
     Approve or reject an enrichment suggestion.
@@ -334,7 +311,6 @@ async def approve_suggestion(
     """
 
     if approval.action == "approve":
-        # Update track with approved value
         update_query = None
 
         if approval.field == "genre":
@@ -361,13 +337,6 @@ async def approve_suggestion(
                 WHERE id = :track_id
             """)
 
-        # Execute update
-        # await db.execute(update_query, {
-        #     "track_id": approval.track_id,
-        #     "approved_value": approval.approved_value,
-        #     "user_note": approval.user_note
-        # })
-        # await db.commit()
 
         return {
             "status": "approved",
@@ -377,7 +346,6 @@ async def approve_suggestion(
         }
 
     elif approval.action == "reject":
-        # Mark suggestion as rejected
         reject_query = text("""
             UPDATE tracks
             SET metadata = JSONB_SET(
@@ -403,16 +371,14 @@ async def approve_suggestion(
             "field": approval.field
         }
 
-    else:  # skip
+    else:
         return {
             "status": "skipped",
             "track_id": approval.track_id
         }
 
 
-# @router.get("/stats", response_model=ReviewStats)
 async def get_review_stats(
-    # db: AsyncSession = Depends(get_db_session)
 ):
     """
     Get statistics for data quality dashboard.
@@ -454,7 +420,6 @@ async def get_review_stats(
         SELECT * FROM review_stats
     """)
 
-    # Mock response
     return {
         "total_needs_review": 1250,
         "by_confidence": {

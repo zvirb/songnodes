@@ -7,7 +7,7 @@ from pydantic import constr
 
 import catalog_writes as domain
 from common.artist_name_cleaner import clean_artist_name
-# Request/response contracts stay in main.py; this router is registered after they are defined.
+# See ADR-085: request/response contracts stay in main.py; register after definition
 from main import (ArtistCreate, ArtistResponse, AssignArtistRequest, DirtyArtistResponse, RenameArtistRequest,
                   TrackCreate, TrackResponse, TrackWithoutArtistResponse, TracklistImportRequest,
                   TracklistImportResponse)

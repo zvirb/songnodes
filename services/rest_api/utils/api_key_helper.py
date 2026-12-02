@@ -45,7 +45,6 @@ class APIKeyHelper:
                 if result and result['key_value']:
                     return result['key_value']
 
-                # Fallback to environment variable
                 env_key = self._get_env_key_name(service_name, key_name)
                 env_value = os.getenv(env_key)
 
@@ -60,7 +59,6 @@ class APIKeyHelper:
         except Exception as e:
             logger.error(f"Failed to retrieve API key {service_name}/{key_name}: {str(e)}")
 
-            # Fallback to environment variable
             env_key = self._get_env_key_name(service_name, key_name)
             env_value = os.getenv(env_key)
 
@@ -101,7 +99,6 @@ class APIKeyHelper:
                     if row['key_value']:
                         keys[row['key_name']] = row['key_value']
 
-                # Add environment variable fallbacks
                 if not keys:
                     keys = self._get_env_keys_for_service(service_name)
 
@@ -110,7 +107,6 @@ class APIKeyHelper:
         except Exception as e:
             logger.error(f"Failed to retrieve API keys for service {service_name}: {str(e)}")
 
-            # Fallback to environment variables
             return self._get_env_keys_for_service(service_name)
 
     async def has_key(self, service_name: str, key_name: str) -> bool:
@@ -179,7 +175,6 @@ class APIKeyHelper:
         keys = {}
         service_upper = service_name.upper()
 
-        # Service-specific key patterns
         key_patterns = {
             'spotify': ['CLIENT_ID', 'CLIENT_SECRET'],
             'youtube': ['API_KEY'],

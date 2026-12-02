@@ -42,7 +42,7 @@ class TargetTrackUpdate(BaseModel):
 
 
 def get_pool():
-    # The application owns pool lifecycle; resolve it after startup.
+    # See ADR-085: resolve app-owned DB pool lazily after startup
     from main import db_pool
     if db_pool is None:
         raise HTTPException(status_code=503, detail="Database pool not initialized")
@@ -68,9 +68,7 @@ def with_search_jobs(row) -> dict:
 
 @router.get('')
 async def list_targets():
-    # The latest search is every scrape job for the target created at or after `last_searched` (one job per
-    # source; the search stamps `last_searched` in the transaction that enqueues them). This is the rule
-    # target_scrape.record_playlists_found uses for `playlists_found`, so the counts and the playlists agree.
+    # See ADR-085: latest search definition matches target_scrape.record_playlists_found
     async with get_pool().acquire() as conn:
         rows = await conn.fetch("""
             SELECT t.*, s.* FROM target_tracks t
@@ -93,9 +91,7 @@ async def list_targets():
     return [with_search_jobs(row) for row in rows]
 
 
-# One target per artist and title, case and outer spaces ignored (the key of load-library-targets.sql and of
-# migration 280's unique index). The advisory lock serialises adds of the same pair: the library's target button
-# sends two requests for one track at the same moment, and both used to insert.
+# See ADR-085: advisory lock serializes concurrent target adds on normalized artist+title
 TARGET_KEY_LOCK_SQL = "SELECT pg_advisory_xact_lock(hashtext('target_tracks'), hashtext(lower($1) || chr(31) || lower($2)))"
 EXISTING_TARGET_SQL = """
     SELECT * FROM target_tracks
@@ -133,7 +129,7 @@ async def update_target(track_id: UUID, payload: TargetTrackUpdate):
         raise HTTPException(status_code=400, detail="No fields to update")
     if any(value is None for value in updates.values()):
         raise HTTPException(status_code=422, detail="Target-track fields cannot be null")
-    # Names come exclusively from the model; values remain bound parameters.
+    # See ADR-085: update column names come exclusively from validated model fields
     assignments = ', '.join(f'{name} = ${i}' for i, name in enumerate(updates, start=2))
     async with get_pool().acquire() as conn:
         try:
@@ -142,7 +138,7 @@ async def update_target(track_id: UUID, payload: TargetTrackUpdate):
                 WHERE track_id = $1 RETURNING *
             """, track_id, *updates.values())
         except Exception as error:
-            if is_unique_violation(error):  # renamed or unarchived onto another live target (migration 280)
+            if is_unique_violation(error):
                 raise HTTPException(status_code=409, detail="Another target has this artist and title") from error
             raise
     if row is None:

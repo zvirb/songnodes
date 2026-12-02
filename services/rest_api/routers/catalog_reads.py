@@ -75,7 +75,7 @@ async def list_tracks(
     conditions, params = [], []
     if artist_id is not None:
         params.append(artist_id)
-        # Silver currently records a track's artist as text, not a canonical FK.
+        # See ADR-085: Silver stores track artist as text, not a canonical FK
         conditions.append(f't.artist_name = (SELECT canonical_name FROM silver_enriched_artists WHERE id = ${len(params)})')
     for value, operator in [(min_bpm, '>='), (max_bpm, '<=')]:
         if value is not None:

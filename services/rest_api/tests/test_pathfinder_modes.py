@@ -22,7 +22,7 @@ from routers.pathfinder import (  # noqa: E402
     transition_cost,
 )
 
-TRACK_MS = 300_000  # 5 minutes
+TRACK_MS = 300_000
 
 
 def make_client() -> TestClient:
@@ -49,10 +49,8 @@ def build_dense_graph(num_tracks: int = 30, track_duration_ms: int = TRACK_MS):
         )
 
     edges = []
-    # Backbone chain T0 -> T1 -> T2 -> ... -> T(num_tracks-1)
     for i in range(num_tracks - 1):
         edges.append({"from_id": f"T{i}", "to_id": f"T{i+1}", "weight": 10.0})
-    # Extra cross edges creating high branching factor
     for i in range(num_tracks):
         for offset in (2, 3, 5, 7):
             target = (i + offset) % num_tracks
@@ -63,13 +61,11 @@ def build_dense_graph(num_tracks: int = 30, track_duration_ms: int = TRACK_MS):
 
 def test_pf04_camelot_to_vector_handles_non_camelot_strings():
     """PF-04: camelot_to_vector must not raise ValueError on musical key names or invalid strings."""
-    # Musical key names convertible via to_camelot ("A minor" -> "8A")
     vec_am = camelot_to_vector("A minor")
     vec_8a = camelot_to_vector("8A")
     assert vec_am == pytest.approx(vec_8a)
     assert vec_am != (0.0, 0.0)
 
-    # Completely invalid / unparseable key strings return (0.0, 0.0) without raising
     assert camelot_to_vector("unknown_key") == (0.0, 0.0)
     assert camelot_to_vector("H# minor") == (0.0, 0.0)
     assert camelot_to_vector("") == (0.0, 0.0)
@@ -111,12 +107,10 @@ def test_pf03_prefer_key_matching_false_zeroes_key_penalty():
     t_same_key = TrackNode(id="b", name="B", artist="Y", duration_ms=TRACK_MS, camelot_key="8A", bpm=124.0)
     t_clash_key = TrackNode(id="c", name="C", artist="Z", duration_ms=TRACK_MS, camelot_key="3B", bpm=124.0)
 
-    # With prefer_key_matching=True, clash costs more than same key
     assert transition_cost(t_base, t_clash_key, 3, prefer_key_matching=True) > transition_cost(
         t_base, t_same_key, 3, prefer_key_matching=True
     )
 
-    # With prefer_key_matching=False, both have identical BPM and count, so cost is equal
     cost_same_no_key = transition_cost(t_base, t_same_key, 3, prefer_key_matching=False)
     cost_clash_no_key = transition_cost(t_base, t_clash_key, 3, prefer_key_matching=False)
     assert cost_same_no_key == pytest.approx(cost_clash_no_key)
@@ -125,7 +119,6 @@ def test_pf03_prefer_key_matching_false_zeroes_key_penalty():
     adj = {"a": [("b", 3.0), ("c", 3.0)]}
     prep_false = prepare_adjacency(adj, tracks_dict, prefer_key_matching=False)
     assert prep_false["a"][0][2] == pytest.approx(prep_false["a"][1][2])
-    # key_compatible is still accurately reported on each edge
     assert prep_false["a"][0][3] is True
     assert prep_false["a"][1][3] is False
 
@@ -212,7 +205,6 @@ def test_pf02_mode4_start_waypoints_end():
 def test_pf02_mode5_long_duration_tight_tolerance():
     """Mode 5: Start-only with long duration (5400s = 5,400,000ms) and tight tolerance (±60s = 60,000ms)."""
     client = make_client()
-    # 25 tracks of 300,000ms (5 min) each -> 18 tracks = 5,400,000ms (90 mins)
     tracks, edges = build_dense_graph(25, track_duration_ms=300_000)
 
     res = client.post(
@@ -251,7 +243,7 @@ def test_pf02_start_and_end_short_graph_path_with_high_target_duration():
             "start_track_id": "S0",
             "end_track_id": "S3",
             "waypoint_track_ids": ["S1"],
-            "target_duration_ms": 3_600_000,  # 60 mins, impossible with only 4 tracks
+            "target_duration_ms": 3_600_000,
             "tolerance_ms": 60_000,
             "tracks": tracks,
             "edges": edges,

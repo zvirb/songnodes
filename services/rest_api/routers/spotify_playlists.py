@@ -13,12 +13,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/spotify", tags=["Spotify Playlists"])
 
-# Spotify API base URL
 SPOTIFY_API_BASE = "https://api.spotify.com/v1"
 
-# ===========================================
-# Request/Response Models
-# ===========================================
 
 class CreatePlaylistRequest(BaseModel):
     """Request to create a new Spotify playlist"""
@@ -61,9 +57,6 @@ class TrackResponse(BaseModel):
     uri: str
     url: Optional[str]
 
-# ===========================================
-# Helper Functions
-# ===========================================
 
 def get_auth_headers(access_token: str) -> Dict[str, str]:
     """Generate authentication headers for Spotify API requests"""
@@ -97,9 +90,6 @@ async def get_current_user(access_token: str) -> Dict[str, Any]:
         logger.error(f"Network error getting user profile: {str(e)}")
         raise HTTPException(status_code=503, detail="Unable to connect to Spotify API")
 
-# ===========================================
-# Playlist Management Endpoints
-# ===========================================
 
 @router.post("/playlists/create", response_model=PlaylistResponse)
 async def create_playlist(
@@ -113,13 +103,11 @@ async def create_playlist(
     Scopes: playlist-modify-public or playlist-modify-private
     """
     try:
-        # Extract access token from Authorization header
         if not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
         access_token = authorization.replace("Bearer ", "")
 
-        # Get current user to obtain user ID
         user = await get_current_user(access_token)
         user_id = user.get("id")
 
@@ -128,7 +116,6 @@ async def create_playlist(
 
         headers = get_auth_headers(access_token)
 
-        # Prepare request body for Spotify API
         playlist_data = {
             "name": request.name,
             "description": request.description,
@@ -185,7 +172,6 @@ async def list_playlists(
     Scopes: playlist-read-private, playlist-read-collaborative
     """
     try:
-        # Extract access token
         if not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
@@ -195,7 +181,6 @@ async def list_playlists(
         logger.info(f"Fetching Spotify playlists (limit: {limit}, offset: {offset})")
 
         async with aiohttp.ClientSession() as session:
-            # Use /me/playlists endpoint
             async with session.get(
                 f"{SPOTIFY_API_BASE}/me/playlists",
                 headers=headers,
@@ -248,22 +233,18 @@ async def add_tracks_to_playlist(
     Note: Maximum 100 tracks per request
     """
     try:
-        # Extract access token
         if not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
         access_token = authorization.replace("Bearer ", "")
         headers = get_auth_headers(access_token)
 
-        # Convert track IDs to Spotify URIs
         track_uris = [f"spotify:track:{track_id}" for track_id in request.track_ids]
 
-        # Prepare request body
         tracks_data = {
             "uris": track_uris
         }
 
-        # Add position if specified
         if request.position is not None:
             tracks_data["position"] = request.position
 
@@ -308,18 +289,15 @@ async def search_track(
     Requires: Bearer token in Authorization header
     """
     try:
-        # Extract access token
         if not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
         access_token = authorization.replace("Bearer ", "")
         headers = get_auth_headers(access_token)
 
-        # Build search query - try ISRC first if available (most accurate)
         if request.isrc:
             query = f"isrc:{request.isrc}"
         else:
-            # Clean and format the search query
             query = f"track:{request.title} artist:{request.artist}"
 
         logger.info(f"Searching Spotify for track: {query}")
@@ -340,9 +318,8 @@ async def search_track(
                     tracks = data.get("tracks", {}).get("items", [])
 
                     if tracks:
-                        track = tracks[0]  # Return the best match
+                        track = tracks[0]
 
-                        # Get artist name (first artist)
                         artists = track.get("artists", [])
                         artist_name = artists[0].get("name", "Unknown") if artists else "Unknown"
 
@@ -358,7 +335,7 @@ async def search_track(
                             url=track.get("external_urls", {}).get("spotify")
                         )
 
-                    return None  # No tracks found
+                    return None
 
                 else:
                     error_text = await response.text()

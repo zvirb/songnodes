@@ -36,10 +36,10 @@ router = APIRouter(prefix="/api/v1/auth", tags=["User Authentication"])
 COOKIE_NAME = "songnodes_session"
 DEFAULT_REDIRECT_URI = "https://song.aiwfe.com/api/v1/auth/duo/callback"
 REDIRECT_PATHS = {"/": "/", "/library": "/library", "/sets": "/sets", "/dashboard": "/dashboard"}
-SESSION_EXPIRY_SECONDS = 7 * 24 * 60 * 60  # 7 days
-STATE_EXPIRY_SECONDS = 600  # 10 minutes
+SESSION_EXPIRY_SECONDS = 7 * 24 * 60 * 60
+STATE_EXPIRY_SECONDS = 600
 
-# In-memory auth state store for fallback and test environments
+# See ADR-085: in-memory auth state store serves fallback and test environments
 _AUTH_STATE_STORE: Dict[str, Dict[str, Any]] = {}
 _redis_client = None
 _redis_available: Optional[bool] = None
@@ -96,7 +96,6 @@ async def store_auth_state(state: str, data: Dict[str, Any], ttl_seconds: int = 
     now = time.time()
     _AUTH_STATE_STORE[state] = {**data, "_exp": now + ttl_seconds}
 
-    # Clean up expired states in memory
     expired_keys = [k for k, v in _AUTH_STATE_STORE.items() if v.get("_exp", 0) < now]
     for k in expired_keys:
         _AUTH_STATE_STORE.pop(k, None)
@@ -144,7 +143,6 @@ def verify_password(plain_password: str, stored_hash_or_pw: str) -> bool:
     if not plain_password or not stored_hash_or_pw:
         return False
 
-    # Argon2
     if stored_hash_or_pw.startswith("$argon2"):
         if _argon2_hasher is not None:
             try:
@@ -154,7 +152,6 @@ def verify_password(plain_password: str, stored_hash_or_pw: str) -> bool:
                 return False
         return False
 
-    # PBKDF2-SHA256: pbkdf2_sha256${iterations}${salt}${derived}
     if stored_hash_or_pw.startswith("pbkdf2_sha256$"):
         try:
             parts = stored_hash_or_pw.split("$")
@@ -166,11 +163,10 @@ def verify_password(plain_password: str, stored_hash_or_pw: str) -> bool:
         except Exception:
             return False
 
-    # Legacy fast hashes are not safe password credentials; require a reset.
+    # See ADR-085: reject legacy fast password hashes and require password reset
     if stored_hash_or_pw.startswith("sha256$"):
         return False
 
-    # Plain text constant-time match
     return hmac.compare_digest(plain_password, stored_hash_or_pw)
 
 
@@ -237,9 +233,6 @@ def verify_session_token(token: str, secret_key: Optional[str] = None) -> Dict[s
     return jwt.decode(token, key, algorithms=["HS256"])
 
 
-# ===========================================
-# REQUEST / RESPONSE SCHEMAS
-# ===========================================
 
 class LoginRequest(BaseModel):
     username: str = Field(..., min_length=1, description="Account username or email")
@@ -263,9 +256,6 @@ class MeResponse(BaseModel):
     user: UserInfo
 
 
-# ===========================================
-# ROUTE HANDLERS
-# ===========================================
 
 @router.post("/login", response_model=LoginResponse)
 async def login(credentials: LoginRequest):
@@ -409,7 +399,6 @@ async def duo_callback(
             detail="Missing id_token in Duo response",
         )
 
-    # Decode and verify ID Token claims
     claims: Optional[Dict[str, Any]] = None
     try:
         if client_secret:
@@ -493,7 +482,6 @@ async def duo_callback(
 @router.get("/me", response_model=MeResponse)
 async def get_current_user(request: Request):
     """Retrieve current user profile from Cloudflare Access header or session cookie."""
-    # 1. Cloudflare Access header verification
     cf_email = request.headers.get("cf-access-authenticated-user-email")
     if cf_email and cf_email.strip():
         email = cf_email.strip()
@@ -508,7 +496,6 @@ async def get_current_user(request: Request):
             },
         }
 
-    # 2. Session cookie verification
     session_cookie = request.cookies.get(COOKIE_NAME)
     if not session_cookie:
         raise HTTPException(

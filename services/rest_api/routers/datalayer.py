@@ -13,7 +13,7 @@ from routers.catalog_writes import domain_errors, get_pool
 
 router = APIRouter(tags=['datalayer'])
 
-# `scrape` is submitted through /api/v1/scrape/trigger so its payload is validated in one place.
+# See ADR-085: scrape jobs submit via /api/v1/scrape/trigger for centralized validation
 ENQUEUEABLE = {'ingest_pending', 'enrichment_backfill', 'enrich_track', 'camelot_repair', 'projection_consume',
                'projection_rebuild', 'projection_reconcile', 'er_shadow'}
 

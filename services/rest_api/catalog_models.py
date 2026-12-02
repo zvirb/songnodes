@@ -17,7 +17,7 @@ class Provenance(BaseModel):
 
 
 class CatalogTrack(Provenance):
-    # Database identity is distinct from a provider's source_track_id.
+    # See ADR-085: database identity is distinct from provider source_track_id
     id: UUID
     song_id: UUID
     track_id: UUID
@@ -49,8 +49,8 @@ class CatalogTrack(Provenance):
     beatport_id: Optional[str] = None
     record_label: Optional[str] = None
     mix_name: Optional[str] = None
-    energy_canonical: Optional[float] = None          # 1-10 contract value (energy-1); legacy `energy` stays 0-1
-    energy_band: Optional[str] = None                  # only for calibrated canonical energy
+    energy_canonical: Optional[float] = None  # See ADR-085: canonical 1-10 energy-1 contract with band only when calibrated; legacy energy stays 0-1
+    energy_band: Optional[str] = None
     energy_calibrated: Optional[bool] = None
     energy_source: Optional[str] = None
     energy_contract_version: Optional[str] = None
@@ -72,7 +72,7 @@ class CatalogArtist(Provenance):
     discogs_id: Optional[str] = None
     beatport_id: Optional[str] = None
     track_count: int
-    match_score: Optional[float] = None  # Literal-match ranking, not a learned confidence.
+    match_score: Optional[float] = None  # See ADR-085: literal-match ranking, not learned confidence
 
 
 class CatalogSetlist(Provenance):

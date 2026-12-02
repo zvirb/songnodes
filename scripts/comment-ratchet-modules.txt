@@ -96,3 +96,4 @@ frontend/src/utils
 documentation
 services/common
 scrapers/spiders
+services/rest_api

@@ -84,8 +84,7 @@ async def trigger_scrape(source: str = Query('1001tracklists', min_length=1, max
 
 ISO_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 
-# Bounds go in as naive Melbourne midnights; Postgres turns them into instants with its own
-# time zone data (the python:slim images have no tzdata for zoneinfo).
+# See ADR-085: pass naive Melbourne midnights to Postgres since python:slim lacks tzdata
 LIST_JOBS_IN_SPAN = """
     SELECT * FROM ingestion_jobs
     WHERE ($1::text IS NULL OR status = $1) AND ($2::text IS NULL OR kind = $2)
@@ -145,7 +144,7 @@ async def retry_job(job_id: str):
         return job_response(await domain.retry_dead(conn, job_uuid(job_id)))
 
 
-# ---- Stages of one scrape job (JOBSTG). States are StagedProgress's; the page derives "stalled" from last_progress_at.
+# See ADR-085: JOBSTG stages match StagedProgress; stalled is derived client-side
 
 SCRAPER_URL = os.getenv('UNIFIED_SCRAPER_URL', 'http://unified-scraper:8000')
 LABELS = {'queued': 'Queued', 'scrape': 'Scraping and saving raw data', 'ingest': 'Ingest to silver',
@@ -154,7 +153,7 @@ NO_ANSWER = 'Live progress is unavailable: the scraper did not answer'
 NO_RECORD = 'No live progress is recorded for this attempt'
 UPSTREAM_FAILED = 'Not run: an earlier stage failed'
 NO_PROJECTION = 'The ingest after this scrape changed nothing, so no projection was queued for it'
-# last_error is raw exception text: only these fixed sentences leave the API.
+# See ADR-085: emit fixed user-safe sentences instead of raw last_error exception text
 FAILURES = (('lease expired', 'The worker stopped before the scrape finished'),
             ('unified scraper unreachable', 'The scraper could not be reached'),
             ('unified scraper rejected', 'The scraper rejected the request'),
@@ -225,7 +224,7 @@ async def fetch_scrape_progress(job_id: str, since: Optional[datetime]) -> Tuple
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         return None, NO_ANSWER
     if since is not None and started < as_utc(since):
-        return None, NO_RECORD  # an earlier attempt's record; this attempt has not reached the scraper yet
+        return None, NO_RECORD  # See ADR-085: guard against prior-attempt progress records
     return progress, None
 
 
@@ -251,7 +250,7 @@ def after_scrape(result, ingest_job, projections, waiting: int, backlog: int) ->
         return step('ingest', 'done', *span), (follow_up_step('projection', pending[0], 'graph projection') if pending else
                                                step('projection', 'done', min(j['started_at'] for j in projections),
                                                     max(j['finished_at'] for j in projections)))
-    # No projection follow-up: the ingest after this scrape changed nothing (a recurring run may have taken the rows).
+    # See ADR-085: no projection follow-up when ingest changed nothing
     if result.get('found_nothing'):
         return step('ingest', 'done', *span, 'Nothing to ingest'), step('projection', 'done', detail='Nothing to project')
     if waiting:

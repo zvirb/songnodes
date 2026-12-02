@@ -16,7 +16,6 @@ from utils.api_key_helper import get_api_key
 router = APIRouter(prefix="/api/v1/youtube", tags=["YouTube API"])
 logger = logging.getLogger(__name__)
 
-# Get database pool from app state (injected by main.py)
 async def get_db_pool():
     """Dependency to get database pool"""
     from main import db_pool
@@ -27,9 +26,9 @@ async def get_db_pool():
         )
     return db_pool
 
-# YouTube API quota costs
-SEARCH_COST = 100  # Each search query costs 100 units
-VIDEO_DETAILS_COST = 1  # Each video details request costs 1 unit
+# See ADR-085: YouTube Data API quota costs 100 units per search and 1 per video details
+SEARCH_COST = 100
+VIDEO_DETAILS_COST = 1
 
 
 class QuotaStatus(BaseModel):
@@ -63,7 +62,6 @@ async def check_and_update_quota(
     Returns quota info or raises HTTPException if exceeded
     """
     async with pool.acquire() as conn:
-        # Get today's quota
         today = date.today()
 
         quota = await conn.fetchrow("""
@@ -73,7 +71,6 @@ async def check_and_update_quota(
         """, service_name, today)
 
         if not quota:
-            # Create today's quota entry
             await conn.execute("""
                 INSERT INTO api_quota_tracking (service_name, quota_date, units_used, max_units)
                 VALUES ($1, $2, 0, 9900)
@@ -83,7 +80,6 @@ async def check_and_update_quota(
         units_used = quota['units_used']
         max_units = quota['max_units']
 
-        # Check if request would exceed quota
         if units_used + units_cost > max_units:
             remaining = max_units - units_used
             raise HTTPException(
@@ -98,7 +94,6 @@ async def check_and_update_quota(
                 }
             )
 
-        # Update quota usage
         new_usage = await conn.fetchval("""
             UPDATE api_quota_tracking
             SET units_used = units_used + $1, updated_at = NOW()
@@ -126,7 +121,6 @@ async def get_quota_status(pool = Depends(get_db_pool)):
         """, today)
 
         if not quota:
-            # Create today's entry
             await conn.execute("""
                 INSERT INTO api_quota_tracking (service_name, quota_date, units_used, max_units)
                 VALUES ('youtube', $1, 0, 9900)
@@ -164,7 +158,6 @@ async def search_youtube(
     Cost: 100 units per request
     Max 99 searches per day to stay within free tier
     """
-    # Prefer provided api_key, then fallback to stored database key or env var
     resolved_api_key = api_key or await get_api_key(pool, 'youtube', 'api_key') or os.getenv('YOUTUBE_API_KEY')
     if not resolved_api_key:
         raise HTTPException(
@@ -172,7 +165,6 @@ async def search_youtube(
             detail="YouTube API key not configured"
         )
 
-    # Check and update quota
     quota_info = await check_and_update_quota('youtube', SEARCH_COST, pool)
 
     logger.info(f"🎥 [YOUTUBE] Search: '{query}' (Quota: {quota_info['units_used']}/{quota_info['max_units']})")

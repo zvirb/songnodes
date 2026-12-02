@@ -40,7 +40,6 @@ def register_all(app):
 
     modules.sort()
 
-    # We collect all current path+methods so we know what routes already exist in the app
     app_routes = set()
     for r in app.routes:
         if isinstance(r, APIRoute):
@@ -50,15 +49,8 @@ def register_all(app):
     for module_name in modules:
         try:
             mod_name = f"routers.{module_name}"
-            # If the module was already fully loaded in sys.modules, we can just use it.
-            # If it's partially loaded (e.g. circular import from main.py calling explicit includes),
-            # it will be in sys.modules, and we can inspect it safely without triggering ImportError.
-            # Wait, if main.py explicitly imports `routers.catalog_writes`, it's partially loaded while main.py executes.
-            # But `register_all` is called AT THE END of main.py, so they are fully loaded.
+            # See ADR-085: register_all runs at end of main.py and deduplicates already-mounted routes safely
 
-            # The test `python -c ...` above failed because `main.py` is being imported inside the circular import,
-            # while the test itself is the entrypoint. That's a test environment artifact.
-            # But just in case, we can use import_module.
 
             if _defines_register(list(routers.__path__), module_name) is False:
                 logger.debug(f"Skipping {module_name}: no top-level register(app)")
@@ -69,7 +61,6 @@ def register_all(app):
             if hasattr(mod, "register") and callable(mod.register):
                 is_included = False
 
-                # Check if the module has a router and if its routes are already in app_routes
                 if hasattr(mod, "router") and isinstance(mod.router, APIRouter):
                     for r_route in mod.router.routes:
                         if isinstance(r_route, APIRoute):
@@ -80,7 +71,6 @@ def register_all(app):
                         if is_included:
                             break
 
-                # Fallback: Check if the router object itself is in the app.
                 if not is_included:
                     for route in app.routes:
                         if hasattr(route, 'original_router') and hasattr(mod, "router"):
