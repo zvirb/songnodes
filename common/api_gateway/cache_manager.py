@@ -23,7 +23,6 @@ from prometheus_client import Counter, Histogram
 
 logger = logging.getLogger(__name__)
 
-# Prometheus Metrics - Module-level definitions
 api_gateway_cache_hits_total = Counter(
     'api_gateway_cache_hits_total',
     'Total number of cache hits',
@@ -94,25 +93,19 @@ class CacheManager:
         def decorator(func: Callable) -> Callable:
             @wraps(func)
             def wrapper(*args, **kwargs) -> Any:
-                # Generate cache key from function args
-                # Skip first arg if it's 'self' (instance method)
                 cache_args = args[1:] if args and hasattr(args[0], func.__name__) else args
 
-                # Create key from args and kwargs
                 key_parts = [str(arg) for arg in cache_args]
                 key_parts.extend(f"{k}={v}" for k, v in sorted(kwargs.items()))
                 key_suffix = ":".join(key_parts)
 
-                # Hash key if requested (useful for very long keys)
                 if hash_key and len(key_suffix) > 200:
                     key_suffix = hashlib.sha256(key_suffix.encode()).hexdigest()
 
                 cache_key = f"{key_prefix}:{key_suffix}"
 
-                # Extract provider from cache key (format: "provider:...")
                 provider = key_prefix.split(':')[0] if ':' in key_prefix else 'unknown'
 
-                # Try cache first
                 try:
                     start_time = time.time()
                     cached_result = self.redis.get(cache_key)
@@ -132,14 +125,12 @@ class CacheManager:
                     logger.warning(f"Cache read error for {cache_key}: {e}")
                     self.stats['errors'] += 1
 
-                # Cache miss - call function
                 self.stats['misses'] += 1
                 api_gateway_cache_misses_total.labels(provider=provider).inc()
                 logger.debug(f"Cache MISS: {cache_key}")
 
                 result = func(*args, **kwargs)
 
-                # Store result if not None
                 if result is not None:
                     try:
                         start_time = time.time()

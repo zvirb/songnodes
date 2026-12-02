@@ -68,3 +68,4 @@ frontend/src/services
 services/graph-visualization-api
 tests/integration
 services/browser-collector
+common

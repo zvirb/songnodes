@@ -125,17 +125,16 @@ class MusicBrainzClient(BaseAPIClient):
             endpoint=f'/isrc/{isrc}',
             params={'fmt': 'json'},
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days (ISRCs don't change)
+            cache_ttl=2592000,
         )
 
-        # MusicBrainz returns a list of recordings for an ISRC
         recordings = response.get('recordings', [])
 
         if not recordings:
             logger.debug(f"MusicBrainz: No recording found for ISRC {isrc}")
             return None
 
-        # Return first recording (ISRCs should be unique, but duplicates exist)
+        # See ADR-061: pick first recording when MusicBrainz returns duplicate ISRCs
         recording = recordings[0]
         logger.debug(
             f"MusicBrainz: Found '{recording['title']}' "
@@ -167,7 +166,6 @@ class MusicBrainzClient(BaseAPIClient):
 
         API Endpoint: GET /recording?query=...
         """
-        # Build Lucene query
         query = f'artist:"{artist}" AND recording:"{title}"'
 
         cache_key = f"musicbrainz:search:{artist.lower()}:{title.lower()}"
@@ -181,7 +179,7 @@ class MusicBrainzClient(BaseAPIClient):
                 'limit': limit
             },
             cache_key=cache_key if use_cache else None,
-            cache_ttl=604800,  # 7 days
+            cache_ttl=604800,
         )
 
         recordings = response.get('recordings', [])
@@ -223,7 +221,7 @@ class MusicBrainzClient(BaseAPIClient):
             endpoint=f'/recording/{mbid}',
             params=params,
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days
+            cache_ttl=2592000,
         )
 
         return response
@@ -258,7 +256,7 @@ class MusicBrainzClient(BaseAPIClient):
             endpoint=f'/release/{mbid}',
             params=params,
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days
+            cache_ttl=2592000,
         )
 
         return response

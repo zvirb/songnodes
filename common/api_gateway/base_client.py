@@ -30,7 +30,6 @@ from .circuit_breaker import CircuitBreaker, CircuitBreakerOpenError, CircuitSta
 
 logger = logging.getLogger(__name__)
 
-# Prometheus Metrics - Module-level definitions
 api_gateway_requests_total = Counter(
     'api_gateway_requests_total',
     'Total number of API gateway requests',
@@ -97,10 +96,8 @@ class BaseAPIClient(ABC):
         self.circuit_breaker = circuit_breaker
         self.timeout = timeout
 
-        # Create HTTP session with connection pooling and retry logic
         self.session = self._create_session()
 
-        # Statistics
         self.stats = {
             'requests_total': 0,
             'requests_successful': 0,
@@ -148,19 +145,17 @@ class BaseAPIClient(ABC):
         """
         session = requests.Session()
 
-        # Configure automatic retries for transient errors
-        # Reference: Blueprint Section "Handling Transient Failures"
         retry_strategy = Retry(
-            total=3,  # Maximum 3 retries
-            backoff_factor=1,  # Exponential backoff: 1s, 2s, 4s
-            status_forcelist=[500, 502, 503, 504],  # Retry on server errors
-            allowed_methods=["GET", "POST"],  # Only retry safe methods
-            raise_on_status=False  # Don't raise on retry exhaustion
+            total=3,
+            backoff_factor=1,
+            status_forcelist=[500, 502, 503, 504],
+            allowed_methods=["GET", "POST"],
+            raise_on_status=False  # See ADR-061: keep raise_on_status=False so 429 responses reach rate-limiter adjustment
         )
 
         adapter = HTTPAdapter(
             max_retries=retry_strategy,
-            pool_connections=10,  # Connection pool size
+            pool_connections=10,
             pool_maxsize=20
         )
 
@@ -213,14 +208,12 @@ class BaseAPIClient(ABC):
             RateLimitExceeded: If rate limit exceeded (non-blocking mode)
             requests.RequestException: If HTTP request fails
         """
-        # Start timing for latency metrics
         start_time = time.time()
         status = 'unknown'
 
         self.stats['requests_total'] += 1
 
         try:
-            # Step 1: Check cache
             if use_cache and cache_key:
                 cached = self._check_cache(cache_key)
                 if cached is not None:
@@ -234,7 +227,6 @@ class BaseAPIClient(ABC):
                     return cached
                 self.stats['cache_misses'] += 1
 
-            # Step 2: Acquire rate limit token
             if use_rate_limit:
                 try:
                     self.rate_limiter.acquire(self.provider_name, blocking=True, timeout=30)
@@ -244,11 +236,9 @@ class BaseAPIClient(ABC):
                     logger.error(f"{self.provider_name}: Rate limit exceeded - {e}")
                     raise
 
-            # Step 3: Prepare request
             url = f"{self._get_base_url()}{endpoint}"
             request_headers = {**self._get_default_headers(), **(headers or {})}
 
-            # Step 4: Execute through circuit breaker
             def _execute_request():
                 response = self.session.request(
                     method=method,
@@ -259,23 +249,19 @@ class BaseAPIClient(ABC):
                     timeout=self.timeout
                 )
 
-                # Check for rate limiting (429)
                 if response.status_code == 429:
                     retry_after = response.headers.get('Retry-After', '60')
                     logger.warning(
                         f"{self.provider_name}: Rate limited (429) - retry after {retry_after}s"
                     )
-                    # Track retry attempt
                     api_gateway_retry_attempts_total.labels(
                         provider=self.provider_name,
                         error_type='rate_limit_429'
                     ).inc()
 
-                    # Adjust rate limiter dynamically
                     self.rate_limiter.adjust_from_headers(self.provider_name, response.headers)
                     response.raise_for_status()
 
-                # Raise for other HTTP errors
                 response.raise_for_status()
 
                 return response
@@ -286,13 +272,10 @@ class BaseAPIClient(ABC):
                 else:
                     response = _execute_request()
 
-                # Step 5: Parse response
                 parsed_data = self._handle_response(response)
 
-                # Step 6: Adjust rate limiter based on headers
                 self.rate_limiter.adjust_from_headers(self.provider_name, response.headers)
 
-                # Step 7: Store in cache
                 if use_cache and cache_key and parsed_data:
                     self._store_cache(cache_key, parsed_data, ttl=cache_ttl)
 
@@ -313,7 +296,6 @@ class BaseAPIClient(ABC):
                 status = 'error'
                 error_type = type(e).__name__
 
-                # Track retry attempts for various error types
                 api_gateway_retry_attempts_total.labels(
                     provider=self.provider_name,
                     error_type=error_type
@@ -324,14 +306,13 @@ class BaseAPIClient(ABC):
                 raise
 
         finally:
-            # Record request duration and total count
             duration = time.time() - start_time
             api_gateway_request_duration_seconds.labels(
                 provider=self.provider_name,
                 endpoint=endpoint
             ).observe(duration)
 
-            if status != 'cache_hit':  # Already counted for cache hits
+            if status != 'cache_hit':  # See ADR-061: avoid double-counting cache hits in requests_total
                 api_gateway_requests_total.labels(
                     provider=self.provider_name,
                     endpoint=endpoint,

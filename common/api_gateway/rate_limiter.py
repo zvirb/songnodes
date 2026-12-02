@@ -24,7 +24,6 @@ from prometheus_client import Gauge
 
 logger = logging.getLogger(__name__)
 
-# Prometheus metrics
 from prometheus_client import Counter, Histogram
 
 api_gateway_rate_limit_requests_total = Counter(
@@ -46,7 +45,6 @@ api_gateway_rate_limit_wait_seconds = Histogram(
     buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0)
 )
 
-# Rate limit prediction metrics
 rate_limit_exhaustion_predicted_seconds = Gauge(
     'api_gateway_rate_limit_exhaustion_predicted_seconds',
     'Predicted seconds until rate limit exhaustion',
@@ -95,9 +93,8 @@ class TokenBucket:
         self.last_update = time.time()
         self.lock = threading.Lock()
 
-        # Rate tracking for prediction
-        self.consumption_history = []  # List of (timestamp, tokens_consumed)
-        self.consumption_window = 300  # 5 minutes window for rate calculation
+        self.consumption_history = []
+        self.consumption_window = 300
 
         logger.info(
             f"TokenBucket '{name}' initialized: "
@@ -125,19 +122,15 @@ class TokenBucket:
         with self.lock:
             self._refill()
 
-            # Track request
             api_gateway_rate_limit_requests_total.labels(provider=self.name).inc()
 
-            # Update token gauge
             api_gateway_rate_limit_tokens.labels(provider=self.name).set(self.tokens)
 
             if self.tokens >= tokens:
                 self.tokens -= tokens
 
-                # Track consumption for rate prediction
                 self._track_consumption(tokens)
 
-                # Update token gauge after consumption
                 api_gateway_rate_limit_tokens.labels(provider=self.name).set(self.tokens)
 
                 logger.debug(
@@ -147,11 +140,9 @@ class TokenBucket:
                 return True
 
             elif blocking:
-                # Calculate wait time
                 wait_time = (tokens - self.tokens) / self.rate
                 wait_time_for_metrics = wait_time
 
-                # Check timeout
                 if timeout is not None and wait_time > timeout:
                     logger.warning(
                         f"TokenBucket '{self.name}': Timeout waiting for {tokens} token(s) "
@@ -159,29 +150,25 @@ class TokenBucket:
                     )
                     return False
 
-                # Log the wait
                 if wait_time > 1.0:
                     logger.info(
                         f"TokenBucket '{self.name}': Waiting {wait_time:.2f}s for {tokens} token(s)"
                     )
 
-                # Release lock while sleeping to allow other threads
+                # See ADR-061: release lock during sleep so concurrent threads are not blocked
                 self.lock.release()
                 try:
                     time.sleep(wait_time)
                 finally:
                     self.lock.acquire()
 
-                # Refill and consume tokens
                 self._refill()
                 self.tokens = max(0, self.tokens - tokens)
 
-                # Update token gauge
                 api_gateway_rate_limit_tokens.labels(provider=self.name).set(self.tokens)
 
                 elapsed = time.time() - start_time
 
-                # Track wait time
                 api_gateway_rate_limit_wait_seconds.labels(provider=self.name).observe(wait_time_for_metrics)
 
                 logger.debug(
@@ -190,7 +177,6 @@ class TokenBucket:
                 return True
 
             else:
-                # Non-blocking mode - raise error
                 raise RateLimitExceeded(
                     f"TokenBucket '{self.name}': Insufficient tokens "
                     f"(requested={tokens}, available={self.tokens:.2f})"
@@ -201,7 +187,6 @@ class TokenBucket:
         now = time.time()
         elapsed = now - self.last_update
 
-        # Add tokens based on elapsed time
         new_tokens = elapsed * self.rate
         self.tokens = min(self.capacity, self.tokens + new_tokens)
         self.last_update = now
@@ -217,7 +202,6 @@ class TokenBucket:
         now = time.time()
         self.consumption_history.append((now, tokens))
 
-        # Remove old entries outside the window
         cutoff_time = now - self.consumption_window
         self.consumption_history = [
             (ts, count) for ts, count in self.consumption_history
@@ -237,13 +221,11 @@ class TokenBucket:
         now = time.time()
         cutoff_time = now - self.consumption_window
 
-        # Calculate total tokens consumed in window
         total_consumed = sum(
             count for ts, count in self.consumption_history
             if ts > cutoff_time
         )
 
-        # Calculate actual time span
         if self.consumption_history:
             oldest_timestamp = min(ts for ts, _ in self.consumption_history)
             time_span = now - oldest_timestamp
@@ -264,19 +246,16 @@ class TokenBucket:
 
             consumption_rate = self.get_consumption_rate()
 
-            # If consumption rate is less than or equal to refill rate, no exhaustion
             if consumption_rate <= self.rate:
                 return None
 
-            # Net depletion rate (consumption - refill)
             net_depletion_rate = consumption_rate - self.rate
 
-            # Time until exhaustion: current_tokens / net_depletion_rate
             if net_depletion_rate > 0 and self.tokens > 0:
                 exhaustion_seconds = self.tokens / net_depletion_rate
                 return exhaustion_seconds
 
-            return 0.0  # Already exhausted or will exhaust immediately
+            return 0.0
 
     def get_fill_ratio(self) -> float:
         """
@@ -299,7 +278,7 @@ class TokenBucket:
             new_rate: New token refill rate per second
         """
         with self.lock:
-            self._refill()  # Apply old rate first
+            self._refill()  # See ADR-061: refill at prior rate before mutating bucket rate
             old_rate = self.rate
             self.rate = new_rate
             logger.info(
@@ -394,7 +373,6 @@ class RateLimiter:
 
         bucket = self.buckets[provider]
 
-        # Parse X-RateLimit-Remaining
         remaining = headers.get('X-RateLimit-Remaining') or headers.get('x-ratelimit-remaining')
         reset_time = headers.get('X-RateLimit-Reset') or headers.get('x-ratelimit-reset')
 
@@ -404,13 +382,11 @@ class RateLimiter:
                 reset_timestamp = int(reset_time)
                 now = int(time.time())
 
-                # Calculate time until reset
                 time_until_reset = max(1, reset_timestamp - now)
 
-                # Calculate new rate to distribute remaining requests
                 new_rate = max(0.1, remaining_count / time_until_reset)
 
-                # Only adjust if significantly different (>20% change)
+                # See ADR-061: 20% hysteresis avoids rate-limiter thrashing on header jitter
                 rate_change = abs(new_rate - bucket.rate) / bucket.rate
                 if rate_change > 0.2:
                     bucket.adjust_rate(new_rate)
@@ -418,19 +394,16 @@ class RateLimiter:
             except (ValueError, TypeError) as e:
                 logger.debug(f"Could not parse rate limit headers for {provider}: {e}")
 
-        # Parse Retry-After header (used when rate limited)
         retry_after = headers.get('Retry-After') or headers.get('retry-after')
         if retry_after:
             try:
-                # Retry-After can be seconds or HTTP date
                 retry_seconds = int(retry_after)
                 logger.warning(
                     f"Provider '{provider}' requests retry after {retry_seconds}s - throttling"
                 )
-                # Temporarily reduce rate
                 bucket.adjust_rate(1.0 / retry_seconds)
             except ValueError:
-                pass  # HTTP date format not supported
+                pass
 
     def get_stats(self) -> Dict[str, Dict[str, float]]:
         """Get statistics for all configured providers."""
@@ -451,16 +424,13 @@ class RateLimiter:
         prediction metrics for monitoring and alerting.
         """
         for provider, bucket in self.buckets.items():
-            # Update fill ratio metric
             fill_ratio = bucket.get_fill_ratio()
             rate_limit_token_bucket_fill_ratio.labels(provider=provider).set(fill_ratio)
 
-            # Update exhaustion prediction metric
             exhaustion_time = bucket.predict_exhaustion_time()
             if exhaustion_time is not None:
                 rate_limit_exhaustion_predicted_seconds.labels(provider=provider).set(exhaustion_time)
 
-                # Log warning if exhaustion predicted within 5 minutes
                 if exhaustion_time < 300:
                     logger.warning(
                         f"Rate limit exhaustion predicted for {provider}",
@@ -469,5 +439,4 @@ class RateLimiter:
                         fill_ratio=fill_ratio
                     )
             else:
-                # No exhaustion predicted - set to a high value or clear
                 rate_limit_exhaustion_predicted_seconds.labels(provider=provider).set(-1)

@@ -87,7 +87,6 @@ class SpotifyClient(BaseAPIClient):
 
         Automatically refreshes token if expired.
         """
-        # Ensure we have a valid token
         self._ensure_valid_token()
 
         return {
@@ -111,9 +110,8 @@ class SpotifyClient(BaseAPIClient):
         Uses Client Credentials Flow (server-to-server).
         """
         if self.access_token and self.token_expiry and datetime.utcnow() < self.token_expiry:
-            return  # Token still valid
+            return
 
-        # Request new token
         self._refresh_access_token()
 
     def _refresh_access_token(self):
@@ -167,10 +165,8 @@ class SpotifyClient(BaseAPIClient):
 
         API Endpoint: GET /v1/search
         """
-        # Build search query
         query = f"artist:{artist} track:{title}"
 
-        # Cache key includes query parameters
         cache_key = f"spotify:search:{artist.lower()}:{title.lower()}"
 
         response = self._make_request(
@@ -182,17 +178,15 @@ class SpotifyClient(BaseAPIClient):
                 'limit': limit
             },
             cache_key=cache_key if use_cache else None,
-            cache_ttl=604800,  # 7 days
+            cache_ttl=604800,
         )
 
-        # Extract tracks from response
         tracks = response.get('tracks', {}).get('items', [])
 
         if not tracks:
             logger.debug(f"Spotify: No results for '{artist} - {title}'")
             return None
 
-        # Return top result
         top_result = tracks[0]
         logger.debug(
             f"Spotify: Found '{top_result['name']}' by "
@@ -220,7 +214,7 @@ class SpotifyClient(BaseAPIClient):
             method='GET',
             endpoint=f'/tracks/{spotify_id}',
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days (track data rarely changes)
+            cache_ttl=2592000,
         )
 
         return response
@@ -244,7 +238,7 @@ class SpotifyClient(BaseAPIClient):
             method='GET',
             endpoint=f'/artists/{artist_id}',
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days
+            cache_ttl=2592000,
         )
 
         return response
