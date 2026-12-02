@@ -24,23 +24,19 @@ def find_candidates(library_rows: List[Dict[str, Any]], silver_rows: List[Dict[s
 
             evidence = []
 
-            # 1. Check ISRC equality
             if lib.get('isrc') and sil.get('isrc') and lib['isrc'] == sil['isrc']:
                 evidence.append({"rule": "isrc_equality", "value": lib['isrc']})
 
-            # 2. Check MBID equality (only when both sides have one)
             if lib.get('musicbrainz_id') and sil.get('musicbrainz_id') and lib['musicbrainz_id'] == sil['musicbrainz_id']:
                 evidence.append({"rule": "mbid_equality", "value": lib['musicbrainz_id']})
 
-            # 3. Check norm key equality
-            # Compute the silver side's key with contracts/normalise.py::combined_lookup(artist, title)
-            # so both sides use the contract normaliser and never an ad-hoc lowercase.
+            # See ADR-028: use contracts.normalise.combined_lookup on both sides, never ad-hoc lowercase
 
             lib_norm_key = lib.get('norm_key') or combined_lookup(lib.get('artist_name', ''), lib.get('track_title', ''))
             sil_norm_key = combined_lookup(sil.get('artist_name', ''), sil.get('track_title', ''))
 
             if lib_norm_key == sil_norm_key:
-                # Basic guard against mix-name near-miss using parsed titles
+                # See ADR-029: reject norm-key match when both sides have conflicting mix versions
                 lib_parsed = parse_title(lib.get('track_title', ''))
                 sil_parsed = parse_title(sil.get('track_title', ''))
 

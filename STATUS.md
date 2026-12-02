@@ -3610,3 +3610,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `node --check services/health-monitor/health-check.js`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt30-frontend-trackdetail-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: `CMT32` (`services/library/`).
 <!-- SLOT:CMT31 END -->
+
+<!-- SLOT:CMT32 BEGIN -->
+### CMT32 — Comment ratchet cleanup for `services/library` (completed 2026-12-02)
+- Scope: Cleaned 24 comment lines across 5 files in `services/library`: deleted 17 comment lines (tautologies, stale `# bulk insert tracks` at `model/library_db.py` L20 flagged for row-by-row insert loop, and excuses in `importer/__main__.py` L38 after filing https://github.com/zvirb/songnodes/issues/55 and `ingest/mapping.py` L5–8 after filing https://github.com/zvirb/songnodes/issues/56), moved 7 comment lines into 5 ADRs (`ADR-025` through `ADR-029`) with single-line `# See ADR-NNN: ...` pointers (17 deleted / 7 lines moved into 5 pointers & ADRs / 0 left), and added `services/library` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 5 edited files, `PYTHONPATH=services python -m pytest tests/library_reconcile tests/library_model tests/library_importer -q` (16 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt31-health-monitor-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT33` (`tests/unit/`).
+<!-- SLOT:CMT32 END -->

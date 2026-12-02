@@ -20,7 +20,6 @@ def read_sqlite(db_path: str) -> Dict[str, Any]:
     tables = ['tracks', 'appearances', 'rotation_history', 'chart_positions',
               'pending', 'rejected', 'beatport_check', 'sources', 'runs', 'sets']
 
-    # check integrity
     cursor.execute("PRAGMA integrity_check")
     if cursor.fetchone()['integrity_check'] != 'ok':
         raise Exception("SQLite DB integrity check failed.")
@@ -35,7 +34,6 @@ def read_sqlite(db_path: str) -> Dict[str, Any]:
     try:
         cursor.execute("SELECT * FROM track_tags")
         tags = cursor.fetchall()
-        # Merge tags into tracks based on some assumption?
         payload['track_tags'] = tags
     except sqlite3.OperationalError:
         payload['track_tags'] = []
@@ -56,12 +54,9 @@ async def main():
 
     args = parser.parse_args()
 
-    # Normally we would use httpx to push this payload to the API
-    # so that the queue handles it.
     import httpx
 
     payload = read_sqlite(args.sqlite)
-    # Ensure idempotency key per run/file hash
     import hashlib
     file_hash = hashlib.md5(open(args.sqlite, 'rb').read()).hexdigest()
 

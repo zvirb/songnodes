@@ -33,7 +33,7 @@ def _ts(value: Any) -> datetime | None:
             parsed = datetime.fromisoformat(text)
         except ValueError:
             return None
-        if len(text) == 10:  # YYYY-MM-DD
+        if len(text) == 10:
             return datetime.combine(parsed.date(), time.min, MELBOURNE)
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=MELBOURNE)
     return None
@@ -70,10 +70,10 @@ def _from_export(payload: dict[str, Any]) -> dict[str, Any]:
     for t in payload.get('tracks', []):
         tid = t.get('id')
         if not tid or not (t.get('a') or '').strip() or not (t.get('t') or '').strip():
-            continue  # never import a track without both artist and title (CLAUDE.md, artist attribution)
+            continue  # See ADR-025: skip tracks missing artist or title (attribution invariant)
         out['tracks'].append({
             'id': tid, 'artist': t['a'].strip(), 'title': t['t'].strip(), 'mix_name': t.get('m'), 'label': t.get('lbl'),
-            # The Library page reads its pillar (House, Techno, UKG) from the genre column, so the pillar wins.
+            # See ADR-026: map musicLibrary pillar (p) before subgenre (g) into genre
             'genre': t.get('p') or t.get('g'), 'bpm': t.get('bpm'), 'key': t.get('k'), 'energy': t.get('e'),
             'duration_ms': int(t['d'] * 1000) if isinstance(t.get('d'), (int, float)) and t['d'] > 0 else None,
             'deezer_id': _service_id(t.get('dz')), 'tidal_id': _service_id(t.get('tidal')),
@@ -147,9 +147,9 @@ async def _process_payload(conn, payload: dict[str, Any]) -> dict[str, Any]:
                 logger.info("Skipping unallowed evidence field release_year in this import run.")
                 logged_release_year_skip = True
             stats['tracks']['skipped'] += 1
-        await apply_evidence(conn, canonical_id)  # write the recorded ids, label and genre onto the track
+        await apply_evidence(conn, canonical_id)
 
-        if track.get('energy') is not None:  # the musicLibrary 1-10 estimate, kept as evidence with its source
+        if track.get('energy') is not None:
             await apply_energy(conn, canonical_id, [energy_model.reading(track['energy'], '1-10', 'provider', 'musiclibrary_export')])
 
         if res['status'] == 'created':
@@ -326,7 +326,6 @@ async def _process_payload(conn, payload: dict[str, Any]) -> dict[str, Any]:
                 ON CONFLICT DO NOTHING
             """, st.get('set_id'), canonical_id, st.get('position'), _ts(st.get('created_at')))
 
-    # Auto-promote new library tracks to target_tracks for ongoing setlist discovery
     await conn.execute("""
         WITH library_candidates AS (
             SELECT DISTINCT ON (lower(btrim(s.artist_name)), lower(btrim(s.track_title)))
