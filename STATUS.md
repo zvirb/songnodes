@@ -3476,3 +3476,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile scraper-orchestrator/enrich_existing_tracks.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt11-scrapers-parser-configs-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT13` (`tests/ai_proxy/`).
 <!-- SLOT:CMT12 END -->
+
+<!-- SLOT:CMT13 BEGIN -->
+### CMT13 — Comment ratchet cleanup for `tests/ai_proxy` (completed 2026-12-02)
+- Scope: Deleted 10 tautology comments in `tests/ai_proxy/test_ai_proxy.py`, moved Decision Record on line 8 to `docs/adr/ADR-010-ai-proxy-test-sys-path-bootstrap.md` (`# See ADR-010: keep services/rest_api and services on sys.path for CI imports`) (10 deleted / 1 moved / 0 left), and added `tests/ai_proxy` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/ai_proxy tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (19 passed: 12 + 7), `python3 scripts/check_comments.py --check --diff cmt12-scraper-orchestrator-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT14` (`tests/library_importer/`).
+<!-- SLOT:CMT13 END -->
