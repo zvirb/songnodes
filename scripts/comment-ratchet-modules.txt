@@ -6,3 +6,4 @@ services/graph-projection
 tests/graph_projection
 services/reference_data
 tests/resolver
+services/worker

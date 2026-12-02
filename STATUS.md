@@ -3419,3 +3419,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/reference_data/resolver/loader.py services/reference_data/resolver/resolver.py` (exit 0), `python -m pytest tests/resolver tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed; `tests/resolver` has 0 collected tests), `python3 scripts/check_comments.py --check` (exit 0).
 - Next task: `CMT5` (`services/worker/`).
 <!-- SLOT:CMT4 END -->
+
+<!-- SLOT:CMT5 BEGIN -->
+### CMT5 — Comment ratchet cleanup for `services/worker` (completed 2026-12-02)
+- Scope: Moved Decision Record in `services/worker/celery_app.py` line 70 to `docs/adr/ADR-002-worker-heartbeat-readonly-filesystem.md` (`# See ADR-002: read-only filesystem must not stop job processing`), left 3 `# noqa: E402` pragmas in place, confirmed `services/worker/migrate.py` has 0 comments (0 deleted / 1 moved / 3 left), and added `services/worker` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/worker/celery_app.py services/worker/migrate.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt4-reference-data-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT6` (`frontend/src` root entrypoints).
+<!-- SLOT:CMT5 END -->
