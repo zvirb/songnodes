@@ -3511,3 +3511,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile services/gold_layer_processor.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt16-tests-fixtures-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT18` (`docs/` scripts).
 <!-- SLOT:CMT17 END -->
+
+<!-- SLOT:CMT18 BEGIN -->
+### CMT18 — Comment ratchet cleanup for `docs/` scripts (completed 2026-12-02)
+- Scope: Deleted 8 tautology section comments in `docs/design-system/gen_code_reference.py`, moved 4 Decision Records to `docs/adr/ADR-012-design-system-standalone-literal-replace.md` and `docs/adr/ADR-013-design-system-code-ref-token-and-ts-parsing.md` (`# See ADR-012:` / `# See ADR-013:` pointers), left 2 `#!/usr/bin/env python3` shebangs in place (8 deleted / 4 moved / 2 left), and added `docs` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile docs/design-system/build_standalone.py docs/design-system/gen_code_reference.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt17-gold-layer-processor-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT19` (`tests/performance/`).
+<!-- SLOT:CMT18 END -->
