@@ -64,3 +64,4 @@ tests/test_agent_queue.py
 tests/test_check_design_system.py
 tests/test_check_feature_imports.py
 tests/validate_test_framework.py
+frontend/src/services
