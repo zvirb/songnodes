@@ -2,20 +2,13 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-# Adjust paths to match CI
 sys.path.append("services/rest_api")
 sys.path.append("services")
 
 def test_routes_unchanged():
-    # Load original routes
     import main
 
-    # We want to prove that the route list is exactly identical to before plus nothing.
-    # main.py runs explicitly included routers, then calls register_all(app).
-    # Since register_all prevents duplicates, the final route count should be exactly the
-    # same as if register_all was not called.
 
-    # Simple check that the app can be run and we can request /openapi.json which lists the routes
     client = TestClient(main.app)
     resp = client.get("/openapi.json")
 
@@ -29,7 +22,6 @@ def test_router_duplicate_guard():
     import sys, types
     from fastapi import APIRouter
 
-    # We create a fake module that has a router and register function
     fake_router = APIRouter()
     @fake_router.get("/fake_test")
     def fake_test(): pass
@@ -63,13 +55,10 @@ def test_router_duplicate_guard():
     importlib.import_module = mock_import_module
 
     try:
-        # Step 1: Explicitly include the fake router in the app
         main.app.include_router(fake_mod.router)
 
-        # Step 2: Call register_all
         router_registry.register_all(main.app)
 
-        # Step 3: Assert that fake_mod.register was NOT called
         assert fake_mod.register_calls == 0
     finally:
         pkgutil.iter_modules = original_iter_modules
@@ -114,10 +103,8 @@ def test_router_discovery():
     importlib.import_module = mock_import_module
 
     try:
-        # Step 1: Call register_all
         router_registry.register_all(main.app)
 
-        # Step 2: Assert that fake_mod.register was called
         assert fake_mod.register_calls == 1
     finally:
         pkgutil.iter_modules = original_iter_modules
@@ -130,7 +117,8 @@ def test_dormant_routers_are_not_imported():
     data_quality.py has no register() and is not mounted by main.py; importing it at startup
     pulled in sqlalchemy.ext.asyncio and crashed rest-api when greenlet was absent (26 Oct).
     """
-    import main  # noqa: F401  (runs register_all)
+    # See ADR-066: import main first for side-effect registration and circular-import ordering
+    import main  # noqa: F401
     import router_registry
     import routers
     dirs = list(routers.__path__)

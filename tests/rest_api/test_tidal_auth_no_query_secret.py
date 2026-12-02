@@ -122,7 +122,6 @@ def test_device_init_ignores_query_secret(client):
     assert r.status_code == 200, r.text
     assert len(FakeSession.calls) == 1
     sent = FakeSession.calls[0]
-    # The device authorisation request carries the client id only, never a secret.
     assert sent['data']['client_id'] == SERVER_ID
     assert 'client_secret' not in sent['data']
     assert EVIL not in repr(FakeSession.calls)

@@ -52,7 +52,6 @@ class FakePool:
 
 @pytest.fixture
 def fake_conn():
-    # Return a basic valid record to satisfy response_model
     row = {
         "id": "trk_1",
         "a": "Artist",
@@ -108,7 +107,6 @@ def test_x_search_ms_header(patch_pool):
     res = client.get("/api/v1/library/search")
     assert res.status_code == 200
     assert "X-Search-Ms" in res.headers
-    # check it's a valid float
     float(res.headers["X-Search-Ms"])
 
 def test_slow_query_logging(patch_pool, caplog):

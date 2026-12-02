@@ -104,7 +104,7 @@ def test_same_track_twice_returns_the_first_row_with_200(make_client):
                                                         'search_terms': ['Blazej Malinowski', 'Deconstruct']})
     assert (first.status_code, second.status_code) == (201, 200)
     assert second.json()['track_id'] == first.json()['track_id']
-    assert second.json()['search_terms'] == ['Original Mix']   # the existing row is returned unchanged
+    assert second.json()['search_terms'] == ['Original Mix']
     assert len(conn.rows) == 1
 
 

@@ -160,7 +160,6 @@ def test_does_not_close_injected_client():
     asyncio.run(injected.aclose())
 
 
-# ---------------------------------------------------------------- routes
 
 @pytest.fixture
 def route_client(monkeypatch):
@@ -217,7 +216,6 @@ def test_check_availability_rejects_bad_header(route_client):
     assert r.status_code == 401
 
 
-# ---------------------------------------------------------------- send a set (TX1)
 
 def test_tidal_track_id_accepts_ids_and_urls():
     assert tidal_playlists.tidal_track_id('123') == '123'

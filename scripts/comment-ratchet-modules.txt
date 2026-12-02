@@ -71,3 +71,4 @@ services/browser-collector
 common
 frontend/src/hooks
 frontend/src/lib
+tests/rest_api
