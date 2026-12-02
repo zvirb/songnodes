@@ -3483,3 +3483,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m pytest tests/ai_proxy tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (19 passed: 12 + 7), `python3 scripts/check_comments.py --check --diff cmt12-scraper-orchestrator-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT14` (`tests/library_importer/`).
 <!-- SLOT:CMT13 END -->
+
+<!-- SLOT:CMT14 BEGIN -->
+### CMT14 — Comment ratchet cleanup for `tests/library_importer` (completed 2026-12-02)
+- Scope: Deleted 7 tautology comments across `tests/library_importer/{test_import_evidence_fields.py,test_import_library.py}`, moved Decision Record on lines 135–136 of `test_import_library.py` to `docs/adr/ADR-011-asyncpg-timestamptz-requires-datetime.md` (`# See ADR-011: asyncpg rejects ISO text for timestamptz parameters`), left 1 `# noqa: F401` pragma in `test_library_ingest_handler.py` in place (7 deleted / 1 moved / 1 left), and added `tests/library_importer` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `PYTHONPATH=services python -m pytest tests/library_importer tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (16 passed: 9 + 7), `python3 scripts/check_comments.py --check --diff cmt13-tests-ai-proxy-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT15` (`tests/scope_guard/`).
+<!-- SLOT:CMT14 END -->

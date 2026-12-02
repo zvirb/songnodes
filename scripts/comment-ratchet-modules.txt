@@ -17,3 +17,4 @@ tests/live
 scrapers/parser_configs
 scraper-orchestrator
 tests/ai_proxy
+tests/library_importer
