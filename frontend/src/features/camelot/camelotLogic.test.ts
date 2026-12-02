@@ -12,11 +12,6 @@ describe('compatibleKeys', () => {
   });
 
   it('calculates compatible keys for a standard minor key', () => {
-    // 8A (A minor)
-    // Same: 8A
-    // Relative: 8B
-    // +1: 9A
-    // -1: 7A
     const result = compatibleKeys('8A');
     expect(result).toHaveLength(4);
     expect(result).toContain('8A');
@@ -26,11 +21,6 @@ describe('compatibleKeys', () => {
   });
 
   it('calculates compatible keys for a standard major key', () => {
-    // 8B (C major)
-    // Same: 8B
-    // Relative: 8A
-    // +1: 9B
-    // -1: 7B
     const result = compatibleKeys('8B');
     expect(result).toHaveLength(4);
     expect(result).toContain('8B');
@@ -40,11 +30,6 @@ describe('compatibleKeys', () => {
   });
 
   it('wraps around from 12 to 1', () => {
-    // 12A
-    // Same: 12A
-    // Relative: 12B
-    // +1: 1A
-    // -1: 11A
     const result = compatibleKeys('12A');
     expect(result).toContain('12A');
     expect(result).toContain('12B');
@@ -53,11 +38,6 @@ describe('compatibleKeys', () => {
   });
 
   it('wraps around from 1 to 12', () => {
-    // 1B
-    // Same: 1B
-    // Relative: 1A
-    // +1: 2B
-    // -1: 12B
     const result = compatibleKeys('1B');
     expect(result).toContain('1B');
     expect(result).toContain('1A');

@@ -114,8 +114,7 @@ const CamelotPage: React.FC = () => {
             </Title>
           </div>
 
-          {/* DataTable --stack: rows become cards below 600px (no sideways scroll on a phone).
-              Wider, the box can scroll sideways, so it takes focus and has a name (axe scrollable-region-focusable). */}
+          {/* See ADR-016: keep tabIndex=0 and aria-label on scrollable tablebox for axe */}
           <div className="sn-data-table sn-data-table--stack">
           <section className="sn-tablebox sn-data-table__box" tabIndex={0} aria-label="Tracks by key">
             <table className="sn-table">
