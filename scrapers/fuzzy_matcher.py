@@ -34,9 +34,8 @@ import logging
 from typing import Dict, List, Optional, Tuple
 from difflib import SequenceMatcher
 
-# Import fuzzy matching libraries
 try:
-    import jellyfish  # Jaro-Winkler, Levenshtein
+    import jellyfish
     JELLYFISH_AVAILABLE = True
 except ImportError:
     JELLYFISH_AVAILABLE = False
@@ -71,7 +70,6 @@ class FuzzyTrackMatcher:
         self.levenshtein_threshold = 0.85
         self.min_acceptable = 0.80
 
-        # Check library availability
         if not JELLYFISH_AVAILABLE:
             logger.warning("⚠️ jellyfish library not installed - Jaro-Winkler and Levenshtein disabled")
         if not FUZZYWUZZY_AVAILABLE:
@@ -99,7 +97,6 @@ class FuzzyTrackMatcher:
         if not db_candidates:
             return None
 
-        # Normalize inputs
         scraped_artist_norm = self._normalize_string(scraped_artist)
         scraped_title_norm = self._normalize_string(scraped_title)
 
@@ -111,13 +108,11 @@ class FuzzyTrackMatcher:
             candidate_artist_norm = self._normalize_string(candidate.get('artist', ''))
             candidate_title_norm = self._normalize_string(candidate.get('title', ''))
 
-            # Stage 1: Exact Match
             if (scraped_artist_norm == candidate_artist_norm and
                 scraped_title_norm == candidate_title_norm):
                 logger.debug(f"✓ Exact match: {scraped_artist} - {scraped_title}")
                 return {**candidate, 'confidence': 1.0, 'match_stage': 'exact'}
 
-            # Stage 2: High-Threshold Fuzzy (95%+)
             fuzzy_score = self._calculate_fuzzy_similarity(
                 scraped_artist_norm, scraped_title_norm,
                 candidate_artist_norm, candidate_title_norm
@@ -128,7 +123,6 @@ class FuzzyTrackMatcher:
                 match_stage = 'high_fuzzy'
                 continue
 
-            # Stage 3: Token Set Ratio (word reordering)
             if FUZZYWUZZY_AVAILABLE:
                 token_score = self._calculate_token_set_similarity(
                     scraped_artist_norm, scraped_title_norm,
@@ -140,7 +134,6 @@ class FuzzyTrackMatcher:
                     match_stage = 'token_set'
                     continue
 
-            # Stage 4: Jaro-Winkler (prefix matching)
             if JELLYFISH_AVAILABLE:
                 jw_score = self._calculate_jaro_winkler_similarity(
                     scraped_artist_norm, scraped_title_norm,
@@ -152,7 +145,6 @@ class FuzzyTrackMatcher:
                     match_stage = 'jaro_winkler'
                     continue
 
-            # Stage 5: Levenshtein Distance (typo tolerance)
             if JELLYFISH_AVAILABLE:
                 lev_score = self._calculate_levenshtein_similarity(
                     scraped_artist_norm, scraped_title_norm,
@@ -163,7 +155,6 @@ class FuzzyTrackMatcher:
                     best_confidence = lev_score
                     match_stage = 'levenshtein'
 
-        # Return best match if confidence meets minimum threshold
         if best_match and best_confidence >= self.min_acceptable:
             logger.debug(
                 f"✓ Match via {match_stage} (confidence={best_confidence:.2f}): "
@@ -171,10 +162,9 @@ class FuzzyTrackMatcher:
             )
             return {**best_match, 'confidence': best_confidence, 'match_stage': match_stage}
 
-        # Stage 6: API Fallback (if enabled)
         if enable_api_fallback:
             logger.debug(f"No local match found, will trigger API fallback for: {scraped_artist} - {scraped_title}")
-            return None  # Caller should trigger API search
+            return None
 
         logger.debug(f"✗ No match found for: {scraped_artist} - {scraped_title} (best confidence: {best_confidence:.2f})")
         return None
@@ -185,13 +175,10 @@ class FuzzyTrackMatcher:
             return ""
 
         import re
-        # Lowercase and strip
         s = s.lower().strip()
 
-        # Remove common punctuation
         s = re.sub(r'[^\w\s-]', '', s)
 
-        # Collapse whitespace
         s = re.sub(r'\s+', ' ', s)
 
         return s
@@ -205,7 +192,6 @@ class FuzzyTrackMatcher:
         artist_sim = SequenceMatcher(None, artist1, artist2).ratio()
         title_sim = SequenceMatcher(None, title1, title2).ratio()
 
-        # Weighted: artist 60%, title 40%
         return (artist_sim * 0.6) + (title_sim * 0.4)
 
     def _calculate_token_set_similarity(
@@ -221,11 +207,9 @@ class FuzzyTrackMatcher:
         if not FUZZYWUZZY_AVAILABLE:
             return 0.0
 
-        # Combine artist and title for full comparison
         string1 = f"{artist1} {title1}"
         string2 = f"{artist2} {title2}"
 
-        # FuzzyWuzzy token_set_ratio compares sets of words
         score = fuzz.token_set_ratio(string1, string2) / 100.0
         return score
 
@@ -246,7 +230,6 @@ class FuzzyTrackMatcher:
         artist_sim = jellyfish.jaro_winkler_similarity(artist1, artist2)
         title_sim = jellyfish.jaro_winkler_similarity(title1, title2)
 
-        # Weighted: artist 60%, title 40%
         return (artist_sim * 0.6) + (title_sim * 0.4)
 
     def _calculate_levenshtein_similarity(
@@ -263,18 +246,15 @@ class FuzzyTrackMatcher:
         if not JELLYFISH_AVAILABLE:
             return 0.0
 
-        # Calculate Levenshtein distance
         artist_dist = jellyfish.levenshtein_distance(artist1, artist2)
         title_dist = jellyfish.levenshtein_distance(title1, title2)
 
-        # Convert to similarity (0-1)
         max_artist_len = max(len(artist1), len(artist2))
         max_title_len = max(len(title1), len(title2))
 
         artist_sim = 1.0 - (artist_dist / max_artist_len) if max_artist_len > 0 else 0.0
         title_sim = 1.0 - (title_dist / max_title_len) if max_title_len > 0 else 0.0
 
-        # Weighted: artist 60%, title 40%
         return (artist_sim * 0.6) + (title_sim * 0.4)
 
 
@@ -308,10 +288,8 @@ class FuzzyArtistMatcher:
         for candidate in db_candidates:
             candidate_norm = self._normalize_artist_name(candidate.get('name', ''))
 
-            # Check main name
             score = self._calculate_artist_similarity(scraped_norm, candidate_norm)
 
-            # Check aliases
             aliases = candidate.get('aliases', [])
             for alias in aliases:
                 alias_norm = self._normalize_artist_name(alias)
@@ -335,30 +313,24 @@ class FuzzyArtistMatcher:
         import re
         name = name.lower().strip()
 
-        # Standardize separators
         name = re.sub(r'\s*&\s*', ' and ', name)
         name = re.sub(r'\s*feat\.?\s*', ' featuring ', name)
         name = re.sub(r'\s*ft\.?\s*', ' featuring ', name)
         name = re.sub(r'\s*vs\.?\s*', ' versus ', name)
 
-        # Remove punctuation except spaces
         name = re.sub(r'[^\w\s]', '', name)
 
-        # Collapse whitespace
         name = re.sub(r'\s+', ' ', name)
 
         return name
 
     def _calculate_artist_similarity(self, name1: str, name2: str) -> float:
         """Calculate artist name similarity"""
-        # Try exact match first
         if name1 == name2:
             return 1.0
 
-        # Use SequenceMatcher for basic similarity
         basic_sim = SequenceMatcher(None, name1, name2).ratio()
 
-        # Use token-based matching if available
         if FUZZYWUZZY_AVAILABLE:
             token_sim = fuzz.token_set_ratio(name1, name2) / 100.0
             return max(basic_sim, token_sim)
@@ -366,7 +338,6 @@ class FuzzyArtistMatcher:
         return basic_sim
 
 
-# Convenience functions for pipeline integration
 def match_track(scraped_artist: str, scraped_title: str, db_candidates: List[Dict]) -> Optional[Dict]:
     """Quick track matching function"""
     matcher = FuzzyTrackMatcher()

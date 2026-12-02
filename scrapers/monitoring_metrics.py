@@ -20,82 +20,63 @@ import asyncio
 
 logger = logging.getLogger(__name__)
 
-# ==============================================================================
-# DATA VOLUME METRICS
-# ==============================================================================
 
-# Track item creation rates by type
 items_created_total = Counter(
     'scraper_items_created_total',
     'Total items created by scrapers',
     ['scraper_name', 'item_type', 'source']
 )
 
-# Track EnhancedTrackItem creation specifically (critical metric)
 enhanced_tracks_created = Counter(
     'scraper_enhanced_tracks_total',
     'Total EnhancedTrackItem objects created',
     ['scraper_name', 'source', 'has_isrc', 'has_spotify_id']
 )
 
-# Track PlaylistItem creation
 playlists_discovered = Counter(
     'scraper_playlists_discovered_total',
     'Total playlists/tracklists discovered',
     ['scraper_name', 'source']
 )
 
-# Track artist coverage
 artists_discovered = Counter(
     'scraper_artists_discovered_total',
     'Total unique artists discovered',
     ['scraper_name']
 )
 
-# Current artist coverage percentage (gauge, updated periodically)
 artist_coverage_percentage = Gauge(
     'scraper_artist_coverage_percent',
     'Percentage of target artists with data',
     ['scraper_name']
 )
 
-# ==============================================================================
-# ERROR TRACKING METRICS
-# ==============================================================================
 
-# AsyncIO event loop warnings
 asyncio_warnings_total = Counter(
     'scraper_asyncio_warnings_total',
     'AsyncIO event loop warnings detected',
     ['scraper_name', 'warning_type']
 )
 
-# Schema/model mismatches
 schema_errors_total = Counter(
     'scraper_schema_errors_total',
     'Schema validation errors detected',
     ['scraper_name', 'error_type', 'item_type']
 )
 
-# Validation errors by stage
 validation_errors_total = Counter(
     'scraper_validation_errors_total',
     'Validation errors by pipeline stage',
     ['scraper_name', 'stage', 'error_type']
 )
 
-# Extraction failures
 extraction_failures_total = Counter(
     'scraper_extraction_failures_total',
     'Failed extractions by reason',
     ['scraper_name', 'failure_reason', 'url_pattern']
 )
 
-# ==============================================================================
-# PERFORMANCE METRICS
-# ==============================================================================
 
-# Pipeline flush latency
 pipeline_flush_duration_seconds = Histogram(
     'scraper_pipeline_flush_duration_seconds',
     'Time taken to flush pipeline items to database',
@@ -103,7 +84,6 @@ pipeline_flush_duration_seconds = Histogram(
     buckets=[0.1, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0]
 )
 
-# Request/response time
 scraper_request_duration_seconds = Histogram(
     'scraper_request_duration_seconds',
     'HTTP request duration',
@@ -111,14 +91,12 @@ scraper_request_duration_seconds = Histogram(
     buckets=[0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
 )
 
-# Items processing rate (items/second)
 items_processing_rate = Gauge(
     'scraper_items_processing_rate',
     'Current items processing rate (items/second)',
     ['scraper_name']
 )
 
-# Scraping run duration
 scraping_run_duration_seconds = Histogram(
     'scraper_run_duration_seconds',
     'Total scraping run duration',
@@ -126,50 +104,38 @@ scraping_run_duration_seconds = Histogram(
     buckets=[60, 300, 600, 1800, 3600, 7200]
 )
 
-# ==============================================================================
-# RESOURCE METRICS
-# ==============================================================================
 
-# Database connection pool usage
 db_connection_pool_usage = Gauge(
     'scraper_db_connection_pool_usage',
     'Database connection pool usage',
     ['scraper_name', 'pool_type']
 )
 
-# Active connections
 db_active_connections = Gauge(
     'scraper_db_active_connections',
     'Active database connections',
     ['scraper_name']
 )
 
-# Redis connection metrics
 redis_connections_active = Gauge(
     'scraper_redis_connections_active',
     'Active Redis connections',
     ['scraper_name']
 )
 
-# Memory usage tracking
 scraper_memory_usage_bytes = Gauge(
     'scraper_memory_usage_bytes',
     'Scraper process memory usage',
     ['scraper_name']
 )
 
-# ==============================================================================
-# DATA QUALITY METRICS
-# ==============================================================================
 
-# Duplicate detection rate
 duplicate_items_detected = Counter(
     'scraper_duplicate_items_total',
     'Duplicate items detected and skipped',
     ['scraper_name', 'item_type', 'dedup_strategy']
 )
 
-# Data enrichment success rate
 enrichment_success_total = Counter(
     'scraper_enrichment_success_total',
     'Successful data enrichment operations',
@@ -182,7 +148,6 @@ enrichment_failures_total = Counter(
     ['scraper_name', 'enrichment_source', 'failure_reason']
 )
 
-# NLP extraction quality
 nlp_extraction_confidence = Histogram(
     'scraper_nlp_extraction_confidence',
     'NLP extraction confidence scores',
@@ -190,50 +155,37 @@ nlp_extraction_confidence = Histogram(
     buckets=[0.1, 0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 0.99, 1.0]
 )
 
-# Track validation success
 validation_success_rate = Gauge(
     'scraper_validation_success_rate',
     'Validation success rate (0-1)',
     ['scraper_name', 'validation_type']
 )
 
-# ==============================================================================
-# CONTAINER HEALTH METRICS
-# ==============================================================================
 
-# Container health status
 container_health_status = Gauge(
     'scraper_container_health_status',
     'Container health status (1=healthy, 0=unhealthy)',
     ['scraper_name', 'container_id']
 )
 
-# Last successful scrape timestamp
 last_successful_scrape_timestamp = Gauge(
     'scraper_last_success_timestamp',
     'Timestamp of last successful scrape',
     ['scraper_name']
 )
 
-# Items in queue/buffer
 items_in_queue = Gauge(
     'scraper_items_in_queue',
     'Number of items in processing queue',
     ['scraper_name', 'queue_type']
 )
 
-# ==============================================================================
-# SCRAPER INFO METRICS
-# ==============================================================================
 
 scraper_info = Info(
     'scraper_info',
     'Scraper version and configuration information'
 )
 
-# ==============================================================================
-# HELPER FUNCTIONS & DECORATORS
-# ==============================================================================
 
 def track_item_creation(scraper_name: str, item_type: str, source: str,
                        item_data: Optional[Dict[str, Any]] = None):
@@ -244,7 +196,6 @@ def track_item_creation(scraper_name: str, item_type: str, source: str,
         source=source
     ).inc()
 
-    # Special tracking for EnhancedTrackItem
     if item_type == 'EnhancedTrackItem' and item_data:
         has_isrc = 'yes' if item_data.get('isrc') else 'no'
         has_spotify_id = 'yes' if item_data.get('spotify_id') else 'no'
@@ -256,7 +207,6 @@ def track_item_creation(scraper_name: str, item_type: str, source: str,
             has_spotify_id=has_spotify_id
         ).inc()
 
-    # Track PlaylistItem
     elif item_type == 'PlaylistItem':
         playlists_discovered.labels(
             scraper_name=scraper_name,
@@ -331,7 +281,6 @@ def timed_pipeline_operation(scraper_name: str, pipeline_stage: str):
                 ).observe(duration)
                 raise
 
-        # Return appropriate wrapper based on function type
         if asyncio.iscoroutinefunction(func):
             return async_wrapper
         else:
@@ -395,9 +344,6 @@ def get_metrics_handler():
     return metrics
 
 
-# ==============================================================================
-# METRIC COLLECTION UTILITIES
-# ==============================================================================
 
 class ScraperMetricsCollector:
     """Helper class for collecting scraper metrics in a structured way"""
@@ -447,9 +393,6 @@ class ScraperMetricsCollector:
         ).set(size)
 
 
-# ==============================================================================
-# INITIALIZATION
-# ==============================================================================
 
 def initialize_scraper_metrics(scraper_name: str, version: str, config: Dict[str, Any]):
     """Initialize scraper metrics with configuration"""

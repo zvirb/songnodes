@@ -40,7 +40,6 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Unified Scraper Service", version="1.0.0")
 
-# Prometheus metrics
 scrape_requests_total = Counter(
     "unified_scraper_requests_total",
     "Total scrape requests",
@@ -60,7 +59,6 @@ items_scraped_total = Counter(
     ["source"],
 )
 
-# Spider name mapping
 SPIDER_MAP = {
     "1001tracklists": "1001tracklists",
     "mixesdb": "mixesdb",
@@ -75,8 +73,6 @@ SPIDER_MAP = {
     "residentadvisor": "generic_archive",
 }
 
-# Generic archive config mapping - maps source to YAML config file name
-# Config files are in parser_configs/ directory
 GENERIC_ARCHIVE_CONFIGS = {
     "internetarchive": "archive_org_etree",
     "mixcloud": "mixcloud",
@@ -85,31 +81,28 @@ GENERIC_ARCHIVE_CONFIGS = {
     "residentadvisor": "residentadvisor",
 }
 
-# Sources that are listed but not yet implemented
 NOT_IMPLEMENTED_SOURCES = {
-    # All generic archive sources now have parser configs
 }
 
 
 class ScrapeRequest(BaseModel):
     """Request payload for triggering a spider."""
 
-    source: str  # e.g., "mixesdb", "1001tracklists", "bbc_sounds"
+    source: str
     url: Optional[str] = None
-    start_urls: Optional[str] = None  # Direct URL(s) for spider
+    start_urls: Optional[str] = None
     params: Dict[str, Any] = {}
     task_id: Optional[str] = None
     max_pages: Optional[int] = None
     artist_name: Optional[str] = None
-    search_query: Optional[str] = None  # For mixesdb: "Artist - Track Title"
+    search_query: Optional[str] = None
     limit: Optional[int] = None
-    job_id: Optional[str] = None  # the worker's job id; keys the live progress record
+    job_id: Optional[str] = None
 
 
-# Live progress per worker job, read by GET /scrape/progress/{job_id} while POST /scrape is still open.
-# In memory only: a restart of this service loses it, and the reader then reports no live progress.
+# See ADR-086: in-memory live progress keyed by job_id resets on service restart
 PROGRESS_KEEP = 200
-LOGSTATS_SECONDS = 10  # scrapy logs "Crawled N pages" this often, so a fetched page shows within 10 s
+LOGSTATS_SECONDS = 10  # See ADR-086: 10s Scrapy logstats interval drives live progress freshness
 _CRAWLED = re.compile(r"Crawled (\d+) pages \(at .*?\), scraped (\d+) items")
 _INSERTED = re.compile(r"Inserted (\d+) (playlists|tracks) to bronze layer")
 
@@ -210,7 +203,7 @@ async def _pump(stream, sink: List[bytes], on_line: Optional[Callable[[str], Non
         if on_line is None:
             continue
         *lines, pending = (pending + chunk).split(b"\n")
-        pending = pending[-65536:]  # a line longer than this carries no counter we read
+        pending = pending[-65536:]  # See ADR-086: skip oversized log lines that cannot carry progress counters
         for line in lines:
             on_line(line.decode("utf-8", errors="ignore"))
     if on_line is not None and pending:
@@ -251,10 +244,8 @@ async def _run_spider(cmd: list[str], timeout: int = 900) -> Dict[str, Any]:
     stdout_text = stdout_bytes.decode("utf-8", errors="ignore") if stdout_bytes else ""
     stderr_text = stderr_bytes.decode("utf-8", errors="ignore") if stderr_bytes else ""
 
-    # Debug: Log lengths and returncode
     logger.info(f"Process completed: returncode={process.returncode}, stdout_len={len(stdout_text)}, stderr_len={len(stderr_text)}")
 
-    # Log subprocess output for debugging
     if stdout_text:
         logger.info("=" * 80)
         logger.info("SCRAPY STDOUT:")
@@ -294,17 +285,15 @@ def _extract_stats(stdout: str, stderr: str) -> Dict[str, int]:
       adjacency), a mixed total and not a playlist or track count.
     """
     combined = f"{stdout}\n{stderr}"
-    items_yielded = 0  # Items yielded by spider (from scrapy's item_scraped_count)
-    pipeline_records_written = 0  # Rows written across all tables (mixed record types)
-    bronze_playlists_persisted = 0  # Bronze playlists actually written
-    bronze_tracks_persisted = 0  # Bronze tracks actually written
-    bronze_queued = {"playlists": 0, "tracks": 0}  # Rows the pipeline queued for bronze
+    items_yielded = 0
+    pipeline_records_written = 0
+    bronze_playlists_persisted = 0
+    bronze_tracks_persisted = 0
+    bronze_queued = {"playlists": 0, "tracks": 0}
 
     for line in combined.splitlines():
-        # Extract scrapy's item_scraped_count (items yielded by spider)
         if "item_scraped_count" in line and ":" in line:
             try:
-                # Format: "'item_scraped_count': 21," or "item_scraped_count: 21"
                 parts = line.split(":")
                 if len(parts) >= 2:
                     count_str = parts[1].strip().rstrip(",").strip("'")
@@ -314,8 +303,6 @@ def _extract_stats(stdout: str, stderr: str) -> Dict[str, int]:
                 logger.warning(f"Failed to parse item_scraped_count from line: {line[:100]}, error: {e}")
                 continue
 
-        # Persistence pipeline close summary (labels set in PersistencePipeline.close_spider).
-        # Format: "  Pipeline records written (all tables): 42"
         if "Pipeline records written (all tables):" in line:
             try:
                 count_str = line.split("Pipeline records written (all tables):")[1].strip().split()[0]
@@ -323,7 +310,6 @@ def _extract_stats(stdout: str, stderr: str) -> Dict[str, int]:
             except (IndexError, ValueError) as e:
                 logger.warning(f"Failed to parse pipeline records written from line: {line[:100]}, error: {e}")
             continue
-        # Format: "  Bronze tracks queued: 10"
         if "Bronze playlists queued:" in line or "Bronze tracks queued:" in line:
             kind = "playlists" if "Bronze playlists queued:" in line else "tracks"
             try:
@@ -332,8 +318,6 @@ def _extract_stats(stdout: str, stderr: str) -> Dict[str, int]:
                 logger.warning(f"Failed to parse bronze {kind} queued from line: {line[:100]}, error: {e}")
             continue
 
-        # Extract bronze layer insert counts for detailed tracking
-        # Format: "✓ Inserted 5 playlists to bronze layer"
         if "Inserted" in line and "to bronze layer" in line:
             try:
                 parts = line.split("Inserted")
@@ -363,7 +347,7 @@ def _extract_stats(stdout: str, stderr: str) -> Dict[str, int]:
         "bronze_tracks_queued": bronze_queued["tracks"],
         "items_yielded": items_yielded,
         "pipeline_records_written": pipeline_records_written,
-        "items_scraped": items_yielded,  # Alias for items_yielded
+        "items_scraped": items_yielded,
     }
 
 
@@ -371,14 +355,12 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
     """
     Internal scraping logic extracted for timeout wrapper.
     """
-    # Validate source
     if request.source not in SPIDER_MAP:
         raise HTTPException(
             status_code=400,
             detail=f"Unknown source '{request.source}'. Supported: {list(SPIDER_MAP.keys())}",
         )
 
-    # Check if source is not implemented
     if request.source in NOT_IMPLEMENTED_SOURCES:
         raise HTTPException(
             status_code=501,
@@ -390,7 +372,6 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
     start_time = time.time()
     status_label = "error"
 
-    # Build scrapy command
     cmd = [
         "scrapy",
         "crawl",
@@ -403,7 +384,6 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
         f"LOGSTATS_INTERVAL={LOGSTATS_SECONDS}",
     ]
 
-    # Add source-specific parameters
     if request.source == "mixesdb":
         target_urls = request.start_urls or request.url
         logger.info(
@@ -414,22 +394,18 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
             request.limit
         )
         if target_urls:
-            # Direct URL scraping (for testing specific mix pages)
             cmd.extend(["-a", f"start_urls={target_urls}"])
             logger.info("Added start_urls parameter: %s", target_urls)
         elif request.search_query:
-            # Use search_query if provided (preferred)
             cmd.extend(["-a", f"search_query={request.search_query}"])
             logger.info("Added search_query parameter: %s", request.search_query)
         elif request.artist_name:
-            # Fall back to artist_name for backward compatibility
             cmd.extend(["-a", f"search_query={request.artist_name}"])
             logger.info("Added artist_name as search_query parameter: %s", request.artist_name)
         else:
             logger.warning("No search parameters provided for mixesdb spider!")
         if request.limit:
-            # Note: mixesdb spider doesn't currently use limit parameter
-            # It uses MIXESDB_MAX_RESULTS_PER_SEARCH env var instead
+            # See ADR-086: mixesdb uses MIXESDB_MAX_RESULTS_PER_SEARCH env var instead of limit arg
             cmd.extend(["-a", f"limit={request.limit}"])
             logger.info("Added limit parameter: %s", request.limit)
 
@@ -443,7 +419,7 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
         if request.url:
             cmd.extend(["-a", f"start_urls={request.url}"])
         elif request.search_query:
-            # Without it the spider falls back to 'targeted' mode and searches for every target track.
+            # See ADR-086: omit mode fallback only when search_query or start_urls is passed
             cmd.extend(["-a", f"search_query={request.search_query}"])
         if request.limit:
             cmd.extend(["-a", f"limit={request.limit}"])
@@ -455,7 +431,6 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
             cmd.extend(["-a", f"limit={request.limit}"])
 
     elif request.source in GENERIC_ARCHIVE_CONFIGS:
-        # Generic archive spider requires config parameter
         config_name = GENERIC_ARCHIVE_CONFIGS[request.source]
         cmd.extend(["-a", f"config={config_name}"])
         if request.url:
@@ -468,16 +443,13 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
                 detail=f"Source '{request.source}' requires 'url' or 'start_urls' parameter",
             )
 
-    # Add generic parameters from params dict
     for key, value in (request.params or {}).items():
         if value is not None:
             cmd.extend(["-a", f"{key}={value}"])
 
-    # Execute spider
     result = await _run_spider(cmd)
     duration = time.time() - start_time
 
-    # Handle timeout
     if result["status"] == "timeout":
         scrape_requests_total.labels(source=request.source, status="timeout").inc()
         scrape_duration_seconds.labels(source=request.source, status="timeout").observe(
@@ -493,7 +465,6 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
     stdout = result.get("stdout", "")
     stderr = result.get("stderr", "")
 
-    # Handle error
     if result.get("returncode") != 0:
         scrape_requests_total.labels(source=request.source, status="error").inc()
         scrape_duration_seconds.labels(source=request.source, status="error").observe(
@@ -513,7 +484,6 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
             "error": stderr[:500] or stdout[:500] or "Spider execution failed",
         }
 
-    # Success
     stats = _extract_stats(stdout, stderr)
     status_label = "success"
 
@@ -521,12 +491,9 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
     scrape_duration_seconds.labels(source=request.source, status=status_label).observe(
         duration
     )
-    # Counter keeps its previous value: rows written across all tables
     items_scraped_total.labels(source=request.source).inc(stats["pipeline_records_written"])
 
-    # Data loss: rows queued for a bronze table but not written to it (like with like).
-    # Spider yields are not compared: they mix item kinds, and standalone track items
-    # are never meant to reach bronze.
+    # See ADR-086: compare bronze queued vs written like-for-like rather than raw spider yields
     bronze_shortfall = {
         "playlists": max(stats["bronze_playlists_queued"] - stats["bronze_playlists_persisted"], 0),
         "tracks": max(stats["bronze_tracks_queued"] - stats["bronze_tracks_persisted"], 0),
@@ -559,16 +526,13 @@ async def _scrape_internal(request: ScrapeRequest) -> Dict[str, Any]:
         "source": request.source,
         "task_id": task_id,
         "url": request.url,
-        # Headline: rows written to bronze for this job (read by the worker and /pipeline)
         "bronze_playlists_persisted": stats["bronze_playlists_persisted"],
         "bronze_tracks_persisted": stats["bronze_tracks_persisted"],
         "bronze_playlists_queued": stats["bronze_playlists_queued"],
         "bronze_tracks_queued": stats["bronze_tracks_queued"],
-        # Not playlist or track counts: all spider items, and rows across all tables
         "items_yielded": stats["items_yielded"],
         "pipeline_records_written": stats["pipeline_records_written"],
         "items_scraped": stats["items_yielded"],
-        # Data loss: bronze rows queued but not written
         "data_loss_count": data_loss_count,
         "data_loss_detected": data_loss_count > 0,
         "duration_seconds": round(duration, 2),
@@ -592,11 +556,11 @@ async def scrape(request: ScrapeRequest) -> Dict[str, Any]:
     """
     record = start_progress(request.job_id) if request.job_id else None
     token = _current_progress.set(record)
-    # Wrap entire scraping operation with 15-minute (900s) timeout
+    # See ADR-086: 900s scrape timeout matches spider CLOSESPIDER_TIMEOUT and worker job lease
     try:
         result = await asyncio.wait_for(
             _scrape_internal(request),
-            timeout=900.0  # 15 minutes - matches spider timeout
+            timeout=900.0
         )
         return result
     except asyncio.TimeoutError:

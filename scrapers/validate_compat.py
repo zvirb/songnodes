@@ -20,7 +20,6 @@ def test_ensure_item_fields():
     """Test ensure_item_fields function."""
     print("Testing ensure_item_fields()...")
 
-    # Test 1: Adds missing system fields
     item = EnhancedTrackItem()
     item['track_name'] = 'Test Track'
     result = ensure_item_fields(item)
@@ -30,7 +29,6 @@ def test_ensure_item_fields():
     assert result['scrape_timestamp'] is not None, "scrape_timestamp is None"
     print("  ✓ Adds missing system fields")
 
-    # Test 2: Preserves existing fields
     item2 = EnhancedTrackItem()
     item2['track_name'] = 'Test Track 2'
     item2['scrape_timestamp'] = '2024-01-01T00:00:00'
@@ -38,12 +36,10 @@ def test_ensure_item_fields():
     assert result2['scrape_timestamp'] == '2024-01-01T00:00:00', "Overwrote existing field"
     print("  ✓ Preserves existing fields")
 
-    # Test 3: Adds item-specific defaults
     assert result['is_remix'] is False, "Missing is_remix default"
     assert result['is_mashup'] is False, "Missing is_mashup default"
     print("  ✓ Adds item-specific defaults")
 
-    # Test 4: Idempotent
     result3 = ensure_item_fields(result)
     timestamp1 = result['scrape_timestamp']
     timestamp2 = result3['scrape_timestamp']
@@ -57,21 +53,18 @@ def test_is_using_itemloader():
     """Test is_using_itemloader detection."""
     print("Testing is_using_itemloader()...")
 
-    # Test 1: Detects legacy item
     item = EnhancedTrackItem()
     item['track_name'] = 'Test Track'
     assert is_using_itemloader(item) is False, "Incorrectly detected as ItemLoader"
     print("  ✓ Detects legacy items")
 
-    # Test 2: Detects ItemLoader item with marker
     item2 = EnhancedTrackItem()
-    item2._itemloader_used = True  # Marker attribute
+    item2._itemloader_used = True
     assert is_using_itemloader(item2) is True, "Failed to detect ItemLoader"
     print("  ✓ Detects ItemLoader items with marker")
 
-    # Test 3: Detects ItemLoader item with _loader attribute
     item3 = EnhancedTrackItem()
-    item3._loader = object()  # Simulate ItemLoader attribute
+    item3._loader = object()
     assert is_using_itemloader(item3) is True, "Failed to detect ItemLoader via _loader"
     print("  ✓ Detects ItemLoader items via _loader attribute")
 
@@ -102,7 +95,6 @@ def test_check_spider_compatibility():
     """Test check_spider_compatibility function."""
     print("Testing check_spider_compatibility()...")
 
-    # Test 1: Compatible spider
     class GoodSpider:
         name = 'good_spider'
 
@@ -114,7 +106,6 @@ def test_check_spider_compatibility():
     assert is_compat is True, "Compatible spider marked as incompatible"
     print("  ✓ Detects compatible spiders")
 
-    # Test 2: Missing name
     class BadSpider1:
         def parse(self, response):
             pass
@@ -125,7 +116,6 @@ def test_check_spider_compatibility():
     assert "name" in msg2.lower(), "Wrong error message"
     print("  ✓ Detects missing name attribute")
 
-    # Test 3: Missing parse
     class BadSpider2:
         name = 'bad_spider'
 
@@ -155,7 +145,6 @@ def test_migration_report():
     assert '30.0%' in report, "Missing percentage"
     print("  ✓ Generates correct report")
 
-    # Test empty stats
     report2 = migration_report({})
     assert 'No spider data available' in report2, "Should handle empty stats"
     print("  ✓ Handles empty statistics")
@@ -190,7 +179,6 @@ def test_middleware():
 
     spider = MockSpider()
 
-    # Test legacy item processing
     item = EnhancedTrackItem()
     item['track_name'] = 'Test Track'
 
@@ -201,10 +189,9 @@ def test_middleware():
     assert 'created_at' in fixed_item, "Missing created_at"
     print("  ✓ Processes legacy items correctly")
 
-    # Test ItemLoader item pass-through
     item2 = EnhancedTrackItem()
     item2['track_name'] = 'Test Track 2'
-    item2._itemloader_used = True  # Mark as ItemLoader
+    item2._itemloader_used = True
 
     result2 = list(middleware.process_spider_output(None, [item2], spider))
     assert len(result2) == 1, "Wrong number of items"

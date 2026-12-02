@@ -14,9 +14,7 @@ import re
 from functools import lru_cache
 from typing import Optional
 
-# Performance Optimization: Pre-compile regex patterns at module level
-# to eliminate repeated regex compilation overhead during batch processing
-# and candidate matching loops.
+# See ADR-086: pre-compile regexes and memoize cleaners for batch matching throughput
 _RE_TIMESTAMP_MM_SS = re.compile(r'^\[\d{1,2}:\d{2}\]\s*')
 _RE_TIMESTAMP_UNKNOWN_3 = re.compile(r'^\[\?+:\?+:\?+\]\s*')
 _RE_TIMESTAMP_UNKNOWN_2 = re.compile(r'^\[\?+:\?+\]\s*')
@@ -28,18 +26,16 @@ _RE_PREFIX_STAR = re.compile(r'^\*\s+')
 _RE_TIMESTAMP_EXTRACT = re.compile(r'^\[(\d{1,2}:\d{2})\]')
 
 _FORMATTING_ARTIFACT_PATTERNS = (
-    re.compile(r'^\[\d{1,2}:\d{2}\]'),      # [MM:SS]
-    re.compile(r'^\[\?+:\?+'),              # [??:??]
-    re.compile(r'^\[[\d\?]+\]'),            # [0?], [1??], [420], [??]
-    re.compile(r'^\+\s*#\s*'),              # + #
-    re.compile(r'^\+\s+'),                  # +
-    re.compile(r'^-\s+'),                   # -
-    re.compile(r'^\*\s+'),                  # *
+    re.compile(r'^\[\d{1,2}:\d{2}\]'),
+    re.compile(r'^\[\?+:\?+'),
+    re.compile(r'^\[[\d\?]+\]'),
+    re.compile(r'^\+\s*#\s*'),
+    re.compile(r'^\+\s+'),
+    re.compile(r'^-\s+'),
+    re.compile(r'^\*\s+'),
 )
 
 
-# Performance Optimization: Memoize clean_artist_name to avoid re-cleaning
-# identical artist names in loops, playlists, and candidate sets (~40x speedup).
 @lru_cache(maxsize=4096)
 def clean_artist_name(name: str) -> str:
     """
@@ -79,31 +75,26 @@ def clean_artist_name(name: str) -> str:
     original = name
     cleaned = name.strip()
 
-    # Remove timestamp prefixes (most common) using pre-compiled regexes
-    cleaned = _RE_TIMESTAMP_MM_SS.sub('', cleaned)       # [MM:SS]
-    cleaned = _RE_TIMESTAMP_UNKNOWN_3.sub('', cleaned)   # [?:??:??]
-    cleaned = _RE_TIMESTAMP_UNKNOWN_2.sub('', cleaned)   # [??:??]
+    cleaned = _RE_TIMESTAMP_MM_SS.sub('', cleaned)
+    cleaned = _RE_TIMESTAMP_UNKNOWN_3.sub('', cleaned)
+    cleaned = _RE_TIMESTAMP_UNKNOWN_2.sub('', cleaned)
 
-    # Remove any bracketed content (mixed digits/question marks, pure patterns)
-    cleaned = _RE_BRACKETS.sub('', cleaned)              # Any combo of digits/question marks
+    cleaned = _RE_BRACKETS.sub('', cleaned)
 
-    # Remove special character prefixes
-    cleaned = _RE_PREFIX_PLUS_HASH.sub('', cleaned)      # + #
-    cleaned = _RE_PREFIX_PLUS.sub('', cleaned)           # +
-    cleaned = _RE_PREFIX_MINUS.sub('', cleaned)          # -
-    cleaned = _RE_PREFIX_STAR.sub('', cleaned)           # *
+    cleaned = _RE_PREFIX_PLUS_HASH.sub('', cleaned)
+    cleaned = _RE_PREFIX_PLUS.sub('', cleaned)
+    cleaned = _RE_PREFIX_MINUS.sub('', cleaned)
+    cleaned = _RE_PREFIX_STAR.sub('', cleaned)
 
-    # Trim whitespace after pattern removal
     cleaned = cleaned.strip()
 
-    # Safety: If cleaning removed everything, keep original
+    # See ADR-086: preserve original artist string if cleaning strips all characters
     if not cleaned:
         return original
 
     return cleaned
 
 
-# Performance Optimization: Memoize normalize_artist_name (~40x speedup)
 @lru_cache(maxsize=4096)
 def normalize_artist_name(name: str) -> str:
     """
@@ -141,17 +132,13 @@ def normalize_artist_name(name: str) -> str:
     if not name:
         return name
 
-    # First clean artifacts
     normalized = clean_artist_name(name)
 
-    # Normalize whitespace (multiple spaces → single)
     normalized = ' '.join(normalized.split())
 
-    # Remove "The " prefix (case-insensitive, for matching)
     if normalized.lower().startswith('the '):
         normalized = normalized[4:]
 
-    # Normalize ampersands
     normalized = normalized.replace(' & ', ' and ')
 
     return normalized.strip()

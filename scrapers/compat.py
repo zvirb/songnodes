@@ -31,18 +31,13 @@ from datetime import datetime
 from typing import Any
 
 
-# ============================================================================
-# FIELD DEFAULT MAPPING
-# ============================================================================
 
-# Default values for required system fields that old spiders may not populate
 SYSTEM_FIELD_DEFAULTS = {
     'scrape_timestamp': lambda: datetime.utcnow().isoformat(),
     'created_at': lambda: datetime.utcnow().isoformat(),
     'updated_at': lambda: datetime.utcnow().isoformat(),
 }
 
-# Item-specific defaults for optional fields
 ITEM_TYPE_DEFAULTS = {
     EnhancedTrackItem: {
         'normalized_title': None,
@@ -95,9 +90,6 @@ ITEM_TYPE_DEFAULTS = {
 }
 
 
-# ============================================================================
-# COMPATIBILITY FUNCTIONS
-# ============================================================================
 
 def ensure_item_fields(item: Any) -> Any:
     """
@@ -119,17 +111,15 @@ def ensure_item_fields(item: Any) -> Any:
         >>> assert 'scrape_timestamp' in item
         >>> assert 'created_at' in item
     """
-    # Add system fields if missing
     for field_name, default_factory in SYSTEM_FIELD_DEFAULTS.items():
         if field_name not in item or item[field_name] is None:
             item[field_name] = default_factory()
 
-    # Add item-specific defaults based on item type
     item_type = type(item)
     if item_type in ITEM_TYPE_DEFAULTS:
         for field_name, default_value in ITEM_TYPE_DEFAULTS[item_type].items():
             if field_name not in item or item[field_name] is None:
-                # Handle mutable defaults (lists, dicts) - create new instances
+                # See ADR-086: instantiate fresh mutable defaults per item to avoid shared state
                 if isinstance(default_value, list):
                     item[field_name] = []
                 elif isinstance(default_value, dict):
@@ -168,19 +158,15 @@ def is_using_itemloader(item: Any) -> bool:
         >>> item['track_name'] = 'Test'
         >>> assert is_using_itemloader(item) == False
     """
-    # Primary check: explicit marker attribute
     if hasattr(item, '_itemloader_used') and item._itemloader_used:
         return True
 
-    # Fallback checks for ItemLoader patterns
-    # Note: These are heuristics and may need adjustment
     if hasattr(item, '_loader'):
         return True
 
     if hasattr(item, '_cached_values'):
         return True
 
-    # No ItemLoader detected
     return False
 
 
@@ -209,9 +195,6 @@ def get_compat_status(spider) -> dict:
     }
 
 
-# ============================================================================
-# SPIDER MIDDLEWARE
-# ============================================================================
 
 class BackwardCompatibilityMiddleware:
     """
@@ -241,7 +224,6 @@ class BackwardCompatibilityMiddleware:
         self.log_fixes = settings.getbool('COMPAT_MIDDLEWARE_LOG_FIXES', True)
         self.track_stats = settings.getbool('COMPAT_MIDDLEWARE_STATS', True)
 
-        # Statistics tracking
         self.stats = {
             'items_processed': 0,
             'items_fixed': 0,
@@ -269,24 +251,19 @@ class BackwardCompatibilityMiddleware:
             Items with compatibility fixes applied, or requests unchanged
         """
         if not self.enabled:
-            # Pass through if middleware is disabled
             async for item in result:
                 yield item
             return
 
         async for item_or_request in result:
-            # Only process items (not requests)
             if self._is_supported_item(item_or_request):
                 self.stats['items_processed'] += 1
 
-                # Check if item is using ItemLoader
                 if is_using_itemloader(item_or_request):
                     self.stats['itemloader_items'] += 1
-                    # Modern spider - no fixes needed
                     yield item_or_request
                 else:
                     self.stats['legacy_items'] += 1
-                    # Old spider - apply compatibility fixes
                     fixed_item = ensure_item_fields(item_or_request)
                     self.stats['items_fixed'] += 1
 
@@ -298,7 +275,6 @@ class BackwardCompatibilityMiddleware:
 
                     yield fixed_item
             else:
-                # Pass through requests and non-supported items unchanged
                 yield item_or_request
 
     def _is_supported_item(self, item) -> bool:
@@ -329,7 +305,6 @@ class BackwardCompatibilityMiddleware:
                 f"  Fixes applied: {self.stats['items_fixed']}"
             )
 
-            # Suggest migration if spider is using legacy approach
             if legacy_percentage > 50:
                 spider.logger.warning(
                     f"Spider {spider.name} is using legacy item population "
@@ -337,9 +312,6 @@ class BackwardCompatibilityMiddleware:
                 )
 
 
-# ============================================================================
-# MIGRATION UTILITIES
-# ============================================================================
 
 def check_spider_compatibility(spider) -> tuple[bool, str]:
     """
@@ -356,15 +328,12 @@ def check_spider_compatibility(spider) -> tuple[bool, str]:
         >>> if not is_compat:
         ...     print(f"Incompatibility: {msg}")
     """
-    # Check if spider has required attributes
     if not hasattr(spider, 'name'):
         return False, "Spider missing 'name' attribute"
 
-    # Check if spider yields items
     if not hasattr(spider, 'parse'):
         return False, "Spider missing 'parse' method"
 
-    # All checks passed
     return True, "Spider is compatible with ItemLoader migration"
 
 

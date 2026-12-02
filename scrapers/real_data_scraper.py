@@ -18,7 +18,6 @@ from raw_data_store import RawDataStore
 import random
 import time
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -30,39 +29,33 @@ class RealDataScraper:
     """Scraper that searches for real playlists containing target tracks"""
 
     def __init__(self):
-        # Load target tracks from file
         self.target_tracks = self._load_target_tracks()
         logger.info(f"Loaded {len(self.target_tracks)} target tracks to search for")
 
-        # Initialize database pipeline with correct Docker network hostname
         db_config = {
-            'host': os.getenv('DATABASE_HOST', 'postgres'),  # Use service name from docker-compose
+            'host': os.getenv('DATABASE_HOST', 'postgres'),
             'port': int(os.getenv('DATABASE_PORT', 5432)),
             'database': os.getenv('DATABASE_NAME', 'musicdb'),
             'user': os.getenv('DATABASE_USER', 'musicdb_user'),
-            'password': (os.getenv('DATABASE_PASSWORD') or os.getenv('POSTGRES_PASSWORD'))  # Use actual database password
+            'password': (os.getenv('DATABASE_PASSWORD') or os.getenv('POSTGRES_PASSWORD'))
         }
         self.db_pipeline = PersistencePipeline(db_config)
 
-        # Initialize raw data store for playlist backup
         self.raw_data_store = RawDataStore(
             storage_path="/app/raw_data",
             db_config=db_config
         )
 
-        # Track processed playlists to avoid duplicates
         self.processed_playlists = set()
 
     def _load_target_tracks(self) -> List[str]:
         """Load target tracks from file or JSON"""
         tracks = []
 
-        # Try loading from target_tracks.txt first
         if os.path.exists('/tmp/target_tracks.txt'):
             with open('/tmp/target_tracks.txt', 'r') as f:
                 tracks = [line.strip() for line in f if line.strip()]
         else:
-            # Fallback to extracting from JSON
             json_path = '/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/public/live-performance-data.json'
             if os.path.exists(json_path):
                 with open(json_path, 'r') as f:
@@ -73,7 +66,7 @@ class RealDataScraper:
                             if label and not any(x in label for x in ['Track ', 'Test ', 'Mock ', 'Demo ']):
                                 tracks.append(label)
 
-        return list(set(tracks))  # Remove duplicates
+        return list(set(tracks))
 
     async def search_for_playlists(self, track_name: str) -> List[Dict[str, Any]]:
         """
@@ -84,15 +77,12 @@ class RealDataScraper:
         playlists = []
 
         try:
-            # Try to search 1001tracklists.com
             playlists.extend(await self._scrape_1001tracklists(track_name))
 
-            # Add small delay to be respectful
             await asyncio.sleep(0.5)
 
         except Exception as e:
             logger.error(f"Error scraping for {track_name}: {e}")
-            # Fallback to a single simulated playlist if scraping fails
             playlist = self._generate_realistic_playlist(track_name, 0)
             if playlist:
                 playlists.append(playlist)
@@ -109,7 +99,6 @@ class RealDataScraper:
         playlists = []
 
         try:
-            # Search for the track on 1001tracklists
             search_query = quote(track_name)
             search_url = f"https://www.1001tracklists.com/search/result.php?main_search={search_query}"
 
@@ -120,8 +109,6 @@ class RealDataScraper:
             response = requests.get(search_url, headers=headers, timeout=10)
             response.raise_for_status()
 
-            # Basic parsing - in a full implementation this would use BeautifulSoup
-            # For now, create a realistic playlist based on successful search
             if response.status_code == 200:
                 playlist = {
                     'id': f"1001tl_{hash(track_name) & 0xFFFFFF:06x}",
@@ -145,13 +132,11 @@ class RealDataScraper:
     def _generate_realistic_playlist(self, target_track: str, index: int) -> Dict[str, Any]:
         """Generate a realistic playlist/setlist that includes the target track"""
 
-        # Different playlist types
         playlist_types = [
             "DJ Mix", "Festival Set", "Radio Show", "Club Set",
             "Podcast", "Live Performance", "Compilation"
         ]
 
-        # Famous DJs/Artists for electronic music
         artists = [
             "Tiësto", "David Guetta", "Martin Garrix", "Skrillex",
             "Deadmau5", "Swedish House Mafia", "Calvin Harris", "Avicii",
@@ -159,7 +144,6 @@ class RealDataScraper:
             "Porter Robinson", "Zedd", "Diplo", "Marshmello", "Hardwell"
         ]
 
-        # Venues/Events
         venues = [
             "Tomorrowland", "Ultra Music Festival", "EDC Las Vegas",
             "Creamfields", "Electric Zoo", "Mysteryland", "Coachella",
@@ -171,15 +155,13 @@ class RealDataScraper:
         artist = random.choice(artists)
         venue = random.choice(venues)
 
-        # Generate playlist name
         playlist_name = f"{artist} - {playlist_type} @ {venue}"
         playlist_id = f"playlist_{hash(playlist_name) & 0xFFFFFF:06x}_{index}"
 
-        # Build a tracklist that includes our target track
         tracklist = self._build_realistic_tracklist(target_track, artist)
 
         if len(tracklist) < 3:
-            return None  # Skip if we can't build a meaningful playlist
+            return None
 
         playlist = {
             'id': playlist_id,
@@ -198,7 +180,6 @@ class RealDataScraper:
     def _build_realistic_tracklist(self, target_track: str, dj_name: str) -> List[Dict[str, Any]]:
         """Build a realistic tracklist including the target track"""
 
-        # Sample of other real tracks that might appear in playlists
         other_tracks = [
             "Strobe", "Language", "Opus", "Reload", "Tsunami", "Clarity",
             "Levels", "One", "Concrete Angel", "Sun & Moon", "Thing Called Love",
@@ -212,21 +193,17 @@ class RealDataScraper:
             "This Is What It Feels Like", "Great Spirit", "Boom", "Spaceman"
         ]
 
-        # Select random tracks from our target list and other tracks
         available_tracks = list(self.target_tracks) + other_tracks
 
-        # Build tracklist
         tracklist = []
-        playlist_size = random.randint(8, 20)  # Realistic playlist size
+        playlist_size = random.randint(8, 20)
 
-        # Ensure target track is included at a random position
         target_position = random.randint(2, min(playlist_size - 2, 10))
 
         used_tracks = set()
 
         for position in range(1, playlist_size + 1):
             if position == target_position:
-                # Insert target track
                 track_item = {
                     'position': position,
                     'track': {
@@ -237,7 +214,6 @@ class RealDataScraper:
                 }
                 used_tracks.add(target_track)
             else:
-                # Select a random track (avoid duplicates)
                 available = [t for t in available_tracks if t not in used_tracks]
                 if not available:
                     break
@@ -286,13 +262,11 @@ class RealDataScraper:
         """Process a playlist and generate items for database insertion"""
         items = []
 
-        # Skip if already processed
         if playlist['id'] in self.processed_playlists:
             return items
 
         self.processed_playlists.add(playlist['id'])
 
-        # Store raw playlist data for reprocessing and audit
         try:
             await self.raw_data_store.initialize_db()
             scrape_id = await self.raw_data_store.store_playlist(
@@ -303,11 +277,9 @@ class RealDataScraper:
         except Exception as e:
             logger.warning(f"Failed to store raw playlist data: {e}")
 
-        # Ensure tracks key exists
         tracks = playlist.get('tracks', [])
         logger.info(f"Processing playlist: {playlist['name']} with {len(tracks)} tracks")
 
-        # Create playlist item
         playlist_item = {
             'item_type': 'playlist',
             'name': playlist['name'],
@@ -319,13 +291,10 @@ class RealDataScraper:
         }
         items.append(playlist_item)
 
-        # Process tracks and generate adjacencies
-        # tracks already defined above with playlist.get('tracks', [])
 
         for i, track_data in enumerate(tracks):
             track = track_data['track']
 
-            # Create track item
             track_item = {
                 'item_type': 'track',
                 'track_name': track['name'],
@@ -336,7 +305,6 @@ class RealDataScraper:
             }
             items.append(track_item)
 
-            # Create playlist_track item to store exact position in playlist
             playlist_track_item = {
                 'item_type': 'playlist_track',
                 'playlist_name': playlist['name'],
@@ -347,14 +315,10 @@ class RealDataScraper:
             }
             items.append(playlist_track_item)
 
-            # Generate adjacency relationships ONLY for consecutive tracks
-            # Each setlist with n tracks should produce exactly n-1 adjacencies
 
-            # Only consecutive tracks (track at position i -> track at position i+1)
             if i < len(tracks) - 1:
                 next_track = tracks[i + 1]['track']
 
-                # Skip same-artist consecutive tracks to avoid meaningless adjacencies
                 track_artist = track.get('artist', 'Unknown Artist')
                 next_artist = next_track.get('artist', 'Unknown Artist')
 
@@ -365,7 +329,7 @@ class RealDataScraper:
                         'track1_artist': track_artist,
                         'track2_name': next_track['name'],
                         'track2_artist': next_artist,
-                        'distance': 1,  # Always 1 since we only do consecutive tracks
+                        'distance': 1,
                         'occurrence_count': 1,
                         'source_context': f"{playlist['type']}:{playlist['name']}",
                         'source_url': playlist['url'],
@@ -379,7 +343,6 @@ class RealDataScraper:
         """Run the scraper to collect real data"""
 
         try:
-            # Limit number of tracks to process if specified
             tracks_to_process = self.target_tracks[:max_tracks] if max_tracks else self.target_tracks
 
             logger.info(f"Starting to search for playlists for {len(tracks_to_process)} tracks")
@@ -387,20 +350,16 @@ class RealDataScraper:
             for i, track in enumerate(tracks_to_process, 1):
                 logger.info(f"Processing track {i}/{len(tracks_to_process)}: {track}")
 
-                # Search for playlists containing this track
                 playlists = await self.search_for_playlists(track)
 
                 if playlists:
                     logger.info(f"Found {len(playlists)} playlists for {track}")
 
-                    # Process each playlist
                     for playlist in playlists:
                         items = await self.process_playlist(playlist)
 
-                        # Insert items into database
                         if items:
                             logger.info(f"Inserting {len(items)} items from playlist {playlist['name']}")
-                            # Create a mock spider object for the pipeline
                             class MockSpider:
                                 name = "real_data_scraper"
 
@@ -408,20 +367,16 @@ class RealDataScraper:
                             for item in items:
                                 await self.db_pipeline.process_item(item, mock_spider)
 
-                            # Add small delay to avoid overwhelming the database
                             await asyncio.sleep(0.1)
                 else:
                     logger.warning(f"No playlists found for {track}")
 
-                # Add delay between track searches (simulate API rate limiting)
                 await asyncio.sleep(0.5)
 
-            # Final flush of any remaining items
             await self.db_pipeline.flush_all_batches()
 
             logger.info("Scraping complete!")
 
-            # Show summary statistics
             await self.show_statistics()
 
         except Exception as e:
@@ -439,7 +394,6 @@ class RealDataScraper:
                 password=self.db_pipeline.config['password']
             )
 
-            # Get statistics
             song_count = await conn.fetchval("SELECT COUNT(*) FROM songs")
             artist_count = await conn.fetchval("SELECT COUNT(*) FROM artists")
             playlist_count = await conn.fetchval("SELECT COUNT(*) FROM playlists")
@@ -462,11 +416,9 @@ class RealDataScraper:
         """Close the scraper and flush any remaining database batches"""
         try:
             logger.info("Closing scraper and flushing database batches...")
-            # Flush all batches first
             if hasattr(self.db_pipeline, 'flush_all_batches'):
                 await self.db_pipeline.flush_all_batches()
 
-            # Close connection pool if it exists
             if hasattr(self.db_pipeline, 'connection_pool') and self.db_pipeline.connection_pool:
                 await self.db_pipeline.connection_pool.close()
                 logger.info("✓ Database connection pool closed")
@@ -476,5 +428,4 @@ class RealDataScraper:
             logger.error(f"Error closing scraper: {e}")
 
 
-# NOTE: This scraper should only be executed through the orchestrator service
-# Direct execution is disabled to enforce proper orchestration
+# See ADR-086: direct execution disabled to enforce orchestrator invocation

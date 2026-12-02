@@ -20,24 +20,20 @@ from typing import Dict, List, Any, Optional
 from collections import defaultdict
 import argparse
 
-# Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / 'services' / 'common'))
 
-# Import secrets manager with fallback
 try:
     from secrets_manager import get_database_config, validate_secrets
 except ImportError:
-    # Fallback for environments without secrets_manager
     import os
     from urllib.parse import urlparse
 
     def get_database_config(host_override=None, port_override=None):
-        # Try to parse DATABASE_URL first
         db_url = os.getenv('DATABASE_URL')
         if db_url:
             parsed = urlparse(db_url)
-            # Use host_override if provided, otherwise use 'postgres' (direct connection, not pgbouncer)
+            # See ADR-086: connect directly to postgres rather than pgbouncer for bulk recovery
             host = host_override if host_override else 'postgres'
             port = port_override if port_override else 5432
             return {
@@ -48,7 +44,6 @@ except ImportError:
                 'password': parsed.password
             }
 
-        # Fallback to individual env vars
         return {
             'host': host_override or os.getenv('DATABASE_HOST', 'postgres'),
             'port': port_override or int(os.getenv('DATABASE_PORT', '5432')),
@@ -60,7 +55,6 @@ except ImportError:
     def validate_secrets():
         return True
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -82,13 +76,11 @@ class RawDataRecovery:
         if db_config:
             self.db_config = db_config
         elif use_localhost:
-            # Running from host - use external port
             self.db_config = get_database_config(
                 host_override="localhost",
                 port_override=5433
             )
         else:
-            # Running in container - use docker network
             self.db_config = get_database_config()
 
         self.connection_pool = None
@@ -132,7 +124,6 @@ class RawDataRecovery:
         Returns:
             List of raw scrape records
         """
-        # Convert date strings to datetime objects
         from datetime import datetime as dt
         start_dt = dt.strptime(start_date, '%Y-%m-%d')
         end_dt = dt.strptime(end_date, '%Y-%m-%d')
@@ -175,7 +166,6 @@ class RawDataRecovery:
 
     def transform_enhanced_artist(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """Transform EnhancedArtist to pipeline format"""
-        # Parse metadata and external_urls if stringified
         metadata = self._parse_metadata_field(raw_data)
         external_urls = self._parse_json_field(raw_data.get('external_urls'), {})
 
@@ -194,7 +184,6 @@ class RawDataRecovery:
 
     def transform_enhanced_setlist(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """Transform EnhancedSetlist to pipeline format"""
-        # Parse metadata and external_urls if stringified
         metadata = self._parse_metadata_field(raw_data)
         external_urls = self._parse_json_field(raw_data.get('external_urls'), {})
 
@@ -226,7 +215,6 @@ class RawDataRecovery:
 
     def transform_enhanced_track(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """Transform EnhancedTrack to pipeline format"""
-        # Parse external_urls if stringified
         external_urls = self._parse_json_field(raw_data.get('external_urls'), {})
 
         return {
@@ -285,7 +273,6 @@ class RawDataRecovery:
 
     def transform_enhanced_track_adjacency(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """Transform EnhancedTrackAdjacency to track_adjacency"""
-        # Parse external_urls if stringified
         external_urls = self._parse_json_field(raw_data.get('external_urls'), {})
 
         return {
@@ -329,7 +316,7 @@ class RawDataRecovery:
         scrape_type = scrape_record['scrape_type']
         raw_data = scrape_record['raw_data']
 
-        # asyncpg returns JSONB as dict directly, but handle string case defensively
+        # See ADR-086: handle both dict and stringified JSONB defensively
         if isinstance(raw_data, str):
             try:
                 raw_data = json.loads(raw_data)
@@ -337,7 +324,6 @@ class RawDataRecovery:
                 logger.error(f"Invalid JSON in raw_data for {scrape_type}: {e}")
                 return None
 
-        # Validate that raw_data is now a dict
         if not isinstance(raw_data, dict):
             logger.error(f"raw_data is not a dict for {scrape_type}: {type(raw_data)}")
             return None
@@ -375,7 +361,6 @@ class RawDataRecovery:
             items: List of transformed items
             batch_size: Number of items to process per batch
         """
-        # Group items by type for efficient batch processing
         items_by_type = defaultdict(list)
         for item in items:
             item_type = item.get('item_type')
@@ -383,34 +368,28 @@ class RawDataRecovery:
                 items_by_type[item_type].append(item)
 
         async with self.connection_pool.acquire() as conn:
-            # Process in dependency order: artists -> tracks -> playlists -> relationships
+            # See ADR-086: insert in FK dependency order artists -> tracks -> playlists -> relationships
 
-            # 1. Insert artists
             if items_by_type['artist']:
                 logger.info(f"Inserting {len(items_by_type['artist'])} artists...")
                 await self._insert_artists(conn, items_by_type['artist'])
 
-            # 2. Insert tracks
             if items_by_type['track']:
                 logger.info(f"Inserting {len(items_by_type['track'])} tracks...")
                 await self._insert_tracks(conn, items_by_type['track'])
 
-            # 3. Insert playlists
             if items_by_type['playlist']:
                 logger.info(f"Inserting {len(items_by_type['playlist'])} playlists...")
                 await self._insert_playlists(conn, items_by_type['playlist'])
 
-            # 4. Insert track_artists (requires artists and tracks to exist)
             if items_by_type['track_artist']:
                 logger.info(f"Inserting {len(items_by_type['track_artist'])} track_artists...")
                 await self._insert_track_artists(conn, items_by_type['track_artist'])
 
-            # 5. Insert playlists
             if items_by_type['playlist_track']:
                 logger.info(f"Inserting {len(items_by_type['playlist_track'])} playlist_tracks...")
                 await self._insert_playlist_tracks(conn, items_by_type['playlist_track'])
 
-            # 6. Insert song_adjacency (requires tracks to exist)
             if items_by_type['track_adjacency']:
                 logger.info(f"Inserting {len(items_by_type['track_adjacency'])} song_adjacencies...")
                 await self._insert_adjacencies(conn, items_by_type['track_adjacency'])
@@ -499,14 +478,12 @@ class RawDataRecovery:
                 if not track_name or not artist_name:
                     continue
 
-                # Get artist ID (create if doesn't exist)
                 artist_id = await conn.fetchval(
                     "SELECT artist_id FROM artists WHERE name = $1 LIMIT 1",
                     artist_name
                 )
 
                 if not artist_id:
-                    # Artist doesn't exist, create it
                     artist_id = await conn.fetchval("""
                         INSERT INTO artists (name)
                         VALUES ($1)
@@ -514,7 +491,6 @@ class RawDataRecovery:
                         RETURNING artist_id
                     """, artist_name)
 
-                # Get track ID
                 track_id = await conn.fetchval(
                     "SELECT id FROM tracks WHERE title = $1 LIMIT 1",
                     track_name
@@ -524,7 +500,6 @@ class RawDataRecovery:
                     logger.debug(f"Track not found for track_artist: {track_name}")
                     continue
 
-                # Map artist_role to lowercase for database enum
                 role_map = {
                     'Primary': 'primary',
                     'Featured': 'featured',
@@ -533,7 +508,6 @@ class RawDataRecovery:
                 }
                 db_role = role_map.get(artist_role, 'primary')
 
-                # Insert track_artist relationship
                 await conn.execute("""
                     INSERT INTO track_artists (track_id, artist_id, role)
                     VALUES ($1, $2, $3)
@@ -557,7 +531,6 @@ class RawDataRecovery:
                 if not name:
                     continue
 
-                # Convert date string to date object if needed
                 event_date = playlist.get('event_date') or playlist.get('set_date')
                 if event_date and isinstance(event_date, str):
                     try:
@@ -608,7 +581,6 @@ class RawDataRecovery:
                 if not playlist_name or not track_name or position is None:
                     continue
 
-                # Get playlist ID
                 playlist_id = await conn.fetchval(
                     "SELECT playlist_id FROM playlists WHERE name = $1 LIMIT 1",
                     playlist_name
@@ -618,7 +590,6 @@ class RawDataRecovery:
                     logger.debug(f"Playlist not found: {playlist_name}")
                     continue
 
-                # Get track ID
                 track_id = await conn.fetchval(
                     "SELECT id FROM tracks WHERE title = $1 LIMIT 1",
                     track_name
@@ -654,7 +625,6 @@ class RawDataRecovery:
                 if not track1_name or not track2_name or track1_name == track2_name:
                     continue
 
-                # Get track IDs
                 track1_id = await conn.fetchval(
                     "SELECT id FROM tracks WHERE title = $1 LIMIT 1",
                     track1_name
@@ -667,7 +637,7 @@ class RawDataRecovery:
                 if not track1_id or not track2_id:
                     continue
 
-                # Ensure song_id_1 < song_id_2 for CHECK constraint
+                # See ADR-086: order song_id_1 < song_id_2 to satisfy CHECK constraint
                 if str(track1_id) > str(track2_id):
                     track1_id, track2_id = track2_id, track1_id
 
@@ -717,14 +687,12 @@ class RawDataRecovery:
         logger.info(f"Dry run: {dry_run}")
         logger.info("=" * 80)
 
-        # Fetch raw scrape records
         raw_scrapes = await self.fetch_raw_scrapes(start_date, end_date, limit)
 
         if not raw_scrapes:
             logger.warning("No raw scrape data found in specified date range")
             return
 
-        # Transform all items
         logger.info("Transforming raw data to pipeline format...")
         transformed_items = []
         for record in raw_scrapes:
@@ -741,14 +709,12 @@ class RawDataRecovery:
             logger.info("DRY RUN - Skipping database insertion")
             logger.info(f"Sample transformed item: {json.dumps(transformed_items[0], indent=2, default=str)}")
         else:
-            # Insert items in batches
             logger.info("Inserting items into database...")
             for i in range(0, len(transformed_items), batch_size):
                 batch = transformed_items[i:i + batch_size]
                 logger.info(f"Processing batch {i // batch_size + 1} ({len(batch)} items)...")
                 await self.insert_items_directly(batch, batch_size)
 
-        # Print statistics
         logger.info("=" * 80)
         logger.info("RAW DATA RECOVERY - COMPLETE")
         logger.info("=" * 80)
@@ -781,7 +747,6 @@ async def main():
 
     args = parser.parse_args()
 
-    # Validate secrets
     logger.info("Validating secrets...")
     if not validate_secrets():
         logger.error("❌ Required secrets missing - cannot start recovery")

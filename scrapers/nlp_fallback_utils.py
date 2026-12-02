@@ -28,10 +28,8 @@ from prometheus_client import Counter
 
 logger = logging.getLogger(__name__)
 
-# NLP processor configuration
 NLP_PROCESSOR_URL = "http://nlp-processor:8021"
 
-# Prometheus metrics for tracking extraction methods
 extraction_method_used = Counter(
     'scraper_extraction_method_total',
     'Extraction methods used by scrapers',
@@ -52,14 +50,11 @@ async def extract_text_from_html(html: str) -> str:
     try:
         soup = BeautifulSoup(html, 'html.parser')
 
-        # Remove unwanted elements
         for element in soup(['script', 'style', 'nav', 'footer', 'header', 'iframe', 'noscript']):
             element.decompose()
 
-        # Extract text with line breaks
         text = soup.get_text(separator='\n', strip=True)
 
-        # Clean up excessive whitespace
         text = re.sub(r'\n\s*\n', '\n\n', text)
         text = re.sub(r'[ \t]+', ' ', text)
 
@@ -67,7 +62,7 @@ async def extract_text_from_html(html: str) -> str:
 
     except Exception as e:
         logger.error(f"Error extracting text from HTML: {e}")
-        return html  # Return raw HTML as fallback
+        return html
 
 
 async def extract_via_nlp(
@@ -135,31 +130,26 @@ async def basic_regex_extraction(text: str, url: Optional[str] = None) -> List[D
     """
     tracks = []
 
-    # Pattern 1: Timestamped with brackets [00:00] Artist - Track
     pattern1 = re.compile(
         r'\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*[–\-−—]\s*([^–\-−—\n]+?)\s*[–\-−—]\s*([^\n]+)',
         re.MULTILINE
     )
 
-    # Pattern 2: Numbered tracks: 1. Artist - Track or 01. Artist - Track
     pattern2 = re.compile(
         r'^\s*(\d+)\.\s*([^–\-−—\n]+?)\s*[–\-−—]\s*([^\n]+)',
         re.MULTILINE
     )
 
-    # Pattern 3: Simple timestamp format: 00:00 Artist - Track
     pattern3 = re.compile(
         r'(\d{1,2}:\d{2}(?::\d{2})?)\s+([^–\-−—\n]+?)\s*[–\-−—]\s*([^\n]+)',
         re.MULTILINE
     )
 
-    # Pattern 4: No prefix, just Artist - Track (must have capital letter)
     pattern4 = re.compile(
         r'(?:^|\n)([A-Z][^–\-−—\n]{2,40}?)\s*[–\-−—]\s*([A-Z][^\n]{2,100})',
         re.MULTILINE
     )
 
-    # Try patterns in order of reliability
     for pattern_name, pattern in [
         ('timestamped_brackets', pattern1),
         ('numbered', pattern2),
@@ -167,7 +157,7 @@ async def basic_regex_extraction(text: str, url: Optional[str] = None) -> List[D
     ]:
         matches = pattern.findall(text)
 
-        if matches and len(matches) >= 3:  # Require at least 3 matches
+        if matches and len(matches) >= 3:
             logger.info(f"Found {len(matches)} tracks using pattern: {pattern_name}")
 
             for idx, match in enumerate(matches):
@@ -191,17 +181,15 @@ async def basic_regex_extraction(text: str, url: Optional[str] = None) -> List[D
                         'extraction_method': f'regex_{pattern_name}'
                     })
 
-            return tracks[:50]  # Limit to 50 tracks
+            return tracks[:50]
 
-    # Try pattern 4 only if others failed
     matches = pattern4.findall(text)
-    if matches and len(matches) >= 5:  # Require more matches for this pattern
+    if matches and len(matches) >= 5:
         logger.info(f"Found {len(matches)} tracks using simple Artist - Track pattern")
 
         for idx, match in enumerate(matches):
             artist, track_title = match
 
-            # Filter out likely false positives
             if len(artist) < 2 or len(track_title) < 3:
                 continue
             if any(x in artist.lower() for x in ['download', 'subscribe', 'follow', 'listen']):
@@ -261,7 +249,6 @@ async def scrape_with_nlp_fallback(
         "error": None
     }
 
-    # Try primary method
     try:
         logger.info(f"[{scraper_name}] Attempting primary method: {method_name}")
         tracks = await primary_method(url)
@@ -272,7 +259,6 @@ async def scrape_with_nlp_fallback(
             result["success"] = True
             result["confidence"] = 1.0
 
-            # Record metrics
             extraction_method_used.labels(
                 scraper=scraper_name,
                 method=method_name,
@@ -286,14 +272,12 @@ async def scrape_with_nlp_fallback(
         logger.warning(f"[{scraper_name}] Primary method '{method_name}' failed: {e}")
         result["error"] = str(e)
 
-        # Record failure
         extraction_method_used.labels(
             scraper=scraper_name,
             method=method_name,
             success='false'
         ).inc()
 
-    # Try NLP fallback if enabled
     if enable_nlp:
         try:
             logger.info(f"[{scraper_name}] Attempting NLP fallback for {url}")
@@ -302,10 +286,8 @@ async def scrape_with_nlp_fallback(
                 response = await client.get(url, follow_redirects=True)
                 response.raise_for_status()
 
-                # Extract clean text from HTML
                 text = await extract_text_from_html(response.text)
 
-                # Send to NLP processor
                 tracks = await extract_via_nlp(text, url)
 
                 if tracks and len(tracks) > 0:
@@ -315,7 +297,6 @@ async def scrape_with_nlp_fallback(
                     result["confidence"] = 0.7
                     result["error"] = None
 
-                    # Record metrics
                     extraction_method_used.labels(
                         scraper=scraper_name,
                         method='nlp',
@@ -328,19 +309,16 @@ async def scrape_with_nlp_fallback(
         except Exception as e:
             logger.warning(f"[{scraper_name}] NLP fallback failed: {e}")
 
-            # Record failure
             extraction_method_used.labels(
                 scraper=scraper_name,
                 method='nlp',
                 success='false'
             ).inc()
 
-    # Try regex fallback if enabled
     if enable_regex:
         try:
             logger.info(f"[{scraper_name}] Attempting regex fallback for {url}")
 
-            # Fetch page if not already fetched
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.get(url, follow_redirects=True)
                 response.raise_for_status()
@@ -355,7 +333,6 @@ async def scrape_with_nlp_fallback(
                 result["confidence"] = 0.5
                 result["error"] = None
 
-                # Record metrics
                 extraction_method_used.labels(
                     scraper=scraper_name,
                     method='regex',
@@ -368,14 +345,12 @@ async def scrape_with_nlp_fallback(
         except Exception as e:
             logger.error(f"[{scraper_name}] Regex fallback failed: {e}")
 
-            # Record failure
             extraction_method_used.labels(
                 scraper=scraper_name,
                 method='regex',
                 success='false'
             ).inc()
 
-    # All methods failed
     logger.error(f"[{scraper_name}] All extraction methods failed for {url}")
     result["error"] = result["error"] or "All extraction methods failed"
     return result
@@ -398,15 +373,12 @@ async def enhance_tracks_with_metadata(
         Enhanced track list with metadata
     """
     for track in tracks:
-        # Add source information
         track.setdefault('source', source_platform)
         track.setdefault('source_url', source_url)
 
-        # Ensure required fields exist
         track.setdefault('item_type', 'playlist_track')
         track.setdefault('position', tracks.index(track) + 1)
 
-        # Clean up artist and track names
         if 'artist_name' in track:
             track['artist_name'] = track['artist_name'].strip()
         if 'track_name' in track:

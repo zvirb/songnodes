@@ -7,7 +7,6 @@ import subprocess
 import time
 from datetime import datetime
 
-# All 20 discovered MixesDB playlist URLs
 PLAYLIST_URLS = [
     "https://www.mixesdb.com/w/2013-12-30_-_Eddie_Halliwell_-_Fire_It_Up_(FIUR_235)_(Best_Of_2013)",
     "https://www.mixesdb.com/w/2013-10-02_-_Martin_Solveig_@_1Live_-_Zweiter.Zehnter,_Nachtresidenz,_D%C3%BCsseldorf",
@@ -38,13 +37,11 @@ def run_batch_scrape():
     print(f"Start Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print(f"{'='*80}\n")
 
-    # Join all URLs with commas for the start_urls parameter
     urls_string = ','.join(PLAYLIST_URLS)
 
     print(f"📋 Processing {len(PLAYLIST_URLS)} playlists...")
     print(f"⏱️  Estimated time: ~{len(PLAYLIST_URLS) * 1} minutes (with 15s rate limiting)\n")
 
-    # Build the scrapy command
     cmd = [
         'scrapy', 'crawl', 'mixesdb',
         '-a', f'start_urls={urls_string}'
@@ -55,11 +52,10 @@ def run_batch_scrape():
 
     start_time = time.time()
 
-    # Execute the scraping job
     try:
         result = subprocess.run(
             cmd,
-            capture_output=False,  # Let output stream to console
+            capture_output=False,
             text=True,
             check=True
         )

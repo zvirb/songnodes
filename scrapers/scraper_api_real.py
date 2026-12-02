@@ -1,13 +1,3 @@
-# ============================================================================
-# LEGACY FILE - NOT USED IN PRODUCTION
-# ============================================================================
-# This file is part of the legacy scraper_api_* family which is NOT used in
-# docker-compose.yml. These files have been superseded by modern Scrapy-based
-# spiders in the spiders/ directory.
-#
-# Retained for historical reference and potential future migration.
-# See: /mnt/my_external_drive/programming/songnodes/scrapers/LEGACY_SCRAPERS_README.md
-# ============================================================================
 """
 FastAPI wrapper for 1001Tracklists scraper
 Handles both targeted and URL-based scraping modes
@@ -27,13 +17,11 @@ import time
 import re
 from urllib.parse import urlparse
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="1001Tracklists Scraper", version="2.0.0")
 
-# Prometheus metrics
 scrape_requests_total = Counter(
     'scraper_1001tl_requests_total',
     'Total scrape requests',
@@ -105,23 +93,18 @@ async def scrape_url(request: ScrapeRequest):
     status = "error"
 
     try:
-        # Build scrapy command
         cmd = [
             "scrapy", "crawl", "1001tracklists",
             "-L", "INFO",
             "-s", "LOG_ENABLED=1"
         ]
 
-        # Determine mode based on URL presence
         if request.url:
             safe_url = _validate_start_url(request.url)
             logger.info(f"URL provided: {safe_url}")
-            # If it's a search URL, extract the query and use targeted mode
-            # If it's a tracklist URL, pass it as start_urls
             if '/search' in safe_url or 'main_search' in safe_url:
                 logger.info("Search URL detected - using targeted mode to scrape search results")
                 cmd.extend(["-a", "search_mode=targeted"])
-                # Extract search query from URL if possible
                 import urllib.parse
                 parsed = urllib.parse.urlparse(request.url)
                 params = urllib.parse.parse_qs(parsed.query)
@@ -135,31 +118,24 @@ async def scrape_url(request: ScrapeRequest):
                 cmd.extend(["-a", f"start_urls={safe_url}"])
                 cmd.extend(["-a", "search_mode=targeted"])
             else:
-                # For DJ profile URLs or other pages, use discovery on that specific page
                 logger.info("Using targeted mode with custom start URL")
                 cmd.extend(["-a", f"start_urls={safe_url}"])
                 cmd.extend(["-a", "search_mode=discovery"])
         else:
-            # Run in targeted mode (spider's default behavior)
-            # This requires target tracks to be in the database
             cmd.extend(["-a", "search_mode=targeted"])
             logger.info("No URL provided, running in targeted mode")
 
-        # Add force run to bypass quota checks
         cmd.extend(["-a", "force_run=true"])
 
-        # Set output file
         output_file = f"/tmp/{task_id}_1001tl.json"
         cmd.extend(["-o", output_file])
 
         logger.info(f"Executing command: {' '.join(cmd)}")
 
-        # Timeout: Use env var for manual CAPTCHA solving (default 30 min for non-headless mode)
         headless = os.getenv('TRACKLISTS_1001_HEADLESS', 'True').lower() == 'true'
-        default_timeout = 300 if headless else 1800  # 5 min headless, 30 min with GUI
+        default_timeout = 300 if headless else 1800
         timeout_seconds = int(os.getenv('SCRAPER_TIMEOUT', default_timeout))
 
-        # Run the spider
         result = subprocess.run(
             cmd,
             capture_output=True,
@@ -168,23 +144,19 @@ async def scrape_url(request: ScrapeRequest):
             timeout=timeout_seconds
         )
 
-        # Log output for debugging
         if result.stdout:
             logger.info(f"Spider stdout: {result.stdout[:500]}")
         if result.stderr:
             logger.warning(f"Spider stderr: {result.stderr[:500]}")
 
-        # Check if spider ran successfully
         if result.returncode != 0:
             error_msg = result.stderr or result.stdout or "Unknown error"
             logger.error(f"Scrapy failed with code {result.returncode}: {error_msg}")
 
-            # Track error metrics
             duration = time.time() - start_time
             scrape_requests_total.labels(status='error').inc()
             scrape_duration_seconds.labels(status='error').observe(duration)
 
-            # Don't raise 500 error, return structured response
             return {
                 "status": "error",
                 "task_id": task_id,
@@ -192,11 +164,9 @@ async def scrape_url(request: ScrapeRequest):
                 "returncode": result.returncode
             }
 
-        # Check if output file was created
         output_exists = os.path.exists(output_file)
         output_size = os.path.getsize(output_file) if output_exists else 0
 
-        # Count items if output file exists
         items_count = 0
         if output_exists and output_size > 0:
             try:
@@ -207,7 +177,6 @@ async def scrape_url(request: ScrapeRequest):
             except Exception as e:
                 logger.warning(f"Could not count items in output file: {e}")
 
-        # Track success metrics
         status = "success"
         duration = time.time() - start_time
         scrape_requests_total.labels(status='success').inc()

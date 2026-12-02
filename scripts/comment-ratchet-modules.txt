@@ -97,3 +97,4 @@ documentation
 services/common
 scrapers/spiders
 services/rest_api
+scrapers

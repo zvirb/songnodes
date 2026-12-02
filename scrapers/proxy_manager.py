@@ -26,7 +26,7 @@ class ProxyStatus(Enum):
 class ProxyInfo:
     """Proxy configuration and statistics"""
     url: str
-    protocol: str = "http"  # http, https, socks5
+    protocol: str = "http"
     username: Optional[str] = None
     password: Optional[str] = None
     status: ProxyStatus = ProxyStatus.UNTESTED
@@ -67,9 +67,9 @@ class ProxyManager:
         self,
         proxies: List[Dict[str, Any]] = None,
         health_check_url: str = "https://httpbin.org/ip",
-        health_check_interval: int = 300,  # 5 minutes
+        health_check_interval: int = 300,
         max_consecutive_failures: int = 3,
-        cooldown_period: int = 600,  # 10 minutes
+        cooldown_period: int = 600,
         enable_health_checks: bool = True
     ):
         """
@@ -91,7 +91,6 @@ class ProxyManager:
         self.enable_health_checks = enable_health_checks
         self._health_check_task: Optional[asyncio.Task] = None
 
-        # Initialize proxies
         if proxies:
             for proxy_config in proxies:
                 self.add_proxy(proxy_config)
@@ -115,12 +114,10 @@ class ProxyManager:
 
         healthy = []
         for proxy in self.proxies:
-            # Check if proxy is in cooldown period
             if proxy.status == ProxyStatus.FAILED:
                 if current_time - proxy.last_used < self.cooldown_period:
-                    continue  # Still in cooldown
+                    continue
                 else:
-                    # Cooldown expired, reset to untested
                     proxy.status = ProxyStatus.UNTESTED
                     proxy.consecutive_failures = 0
 
@@ -149,22 +146,17 @@ class ProxyManager:
             return random.choice(healthy_proxies)
 
         elif strategy == "round_robin":
-            # Select least recently used
             return min(healthy_proxies, key=lambda p: p.last_used)
 
         elif strategy == "performance":
-            # Score based on success rate and response time
             def score_proxy(p: ProxyInfo) -> float:
-                # Favor high success rate and low response time
                 success_weight = p.success_rate * 0.7
-                # Normalize response time (lower is better)
                 time_weight = (1.0 / (p.avg_response_time + 0.1)) * 0.3
                 return success_weight + time_weight
 
             return max(healthy_proxies, key=score_proxy)
 
         elif strategy == "least_used":
-            # Select proxy with lowest usage count
             return min(healthy_proxies, key=lambda p: p.success_count + p.failure_count)
 
         else:
@@ -177,13 +169,11 @@ class ProxyManager:
         proxy.consecutive_failures = 0
         proxy.last_used = time.time()
 
-        # Update average response time (exponential moving average)
         if proxy.avg_response_time == 0:
             proxy.avg_response_time = response_time
         else:
             proxy.avg_response_time = proxy.avg_response_time * 0.8 + response_time * 0.2
 
-        # Update status
         if proxy.status != ProxyStatus.HEALTHY and proxy.success_rate > 0.7:
             proxy.status = ProxyStatus.HEALTHY
             logger.info(f"Proxy {proxy.url} marked as HEALTHY")
@@ -196,7 +186,6 @@ class ProxyManager:
 
         logger.warning(f"Proxy {proxy.url} failure: {error}")
 
-        # Update status based on consecutive failures
         if proxy.consecutive_failures >= self.max_consecutive_failures:
             proxy.status = ProxyStatus.FAILED
             logger.error(f"Proxy {proxy.url} marked as FAILED after {proxy.consecutive_failures} consecutive failures")
@@ -246,19 +235,17 @@ class ProxyManager:
         while True:
             try:
                 for proxy in self.proxies:
-                    # Skip if recently checked
                     if time.time() - proxy.last_check < self.health_check_interval:
                         continue
 
                     await self.check_proxy_health(proxy)
-                    await asyncio.sleep(1)  # Small delay between checks
+                    await asyncio.sleep(1)
 
-                # Wait before next full cycle
                 await asyncio.sleep(self.health_check_interval)
 
             except Exception as e:
                 logger.error(f"Health check loop error: {e}")
-                await asyncio.sleep(60)  # Wait before retrying
+                await asyncio.sleep(60)
 
     async def start_health_checks(self):
         """Start background health checking"""
@@ -318,31 +305,23 @@ class UserAgentRotator:
     Provides realistic user agent strings for major browsers.
     """
 
-    # Common user agent strings (realistic, recent versions)
     USER_AGENTS = [
-        # Chrome on Windows
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
 
-        # Chrome on macOS
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
 
-        # Firefox on Windows
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0",
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:120.0) Gecko/20100101 Firefox/120.0",
 
-        # Firefox on macOS
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:121.0) Gecko/20100101 Firefox/121.0",
 
-        # Safari on macOS
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
 
-        # Edge on Windows
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
 
-        # Chrome on Linux
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     ]
 

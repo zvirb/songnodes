@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Dict, List, Any
 import argparse
 
-# Add paths for imports
 script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
@@ -26,10 +25,8 @@ from pipelines.enrichment_pipeline import EnrichmentPipeline
 
 def get_database_config():
     """Get database config from environment"""
-    # Try to parse from DATABASE_URL first (container mode)
     db_url = os.getenv('DATABASE_URL')
     if db_url:
-        # Parse postgresql://user:password@host:port/database
         parsed = urlparse(db_url)
         return {
             'user': parsed.username or 'musicdb_user',
@@ -39,7 +36,6 @@ def get_database_config():
             'database': parsed.path.lstrip('/') or 'musicdb'
         }
 
-    # Fallback to individual env vars
     return {
         'user': os.getenv('POSTGRES_USER', 'musicdb_user'),
         'password': (os.getenv('POSTGRES_PASSWORD') or os.getenv('DATABASE_PASSWORD')),
@@ -63,13 +59,10 @@ class ExistingTracksEnricher:
         self.dry_run = dry_run
         self.connection_pool = None
 
-        # Initialize enrichment pipeline
         self.pipeline = EnrichmentPipeline()
 
-        # Mock spider for pipeline (required by pipeline interface)
         self.mock_spider = type('MockSpider', (), {'name': 'existing_tracks_enricher'})()
 
-        # Statistics
         self.stats = {
             'total_tracks': 0,
             'tracks_processed': 0,
@@ -110,7 +103,6 @@ class ExistingTracksEnricher:
             await self.initialize()
 
         async with self.connection_pool.acquire() as conn:
-            # Get tracks needing enrichment
             query = """
             SELECT t.id, t.track_title, t.artist_name
             FROM silver_enriched_tracks t
@@ -131,7 +123,6 @@ class ExistingTracksEnricher:
                 logger.info("✅ No tracks need enrichment!")
                 return
 
-            # Process each track
             updates = []
             for idx, row in enumerate(rows, 1):
                 track_id = row['id']
@@ -140,7 +131,6 @@ class ExistingTracksEnricher:
                 logger.info(f"[{idx}/{len(rows)}] Processing: {track_title}")
 
                 try:
-                    # Create item dict for pipeline
                     item = {
                         'item_type': 'track',
                         'track_id': str(track_id),
@@ -149,10 +139,8 @@ class ExistingTracksEnricher:
                         'artist_name': row['artist_name'] or ''
                     }
 
-                    # Process through enrichment pipeline
                     enriched_item = self.pipeline.process_item(item, self.mock_spider)
 
-                    # Check if artist was extracted
                     new_artist = enriched_item.get('artist_name', '')
                     if new_artist and new_artist not in ['', 'Unknown Artist']:
                         self.stats['tracks_processed'] += 1
@@ -172,16 +160,13 @@ class ExistingTracksEnricher:
                     self.stats['errors'] += 1
                     logger.error(f"  ❌ Error processing track {track_id}: {e}")
 
-            # Apply updates to database
             if updates:
                 await self._apply_updates(conn, updates)
             else:
                 logger.info("No tracks were enriched")
 
-        # Print final statistics
         self._print_statistics()
 
-        # Print pipeline statistics
         logger.info("\n")
         self.pipeline.close_spider(self.mock_spider)
 
@@ -191,7 +176,7 @@ class ExistingTracksEnricher:
             logger.info(f"\n{'='*80}")
             logger.info("[DRY RUN] Would update the following tracks:")
             logger.info(f"{'='*80}")
-            for update in updates[:10]:  # Show first 10
+            for update in updates[:10]:
                 logger.info(f"  {update['artist_name']} - {update['original_title']}")
             if len(updates) > 10:
                 logger.info(f"  ... and {len(updates) - 10} more")
@@ -230,7 +215,6 @@ class ExistingTracksEnricher:
         else:
             logger.info(f"\n  ✓ Database records updated: {self.stats['tracks_updated']}")
 
-        # Calculate success rate
         if self.stats['total_tracks'] > 0:
             success_rate = (self.stats['artists_extracted'] / self.stats['total_tracks']) * 100
             logger.info(f"\n  Success rate: {success_rate:.1f}% ({self.stats['artists_extracted']}/{self.stats['total_tracks']})")
@@ -250,14 +234,11 @@ async def main():
 
     args = parser.parse_args()
 
-    # Determine dry-run mode
-    dry_run = not args.commit  # Default to dry-run unless --commit is specified
+    dry_run = not args.commit
 
-    # Get database config (container mode - use docker network)
     db_config = get_database_config()
     logger.info(f"Connecting to {db_config['host']}:{db_config['port']} (container mode)")
 
-    # Run enrichment
     enricher = ExistingTracksEnricher(db_config, dry_run=dry_run)
 
     try:
