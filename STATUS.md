@@ -3469,3 +3469,10 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 - Checks passed: `python -m py_compile scrapers/parser_configs/validate_configs.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt10-tests-live-comment-ratchet...HEAD` (exit 0).
 - Next task: `CMT12` (`scraper-orchestrator/`).
 <!-- SLOT:CMT11 END -->
+
+<!-- SLOT:CMT12 BEGIN -->
+### CMT12 — Comment ratchet cleanup for `scraper-orchestrator` (completed 2026-12-02)
+- Scope: Deleted 17 tautology comments in `scraper-orchestrator/enrich_existing_tracks.py`, moved Decision Record on line 54 to `docs/adr/ADR-009-standalone-enricher-spider-stub.md` (`# See ADR-009: Scrapy EnrichmentPipeline interface requires a spider stub with .name`) (17 deleted / 1 moved / 0 left), and added `scraper-orchestrator` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile scraper-orchestrator/enrich_existing_tracks.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt11-scrapers-parser-configs-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT13` (`tests/ai_proxy/`).
+<!-- SLOT:CMT12 END -->
