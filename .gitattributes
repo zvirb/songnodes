@@ -1,0 +1,8 @@
+design-system/tokens.css text eol=lf
+design-system/components/bundle.css text eol=lf
+design-system/components/bundle.js text eol=lf
+design-system/components/index.d.ts text eol=lf
+design-system/source/types/*.d.ts text eol=lf
+design-system/fonts/*.woff2 binary
+frontend/src/styles/design-system/** text eol=lf
+frontend/src/styles/design-system/fonts/*.woff2 binary
