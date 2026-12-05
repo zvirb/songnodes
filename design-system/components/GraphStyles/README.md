@@ -10,7 +10,7 @@ Link strength is drawn, not measured: line weight carries it (Links, below), and
 | Rule | Spec |
 |---|---|
 | Anchor | Now playing. With nothing playing, the selected track; with neither, the track with the most links |
-| View | Neighbourhood (default): only the anchor's neighbourhood is seated and drawn, at most `graph-hood-max` (200) tracks within `graph-hood-steps` (3) links. Whole library: every track. Chosen in GraphControls → View (DR-057) |
+| View | Neighbourhood (default): only the anchor's neighbourhood is seated and drawn, the anchor's `graph-hood-first` (35) strongest links at first and, after "+N weaker links", at most `graph-hood-max` (200) tracks, within `graph-hood-steps` (3) links. Whole library: Connected clusters (groups of `graph-cluster-min` (3) or more linked tracks, the default) or All tracks. Chosen in GraphControls → View (DR-057) |
 | Rings | Ellipses around the anchor. Ring 1 vertical radius `graph-ring-first` (58px), each next ring `graph-ring-step` (40px) further out; horizontal radius × `graph-ring-aspect` (1.7) so left-to-right labels fit |
 | Seats | Every `graph-seat-gap` (30px) of arc, at least 8 per ring, starting at 12 o'clock |
 | Seat box | Each track keeps clear its node, its state ring (r + 4) and its label as drawn at `graph-label-zoom` (1.5): label width ÷ 1.5. Now playing is always labelled, so it keeps its label clear at 100% and also the "Now" tag above it. A seat is free only if its box overlaps no other box (`SongNodes.seatBox`) |
@@ -21,7 +21,7 @@ Link strength is drawn, not measured: line weight carries it (Links, below), and
 | Refresh | Seats are kept: a live update re-seats nobody; new tracks take free seats by the same rules. Changing the anchor ("Set as now playing") re-seats everything, moving over `duration-slow` (320ms); with reduced motion they jump |
 | Pause layout | Holds every seat: links and colours still update, but new tracks wait until Resume |
 | Drag | A dropped track takes the free seat nearest the drop point and keeps it until the anchor changes |
-| Reading it | Ring = how many strong steps from the anchor, never a score. The renderer draws no ring guides (the specimen's dotted ellipses are documentation) |
+| Reading it | Ring = how many strong steps from the anchor, never a score. In Neighbourhood view the renderer draws ring guides: one faint ellipse per link step that holds a track, drawn as the specimen draws them (`sn-graph-styles__ring-guide`), under the links and nodes, never hit-testable and left out of the accessible name. None in Whole library |
 
 Same input gives the same seats. `SongNodes.ringLayout(nodes, links, {anchor, prev})` in the bundle is the reference implementation the renderer ports.
 
@@ -35,6 +35,7 @@ Background `sunk`. Nodes and links are neutral by default; node colour is a sele
 | Hovered | + 2px `fg` ring at r + 3; label shown |
 | Selected | + 3px `brand` ring at r + 4; label shown |
 | Now playing | + 3px amber `--now` ring at r + 4 and a "Now" tag above the node (30×14, `now` fill, `on-brand` 700 text); pulse: ring scales 1 → 1.9 and fades over 1.8s, removed under `prefers-reduced-motion`. Now and selected differ by hue (amber vs lavender) and the "Now" word, so no extra ring is needed |
+| Previous anchor | + 2px `line-strong` ring at r + 4 on the track that was the anchor before the last change, until the anchor changes again. Quieter than hovered (`fg`) and selected (`brand`); it marks where you came from, not a choice |
 | Path start / waypoint / finish | 3px `mod-paths` ring (waypoint dashed `4 3`, finish doubled at r + 8) + badge r 7 in `mod-paths` with `on-mod-paths` "S", "1"…, "F" |
 | Hidden by filter | whole node and its links at `opacity-faded` (0.15); not hit-testable |
 | Size | radius = clamp(4, 4 + 20 × √(links ÷ most links), 24) px. Square root so area, not radius, tracks connections |
@@ -52,7 +53,7 @@ The selected (lavender) and now (amber + "Now") rings sit on top in every mode. 
 Read token values with `getComputedStyle(document.documentElement).getPropertyValue("--fg-2")` and convert to PIXI numbers on theme change; never hard-code `0x4a90e2`.
 
 ## Labels (unchanged, DR-037)
-Artist (600) + title (400, `fg-2`), 12px body font, `fg`, 3px `sunk` halo (`paint-order: stroke`), 10px right of the node. Shown on hover, selection, now playing and for every node once zoom > 1.5 (`graph-label-zoom`); hidden while dragging. Max 40 characters, then "…". Because every seat keeps its label clear at that zoom, labels never overlap once they all show. Below it, a hovered or selected label is drawn above everything else.
+Artist (600) + title (400, `fg-2`), 12px body font, `fg`, 3px `sunk` halo (`paint-order: stroke`), 10px right of the node. Always shown on hover, selection, now playing and the anchor; hidden while dragging. Other labels follow three zoom tiers: below 60% (`graph-label-tier-low`) none; from 60% to 140% the labels of the most-linked tracks in view, at most `graph-label-hubs` (60), each dropped if its box on screen would overlap a label already drawn; above 140% (`graph-label-tier-high`) every label in view, with the same overlap check up to 150%, where the seat boxes (`graph-label-zoom`) keep them apart. Max 40 characters, then "…". Because every seat keeps its label clear at that zoom, labels never overlap once they all show. Below it, a hovered or selected label is drawn above everything else.
 
 ## Links: strength by line weight (DR-035, DR-036)
 Strength is shown in four bands. Width carries it; opacity backs it up but never carries it alone, because faded lines that overlap darken into lines that look strong. People reliably tell apart about four line weights on a busy canvas, not a continuous range, so the old 0.5–8px scale is gone.
@@ -121,3 +122,6 @@ The canvas has an accessible name and summary ("Twelve tracks around Bicep – G
 
 ## In SongNodes
 Replaces the d3-force / PIXI force simulation in `GraphVisualization.tsx` (link distance from weight) with the ring layout; the layout runs once per anchor change and on new tracks, not every frame. Replaces the `COLORS` table in `GraphVisualization.tsx` (`selected 0xff6b35`, `hovered 0x7ed321`, `nowPlaying 0xff1744` → amber `now`, start `0x00ff00`, end `0xff0000`, 13 genre hexes) and the "Perfect Match / Compatible / Default" legend in `DJInterface/panels/PlayModePanel.tsx`, which described colours the graph didn't use.
+
+## Travel cues (1.19.0)
+When the anchor changes, after the seats have moved (`duration-slow`, 320ms): the track you came from takes the Previous anchor ring (Nodes), and one pulse runs once along the link you travelled, from the previous anchor to the new one, over `duration-slow`, in the link's own colour at full opacity. It never loops and never repeats until the anchor changes again. Under `prefers-reduced-motion` there is no pulse; the Previous anchor ring alone says where you came from. No link between the two tracks: no pulse.

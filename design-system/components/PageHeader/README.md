@@ -57,3 +57,6 @@ Replaces the ad-hoc panel titles in `SetlistBuilder`, `StatsPanel`, `DataQuality
 
 ## In the music library
 The Set builder's controls header ("Build set", "Try another take", "Save set", "Copy tracklist") maps to: Copy tracklist and Try another take as secondary, Send to TIDAL and New empty set in More actions, Build set or Save set as primary depending on state.
+
+## Every module page (1.18.0)
+Sub-pages carry the band with "› sub-page" and no separate "Back to …" control (NAV-138). The lead is the module label as in the NavDrawer (NAV-137). The AppHeader title is this page's title (NAV-136). A stamp with no known time is left out or reads "Not built yet" (DATA-164).

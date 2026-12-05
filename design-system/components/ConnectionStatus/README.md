@@ -36,3 +36,6 @@ The compact form drops `__sub` below 480px (keep it in `title`). The banner wrap
 
 ## In SongNodes
 Replaces the connection text in `LiveDataLoader.tsx` and the WebSocket status in `PerformanceMonitor.tsx`; used by the planned monitoring dashboard.
+
+## Where the state comes from (1.18.0)
+The state is read from the app's own requests (FBK-091). Browser offline → `offline`. Latest REST or graph API request failed (network error or 5xx) and none has succeeded since → `partial`, "SongNodes API unreachable". Otherwise empty. `navigator.onLine` alone never shows a healthy state.

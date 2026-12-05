@@ -282,7 +282,7 @@
   .sn-graph-controls__group .sn-btn { min-width: var(--touch-min); min-height: var(--touch-min); }
   .sn-graph-controls__zoom { display: none; }
   .sn-graph-controls__colour { left: var(--space-2); right: var(--space-2); top: 44px; width: auto; }
-  .sn-graph-controls__colour .sn-seg button { min-height: 38px; }
+  .sn-graph-controls__colour .sn-seg button { min-height: var(--touch-min); }
   .sn-graph-controls__mini { display: none; }
   .sn-graph-controls__layers { right: auto; left: 0; bottom: calc(100% + var(--space-2)); }
   .sn-graph-controls__edge--key-sample { opacity: 1; }

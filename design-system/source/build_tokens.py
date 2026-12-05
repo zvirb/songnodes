@@ -291,7 +291,12 @@ GRAPH = [("graph-edge-w-1","1px","Link width, Weak band (below the first fitted 
          ("graph-seat-gap","30px","Ring layout: arc length between neighbouring seats on a ring (at least 8 seats per ring)."),
          ("graph-label-zoom","1.5","Zoom at which every label shows; each seat keeps clear the node plus its label as drawn at this zoom."),
          ("graph-hood-steps","3","Neighbourhood view: tracks at most this many links from the anchor are shown (GraphControls, View)."),
-         ("graph-hood-max","200","Neighbourhood view: at most this many tracks, strongest links first, so Fit holds them at 25% or more in the narrowest graph canvas.")]
+         ("graph-hood-max","200","Neighbourhood view: at most this many tracks, strongest links first, so Fit holds them at 25% or more in the narrowest graph canvas."),
+         ("graph-hood-first","35","Neighbourhood view, first view: the anchor and its this-many strongest links. \"+N weaker links\" then shows the rest, up to graph-hood-max."),
+         ("graph-cluster-min","3","Whole library view, Connected clusters: a group of linked tracks is drawn when it holds at least this many tracks."),
+         ("graph-label-tier-low","0.6","Label tiers: below this zoom no label shows except hover, selection, now playing and the anchor."),
+         ("graph-label-tier-high","1.4","Label tiers: above this zoom every label in view shows (detail labels). Between the two tiers only hub labels show."),
+         ("graph-label-hubs","60","Label tiers, middle tier: at most this many labels in view, most-linked tracks first, each dropped if it would overlap one already drawn.")]
 
 # 1.11.0: imported from LedgerSchedule v5.5 (stroke-mark, dash, dash-gap; tokens v22) and v5.9 (LiveChange timings, LS_LIVE 1.0), 8 Nov 2026.
 SIZE += [("stroke-mark","1.5px","Edge of a chart mark and a dashed what-if or reference outline (from LedgerSchedule v5.5)."),
@@ -358,7 +363,7 @@ for _g in TYPE["groups"]:
                       ("fw-" + _s["name"], str(_s["fontWeight"]), "Font weight of the %s style." % _s["name"])]
 
 tok = {
- "name": "SongNodes", "version": "1.17.0",
+ "name": "SongNodes", "version": "1.19.0",
  "meta": {"source": "Decisions page 24 Oct 2026 + songnodes repo audit + Naarm Set Builder", "generator": "source/build_tokens.py"},
  "color": {"themes": [{"id": t, "name": n} for t, n in THEMES], "tokens": tokens},
  "type": TYPE,

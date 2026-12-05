@@ -7,16 +7,16 @@
 | 02-information-architecture.md | 60 |
 | 03-colour.md | 124 |
 | 04-typography.md | 88 |
-| 05-layout.md | 93 |
+| 05-layout.md | 94 |
 | 06-interaction-accessibility.md | 108 |
-| 07-feedback-status.md | 76 |
+| 07-feedback-status.md | 78 |
 | 08-motion.md | 64 |
 | 08-motion.md (When the data changes under you), components/LiveChange/README.md | 21 |
-| 09-cognitive-load.md | 89 |
-| 10-navigation.md | 133 |
-| 11-data-display.md | 161 |
-| 12-inputs.md | 149 |
-| 13-page-patterns.md | 80 |
+| 09-cognitive-load.md | 90 |
+| 10-navigation.md | 136 |
+| 11-data-display.md | 163 |
+| 12-inputs.md | 150 |
+| 13-page-patterns.md | 81 |
 | 14-identity-icons.md | 43 |
 | 15-print-export.md | 81 |
 | 16-platform.md | 78 |
@@ -36,9 +36,13 @@
 | README.md | 64 |
 | components/Button/README.md | 2 |
 | components/CardFlag/README.md | 20 |
+| components/ConnectionStatus/README.md | 1 |
 | components/Diagnostics/README.md | 30 |
 | components/Dialog/README.md | 2 |
+| components/ErrorState/README.md | 1 |
 | components/FigureTile/README.md | 18 |
+| components/GraphControls/README.md | 2 |
+| components/GraphStyles/README.md | 4 |
 | components/Heatmap/README.md | 5 |
 | components/InfoTip/README.md | 12 |
 | components/Outbox/README.md | 25 |
@@ -58,6 +62,6 @@
 | components/Toast/README.md | 6 |
 | components/WorkQueue/README.md | 10 |
 
-Total rules: 2147
+Total rules: 2166
 Schema/format errors: 0
 History items segregated: 166

@@ -1,0 +1,72 @@
+[
+ {
+  "origin": "chat:2026-12-05-interface-review:IR7-buy-list-values",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "IR7: Buy list shows only values the source supplied (DATA-165; AGENTS.md rule 8)",
+  "observation": "BuyListPage.tsx:68 sets price to the constant \"$2.49\" for every row and derives \"Matched\" from the presence of a Beatport id alone; rendered 5 Dec 2026 every one of 294 rows showed $2.49 and Matched.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "No literal price is assigned in BuyListPage.tsx; the Price column shows the price from the library data for that row, an en dash in span.sn-none where the source has none, and the column is not rendered while no row has a price",
+   "The Beatport check pill shows a state only when the data carries one; a row with no check result shows an en dash, never \"Matched\"",
+   "E:\\musicLibrary is read only and Beatport is never called",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/BuyListPage.tsx"
+  ],
+  "dependencies": [
+   "WQ00232-c920126600204dfd96c2ce37d8c2a236"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR8-phone-height",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR8: keep Library and Key & mood under ten screens tall on a phone (LAY-096, RSP-009)",
+  "observation": "Rendered 5 Dec 2026 at 390 x 844 with the library fixture: /library was 40,315px tall and /harmony 40,201px (150 track cards each, about 48 screens).",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "At 390 x 844 document.documentElement.scrollHeight is at most 8,440px on /library and /harmony on first load with the library fixture",
+   "The card list stops at the number of cards that fits and a ShowMore (\"Show 25 more\", design-system/components/ShowMore/README.md) reveals the rest; the count line still says how many match",
+   "Desktop (1440px) table behaviour is unchanged",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+   "file:frontend/src/features/camelot/CamelotPage.tsx",
+   "file:frontend/src/features/camelot/camelot.css"
+  ],
+  "dependencies": [
+   "WQ00234-410826a3d9f040158f29086710a6981e",
+   "WQ00231-80001bd2968842e5bc6421142d38802e"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR9-signed-out-header",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "IR9: signed-out pages show the wordmark-only header (PAT-081, NAV-136)",
+  "observation": "Rendered 5 Dec 2026: /login sat inside the full AppHeader with the menu button, the title \"SongNodes: Home\", the Live pill, Search and More actions.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "On /login the AppHeader holds the wordmark and no button, page title, ConnectionStatus or search; the NavDrawer cannot be opened there",
+   "Signed-in routes are unchanged; LoginPage.test.tsx passes or is updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/shell/AppShell.tsx",
+   "file:frontend/src/features/auth/LoginPage.tsx",
+   "file:frontend/src/features/auth/LoginPage.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00230-59fe5ad80d5d4604a8627c58917ee97b"
+  ]
+ }
+]

@@ -147,3 +147,9 @@ Spotify and TIDAL return to `/callback/spotify` and `/oauth/callback`. No shell.
 ## PrintSheet
 
 A print-only layout of a set or a list; see Print and export. Light theme, no shell, A4 portrait, traceability footer.
+
+## Signed-out pages (1.18.0)
+
+From the interface review of 5 Dec 2026 (PAT-081).
+
+Sign in and the OAuth return show the AppHeader with the wordmark only. No menu button, page title, connection status, search or More actions: none of them works before sign-in.

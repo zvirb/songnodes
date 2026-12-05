@@ -32,3 +32,6 @@ The name is one text run ("Bicep – Glue"). Service links have an aria-label na
 
 ## In SongNodes / the music library
 Replaces the identity block in `SetlistBuilder/TrackListItem.tsx`, track rows in `TrackSearch.tsx`, `MobileTrackExplorer.tsx` and `TargetTracksManager.tsx`, and the crate Track and Links columns in the Naarm Set Builder.
+
+## The dash (decision, 5 Dec 2026)
+The en dash between artist and title is a decorative mark, not text: it keeps its fainter colour and is not held to the text contrast minimum. Artist and title carry the meaning and meet it.

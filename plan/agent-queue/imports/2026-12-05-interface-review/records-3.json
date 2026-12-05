@@ -1,0 +1,120 @@
+[
+ {
+  "origin": "chat:2026-12-05-interface-review:IR13-pipeline-loading",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR13: Pipeline health shows loading as loading and maps raw states to words (FBK-003, FBK-007, FBK-072; SongNodes.status mapping in the design system README)",
+  "observation": "Seen 5 Dec 2026 on the running stack: before the first answer /pipeline showed \"Offline\" and \"Live telemetry unavailable. The REST API did not answer /api/v1/jobs or /api/v1/outbox/status\" although the API answered in about 90 ms; the Last run pill showed the raw value \"found_nothing\"; while loading the Last run pill read \"– –\"; the page carries its own \"Live\" status under the PageHeader as well as the header status.",
+  "source": "Markus in chat Sat 5 Dec 2026: review with real data on the running stack (report tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Until the first telemetry answer or a real failure the page shows LoadingState or Skeleton tiles; \"Offline\" and \"Live telemetry unavailable\" appear only after a request has failed",
+   "No raw backend state is visible: every pill on /pipeline goes through the existing state map (found_nothing reads \"Found nothing\"); no pill reads \"– –\"",
+   "The page-level \"Live\" status under the PageHeader is removed; the header ConnectionStatus is the one status (FBK-091 as built by its task)",
+   "ScraperProgressPage.test.tsx covers: loading shows no failure words; found_nothing renders \"Found nothing\"",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/pages/ScraperProgressPage.tsx",
+   "file:frontend/src/pages/ScraperProgressPage.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00233-fda7cd00f68746499710676eca406e1f"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR14-runs-loading",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR14: Run history shows no counts until the runs have loaded, and loads promptly (FBK-003, DATA-165)",
+  "observation": "Seen 5 Dec 2026: for more than 11 s after a full load /pipeline/runs showed \"0 records\", \"All runs (0)\", \"Running (0)\" and \"Loading records…\" while /api/v1/jobs?limit=200 answered 200 in 91 ms (107 kB, 200 jobs); it then showed 50 records.",
+  "source": "Markus in chat Sat 5 Dec 2026: review with real data on the running stack (report tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "While loading, the record count and the filter chips show no number (or a skeleton); they never show 0 before the answer",
+   "Find why the table stays on \"Loading records…\" for seconds after the request has answered and fix it in RunsPage.tsx or usePipelineTelemetry.ts; on the running stack or with the pipeline fixtures the rows render within 1 s of the response",
+   "usePipelineTelemetry.test.ts passes or is extended for the cause found",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/pipeline/RunsPage.tsx",
+   "file:frontend/src/features/pipeline/usePipelineTelemetry.ts",
+   "file:frontend/src/features/pipeline/usePipelineTelemetry.test.ts"
+  ],
+  "dependencies": [
+   "WQ00232-c920126600204dfd96c2ce37d8c2a236"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR15-track-source",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR15: Track detail shows the track's real sources and one way back (DATA-165, NAV-138)",
+  "observation": "Seen 5 Dec 2026 on /track/f0100bc7-a9f6-4b53-94f1-f3d35ed73905: Source and \"Heard on\" read \"library-fixture\" while GET /api/v1/library/search returns src [\"Balance_Selections\"] for that track; a breadcrumb row (\"← Library / 3.14 (AR) / My Type of House\") sits above the module band.",
+  "source": "Markus in chat Sat 5 Dec 2026: review with real data on the running stack (report tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Source and Heard on list the track's src values from the library data, formatted as on the Library page; the string \"library-fixture\" is never shown to a person; a track with no src shows an en dash",
+   "The breadcrumb row above the band is removed; the band reads \"Library › <track title>\" and its link goes to /library",
+   "TrackDetailPage.test.tsx covers a track with src and a track without",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/trackDetail/TrackDetailPage.tsx",
+   "file:frontend/src/features/trackDetail/TrackDetailPage.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00231-80001bd2968842e5bc6421142d38802e"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR16-target-suggestions",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR16: Target tracks shows each suggestion once, no count before load, and stays under ten screens on a phone (DATA-165, FBK-003, LAY-096)",
+  "observation": "Seen 5 Dec 2026 on /sources/targets: \"Suggested for discovery\" showed identical cards two and three times (\"# Glass Eater · Lyeform\" twice, \"+10 Agility · Hyden\" three times); the count read \"0 target tracks\" while loading (414 after); at 390 x 844 the page was 10,729 px tall (12.7 screens).",
+  "source": "Markus in chat Sat 5 Dec 2026: review with real data on the running stack (report tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Suggestions with the same title and artist are shown once (or carry the detail that tells them apart, such as the mix), keyed by their id",
+   "The target count shows no number until the list has loaded",
+   "At 390 x 844 the page is at most 8,440 px tall on first load with 414 targets; the rest is behind ShowMore",
+   "TargetTracksManager.test.tsx covers duplicate suggestions and the loading count",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/components/TargetTracksManager.tsx",
+   "file:frontend/src/components/TargetTracksManager.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00233-fda7cd00f68746499710676eca406e1f"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR17-graph-overlays",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "IR17: Graph default view keeps the legend and zoom controls off the track labels (LAY-094 neighbours; design-system/components/GraphControls/README.md)",
+  "observation": "Seen 5 Dec 2026 on /graph, dark and light, 1440 x 900: the default Neighbourhood view opened at 223% zoom with the View and Colour legend and the zoom controls drawn over track labels (\"Dario Mass…\", \"Kernel Exis…\", \"Lady Starlig…\" were cut off by them).",
+  "source": "Markus in chat Sat 5 Dec 2026: review with real data on the running stack (report tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Read design-system/components/GraphControls/README.md and GraphStyles first and place the dock exactly as recorded there; if the card does not say where the legend sits relative to labels, stop and add one human-lane question instead of choosing",
+   "On first load of /graph with data no track label of the fitted view lies under the legend or the zoom controls (the fit leaves room for them, or the legend starts collapsed if the card says so)",
+   "GraphControlsDock.test.tsx passes or is extended",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/components/GraphControlsDock.tsx",
+   "file:frontend/src/components/GraphControlsDock.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00206-a28da8590012444e95ccef4e5d55c2eb"
+  ]
+ }
+]

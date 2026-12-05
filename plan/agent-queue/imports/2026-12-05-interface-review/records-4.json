@@ -1,0 +1,274 @@
+[
+ {
+  "origin": "chat:2026-12-05-interface-review:FP1-home-loading",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "FP1: Home tiles show loading as loading, and count words agree (FBK-003; LauncherCard and FigureTile cards; 01-writing plurals)",
+  "observation": "Seen 5 Dec 2026: for 5 to 10 s after load every Home tile showed an en dash for its numbers (\"– nodes\", \"– edges\", \"– tracks\") and titles without counts, then the real numbers; the Pipeline tile read \"Pipeline: 1 active jobs\".",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "While a tile's numbers are loading it shows the Skeleton form from the design system, never an en dash; an en dash appears only when the source has answered with no value",
+   "Count words follow the number: \"1 active job\", \"2 active jobs\" (use the format helper in frontend/src/lib/songnodes.tsx)",
+   "HomePage.test.tsx covers loading and the singular",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/pages/HomePage.tsx",
+   "file:frontend/src/pages/HomePage.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP2-library-table-fit",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "FP2: the Library and Buy list tables fit their box at 1440 in all three themes and keep the 8 px text inset (DR-050; 11-data-display DataTable; LAY rules for tables)",
+  "observation": "Seen 5 Dec 2026 at 1440 x 900: Library track titles were cut to 10 to 15 characters (\"Take Me To …\", \"Fuck Techno Im…\") while the last columns ran off the right edge; in booth 150 cells lay beyond the right edge on /library and 415 on /library/buy. Failing check: scripts/e2e-docker.sh --project=chromium design-rules, test \"/library keeps text at least 8px inside its box at 1440px\", error \"text 4 to 7px from the edge of its box (DR-050: needs 8px, space-2)\".",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "At 1440 x 900 in dark, light and booth no cell of the Library or Buy list table lies beyond the right edge of the table box without a visible horizontal scroll affordance, and the Track column is the widest column (titles of 30 characters show in full in dark and light)",
+   "Lower-priority columns hide or move into the row detail by the DataTable priority rules before the Track column is squeezed",
+   "The exact failing command above passes on the applied tree, or is written \"not run\" naming the task that will run it (Q020)",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+   "file:frontend/src/features/musicLibrary/musicLibrary.css",
+   "file:frontend/src/features/musicLibrary/BuyListPage.tsx"
+  ],
+  "dependencies": [
+   "WQ00240-f7c1095679cf422c8b575a8139180c86",
+   "WQ00239-fad96b1eea0f483181dd0513ab279173"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP3-review-queue-count",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "FP3: Review queue and Library agree on how many tracks need a check (DATA-165; 21-figure-pages \"each figure is worked out once\")",
+  "observation": "Seen 5 Dec 2026 with 413 library tracks: /library/review said \"Review queue is clear. All tracks have verified metadata\" with 0 in every chip, while Library and Home said \"38 need an energy check\" and Library's tile links \"Review\" to that page.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "Find which number is right (the review-queue endpoint or the library-derived count) and make both pages use the one source; the tile's Review link opens a queue that lists the same tracks it counted",
+   "The empty-state sentence is shown only when the one source says 0",
+   "A unit test covers 38 flagged tracks: tile and queue agree",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+   "file:frontend/src/features/musicLibrary/data.ts",
+   "file:frontend/src/features/musicLibrary/data.test.ts"
+  ],
+  "dependencies": [
+   "WQ00232-c920126600204dfd96c2ce37d8c2a236"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP4-set-builder-layout",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "FP4: Set builder says things in the person's words, uses the page width for Saved sets and shows its primary on a phone (01-writing; PageHeader Responsive; 13-page-patterns SetBuilderPage)",
+  "observation": "Seen 5 Dec 2026: the note under Saved sets read \"Export them as artifact_sets.json into musicLibrary/inbox/\"; Saved sets sat in the narrow left column with about 70% of the page width empty beside it; at 390 x 844 the PageHeader showed only More actions (no primary button).",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "No file name or folder path is shown as running text; the export note says what the button does in plain words and the file name appears only as the name of the download",
+   "Saved sets is laid out as 13-page-patterns SetBuilderPage records (full content width, SetCards in a grid)",
+   "At 390 wide the PageHeader shows the view's primary button stretched to fill the row, as PageHeader Responsive says",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP5-key-mood-states",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "FP5: Key & mood states match its data (DATA-165, FBK-094; 04-typography smallest size)",
+  "observation": "Seen 5 Dec 2026 with 413 tracks (283 keyed): the page said \"No energy to plot. None of these tracks has an energy value yet\" while the table beside it showed energy 4 to 8 on every row; \"In the graph\" said \"Keys found 0\"; the wheel card said \"Data source: backend\"; 48 pieces of text were 10 px.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "The energy plot draws from the same energy values the table shows; its empty state appears only when no listed track has one",
+   "\"Keys found\" counts the keyed tracks in view, or the row is left out when the graph feed has no keys",
+   "\"Data source: backend\" is removed; no text on the page is smaller than the smallest type style in 04-typography.md",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/camelot/CamelotPage.tsx",
+   "file:frontend/src/features/camelot/camelot.css",
+   "file:frontend/src/features/camelot/camelot.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00240-f7c1095679cf422c8b575a8139180c86"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP6-settings-grid",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "FP6: Settings cards sit in an even grid, stay under ten screens on a phone and show copy-me values in full (LAY-096; 13-page-patterns SettingsPage; KeyValueGrid card)",
+  "observation": "Seen 5 Dec 2026: cards of unequal height left large empty areas in the three-column grid at 1440 (page 4,606 px); at 390 x 844 the page was 11,162 px (13.2 screens); the MusicBrainz \"Required format\" and \"Recommended value\" user-agent strings were cut off (\"AppName/Version ( contact-url…\").",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "Cards in a row share a height or the grid packs without empty areas taller than one card row, as SettingsPage in 13-page-patterns records",
+   "At 390 x 844 the page is at most 8,440 px on first load (long setup instructions sit behind a Disclosure)",
+   "A value the person must copy is never truncated: it wraps or has a CopyButton",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/pages/SettingsPage.tsx",
+   "file:frontend/src/pages/SettingsPage.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP7-pipeline-words",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "FP7: Pipeline health uses words, names and formats, and one job per section (SongNodes.status and SongNodes.format in the design system README; WRT-108; 13-page-patterns MonitoringPage)",
+  "observation": "Seen 5 Dec 2026: the Workers table showed raw kinds (graph_projection_consume, audio_analysis, enrichment_backfill, scrape_targets) and an en dash as the worker name on four of six rows; a stage line read \"(graph_projection)\"; durations read \"220 s\", \"334 s\"; sources were spelled \"mixesdb\" and \"1001tracklists\" in the runs table and \"MixesDB\" elsewhere; the page was 6,308 px with seven sections, the last a second copy of the Target tracks queue with its own Add target track.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "Every backend kind and state on the page goes through one label map; no snake_case value is visible; a worker with no name shows its kind's label as the name",
+   "Durations go through the format helper (minutes and seconds); source names use one spelling from one map",
+   "The embedded target queue is replaced by a FigureTile link to /sources/targets (count and state), so the queue has one home",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/pages/ScraperProgressPage.tsx",
+   "file:frontend/src/pages/ScraperProgressPage.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00242-ea68e6f0aa29482f93b1eb2acbadb0a5"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP8-target-rows",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "FP8: Target track rows show what a person needs, 50 at a time (DATA-165; 11-data-display identifiers; ShowMore card)",
+  "observation": "Seen 5 Dec 2026: each of 414 rows showed a raw id (\"ID: 02dca74e-19ae-48e4-a513-e636f5892638\") beside \"0 transitions\"; all 414 rows were on one page (7,898 px at 1440).",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "The raw id leaves the row (it stays reachable through Copy id in the row's More actions)",
+   "The list shows its first 50 rows and offers the rest through ShowMore; the count line still says 414",
+   "TargetTracksManager.test.tsx covers the row content and ShowMore",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/components/TargetTracksManager.tsx",
+   "file:frontend/src/components/TargetTracksManager.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00245-59a275d7471e4a27bf53e9c362e033bd"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP9-login-placeholders",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "FP9: Sign in fields do not look pre-filled (12-inputs placeholder rules)",
+  "observation": "Seen 5 Dec 2026 on /login: the username field showed \"dj@songnodes.local\" and the password field eight dots as placeholders, at a weight that reads as entered values, beside a dimmed Sign in button.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline files named before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "Placeholders follow 12-inputs.md: no example that reads as a real account, no dots in the password field; the hint for the format, if any, sits under the label",
+   "LoginPage.test.tsx passes or is updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/auth/LoginPage.tsx",
+   "file:frontend/src/features/auth/LoginPage.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00241-14ea11e0900c4fad939403f3dff29728"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:E2E1-version-pin",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "E2E1: all-pages.spec.ts reads the design system version from the synced VERSION file instead of a literal",
+  "observation": "Antigravity run 5 Dec 2026, command scripts/e2e-docker.sh --project=chromium design-rules all-pages routes.smoke shell accessibility: 69 of 71 failures are tests/e2e/all-pages.spec.ts:37, expect(SongNodes.version).toBe('1.10.0'), received the current version; every check after line 37 (axe, overflow) never ran for those 69 tests.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "Line 37 compares SongNodes.version with the contents of frontend/src/styles/design-system/VERSION read at test start; no version literal remains in frontend/tests/e2e",
+   "Q020: the exact command above is run on the applied tree by a run with a tuf-boi shell and Docker and its all-pages result recorded (the 69 tests now reach their real checks; new failures they reveal are added as one task per cause), or written \"not run\" naming the e2e task that will run it"
+  ],
+  "resources": [
+   "file:frontend/tests/e2e/all-pages.spec.ts"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:E2E2-library-axe-timeout",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "E2E2: find why the accessibility check of /library in dark times out at 30 s",
+  "observation": "Antigravity run 5 Dec 2026, same command: tests/e2e/accessibility.spec.ts:30:5 \"/library in dark has no serious or critical axe violations\" failed with \"Test timeout of 30000ms exceeded\" (413 tracks, 150 rows each with an audio preview control).",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "The cause is named in the stage note (page weight, a request that never settles, or the test's wait) with the measurement that shows it",
+   "If the test's wait is the cause, fix it in accessibility.spec.ts; if the page is, add one task for the page and leave the spec unchanged",
+   "Q020: the exact test is run on the applied tree and its result recorded, or written \"not run\" naming the e2e task that will run it"
+  ],
+  "resources": [
+   "file:frontend/tests/e2e/accessibility.spec.ts"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:UNIT1-ds-index-test",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "UNIT1: src/components/ds/index.test.tsx runs in a DOM environment",
+  "observation": "Antigravity run 5 Dec 2026, npm run test:unit in a Linux container: suite src/components/ds/index.test.tsx failed with \"ReferenceError: document is not defined\" at src/styles/design-system/bundle.js:884:5; its 5 tests were skipped.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "The suite declares the jsdom environment the other component tests use; its 5 tests run and pass",
+   "npm run test:unit reports this file passed; nothing under frontend/src/styles/design-system is edited"
+  ],
+  "resources": [
+   "file:frontend/src/components/ds/index.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:UNIT2-trie-timing",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "UNIT2: lexiconTrie bulk-insert test does not depend on machine speed",
+  "observation": "Antigravity run 5 Dec 2026, npm run test:unit: src/utils/lexiconTrie.test.ts \"supports bulk insertion efficiently\" failed, \"expected 313.34 to be less than 50\" (a wall-clock limit of 50 ms inside a loaded container).",
+  "source": "Markus in chat Sat 5 Dec 2026 ('Full pass'): every route with real data on the running stack, and Antigravity's test run (tests/e2e-runs/interface-review-20261205/REPORT.md and ANTIGRAVITY-REPORT.md)",
+  "criteria": [
+   "The test asserts behaviour (all words inserted and found) and, if a speed check is kept, compares against a measured baseline in the same run with a wide margin instead of a fixed 50 ms",
+   "npm run test:unit passes this file three times in a row"
+  ],
+  "resources": [
+   "file:frontend/src/utils/lexiconTrie.test.ts"
+  ],
+  "dependencies": []
+ }
+]

@@ -199,3 +199,10 @@ This replaces `getScoreColor` in `components/IntelligentBrowser/utils.ts` (#7ED3
 ## The cover page
 
 The design system's cover (`components/Cover/preview.html`) shows the wordmark "SongNodes" in Sora 800 brand, the line "Design system for SongNodes and the music library", the version and date ("1.0.0 · 24 Oct 2026"), and one real sample: an `EnergyWave` of a Peak time set with `KeyBadge`s. No illustration, no gradient, no mark.
+
+## Only what the source supplied (1.18.0)
+
+From the interface review of 5 Dec 2026 (DATA-164, DATA-165).
+
+- **A stamp needs a time.** "Library data from –" and "Built –" say nothing. With no time, leave the stamp out or say what has not happened yet: "Not built yet".
+- **No constants standing in for data.** Every Buy list row showed "$2.49" and "Matched" written in page code. A cell shows what the source supplied for that row; a value it did not supply is "–" (WRT-041); a column with no supplied value in any row is left out until the source has it.

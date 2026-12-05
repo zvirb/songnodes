@@ -130,7 +130,7 @@
 .sn-segmented-control--block button { flex: 1 1 auto; } /* segments wrap to a second row rather than spill past the track (booth text, phone panels) */
 .sn-segmented-control__group { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .sn-segmented-control__label { font: 600 0.8125rem/1.3 var(--font-body); color: var(--fg-2); }
-@media (pointer: coarse) { .sn-segmented-control button { min-height: 38px; } }
+@media (pointer: coarse) { .sn-segmented-control button { min-height: var(--touch-min); } }
 
 /* ===== PeriodNav ===================================================== */
 .sn-period-nav { container: sn-period-nav / inline-size; }

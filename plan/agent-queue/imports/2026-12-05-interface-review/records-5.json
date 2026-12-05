@@ -1,0 +1,104 @@
+[
+ {
+  "origin": "chat:2026-12-05-interface-review:FP10-set-builder-one-build",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "FP10: Set builder offers Build set once per screen (09-cognitive-load one primary per view; EmptyState card \"one action\")",
+  "observation": "Seen 5 Dec 2026 on /sets with no tracks: \"Build set\" in the Energy wave empty state, \"Build set\" (primary) in the Running order empty state and \"Build a set\" in the Saved sets empty state, all visible within two screens.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('File them'): noticed in the full pass on the running stack (tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named guideline files and component cards in design-system/ before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "With an empty set, one Build set button is shown (the view's primary); the other empty states say what will appear there and carry no second copy of the same action",
+   "SetBuilderPage tests pass or are updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "dependencies": [
+   "WQ00250-457c19df1d734d7590824b18f02cc023"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP11-key-mood-one-scroll",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "FP11: Key & mood track list scrolls with the page, not inside its own box (05-layout scrolling; DataTable card)",
+  "observation": "Seen 5 Dec 2026 on /harmony at 1440 x 900: the 413-track table sat in a box about 300 px tall with its own scrollbar beside the page scrollbar.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('File them'): noticed in the full pass on the running stack (tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named guideline files and component cards in design-system/ before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "The track table has no inner vertical scrollbar at 1440 or 390; it shows the first slice and offers the rest through ShowMore, in step with the phone-height task",
+   "camelot tests pass or are updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/camelot/CamelotPage.tsx",
+   "file:frontend/src/features/camelot/camelot.css"
+  ],
+  "dependencies": [
+   "WQ00251-402b9caed7ea42c6954d22a5c2a3a5ab"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP12-target-filter-widths",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "FP12: Target tracks filter controls take their content width (12-inputs field widths; SegmentedControl and SelectField cards)",
+  "observation": "Seen 5 Dec 2026 on /sources/targets at 1440 x 900: the \"Your targets / Find in services\" switch and the \"All priorities\" select each stretched across the full content width (about 1,340 px), and the search field did too.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('File them'): noticed in the full pass on the running stack (tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named guideline files and component cards in design-system/ before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "The switch is sized by its labels (SegmentedControl card), the select uses the narrow select width from the SelectField card, and search, select and Show archived sit on one filter row at 1440",
+   "At 390 wide the controls stack and may fill the row",
+   "TargetTracksManager tests pass or are updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/components/TargetTracksManager.tsx",
+   "file:frontend/src/components/TargetTracksManager.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00254-6fbbd6467a1d48df8f37b274767d01fb"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:FP13-login-button-state",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "FP13: Sign in button does not look disabled when it can be pressed (Button card states; 12-inputs submit rules)",
+  "observation": "Seen 5 Dec 2026 on /login in dark and light: \"Sign in with Duo MFA\" was drawn at reduced opacity before anything was typed, the same look as a disabled button.",
+  "source": "Markus in chat Sat 5 Dec 2026 ('File them'): noticed in the full pass on the running stack (tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "criteria": [
+   "Read the named guideline files and component cards in design-system/ before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/). Where the design system does not settle a point, stop and add one human-lane question instead of choosing",
+   "The button follows the Button card: either enabled at full strength with field errors shown on press, or disabled with the reason stated next to it, as 12-inputs.md records for submit buttons",
+   "LoginPage.test.tsx passes or is updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/auth/LoginPage.tsx",
+   "file:frontend/src/features/auth/LoginPage.test.tsx"
+  ],
+  "dependencies": [
+   "WQ00255-f8fa1b21b8144bfab7f395aa03283760"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:Q-track-cell-separator",
+  "type": "question",
+  "priority": 3,
+  "role": "human",
+  "resources": [],
+  "dependencies": [],
+  "source": "Markus in chat Sat 5 Dec 2026 ('File them'): noticed in the full pass on the running stack (tests/e2e-runs/interface-review-20261205/REPORT.md)",
+  "description": "In a chat with Markus: the en dash between artist and title in track cells (.sn-track-cell__sep, set in the design system stylesheet) measures 3.7:1 against its background in dark, 3.2 to 3.7 in light and 5.8 in booth, under the 4.5:1 (7:1 booth) the system asks of text. Keep it as a decorative mark, or raise it to the secondary text colour?",
+  "observation": "Measured 5 Dec 2026 on /library, /harmony, /sources/targets and /pipeline in all three themes.",
+  "criteria": [
+   "Markus answers 'Keep as decorative' or 'Raise to secondary text colour'; a chat run records the answer with transition --state Retired --note 'Answered by Markus: ...' and, for a change, edits the design system stylesheet source and adds the sync follow-up"
+  ]
+ }
+]

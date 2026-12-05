@@ -36,7 +36,7 @@ One or two words, sentence case, nouns: "Comfortable", "Compact", "Peak time". S
 - Changing mode is announced by the radio state; announce bigger consequences with a status message ("Plan mode").
 
 ## Responsive
-Phone: use `--block` inside panels; in the header use `--sm` (also for Play/Plan). Touch: segments grow to 38px. Wall: no change.
+Phone: use `--block` inside panels; in the header use `--sm` (also for Play/Plan). Touch: segments grow to 44px (`touch-min`). Wall: no change.
 
 ## Do / don't
 - Do apply the choice immediately; no "Apply" button.

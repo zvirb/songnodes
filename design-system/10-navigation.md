@@ -147,3 +147,11 @@ const router = createBrowserRouter([
 - Read and write URL state with `useSearchParams`; keep the Zustand store for data, not for which panel is open.
 - The right-panel tab state in `DJInterface.tsx` (`rightPanelTab`) becomes `?tab=`; the Play/Plan mode becomes `?mode=`.
 - Old routes that move get a `RetiredPageNotice` for one release, then a redirect.
+
+## One title, one band, one way back (1.18.0)
+
+From the interface review of 5 Dec 2026 (NAV-136, NAV-137, NAV-138).
+
+- **Each page names itself.** Every routed page sets the AppHeader title (and the document title) to its own PageHeader lead and title. Review queue and Sign in showed "SongNodes: Home"; a track that did not load showed "Track: ---". Until a name is known, show the module index title.
+- **The lead is the module's label.** The same words as the NavDrawer and the band: "Key & mood: Camelot wheel", not "Music: Camelot wheel".
+- **Every module page has the band, sub-pages too.** "Library › Buy list", "Library › Review queue", "Pipeline › Run history". The band link is the way back: no "Back to library" or "Back to health" button above or beside the PageHeader (this extends NAV-049).

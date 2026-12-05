@@ -51,3 +51,6 @@ Chips wrap. In the FilterRail they fill `rail-w`; in a sheet they wrap to the sh
 
 ## In SongNodes / in the music library
 Replaces the checkbox lists in `FilterPanel.tsx`, `MultiSelect.tsx` and the genre toggles in `GraphFilterPanel.tsx`. In the Naarm Set Builder filter rail: Pillar, Energy tier, Rotation and Tags.
+
+## Touch (1.19.0)
+Under `pointer: coarse` a chip is 44px tall (`touch-min`), the same as a button. Rows of chips wrap; they do not shrink.

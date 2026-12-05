@@ -159,3 +159,12 @@ A failed or kept save is never a toast. Budgets: interface painted within 1,000 
 ## Toast wrap (1.12.0)
 
 A toast wraps only when it must (BAN-130): the sentence keeps the first line beside its icon; a short toast stays on one line; the action and dismiss that do not fit take the next line, end-aligned; a button never wraps inside itself.
+
+## Honest status and empty panels (1.18.0)
+
+From the interface review of 5 Dec 2026 (FBK-091, FBK-092, FBK-093, FBK-094).
+
+- **The header status is earned, not assumed.** `ConnectionStatus` reads the app's own requests. The browser having a network is not "Live": with the REST and graph APIs answering 502 the header showed a green "Live" on every page. While the latest API request failed and none has succeeded since, the state is partial: "▲ SongNodes API unreachable". When things are healthy the status is empty (FBK-072 stands).
+- **An ErrorState looks the same everywhere.** Icon in `__icon` at one size, title, what happened in plain words (no "HTTP 502: Bad Gateway", WRT-108), the retry hint, then a default button. Retry is never the page's primary button.
+- **Left out is never green.** "294 tracks excluded due to missing keys" is `warn` (or `info` when nothing can be done about it), never `ok`.
+- **An empty panel shows its EmptyState and nothing else.** No empty card or frame under "Nothing playing yet".

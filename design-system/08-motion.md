@@ -14,6 +14,7 @@ Motion explains a change of place or state; it never decorates. A DJ glancing at
 - Animate `transform` and `opacity`. Never animate `width`, `height`, `top` or `left` of layout boxes (the energy wave animates bar `transform: scaleY`).
 - Nothing loops except a real busy indicator (`.sn-spinner`). The ↻ glyph in a running `StatusPill` is static.
 - No parallax, no bounce or overshoot, no animated gradients, no attention-seeking pulses on badges or the now-playing node.
+- One pulse is allowed because it answers the person's own move: the graph's travel pulse runs once along the travelled link after an anchor change (`duration-slow`), never loops, and is removed under `prefers-reduced-motion` (GraphStyles → Travel cues).
 - Nothing flashes more than 3 times per second (WCAG 2.3.1), including beat-synced visuals.
 
 ## Reduced motion

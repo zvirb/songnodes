@@ -82,3 +82,4 @@
 | PAT-078 | AuthCallbackPage failure shall show an ErrorState saying what happened and a "Try again" button that restarts the flow. | dom | Pass if failure shows both. |
 | PAT-079 | AuthCallbackPage shall never show raw codes or tokens. | lint | Fail if the DOM text contains the OAuth code or token. |
 | PAT-080 | PrintSheet shall be a print-only layout in the light theme, with no shell, A4 portrait and a traceability footer. | lint | Pass if print CSS sets @page size A4 portrait, light tokens, and a footer element. |
+| PAT-081 | A signed-out page (sign-in, OAuth return) shall show the `AppHeader` with the wordmark only: no menu button, page title, `ConnectionStatus`, search or More actions. | dom | On `/login` the AppHeader holds the wordmark and no `button`. |

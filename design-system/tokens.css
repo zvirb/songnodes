@@ -542,6 +542,11 @@
   --graph-label-zoom: 1.5;
   --graph-hood-steps: 3;
   --graph-hood-max: 200;
+  --graph-hood-first: 35;
+  --graph-cluster-min: 3;
+  --graph-label-tier-low: 0.6;
+  --graph-label-tier-high: 1.4;
+  --graph-label-hubs: 60;
   --fs-display-xl: 2.5rem;
   --lh-display-xl: 1.1;
   --fw-display-xl: 700;

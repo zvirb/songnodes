@@ -1,0 +1,89 @@
+- id: DATA-166
+  statement: Neighbourhood view shall first draw the anchor and its `graph-hood-first` strongest links,
+    and shall offer the rest through a "+N weaker links" control up to `graph-hood-max` tracks.
+  scope:
+  - component
+  - page
+  check_type: dom
+  test: On first load of Neighbourhood the drawn link count from the anchor is at most `graph-hood-first`;
+    pressing "+N weaker links" raises it, never above `graph-hood-max` tracks.
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: components/GraphControls/README.md
+- id: DATA-167
+  statement: Whole library view shall offer Connected clusters and All tracks, shall default to Connected
+    clusters, and Connected clusters shall draw only groups of `graph-cluster-min` or more linked tracks.
+  scope:
+  - component
+  - page
+  check_type: dom
+  test: Whole library shows a two-option control defaulting to Connected clusters; no drawn group has
+    fewer than `graph-cluster-min` tracks until All tracks is chosen.
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: components/GraphControls/README.md
+- id: DATA-168
+  statement: 'Graph labels shall follow three zoom tiers: none below `graph-label-tier-low`, at most `graph-label-hubs`
+    most-linked labels without overlap between the tiers, and every label in view above `graph-label-tier-high`;
+    hover, selection, now playing and the anchor shall always be labelled.'
+  scope:
+  - component
+  check_type: visual
+  test: At 50% zoom only state labels show; at 100% at most `graph-label-hubs` labels show and none overlap;
+    at 150% every node in view is labelled.
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: components/GraphStyles/README.md
+- id: DATA-169
+  statement: In Neighbourhood view the graph shall draw one ring guide per link step that holds a track,
+    under links and nodes and not hit-testable, and shall draw none in Whole library.
+  scope:
+  - component
+  check_type: visual
+  test: Neighbourhood shows as many `.sn-graph-styles__ring-guide` ellipses as occupied rings; Whole library
+    shows none; guides receive no pointer events.
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: components/GraphStyles/README.md
+- id: DATA-170
+  statement: After an anchor change the previous anchor shall carry a 2px `line-strong` ring at r + 4
+    until the anchor changes again.
+  scope:
+  - component
+  check_type: visual
+  test: After choosing a new anchor exactly one node carries the Previous anchor ring, and it is the former
+    anchor.
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: components/GraphStyles/README.md
+- id: MOT-065
+  statement: The graph travel pulse shall run once along the travelled link after an anchor change, shall
+    never loop, and shall be removed under `prefers-reduced-motion`.
+  scope:
+  - component
+  - css
+  check_type: dom
+  test: The pulse animation has iteration count 1 and starts once per anchor change; with reduced motion
+    no pulse element animates.
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: components/GraphStyles/README.md
+- id: LAY-097
+  statement: 'Under `pointer: coarse` chips (`sn-chip`) and `SegmentedControl` segments shall be at least
+    `touch-min` (44px) tall.'
+  scope:
+  - css
+  - component
+  check_type: lint
+  test: 'bundle.css sets `min-height: var(--touch-min)` for `.sn-chip` and `.sn-segmented-control button`
+    under `(pointer: coarse)`.'
+  status: active
+  replaced_by: null
+  history_ref: null
+  source: 12-inputs.md

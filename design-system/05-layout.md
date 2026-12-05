@@ -140,3 +140,9 @@ The bigger and more object-like it is, the rounder.
 | `radius-pill` | 999px | `StatusPill`, `Switch`, `ProgressBar`, service avatars |
 
 Nested corners: inner radius = outer radius − padding, never larger than the outer.
+
+## Page height on a phone (1.18.0)
+
+From the interface review of 5 Dec 2026 (LAY-096).
+
+On first load a page is no taller than ten screens at 390 × 844 (8,440px). Library and Key & mood drew 150 track cards and ran to about 40,000px, 48 screens. A list drawn as cards stops at the number that fits and offers the rest through `ShowMore` ("Show 25 more"); filters and search stay the fast way to a track.

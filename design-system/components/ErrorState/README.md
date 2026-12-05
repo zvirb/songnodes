@@ -61,3 +61,6 @@ Replaces `showError(...)` / `toast.error` messages in SetlistBuilder ("Failed to
 
 ## In the music library
 TIDAL/Deezer/Beatport link checks timing out, the weekly build failing to fetch a station, validation of set controls (length, genre-mix weights).
+
+## One form everywhere (1.18.0)
+The action is a default `sn-btn`, never `sn-btn--primary`; the icon sits in `__icon` at the same size in every ErrorState (FBK-092). The text says what happened in plain words; codes go in "Technical details" (WRT-108, WRT-109).

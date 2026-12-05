@@ -1,0 +1,196 @@
+[
+ {
+  "origin": "chat:2026-12-05-interface-review:IR1-header-status",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "IR1: make the header connection status honest (FBK-091, FBK-072, NAV-020): read it from the app's own API requests instead of navigator.onLine, and show nothing when healthy",
+  "observation": "Rendered 5 Dec 2026 with every /api request answering 502: the AppHeader showed a green \"Live\" pill on all 16 routes (AppShell.tsx reads navigator.onLine only, lines 177-200).",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "A small module frontend/src/shell/connection.ts records the result of the app's API requests (network error or 5xx = failed; any later success clears it) and exposes the state live / partial / offline; unit tests in connection.test.ts cover: all requests 502 gives partial, a later 200 gives live, browser offline gives offline",
+   "AppShell.tsx shows ConnectionStatus markup from design-system/components/ConnectionStatus/README.md: nothing when live, \"SongNodes API unreachable\" (partial, warn) or \"Offline\" (bad); no ok \"Live\" pill remains in the header",
+   "Check: with /api requests answered 502 on / and /library the header shows the partial state; with the library fixture answering 200 and no failed request the header status is empty",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/shell/AppShell.tsx",
+   "file:frontend/src/shell/connection.ts",
+   "file:frontend/src/shell/connection.test.ts"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR2-page-titles",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR2: each page names itself in the AppHeader and uses its module label as the lead (NAV-136, NAV-137): Track detail and Key & mood",
+  "observation": "Rendered 5 Dec 2026: /track/1 header read \"Track: ---\"; /harmony h1 read \"Music: Camelot wheel\" while its band and the AppHeader read \"Key & mood\".",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "TrackDetailPage sets the header title to the track name once known and to the Library index title until then or when the track is not found; the string \"---\" is never shown",
+   "CamelotPage h1 lead is \"Key & mood:\" (the NavDrawer label); on /harmony the h1 lead equals the band link text followed by a colon",
+   "Existing tests for both pages pass or are updated for the new titles",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/trackDetail/TrackDetailPage.tsx",
+   "file:frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+   "file:frontend/src/features/camelot/CamelotPage.tsx",
+   "file:frontend/src/features/camelot/camelot.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR3-subpage-frame",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR3: give the three sub-pages the standard page frame (NAV-138, NAV-136, NAV-054, NAV-049; 13-page-patterns Page container): Buy list, Review queue, Run history",
+  "observation": "Rendered 5 Dec 2026: /library/review had no module band and its AppHeader title read \"SongNodes: Home\"; /pipeline/runs had no band and a \"Back to health\" button; /library/buy had a \"Back to library\" button above the band and its content started 32px from the window edge at 1440px where every other page starts at 52px.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "All three pages use PageHeader from shell/PageParts.tsx with the module band and \"› Buy list\", \"› Review queue\", \"› Run history\"; the band link goes to the module index",
+   "No \"Back to library\" or \"Back to health\" control remains; page actions (Sync with Beatport, Refresh queue, Refresh) sit in the PageHeader actions slot in the fixed order",
+   "Review queue sets its own AppHeader title (\"Library: Review queue\"); no route other than / shows \"Home\"",
+   "Buy list content uses the same page container as Library: the left edge of its h1 at 1440px equals the left edge of the h1 on /library",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/BuyListPage.tsx",
+   "file:frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+   "file:frontend/src/features/pipeline/RunsPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR4-error-form",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR4: one ErrorState form for failed loads (FBK-092, WRT-108, WRT-109, FBK-005): Pipeline health and Target tracks",
+  "observation": "Rendered 5 Dec 2026 with the API answering 502: /pipeline showed an oversized icon, the raw text \"HTTP 502: Bad Gateway\" and a primary \"Retry connection\" button; /sources/targets showed an error with no card frame; /graph showed a third form.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Both pages render the ErrorState markup from design-system/components/ErrorState/README.md (Server 5xx variant): icon in __icon, title, plain-words text, retry hint, default sn-btn \"Try again\"; no .sn-error-state .sn-btn--primary exists",
+   "No raw status text (\"HTTP 502\", \"Bad Gateway\") is visible; the code sits in a \"Technical details\" Disclosure",
+   "The .sn-error-state__icon box is the same rendered size on /pipeline, /sources/targets and /graph with the API answering 502",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/pages/ScraperProgressPage.tsx",
+   "file:frontend/src/pages/ScraperProgressPage.css",
+   "file:frontend/src/pages/ScraperProgressPage.test.tsx",
+   "file:frontend/src/components/TargetTracksManager.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR5-library-first-screen",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "IR5: put the first crate row on the first screen of Library (COG-107, COG-105)",
+  "observation": "Rendered 5 Dec 2026 with the library fixture (294 tracks): at 1440 x 900 the first track row started about 1,300px down, under four tiles, a warn Banner, an \"Enrichment opportunity\" notice, a credit line and the filter row; nothing of the crate was on the first screen.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Above the first row: PageHeader, the four FigureTiles on one row, one filter row and at most one Banner on one line with its detail behind \"Show more\"; the enrichment notice becomes a TaskNotice under the content or moves into the \"Need an energy check\" tile",
+   "Measured with the library fixture: the top of the first data row is at most 900px from the top of the document at 1440 x 900 and at most 1,688px at 390 x 844",
+   "DiscoveryBanner tests pass or are updated",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+   "file:frontend/src/features/musicLibrary/musicLibrary.css",
+   "file:frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.tsx",
+   "file:frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR6-stamps",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "IR6: a PageHeader stamp is shown only when its time is known (DATA-164)",
+  "observation": "Rendered 5 Dec 2026: Home showed \"Library data from –\" and Library showed \"Built –\" (shell/PageParts.tsx:59 writes the verb and an en dash when stamp is missing).",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "PageParts.tsx PageHeader renders no stamp when the time is unknown, or the sentence passed in a new optional prop (for example \"Not built yet\"); the verb followed by an en dash is never rendered",
+   "PageParts.test.tsx covers: known time renders verb and <time>; unknown time renders nothing; unknown time with the not-yet sentence renders that sentence",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/shell/PageParts.tsx",
+   "file:frontend/src/shell/PageParts.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR10-pathfinder-notice",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "IR10: Pathfinder data notice uses the right status and plain words (FBK-093; 01-writing)",
+  "observation": "Rendered 5 Dec 2026: /paths showed \"Using data from: Backend. 294 tracks excluded due to missing keys.\" with the ok (green) status.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "The notice is warn while any track is left out, says how many tracks can be routed and how many are left out and why in plain words, and does not use the words \"Backend\" or \"fixture\"",
+   "With no track left out, no notice is shown; PathfinderPage.test.tsx covers both cases",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/features/pathfinder/PathfinderPage.tsx",
+   "file:frontend/src/features/pathfinder/PathfinderPage.test.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR11-graph-empty-panel",
+  "type": "deviation",
+  "priority": 3,
+  "role": "frontend",
+  "description": "IR11: the Graph side panel draws only its EmptyState when nothing is playing (FBK-094)",
+  "observation": "Rendered 5 Dec 2026: on /graph with no track picked the side panel showed \"Nothing playing yet\" and, under it, an empty white framed box about 300px tall.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Read the named rules in design-system/rules/rules.yaml and the guideline section they cite before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "With no current track the side panel holds its EmptyState and the Keyboard shortcuts disclosure and no empty framed box; with a track picked the panel is unchanged",
+   "Find which of the three files draws the empty frame and change only that one; release the other files unchanged",
+   "Rule Q031: screenshots of each changed route at 390 px and 1440 px from the proposal's isolated copy, their paths in the stage and apply notes, and npm run lint output for the changed files; npm run type-check and npm run test:unit pass"
+  ],
+  "resources": [
+   "file:frontend/src/pages/GraphPage.tsx",
+   "file:frontend/src/components/IntelligentBrowser/CurrentTrack.tsx",
+   "file:frontend/src/components/DJInterface.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-05-interface-review:IR12-review-with-data",
+  "type": "verification",
+  "priority": 2,
+  "role": "e2e",
+  "description": "IR12: review Graph, Pipeline, Target tracks and Track detail with real data on the running stack, in dark and light, and write the findings report",
+  "observation": "The 5 Dec 2026 review ran with no backend (every API except the library fixture answered 502), so these four pages were seen only in their error or empty states, and only in the light theme.",
+  "source": "Markus in chat Sat 5 Dec 2026: visual analysis of the interface; design system updated first (rules added 5 Dec 2026). Review: project doc songnodes-reviews/2026-12-05-interface-review.md",
+  "criteria": [
+   "Any run with a tuf-boi shell that reaches Docker and a real browser may take it (Q024); it uses the stack as rebuilt by the current e2e baseline and rebuilds nothing itself",
+   "Screenshots of /graph, /pipeline, /pipeline/runs, /sources/targets and one /track/<id> that exists, at 1440 x 900 and 390 x 844, dark and light, saved under tests/e2e-runs/interface-review-20261205/",
+   "REPORT.md there lists each finding with the route, what was seen, and the design-system rule it breaks (or \"no rule\" for a gap); each finding that needs a change is added as one task per rule through tools/queue.py add, and gaps in the design system as one human-lane question",
+   "Closes Done when the report and the follow-up tasks exist; it does not fix anything itself"
+  ],
+  "resources": [
+   "folder:tests/e2e-runs/interface-review-20261205"
+  ],
+  "dependencies": []
+ }
+]

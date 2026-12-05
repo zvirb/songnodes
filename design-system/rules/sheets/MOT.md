@@ -66,3 +66,4 @@
 | MOT-062 | Spinners shall not be used decoratively: not on an idle page, on a "Live" indicator, beside a value that is not loading, or as branding. | judgement | Every `.sn-spinner` is paired with an in-flight request. |
 | MOT-063 | Progress shall not show 100% before the work is confirmed done. | judgement | Progress reaches 100% only upon completion confirmation. |
 | MOT-064 | Progress shall not move backwards except on a labelled real reset (e.g. "Restarted: 0 of 42"). | judgement | Decreasing progress values only accompany a "Restarted" label. |
+| MOT-065 | The graph travel pulse shall run once along the travelled link after an anchor change, shall never loop, and shall be removed under `prefers-reduced-motion`. | dom | The pulse animation has iteration count 1 and starts once per anchor change; with reduced motion no pulse element animates. |

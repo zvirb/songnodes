@@ -165,3 +165,9 @@ Cognitive load
 - [ ] Critical paths are within their action budget.
 - [ ] No more than 1 bad and 3 warn items visible; the rest aggregated.
 - [ ] Default columns match the table above; column chooser offered when more than 5.
+
+## The data is on the first screen (1.18.0)
+
+From the interface review of 5 Dec 2026 (COG-107).
+
+The first row of a page's main list or table is on the first screen at 1440 × 900, and within the first two screens at 390 × 844. On Library the crate started about 1,300px down, under four tiles, two notices, a credit line and the filter row. COG-105 says what may sit above the data; this rule says how much room it may take. Shrink before pushing down: tiles on one row, the one Banner on one line with its detail behind "Show more", the second message as a `TaskNotice` under the content.
