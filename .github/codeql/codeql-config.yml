@@ -8,6 +8,5 @@
 name: songnodes-codeql
 paths-ignore:
   - design-system/components/**/preview.html
-  - design-system/source/previews/**
   - docs/design-system/reference.html
   - docs/design-system/reference.standalone.html

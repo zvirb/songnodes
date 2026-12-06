@@ -105,7 +105,8 @@
     "postcss": "^8.5.34",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "glob": "^13.0.6",

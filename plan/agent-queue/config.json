@@ -4,17 +4,7 @@
   "mode": "apply-verified",
   "stale_seconds": 7200,
   "writable": [
-    "frontend/src",
-    "frontend/tests",
-    "scripts",
-    "tests",
-    "docs/design-system",
-    "services/rest_api/routers/user_auth.py",
-    "scrapers/pipelines/persistence_pipeline.py",
-    "scrapers/tests",
-    "docs/DATA_LAYER.md",
-    "plan/agent-queue/GOVERNANCE.md",
-    "plan/agent-queue/RUN-GUIDE.md"
+    "."
   ],
   "role_writable": {
     "backend": [
@@ -23,10 +13,7 @@
       "sql"
     ]
   },
-  "read_only": [
-    "design-system",
-    "frontend/src/styles/design-system"
-  ],
+  "read_only": [],
   "forbidden": [
     ".git",
     ".codex-worktrees",
