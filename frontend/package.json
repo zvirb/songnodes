@@ -60,7 +60,7 @@
     "graphology-communities-louvain": "^2.0.2",
     "immer": "^11.2.13",
     "lucide-react": "^1.83.0",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.10",
     "pixi-viewport": "^7.0.3",
     "pixi.js": "^8.23.0",
     "react": "^19.3.1",
