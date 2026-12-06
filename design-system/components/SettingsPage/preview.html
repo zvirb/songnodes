@@ -268,7 +268,7 @@
       '<button class="sn-btn sn-btn--sm sn-app-header__search" type="button" aria-keyshortcuts="Control+K Meta+K /" data-search>' + S.icon("search", { size: 16 }) + '<span class="sn-app-header__search-label">Search</span><kbd aria-hidden="true">' + KB + "</kbd></button>" +
       snMenuButton("hmore", "More actions", menu) + "</div></div></header>";
   }
-  /** PageHeader markup. o: {mod, lead, here, title, size, desc, stampVerb, stamp, pill, secondary:[[id,icon,label]], menu, primary:[icon,label]} */
+  /** PageHeader markup. o: {mod, lead, here, title, size, desc, stampVerb, stamp, pill, secondary:[[id,icon,label]], menu} */
   function snPageHeader(o) {
     var m = o.mod ? S.module(o.mod) : null, st = o.stamp ? new Date(o.stamp) : null;
     var menu = (o.secondary || []).map(function (b) { return { id: b[0], icon: b[1], label: b[2], cls: "sn-page-header__narrow-only" }; }).concat(o.menu || []);
@@ -278,10 +278,10 @@
       '<div class="sn-page-header__main"><div class="sn-page-header__text">' + S.html.title(o.lead || (m && m.label), o.title, o.size || "title-l") +
       (o.desc ? '<p class="sn-page-header__desc">' + o.desc + "</p>" : "") +
       (st || o.pill || o.meta ? '<p class="sn-page-header__meta">' + (st ? '<span class="sn-page-header__stamp">' + S.icon("clock", { size: 14 }) + S.esc(o.stampVerb) + ' <time datetime="' + st.toISOString() + '">' + S.format.stamp(st) + "</time></span>" : "") + (o.pill || "") + (o.meta || "") + "</p>" : "") + "</div>" +
-      (o.primary || menu.length ? '<div class="sn-page-header__actions">' +
+      (menu.length ? '<div class="sn-page-header__actions">' +
         (o.secondary || []).map(function (b) { return '<button class="sn-btn sn-page-header__secondary" type="button" data-act="' + b[0] + '">' + S.icon(b[1]) + S.esc(b[2]) + "</button>"; }).join("") +
         (menu.length ? snMenuButton("pmore", "More actions", menu, { quiet: false }) : "") +
-        (o.primary ? '<button class="sn-btn sn-btn--primary" type="button" data-act="primary">' + S.icon(o.primary[0]) + S.esc(o.primary[1]) + "</button>" : "") + "</div>" : "") +
+        "</div>" : "") +
       "</div></header>";
   }
   function snToast(text, icon, action) {

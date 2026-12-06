@@ -850,7 +850,7 @@
   ],
   "lastChange": {
     "by": "Markus",
-    "at": "2026-12-07T00:00:00Z",
+    "at": "2026-12-06T19:21:00Z",
     "via": "Claude",
     "note": "2.0.0: rules live once in rules/rules.yaml (3,333 rules, 436 merged ids kept as aliases, no conflicting rules); guideline pages and component cards are generated from it and rules/pages.yaml by source/build_docs.py; history, rule sheets, sources, traceability and generated copies removed; prose comments removed from code."
   },
