@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/hooks/useFailedRuns.test.ts",
+      "proposed": "0dcf014f55a9fed98ed1473c003ff3e6b3ffa50a5c7f779b500c4d51b84a7964",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/hooks/useFailedRuns.ts",
+      "proposed": "3a18081f380c3daddfb1ba183f669f3d59750c0ceaf8b90468d9ff8d3b584e37",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/shell/AppShell.tsx",
+      "proposed": "a2e46a67a51be61bd16feca626dbebb1e5549224547e20a1617a565603200818",
+      "baseline": "f97226a707384a97ecab0a1690476f4de9f4abf4bdaee00ffe4d726c478b0f9d"
+    }
+  ],
+  "review": "WQ00168 applied: the NavDrawer Pipeline row shows a red sn-pill with the count of scrape runs that failed (status dead) in the last 24 h, the en dash when the jobs API does not answer, nothing at zero. Nothing for Markus. Independent review by Opus-04-int-20261205-1306 (builder Opus-19-20261205-1236). Criteria: 1 one job, 3 files 398 lines: passed (wc). 2 design system: passed, sn-pill data-status=bad and sn-nav-drawer__count exist in the synced bundle, no hex/px in changed files; check_design_system --strict exit 0 in verify. 3 real data only: passed, reads GET /api/v1/jobs (services/rest_api/routers/jobs.py:109, list, limit<=200, statuses queued/running/succeeded/dead), unknown shows the dash. 4 unit tests: passed, vitest useFailedRuns.test.ts 6/6 rerun by the integrator in an isolated copy (/tmp/iso04) plus builder's 6/6; mount edit is the badge plus one prop in AppShell.tsx. 5 Follow-ups: builder report names the drawer placement decision; integrator adds one: naive datetimes from the API parse as browser-local time (minor). 6 precheck and verify: passed (design-system strict, tsc exit 0). 7 no version number: passed. Q031: screenshots 390/1440 offline and stub in plan/agent-queue/reports/Opus-19-20261205-1236/shots/ (390 stub drawer viewed: pill shows x 2 on Pipeline row); oxlint on the 3 files: 0 errors, 0 warnings. Live stack check: not run (e2e lane).",
+  "reviewer": "Opus-04-int-20261205-1306",
+  "verification": {
+    "proposal": "1a28352636c545599116447d34f95e09",
+    "agent": "Opus-04-int-20261205-1306",
+    "claim": "199e87f402914006822fe173675a0c6d",
+    "tested": "2026-12-05T02:06:56.514724+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfwsokwmzzekfuabsee/snq/2d36824cdb",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/hooks/useFailedRuns.test.ts",
+        "proposed": "0dcf014f55a9fed98ed1473c003ff3e6b3ffa50a5c7f779b500c4d51b84a7964",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/hooks/useFailedRuns.ts",
+        "proposed": "3a18081f380c3daddfb1ba183f669f3d59750c0ceaf8b90468d9ff8d3b584e37",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/shell/AppShell.tsx",
+        "proposed": "a2e46a67a51be61bd16feca626dbebb1e5549224547e20a1617a565603200818",
+        "baseline": "f97226a707384a97ecab0a1690476f4de9f4abf4bdaee00ffe4d726c478b0f9d"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T02:09:41.149024+00:00",
+  "deployed": false
+}

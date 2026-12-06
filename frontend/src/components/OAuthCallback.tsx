@@ -2,6 +2,111 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Title, Button } from './ds';
 import { SnIcon } from '../lib/songnodes';
 import { API_BASE_URL } from '../lib/apiBase';
+import { useStore } from '../store/useStore';
+
+export type OAuthMusicService = 'tidal' | 'spotify';
+
+export interface OAuthSessionTokens {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  tokenType?: string;
+  scope?: string;
+}
+
+/** Remove stored OAuth session tokens for a service from both sessionStorage and localStorage. */
+export function clearOAuthSessionTokens(service: OAuthMusicService): void {
+  const storageKey = `${service}_oauth_tokens`;
+  try {
+    sessionStorage.removeItem(storageKey);
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+  try {
+    localStorage.removeItem(storageKey);
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
+}
+
+function parseOAuthSessionTokens(raw: string): OAuthSessionTokens | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+
+  const accessToken = Reflect.get(parsed, 'access_token');
+  if (typeof accessToken !== 'string' || accessToken.trim() === '') {
+    return null;
+  }
+
+  const rawExpiresAt = Reflect.get(parsed, 'expires_at');
+  let expiresAt: number | undefined;
+  if (rawExpiresAt !== undefined && rawExpiresAt !== null) {
+    if (
+      typeof rawExpiresAt !== 'number' ||
+      !Number.isFinite(rawExpiresAt) ||
+      rawExpiresAt <= Date.now()
+    ) {
+      return null;
+    }
+    expiresAt = rawExpiresAt;
+  }
+
+  const refreshToken = Reflect.get(parsed, 'refresh_token');
+  const tokenType = Reflect.get(parsed, 'token_type');
+  const scope = Reflect.get(parsed, 'scope');
+
+  return {
+    accessToken,
+    refreshToken: typeof refreshToken === 'string' ? refreshToken : undefined,
+    expiresAt,
+    tokenType: typeof tokenType === 'string' ? tokenType : undefined,
+    scope: typeof scope === 'string' ? scope : undefined,
+  };
+}
+
+/**
+ * Read valid OAuth session tokens for a service from sessionStorage,
+ * migrating from legacy localStorage if present and purging stale/malformed/expired entries.
+ */
+export function readOAuthSessionTokens(service: OAuthMusicService): OAuthSessionTokens | null {
+  const storageKey = `${service}_oauth_tokens`;
+
+  try {
+    const sessionRaw = sessionStorage.getItem(storageKey);
+    if (sessionRaw !== null) {
+      const tokens = parseOAuthSessionTokens(sessionRaw);
+      if (!tokens) {
+        clearOAuthSessionTokens(service);
+        return null;
+      }
+      return tokens;
+    }
+
+    const localRaw = localStorage.getItem(storageKey);
+    if (localRaw !== null) {
+      const tokens = parseOAuthSessionTokens(localRaw);
+      if (!tokens) {
+        clearOAuthSessionTokens(service);
+        return null;
+      }
+      sessionStorage.setItem(storageKey, localRaw);
+      localStorage.removeItem(storageKey);
+      return tokens;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
 
 const OAuthCallback: React.FC = () => {
   const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
@@ -230,6 +335,17 @@ const OAuthCallback: React.FC = () => {
         localStorage.removeItem(storageKey); // Remove any old indefinite storage
         console.log(`[OAuth] Stored ${serviceName} tokens in sessionStorage with key:`, storageKey);
 
+        if (detectedService === 'tidal' || detectedService === 'spotify') {
+          useStore.getState().credentials.updateCredentials(detectedService, {
+            accessToken: tokenData.access_token,
+            refreshToken: tokenData.refresh_token,
+            expiresAt,
+            tokenType: tokenData.token_type || 'Bearer',
+            isConnected: true,
+            lastValidated: now,
+          });
+        }
+
         // ALSO store tokens in database for backend enrichment service to use
         try {
           const storeResponse = await fetch(`${API_BASE_URL}/api/v1/music-auth/store-token`, {
@@ -252,7 +368,7 @@ const OAuthCallback: React.FC = () => {
           }
         } catch (dbError) {
           console.error(`[OAuth] Failed to store tokens in database:`, dbError);
-          // Don't fail the whole flow, tokens are still in localStorage
+          // Don't fail the whole flow, tokens are still in sessionStorage
         }
 
         // Notify parent window (if opened as popup) - 2025 Best Practice: Include service identifier

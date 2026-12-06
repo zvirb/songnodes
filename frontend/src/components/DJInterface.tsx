@@ -550,18 +550,8 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
       {mode === 'play' && (
         <div className="gx-main gx-main--play visualization-section">
           <section className="gx-panel gx-panel--canvas" aria-label="Track graph">
+            {/* One legend only: the Colour by legend in the graph's controls dock follows the mode (GraphControls). */}
             {graphCanvas}
-            {!isMobile && !isLoading && !error && (
-              <div className="gx-legend" aria-label="Legend">
-                <p className="gx-legend__title">Graph</p>
-                <ul className="sn-graph-controls__legend">
-                  <li className="sn-graph-controls__legend-note">All tracks alike; only states carry colour.</li>
-                  <li><span className="sn-graph-controls__ring" style={{ ['--c' as string]: 'var(--brand)' } as React.CSSProperties} aria-hidden="true" />Selected</li>
-                  <li><span className="sn-graph-controls__ring" style={{ ['--c' as string]: 'var(--now)' } as React.CSSProperties} aria-hidden="true" />Now playing</li>
-                  <li><span className="sn-graph-controls__ring" style={{ ['--c' as string]: 'var(--mod-paths)' } as React.CSSProperties} aria-hidden="true" />Path</li>
-                </ul>
-              </div>
-            )}
           </section>
 
           <section className="gx-panel gx-panel--scroll" aria-label="Next track suggestions">

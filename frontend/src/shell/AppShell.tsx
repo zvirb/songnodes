@@ -8,6 +8,7 @@ import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/song
 import { SlidersHorizontal } from 'lucide-react';
 import { LoadingPanel, OverflowMenu, ToastRegion, type OverflowItem } from '../components/ds';
 import { CreditsFooter } from './CreditsFooter';
+import { useFailedRuns, type FailedRuns } from '../hooks/useFailedRuns';
 
 interface HeaderState {
   lead: string;
@@ -42,7 +43,24 @@ const HEADER_ACTIONS: OverflowItem[] = [
 
 const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderState['current'] }> = ({ open, onClose, current }) => {
+/**
+ * The Pipeline row's badge (design-system NavDrawer, States): an attention pill with status bad when scrape runs
+ * failed in the last 24 hours, the missing-value dash when the jobs API cannot be reached, nothing otherwise.
+ */
+const FailedRunsBadge: React.FC<{ failed: FailedRuns }> = ({ failed }) => {
+  if (failed.state === 'unknown') {
+    return <span className="sn-nav-drawer__count">–<span className="sn-sr"> failed runs unknown, the jobs API did not answer</span></span>;
+  }
+  if (failed.state !== 'known' || failed.count === 0) return null;
+  return (
+    <span className="sn-pill" data-status="bad">
+      {SN.format.count(failed.count)}
+      <span className="sn-sr"> {failed.count === 1 ? 'scrape run' : 'scrape runs'} failed in the last 24 hours</span>
+    </span>
+  );
+};
+
+const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderState['current']; failedRuns: FailedRuns }> = ({ open, onClose, current, failedRuns }) => {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,6 +88,7 @@ const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderS
         <Link className={`sn-nav-drawer__item sn-m-${key}`} to={MODULE_ROUTES[key]} aria-current={current === key ? 'page' : undefined} onClick={onClose}>
           <SnIcon name={m.icon} size={20} />
           <span className="sn-nav-drawer__label">{m.label}</span>
+          {key === 'pipeline' ? <FailedRunsBadge failed={failedRuns} /> : null}
         </Link>
       </li>
     );
@@ -162,6 +181,7 @@ export const AppShell: React.FC = () => {
   const menuRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const failedRuns = useFailedRuns();
 
   const set = useCallback((s: HeaderState) => setState(s), []);
   const closeDrawer = useCallback(() => {
@@ -214,7 +234,7 @@ export const AppShell: React.FC = () => {
         </React.Suspense>
         <CreditsFooter />
       </div>
-      <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} />
+      <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} failedRuns={failedRuns} />
       {/* One toast region for the whole app, mounted at start (design-system Toast). */}
       <ToastRegion />
     </HeaderCtx.Provider>

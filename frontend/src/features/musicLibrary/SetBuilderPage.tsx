@@ -21,6 +21,7 @@ import { bannerKey, downloadJson, lsGet, lsSet, melbourneStamp, normaliseTracks,
 import { InlineMessage } from '../aiSetlists/components/ui';
 import { Banner, ConfirmDialog, CopyButton, NumberField, OverflowMenu, Switch, TrackCell, useAnnouncer, useToaster } from './components/ui';
 import { EnergyWave, type WaveSlot } from './components/EnergyWave';
+import { EnergyWaveTarget } from '../setBuilder/EnergyWaveTarget';
 import { findCompatibleTracks } from '../setBuilder/transitions';
 import { ExportDialog } from '../setBuilder/ExportDialog';
 import { SendToTidalDialog } from '../setBuilder/SendToTidalDialog';
@@ -557,6 +558,7 @@ const SetBuilderPage: React.FC = () => {
                 </>
               }
             />
+            <EnergyWaveTarget slots={waveSlots} shapeName={shape.short} />
           </section>
 
           {draft.slots.length ? (

@@ -67,11 +67,12 @@ A task is finished when an integrator (a run id different from the builder) has 
 and applied its staged proposal, recording Done. A moved baseline is rebuilt on the current
 file and re-verified, never forced.
 
-Device shell (Linux VM on tuf-boi): export TMPDIR=/tmp/snq-$(id -un) && mkdir -p "$TMPDIR"
-before every queue tool call (D032, 2026-11-27; this line wins over any scheduled-task prompt that still names
-.runtime/sandboxes: that mounted folder cannot delete temp files and precheck there runs past the 180 s call limit;
-the shared /tmp/snq may belong to another session's user). If the VM disk is short (df -h /tmp under 150 MB free),
-stop and report it; do not fall back to the mounted folder. TypeScript 7 needs its Linux binary
+Device shell (Linux VM on tuf-boi): export TMPDIR=$HOME/snq-tmp && mkdir -p "$TMPDIR"
+before every queue tool call (D046, 2026-12-05, supersedes the /tmp/snq-<user> line of D032; this line wins over any
+scheduled-task prompt that names .runtime/sandboxes or /tmp: the mounted folder cannot delete temp files and precheck
+there runs past the 180 s call limit; the VM's /tmp fills with earlier sessions' folders this session cannot remove).
+$HOME is the session home on the VM's /sessions disk, outside mnt/. If it is short (df -h $HOME under 500 MB free),
+stop and report it; never fall back to the mounted folder or /tmp. TypeScript 7 needs its Linux binary
 frontend/node_modules/@typescript/typescript-linux-x64 (installed 2026-11-14, same version).
 Each verify takes about 40 s; run one per shell call (calls stop at 180 s). The user's operator Git
 commit/sync request is separate from worker permissions. No deployment, DB action,

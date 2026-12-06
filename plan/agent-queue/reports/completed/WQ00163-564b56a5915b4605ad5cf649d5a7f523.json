@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+      "proposed": "50f0ccaf4f4bb1e33f31568695f34a0fde8af8a741c8bf4a411ee8f92910dcc9",
+      "baseline": "61fb45b2b1f645d23d835b330f02dd7d30ba927a46e6a13d667c5fb896ed1a0a"
+    },
+    {
+      "path": "frontend/src/features/setBuilder/energyWave.test.ts",
+      "proposed": "0a6a5b8aa8a7d9289775ff0ee55e7faa08c3524a062265b4055dcfb5316599c4",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/energyWave.ts",
+      "proposed": "df3436d631a4489aa85714b0ecdb8aa24bc0921d0098f8dd80c8dcf99943600b",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/EnergyWaveTarget.tsx",
+      "proposed": "9f846f210932d5daf42391a1eec817e1f4504462e5db84a39fc04142ec7ccda6",
+      "baseline": null
+    }
+  ],
+  "review": "WQ00163 applied: /sets now shows the set's fit to the chosen energy shape under the energy wave (score 0-100 with band word, counts of slots on target / one off / two off / three or more off, up to three worst slots, a tag for slots without energy). Nothing for Markus. Independent review by Opus-04-int-20261205-1312 (builder Opus-34-20261205-1234). Criteria: 1 one job, 2 new files 117 lines plus 2 mount lines in SetBuilderPage.tsx, 52-line test: passed (wc, diff). 2 design system: passed, sn-energy-wave__summary (in synced bundle), CompatPill, sn-tag, sn-none only, no hex/px/style in changed files; design-system strict exit 0 in verify; existing fixed shape names kept. 3 real data: passed, slots without energy are unknown and not scored, no score when none known. 4 unit tests for the logic module: passed, energyWave.test.ts 8/8 rerun by the integrator in an isolated copy (/tmp/iso04) plus builder's 8/8; mount edit is import plus one line. 5 Follow-ups: builder report lists them; integrator adds: methodsAgree is computed but not shown in the UI (only matters for fractional energies). 6 precheck and verify: passed (design-system strict, tsc exit 0). 7 no version number: passed. Score checked two ways: closeness and points methods in code, and by hand 21x1+4x2/3=23.67/25=95, matching the screenshot. Q031: screenshots plan/agent-queue/reports/Opus-34-20261205-1234/evidence/shot-390.png and shot-1440.png (390 viewed: 95 of 100, 21 on target, 4 one off, no overflow); oxlint on the 4 files: 0 errors, 3 warnings (1 new no-array-sort kept for ES2022 lib, rest pre-existing). Live stack check: not run (e2e lane WQ00174).",
+  "reviewer": "Opus-04-int-20261205-1312",
+  "verification": {
+    "proposal": "c1f3dd0c0620420c8f60622996e2a645",
+    "agent": "Opus-04-int-20261205-1312",
+    "claim": "bb47a3ffaac0460ab2b04bb02b98e8dc",
+    "tested": "2026-12-05T02:11:40.732915+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfwsokwmzzekfuabsee/snq/84be292b08",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+        "proposed": "50f0ccaf4f4bb1e33f31568695f34a0fde8af8a741c8bf4a411ee8f92910dcc9",
+        "baseline": "61fb45b2b1f645d23d835b330f02dd7d30ba927a46e6a13d667c5fb896ed1a0a"
+      },
+      {
+        "path": "frontend/src/features/setBuilder/energyWave.test.ts",
+        "proposed": "0a6a5b8aa8a7d9289775ff0ee55e7faa08c3524a062265b4055dcfb5316599c4",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/energyWave.ts",
+        "proposed": "df3436d631a4489aa85714b0ecdb8aa24bc0921d0098f8dd80c8dcf99943600b",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/EnergyWaveTarget.tsx",
+        "proposed": "9f846f210932d5daf42391a1eec817e1f4504462e5db84a39fc04142ec7ccda6",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T02:12:46.956185+00:00",
+  "deployed": false
+}

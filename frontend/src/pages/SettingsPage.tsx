@@ -24,6 +24,7 @@ import {
 } from '../components/ds';
 import { SecretField } from '../components/APIKeyManager';
 import { ServiceStatus } from '../components/ServiceStatus';
+import { readOAuthSessionTokens, clearOAuthSessionTokens } from '../components/OAuthCallback';
 import useStore from '../store/useStore';
 import { API_BASE_URL, oauthRedirectUri } from '../lib/apiBase';
 import {
@@ -325,6 +326,23 @@ export const SettingsPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  // Hydrate OAuth tokens from sessionStorage (or migrate legacy localStorage) on mount
+  useEffect(() => {
+    const store = useStore.getState();
+    for (const service of ['tidal', 'spotify'] as const) {
+      if (!store.musicCredentials[service]?.accessToken) {
+        const tokens = readOAuthSessionTokens(service);
+        if (tokens) {
+          store.credentials.updateCredentials(service, {
+            ...tokens,
+            isConnected: true,
+            lastValidated: Date.now(),
+          });
+        }
+      }
+    }
   }, []);
 
   // Listen for OAuth postMessage callbacks
@@ -659,6 +677,7 @@ switch (id) {
         detail={connectError && id === 'tidal-connection' ? connectError : undefined}
         onConnect={connectTidal}
         onDisconnect={() => {
+          clearOAuthSessionTokens('tidal');
           credentials.updateCredentials('tidal', {
             isConnected: false,
             accessToken: undefined,
@@ -691,6 +710,7 @@ switch (id) {
         detail={connectError && id === 'spotify-connection' ? connectError : undefined}
         onConnect={connectSpotify}
         onDisconnect={() => {
+          clearOAuthSessionTokens('spotify');
           credentials.updateCredentials('spotify', {
             isConnected: false,
             accessToken: undefined,
@@ -1040,6 +1060,8 @@ switch (id) {
           confirmLabel="Clear credentials"
           typedValue="clear"
           onConfirm={() => {
+            clearOAuthSessionTokens('tidal');
+            clearOAuthSessionTokens('spotify');
             credentials.clearCredentials();
             setConfirmClearCredentials(false);
             showToast('Saved credentials cleared');

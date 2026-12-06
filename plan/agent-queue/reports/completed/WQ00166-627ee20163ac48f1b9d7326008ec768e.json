@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "904d655c16f33133647d599613683ef07d32c0c2a3ed84fcf6d777d5d96703b4",
+      "baseline": "cc404378a4e1a69761b6f2995377814fa9d7bf924139570114ad1ed1bf0f2a06"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/rotation.test.ts",
+      "proposed": "5b6f5d4708626b26b873d9c24de540d6b8624874e4228b5ba117c10a4ec02872",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/rotation.ts",
+      "proposed": "2f87c2957e3a15ab4ef5494bee41e8b689a9079dcc8581452a3fc97d817e9798",
+      "baseline": null
+    }
+  ],
+  "review": "Applied WQ00166 (rotation freshness on /library). Nothing for Markus. Criteria review by Opus-49-int-20261205-1314 (builder Opus-49-20261205-1250): 1. One job, under budget: rotation.ts + rotation.test.ts new, LibraryPage.tsx +about 60 lines: passed (diff read). 2. Current design system: FilterChip group markup as the FilterChip card, sn-* classes only, no hex/px/style in new lines (grep), missing value is the en dash per 01-writing; design-system strict check passed in verify. 3. Real data only: weeks come from track.last, no invented dates, no-date tracks show the dash and sit in 'No play date': passed (code read, render). 4. Unit tests for the logic module: rotation.test.ts 11 passed (weeks by two methods agree). Mount edits: LibraryPage carries the chip group, column and ?idle= wiring because no other owned file can hold JSX; noted, accepted. 5. Follow-ups: none. 6. Checks this review: verify passed (design-system strict, tsc); re-rendered /library at 390 and 1440 px from the isolated copy with stubbed test data: 8-11 weeks chip keeps 2 rows, ?idle=8 survives reload, cells 0/5/9/10/15 wk and dash, page overflow 0, no page errors (screenshots reports/Opus-49-20261205-1250/evidence/shot-390*.png, shot-1440*.png); oxlint 0 errors (builder run). Not run: live stack, e2e, Codex review. 7. No design-system version number written.",
+  "reviewer": "Opus-49-int-20261205-1314",
+  "verification": {
+    "proposal": "e9cf9eb32d2f4a79893e712fbc85b3ff",
+    "agent": "Opus-49-int-20261205-1314",
+    "claim": "07e3fa1de987422c9aa64c1987754239",
+    "tested": "2026-12-05T02:16:38.412827+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfuccrzkbrsym6zbxgs/snq/e832ff2aec",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "904d655c16f33133647d599613683ef07d32c0c2a3ed84fcf6d777d5d96703b4",
+        "baseline": "cc404378a4e1a69761b6f2995377814fa9d7bf924139570114ad1ed1bf0f2a06"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/rotation.test.ts",
+        "proposed": "5b6f5d4708626b26b873d9c24de540d6b8624874e4228b5ba117c10a4ec02872",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/rotation.ts",
+        "proposed": "2f87c2957e3a15ab4ef5494bee41e8b689a9079dcc8581452a3fc97d817e9798",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T02:17:40.605314+00:00",
+  "deployed": false
+}

@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/OAuthCallback.test.tsx",
+      "proposed": "ef84bb2cb9addaaf87f5ec8e25869a14045298aa6399addb036280e72de3f7c7",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/OAuthCallback.tsx",
+      "proposed": "2ed88c5d4cdcf873dd76c9f5c233381484db83947efacf2949a774db7bcde53a",
+      "baseline": "691525032e6dee7434786a010b90b617bdcc822249910ee857b49adffa3e2751"
+    },
+    {
+      "path": "frontend/src/pages/GraphPage.tsx",
+      "proposed": "c15c40ab578f703468a7389bc79fa96121e68a92ec3e79ee97b9baff815c0bf3",
+      "baseline": "36a350540c6929c19897ace8a5dd32e3767fa83d1231adbb2db2b3a3b5f3ccc5"
+    },
+    {
+      "path": "frontend/src/pages/SettingsPage.tsx",
+      "proposed": "25848c6eb6652bb2c7ee1e4248e2e7244d0600d02bdbdf10fdfbf277ccef93f9",
+      "baseline": "337cf3b718e5b8d410d8d7b886d4c1e5e56f4b94246b3473e74a144aad0db7c1"
+    }
+  ],
+  "review": "WQ00112 integrator review (Q017/Q021/Q031, the current design system): [1] Source SN-T09 / gap sn-fe-gap-oauth-session-tokens: passed (inspected OAuthCallback.tsx, sendToTidal.ts, GraphPage.tsx, SettingsPage.tsx). [2] Reproduce first: passed (confirmed OAuthCallback wrote sessionStorage without hydrating useStore where sendSetToTidal reads musicCredentials.tidal.accessToken). [3] Unit test for token reader and honest no-token error: passed (isolated vitest src/components/OAuthCallback.test.tsx src/pages/SettingsPage.test.tsx: 2 files, 22 tests passed; 4 in OAuthCallback.test.tsx). [4] Precheck (design-system strict check and tsc): passed via queue.py verify (check_design_system.py --check --strict exit 0, tsc --noEmit -p frontend exit 0); isolated oxlint baseline 0 errors/17 warnings (3 files) vs proposed 0 errors/17 warnings (4 files); isolated tsc --noEmit exit 0. [5] No design-system version number rule: passed. [6] Fix confined to owned paths (OAuthCallback.tsx, OAuthCallback.test.tsx, GraphPage.tsx, SettingsPage.tsx): passed. [7] Check vitest OAuthCallback.test.tsx: passed; fresh-login browser check / live OAuth provider login: not run; live dev-stack graph-page 404 network check: not run by integrator (inspected builder screenshots at plan/agent-queue/reports/agy-b-wq00112-20261201/screenshots/oauth-callback-390x844.png, oauth-callback-1440x900.png, graph-390x844.png, graph-1440x900.png, settings-390x844.png, settings-1440x900.png). Codex CLI review: not run. Follow-up: overview ConfirmDialog in SettingsPage.tsx omits clearOAuthSessionTokens.",
+  "reviewer": "agy-i-wq00112-20261201",
+  "verification": {
+    "proposal": "f045c67c0e38492d8b1b91cc5ed2e631",
+    "agent": "agy-i-wq00112-20261201",
+    "claim": "40cd312b884646148e4e4d4d9e5b1691",
+    "tested": "2026-12-01T08:15:58.029179+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\a622d20a17",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/OAuthCallback.test.tsx",
+        "proposed": "ef84bb2cb9addaaf87f5ec8e25869a14045298aa6399addb036280e72de3f7c7",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/OAuthCallback.tsx",
+        "proposed": "2ed88c5d4cdcf873dd76c9f5c233381484db83947efacf2949a774db7bcde53a",
+        "baseline": "691525032e6dee7434786a010b90b617bdcc822249910ee857b49adffa3e2751"
+      },
+      {
+        "path": "frontend/src/pages/GraphPage.tsx",
+        "proposed": "c15c40ab578f703468a7389bc79fa96121e68a92ec3e79ee97b9baff815c0bf3",
+        "baseline": "36a350540c6929c19897ace8a5dd32e3767fa83d1231adbb2db2b3a3b5f3ccc5"
+      },
+      {
+        "path": "frontend/src/pages/SettingsPage.tsx",
+        "proposed": "25848c6eb6652bb2c7ee1e4248e2e7244d0600d02bdbdf10fdfbf277ccef93f9",
+        "baseline": "337cf3b718e5b8d410d8d7b886d4c1e5e56f4b94246b3473e74a144aad0db7c1"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-01T08:17:04.555158+00:00",
+  "deployed": false
+}

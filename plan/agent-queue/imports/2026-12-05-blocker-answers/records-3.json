@@ -1,0 +1,27 @@
+[
+ {
+  "origin": "chat:2026-12-05-blocker-answers-travel-cues",
+  "role": "frontend",
+  "type": "feature",
+  "priority": 2,
+  "dependencies": [
+   "WQ00226-73d44322f0e6411aab0c2df2a4b879cd",
+   "WQ00207-daf2c46d01514fc1a72dc76754e1647f",
+   "WQ00227-be9672d3b3c04149a687df6670fd7919"
+  ],
+  "resources": [
+   "file:frontend/src/components/GraphVisualization.tsx",
+   "file:frontend/src/lib/graphTravel.ts",
+   "file:frontend/src/lib/graphTravel.test.ts"
+  ],
+  "source": "Markus in chat Sat 5 Dec 2026 (WQ00225 answer: Change design system - travel cues)",
+  "description": "Draw the GX4 travel cues exactly as the GraphStyles card and 08-motion record them after WQ00226: a Previous-anchor ring on the last anchor and one non-looping pulse along the travelled link, played once per anchor change after the 320 ms morph WQ00205 built, removed under prefers-reduced-motion. Waits on the ring-guide task WQ00227 because both edit GraphVisualization.tsx (Q023 d).",
+  "criteria": [
+   "Read the GraphStyles card and 08-motion of the current design system and the WQ00225 answer before editing; tokens and sn-* classes only; never edit design-system/ or frontend/src/styles/design-system/",
+   "Unit tests in graphTravel.test.ts: previous anchor recorded on each anchor change; the pulse runs once and never loops; no pulse and no animation under prefers-reduced-motion",
+   "Browser check at 390 px and 1440 px from the isolated copy (Q031), or 'not run' with the start-up error and the task released",
+   "Precheck passes (design-system strict check and tsc); npm run lint on changed files; record every check run and 'not run' for any not run",
+   "Never write a design-system version number into notes; say 'the current design system'"
+  ]
+ }
+]

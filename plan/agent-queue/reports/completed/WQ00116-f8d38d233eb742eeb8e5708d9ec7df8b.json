@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "docs/design-system/audits/DC-graph.md",
+      "proposed": "8ba7c023c05dbc0bab7fc0c23ef0a8bb5b613b97f6aa4821592aa27318d10ea1",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-harmony.md",
+      "proposed": "04a7ea2d7a78640d835302981eb7f4a60652a1ee1b53d79658cd3473064561e3",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-home.md",
+      "proposed": "a2c9a0cfaf884df0ffd1ac1d0152d86d3faa657774f1022b78abf3ca2c5a228f",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-paths.md",
+      "proposed": "230fc53905a36e472dff68ee449e2a6597f4bd38d4cfde32193f15d73950308c",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: four design-check reports DC-home, DC-graph, DC-paths, DC-harmony now in docs/design-system/audits. Nothing for Markus; planner imports the 6 follow-up records in DC-home.md. Integrator review (Opus-04-int-20261205-0805, builder Opus-34-20261205-0740): 1. Read-only, only output the audit report: passed, proposal holds exactly the 4 audit .md files, no source change. 2. Card checks (page pattern, header, h1, primary, UX-10 stamp, honest states, UX-08): passed by reading each report; spot-checked H1 against HomePage.tsx:276 (sets.length title) and G1 against shell/AppShell.tsx:139-140,158-160 (pill from navigator.onLine), both confirmed; screenshot evidence/home-dark-390-m.png shows '0 saved sets' and the green Live dot with the API down. 3. Display matrix 3 themes x 390/1440 x m/xl: passed, 48 screenshots (12 per route) plus per-route json in reports/Opus-34-20261205-0740/evidence; axe 0 violations per builder report, not re-run in this review. 4. check_design_system.py --check --strict: passed (verify exit 0); design-rules.spec.ts: failed in builder run on zero-console-errors only (API 502, no stack), recorded in reports; not re-run. 5. Follow-up records with origins design-check:<slug>:<rule>, grouped by rule across the four routes (Q023 G1-G3): passed. 6. Precheck and verify (strict DS check, tsc): passed. 7. No design-system version number in notes: passed. Not run: data-loaded states, Firefox, WebKit (need running stack, WQ00170); Codex review (not waited for, Q024).",
+  "reviewer": "Opus-04-int-20261205-0805",
+  "verification": {
+    "proposal": "635a2f8472464133b90ea21eaea27c95",
+    "agent": "Opus-04-int-20261205-0805",
+    "claim": "636bdfe4de9143578d4b054ad9fb9418",
+    "tested": "2026-12-04T21:07:34.675502+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnftsq2ogegvyextsr8q/snq/958d7165ae",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "docs/design-system/audits/DC-graph.md",
+        "proposed": "8ba7c023c05dbc0bab7fc0c23ef0a8bb5b613b97f6aa4821592aa27318d10ea1",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-harmony.md",
+        "proposed": "04a7ea2d7a78640d835302981eb7f4a60652a1ee1b53d79658cd3473064561e3",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-home.md",
+        "proposed": "a2c9a0cfaf884df0ffd1ac1d0152d86d3faa657774f1022b78abf3ca2c5a228f",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-paths.md",
+        "proposed": "230fc53905a36e472dff68ee449e2a6597f4bd38d4cfde32193f15d73950308c",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T21:08:35.008471+00:00",
+  "deployed": false
+}

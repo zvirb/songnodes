@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+      "proposed": "61fb45b2b1f645d23d835b330f02dd7d30ba927a46e6a13d667c5fb896ed1a0a",
+      "baseline": "61fb45b2b1f645d23d835b330f02dd7d30ba927a46e6a13d667c5fb896ed1a0a"
+    },
+    {
+      "path": "frontend/src/features/pathfinder/PathfinderPage.tsx",
+      "proposed": "85761d1932b0c1b95ad5a1155593303b1bdbd7a698de7b65b101a31c51e38bc4",
+      "baseline": "85761d1932b0c1b95ad5a1155593303b1bdbd7a698de7b65b101a31c51e38bc4"
+    }
+  ],
+  "review": "Done: WQ00114 /sets and WQ00115 /paths each show one visible primary per state; no file change (proposal byte-identical to baseline, Q017). Nothing for Markus. Review by Opus-04-int-20261205-0707 (builder Opus-49-20261205-0648), each criterion: 1. Reproduce first: source read independently. SetBuilderPage.tsx 451 header Build set renders only when draft.slots.length > 0, 591 empty-state Build set only in the slots-empty branch, so never both. PathfinderPage.tsx 160 Open library only when tracks.length is 0; 248 Find path only when calculating, error or result; 268/279 empty-state Choose start track or Find path only when none of those, all inside the tracks.length > 0 block at 176; one primary per state. Builder renders at 390 and 1440 px (reports/Opus-49-20261205-0648/evidence/sets-*.png, paths-*.png, test data for /paths) agree. Upstream fix: landed before the 1 Dec fresh-start commit, outside the queue; live re-check by WQ00123 and WQ00118. 2. Design system: no change made, no local override added: passed (static). 3. Precheck and verify: design-system strict check exit 0, tsc exit 0: passed. 4. No version number written: passed. 5. Grouped claim WQ00114 with WQ00115: passed. Not run in this review: browser render by the integrator, Codex review (not waited for, Q024), e2e.",
+  "reviewer": "Opus-04-int-20261205-0707",
+  "verification": {
+    "proposal": "84b54694b0254c329c261c373e539140",
+    "agent": "Opus-04-int-20261205-0707",
+    "claim": "89d32ab10404459ab2c51ef23c5fdf3e",
+    "tested": "2026-12-04T20:07:31.194449+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfubuidwjkhjx4gkmot/snq/a65fa3dd9f",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+        "proposed": "61fb45b2b1f645d23d835b330f02dd7d30ba927a46e6a13d667c5fb896ed1a0a",
+        "baseline": "61fb45b2b1f645d23d835b330f02dd7d30ba927a46e6a13d667c5fb896ed1a0a"
+      },
+      {
+        "path": "frontend/src/features/pathfinder/PathfinderPage.tsx",
+        "proposed": "85761d1932b0c1b95ad5a1155593303b1bdbd7a698de7b65b101a31c51e38bc4",
+        "baseline": "85761d1932b0c1b95ad5a1155593303b1bdbd7a698de7b65b101a31c51e38bc4"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T20:08:16.398518+00:00",
+  "deployed": false
+}

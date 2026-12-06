@@ -1,0 +1,148 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/autocomplete.spec.ts",
+      "proposed": "db7579cd472fc2a6585561c8afc5bb2e278a607604344d3becdf60c40dcd22bf",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/keyboard-nav.spec.ts",
+      "proposed": "a29e2f506b64037abf03d5f2818b6544a777657c40214da37d148bb8081ecbc2",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/library-import-search.spec.ts",
+      "proposed": "5c5241a8f40c8824f326ad12354d6c089487fabc2cc8dc360e54d37ffd15a463",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/quick-search-palette.spec.ts",
+      "proposed": "1bd60113c02733aef82876acff9c348e614dc0b1024cabc329b558f8f92fdce6",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/search-history.spec.ts",
+      "proposed": "7b06bc4b185883f0ff5e154b7ef24f78bf8986d81f36ab01b988a13366f02ff8",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-autocomplete.md",
+      "proposed": "15cf167774c7a8b21e90b01762a3de28dfc5933e047b0c11724538c7bf402a47",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-keyboard-nav.md",
+      "proposed": "9508a7abe31a3fdfb8bc2335c9fff5a96b2cbd50a57afcad2b71b593767d1532",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-library-import-search.md",
+      "proposed": "4dcdeab3c3e7b5643c2cb107ea288d27dcc59468316aafad4325ac64920e56e8",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-quick-search-palette.md",
+      "proposed": "c7d5cc0e4a030fa0e904698bc451b1ab4f4df80f1265fe843bc89320fc02ff41",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-search-history.md",
+      "proposed": "5f67464a6c06a6ba5746dfa200467909b141324e96855e2d9f178a2f655b6311",
+      "baseline": null
+    }
+  ],
+  "review": "Applied WQ00135, WQ00136, WQ00137, WQ00139, WQ00155: five feature-check Playwright specs (frontend/tests/e2e/features) and five FC reports (tests/feature-checks). Next for the planner: import the 4 fix records in FC-search-history.md, FC-quick-search-palette.md (2) and FC-library-import-search.md. Integrator Opus-49-int-20261205-0956, builder Opus-49-20261205-0900 (a different run), proposal 80687b47. Verify: check_design_system.py --check --strict exit 0, tsc exit 0 (passed). Criteria review: 1 passed: one spec per task at the named paths. 2 passed: API answers via page.route in test code only; outputs are tests and reports, no source file in the proposal. 3 passed by builder: chromium run evidence/run-a.txt 12 passed 1 skipped, run-b.txt 11 passed 9 skipped (23 passed, 10 test.fixme); two findings spot-checked on today's tree: AppShell.tsx:185-196 sends Ctrl/Cmd+K and / to /library?focus=search (UX8 palette closes), services/api.ts:601-603 throws only HTTP status text (S3 detail.message lost). 4 passed: resources are the 5 specs and 5 reports only. 5 passed: precheck and verify. 6 passed: no version number. 7 passed: claimed and run as one group. Not run: live stack (WQ00172), Firefox, WebKit, LS1 pytest, IB1 vitest, Codex review, re-run of the specs by the integrator.",
+  "reviewer": "Opus-49-int-20261205-0956",
+  "verification": {
+    "proposal": "80687b475280407d8b4d303af03d0a7a",
+    "agent": "Opus-49-int-20261205-0956",
+    "claim": "3fee23de53814a71822e261566092b79",
+    "tested": "2026-12-04T22:57:36.938596+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfud46nrggchkxv9ezk/snq/c4a1eb7789",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/autocomplete.spec.ts",
+        "proposed": "db7579cd472fc2a6585561c8afc5bb2e278a607604344d3becdf60c40dcd22bf",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/keyboard-nav.spec.ts",
+        "proposed": "a29e2f506b64037abf03d5f2818b6544a777657c40214da37d148bb8081ecbc2",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/library-import-search.spec.ts",
+        "proposed": "5c5241a8f40c8824f326ad12354d6c089487fabc2cc8dc360e54d37ffd15a463",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/quick-search-palette.spec.ts",
+        "proposed": "1bd60113c02733aef82876acff9c348e614dc0b1024cabc329b558f8f92fdce6",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/search-history.spec.ts",
+        "proposed": "7b06bc4b185883f0ff5e154b7ef24f78bf8986d81f36ab01b988a13366f02ff8",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-autocomplete.md",
+        "proposed": "15cf167774c7a8b21e90b01762a3de28dfc5933e047b0c11724538c7bf402a47",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-keyboard-nav.md",
+        "proposed": "9508a7abe31a3fdfb8bc2335c9fff5a96b2cbd50a57afcad2b71b593767d1532",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-library-import-search.md",
+        "proposed": "4dcdeab3c3e7b5643c2cb107ea288d27dcc59468316aafad4325ac64920e56e8",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-quick-search-palette.md",
+        "proposed": "c7d5cc0e4a030fa0e904698bc451b1ab4f4df80f1265fe843bc89320fc02ff41",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-search-history.md",
+        "proposed": "5f67464a6c06a6ba5746dfa200467909b141324e96855e2d9f178a2f655b6311",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T22:58:52.687150+00:00",
+  "deployed": false
+}

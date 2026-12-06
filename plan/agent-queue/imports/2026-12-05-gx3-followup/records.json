@@ -1,0 +1,14 @@
+[{"origin": "Opus-19-20261205:GX3-canvas-colour",
+  "type": "feature", "priority": 2, "role": "frontend",
+  "description": "GX3 follow-up: the graph canvas follows Colour by. GraphControlsDock now offers Neutral, Energy, Key and Genre (WQ00192), but GraphVisualization.tsx neither passes colourMode/onColourModeChange to the dock nor paints node fill by the mode, and its bottom-left GraphStyles legend always reads 'All tracks alike'.",
+  "resources": ["file:frontend/src/components/GraphVisualization.tsx"],
+  "dependencies": ["WQ00192-d53b0b3643b94254810fb8bec3bb6efb"],
+  "source": "Opus :19 run, Sat 5 Dec 2026, found applying WQ00192 (render plan/agent-queue/reports/Opus-19-20261205-0725/shot-1440.png)",
+  "criteria": [
+    "GraphVisualization.tsx holds the colour mode (readGraphColourMode / storeGraphColourMode from lib/graphView.ts) and passes colourMode and onColourModeChange to GraphControlsDock",
+    "Node fill follows the mode per the current design system GraphControls, Colour by table: Neutral fg-2; Energy energy-1..10, unknown hollow; Key key-* Camelot colours, unknown hollow; Genre chart-1..8 in the fixed slot order; Selected and Now playing rings unchanged in every mode",
+    "One legend only: the canvas's bottom-left GraphStyles legend follows the mode or is removed in favour of the dock legend, as the current design system GraphControls and GraphStyles cards say",
+    "Render /graph from an isolated copy at 1440 px and 390 px with each mode picked (Q031) and run npm run lint on the changed file",
+    "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+    "Never write a design-system version number into notes; say 'the current design system'",
+    "Follow the current design system in full: tokens and sn-* classes only; no mock data"]}]

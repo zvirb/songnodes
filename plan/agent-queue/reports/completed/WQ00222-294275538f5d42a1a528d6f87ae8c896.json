@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/DJInterface.tsx",
+      "proposed": "ebbbdb981d04d56801c9939a7b0f787753ca503c70baf1f390fc2aad152898b0",
+      "baseline": "37172f075160c599c723368ae4ff0eb98a0920385c09b31df9a7e5e2afca39af"
+    },
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "833fecf5e57cd7c5b653a1617bdbd8a62497ccf581ae4b7fa73f3d77ce3bf05c",
+      "baseline": "85877633c528256872a2ac4747dce8659e92e1cb4b88427aac53f0caad7a26d0"
+    }
+  ],
+  "review": "Done: /graph canvas now follows Colour by (Neutral, Energy, Key, Genre) with one legend in the dock. Nothing for Markus. Integrator Opus-04-int-20261205-0906, builder Opus-34-20261205-0845, proposal 68aff5bf. Criteria review: (1) mode held in GraphVisualization.tsx via readGraphColourMode, passed to GraphControlsDock with onColourModeChange: checked in the diff, passed. (2) fills: Neutral fg-2, Energy energy-1..10 via displayEnergy with unknown hollow, Key key-* via SN.camelot with unknown hollow, Genre via getGenreColor chart slots, state rings untouched: checked in the diff and in evidence/graph-1440-energy.png (two hollow unknowns, energy ramp, Selected ring), passed. (3) one legend: duplicate 'All tracks alike' legend removed from DJInterface.tsx:554-564, dock legend follows the mode (screenshot shows one legend), passed. (4) renders at 1440 (four modes) and 390 from the builder's isolated copy plus oxlint 0 errors on both files: evidence in reports/Opus-34-20261205-0845/evidence, reviewed, passed; 390 shows the search list, not the canvas. (5) verify this run: design-system strict check exit 0, tsc exit 0, passed. (6) no version number in notes: passed. (7) tokens only: no new hex or px literals except the existing 1.5 stroke width, passed. Not run: live stack data render, Firefox, WebKit, Codex review (no credits checked).",
+  "reviewer": "Opus-04-int-20261205-0906",
+  "verification": {
+    "proposal": "68aff5bfacc64d6cbfe7d8bed536d93d",
+    "agent": "Opus-04-int-20261205-0906",
+    "claim": "a2698c37d06d4eb7b44e3ada360f4b4b",
+    "tested": "2026-12-04T22:08:25.240053+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfugsvtjn5tvcxdvxjf/snq/ad09063911",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/DJInterface.tsx",
+        "proposed": "ebbbdb981d04d56801c9939a7b0f787753ca503c70baf1f390fc2aad152898b0",
+        "baseline": "37172f075160c599c723368ae4ff0eb98a0920385c09b31df9a7e5e2afca39af"
+      },
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "833fecf5e57cd7c5b653a1617bdbd8a62497ccf581ae4b7fa73f3d77ce3bf05c",
+        "baseline": "85877633c528256872a2ac4747dce8659e92e1cb4b88427aac53f0caad7a26d0"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T22:09:23.988196+00:00",
+  "deployed": false
+}

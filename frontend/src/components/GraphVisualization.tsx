@@ -15,12 +15,18 @@ import { ContextMenu, useContextMenu } from './ContextMenu';
 import { graphColours, onThemeChange, tokenHex } from '../lib/graphColours';
 import { Waypoints } from 'lucide-react';
 import { EmptyPanel } from './ds';
-import { seatTracks, fitTransform, cssEase, pickAnchor, edgeBandOf, edgeBandStyles, ZOOM_LIMITS } from '../lib/graphLayout';
+import { seatTracks, fitTransform, cssEase, pickAnchor, edgeBandOf, edgeBandStyles, computeEdgeVisibility, seatMorphMs, ZOOM_LIMITS, type FitTransform } from '../lib/graphLayout';
+import { startTravel, travelFrame, travelMs, travelCamera, seatsNow, type SeatTravel } from '../lib/graphTravel';
 import { GraphControlsDock, zoomStep, zoomLabel } from './GraphControlsDock';
 import { SN } from '../lib/songnodes';
-import { readGraphView, storeGraphView, viewTracks, zoomRange, fitFloor, drawnRadius, labelsForAll, type GraphView } from '../lib/graphView';
+import { readGraphView, storeGraphView, readGraphColourMode, viewTracks, zoomRange, fitFloor, drawnRadius, shouldRenderNodeLabel, labelZoom, type GraphView, type GraphColourMode } from '../lib/graphView';
 import type { GraphSeat } from '../styles/design-system/index';
 import { debugLog } from '../lib/debugLog';
+import { displayEnergy } from '../utils/trackMetadata';
+import {
+  debounce, due, focusKey, focusNeighbours, isRadialLink, linkCurveControl, nowTagCentreY, spotlightAlpha, trimmedEnds,
+  EDGE_DIM, METRICS_PUBLISH_MS, NOW_TAG, VIEWPORT_STORE_DEBOUNCE_MS,
+} from '../lib/graphFrame';
 // import { GraphMiniMap } from './GraphMiniMap'; // DISABLED: Minimap commented out
 
 // Performance constants - updated for 2025 best practices
@@ -82,6 +88,13 @@ function buildColorSchemes(): ColorSchemes {
 let COLOR_SCHEMES: ColorSchemes = buildColorSchemes();
 
 const toCss = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+
+/** A numeric design token (e.g. graph-edge-dim) from the page's CSS; undefined when it cannot be read. */
+const cssNumber = (name: string): number | undefined => {
+  if (typeof document === 'undefined') return undefined;
+  const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`));
+  return Number.isFinite(value) ? value : undefined;
+};
 
 /** Label typography per GraphStyles: Inter 12px, 3px halo in the canvas colour. */
 const LABEL_FONT = 'Inter, system-ui, sans-serif';
@@ -393,10 +406,11 @@ class TextureAtlasGenerator {
    * now playing amber 3px at r+4, path 3px at r+4, hover fg 2px at r+3).
    * No glow, gradient or shadow.
    */
-  generateNodeTexture(color: number, radius: number, ring: NodeRing | null = null): PIXI.Texture {
+  /** `color` null draws the node hollow (unknown value in the Energy or Key mode, GraphStyles → Colour modes). */
+  generateNodeTexture(color: number | null, radius: number, ring: NodeRing | null = null): PIXI.Texture {
     // OPTIMIZATION: Round radius to nearest integer to improve cache hit rate
     const roundedRadius = Math.round(radius);
-    const key = `node_${color}_${roundedRadius}_${ring ? `${ring.color}_${ring.width}_${ring.gap}` : 'none'}_${COLOR_SCHEMES.node.outline}`;
+    const key = `node_${color ?? 'hollow'}_${roundedRadius}_${ring ? `${ring.color}_${ring.width}_${ring.gap}` : 'none'}_${COLOR_SCHEMES.node.outline}`;
 
     if (this.textures.has(key)) {
       return this.textures.get(key)!;
@@ -420,13 +434,14 @@ class TextureAtlasGenerator {
       tempCtx.stroke();
     }
 
-    // Main circle with a thin outline in the canvas colour so overlaps separate
+    // Main circle with a thin outline in the canvas colour so overlaps separate;
+    // hollow: canvas fill with a 1.5px fg-2 outline
     tempCtx.beginPath();
     tempCtx.arc(centerX, centerY, roundedRadius, 0, Math.PI * 2);
-    tempCtx.fillStyle = toCss(color);
+    tempCtx.fillStyle = toCss(color ?? COLOR_SCHEMES.canvas);
     tempCtx.fill();
     tempCtx.lineWidth = 1.5;
-    tempCtx.strokeStyle = toCss(COLOR_SCHEMES.node.outline);
+    tempCtx.strokeStyle = toCss(color === null ? COLOR_SCHEMES.node.default : COLOR_SCHEMES.node.outline);
     tempCtx.stroke();
 
     // Create PIXI texture from canvas
@@ -563,6 +578,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const [announcement, setAnnouncement] = useState('');
   // GraphControls → View (DR-057): the anchor's neighbourhood (default) or the whole library, remembered per device.
   const [graphView, setGraphView] = useState<GraphView>(readGraphView);
+  // Colour by (GraphControls): held here so the canvas and the dock legend follow the same mode; the dock remembers it per device.
+  const [colourMode, setColourMode] = useState<GraphColourMode>(readGraphColourMode);
+  // Read through a ref: the PIXI ticker can still hold an older renderFrame closure, which must paint the current mode too.
+  const colourModeRef = useRef<GraphColourMode>(colourMode);
+  colourModeRef.current = colourMode;
   const viewRef = useRef<GraphView>(graphView);
   const [viewCounts, setViewCounts] = useState({ nodes: 0, links: 0, capped: false });
   const [minZoom, setMinZoom] = useState<number>(ZOOM_LIMITS.min);
@@ -596,6 +616,23 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   // Context menu for layout mode and options
   const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const frameRef = useRef<number>(0);
+  // Store copy of zoom and pan, debounced (GX4); the last value is written on unmount so nothing is lost.
+  const storeViewport = useMemo(() => debounce((k: number, pan: { x: number; y: number }) => {
+    useStore.getState().view.updateViewport(k, pan);
+  }, VIEWPORT_STORE_DEBOUNCE_MS), []);
+  useEffect(() => () => storeViewport.flush(), [storeViewport]);
+  const metricsPublishedAtRef = useRef<number | null>(null);
+  // Focus context per frame (GX4): focused tracks, their one-link neighbours and each link's visibility.
+  const frameFocusRef = useRef<{ key: string; focus: Set<string>; neighbours: Set<string>; edges: WeakMap<object, { show: boolean; focus: boolean }> }>({
+    key: '\u0000', focus: new Set(), neighbours: new Set(), edges: new WeakMap(),
+  });
+  const edgeDimRef = useRef<number | null>(null);
+  const labelZoomRef = useRef<number | null>(null);
+  const nowTagRef = useRef<{ container: PIXI.Container; bg: PIXI.Graphics; text: PIXI.Text; schemes: ColorSchemes | null } | null>(null);
+  // One ticker callback for the component's life (GX4): it calls the newest renderFrame through a ref, so a new
+  // renderFrame never adds a second ticker listener (ticker.remove(newCallback) used to leave the old one running).
+  const renderFrameRef = useRef<() => void>(() => {});
+  const tickerCallback = useCallback(() => renderFrameRef.current(), []);
   const lastRenderFrame = useRef<number>(0);
   const lastFrameTimeRef = useRef<number>(0); // For render throttling
 
@@ -656,24 +693,30 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     return (COLOR_SCHEMES.genre as any)[lowerGenre] || COLOR_SCHEMES.genre.default;
   }, []);
 
-  // Dynamic fill based on viewState.colorBy (GraphStyles / 18-music-domain.md)
-  const getNodeColor = useCallback((node: EnhancedGraphNode): number => {
-    const mode = viewState.colorBy;
+  // Node fill by the Colour by mode (GraphControls / GraphStyles → Colour modes). null = hollow: an unknown
+  // energy or key is drawn hollow, never given an invented value. Neutral: fg-2 for every node.
+  const getNodeColor = useCallback((node: EnhancedGraphNode): number | null => {
     const c = graphColours();
+    const colourMode = colourModeRef.current;
 
-    if (mode === 'key') {
+    if (colourMode === 'key') {
       const key = node.key || node.camelotKey || node.camelot_key || node.metadata?.key || node.metadata?.camelot_key || node.track?.key || node.track?.camelotKey;
-      if (key) return c.key(String(key));
-    } else if (mode === 'energy') {
-      const energy = node.energy ?? node.metadata?.energy ?? node.track?.energy;
-      if (typeof energy === 'number' && !isNaN(energy)) return c.energy(energy);
-    } else if (mode === 'genre') {
-      const genre = node.genre || node.metadata?.genre || node.metadata?.category || node.track?.genre;
-      if (genre) return getGenreColor(genre);
+      const code = key ? SN.camelot(String(key)) : null;
+      return code ? c.key(code) : null;
     }
-
+    if (colourMode === 'energy') {
+      // Energy 1–10 from the stored value and its scale (MoodVisualizer does the same); unknown stays hollow
+      const raw = node.energy ?? node.metadata?.energy ?? node.track?.energy;
+      const scale = (node as { energy_scale?: string }).energy_scale ?? node.track?.energy_scale ?? node.metadata?.energy_scale;
+      const energy = displayEnergy(raw, scale).value;
+      return energy === null ? null : c.energy(energy);
+    }
+    if (colourMode === 'genre') {
+      const genre = node.genre || node.metadata?.genre || node.metadata?.category || node.track?.genre;
+      return getGenreColor(genre);
+    }
     return COLOR_SCHEMES.node.default;
-  }, [viewState.colorBy, getGenreColor]);
+  }, [getGenreColor]);
 
   // State ring, highest priority first: now playing, selected, path, hovered
   const getNodeRing = useCallback((node: EnhancedGraphNode): NodeRing | null => {
@@ -948,7 +991,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     // Labels are created directly in createPixiNode for simplicity and stability
 
     // Start render loop
-    app.ticker.add(renderFrame);
+    app.ticker.add(tickerCallback);
     // DEBUG: PIXI ticker start logging disabled (too noisy)
     // console.log('Started PIXI render loop with ticker');
 
@@ -1037,11 +1080,18 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     const nodes = enhancedNodesRef.current;
 
     // Update node positions from simulation
+    // GX4: the seats are pinned, so a tick normally moves nothing. Only positions that changed go to the store;
+    // an unchanged tick writes nothing and so re-renders nothing.
     const positions: Array<{ id: string; x: number; y: number }> = [];
+    const stored = new Map(useStore.getState().graphData.nodes.map((n) => [n.id, n]));
 
     nodes.forEach((node, id) => {
       if (typeof node.x === 'number' && typeof node.y === 'number') {
-        positions.push({ id, x: node.x, y: node.y });
+        const last = stored.get(id);
+        if (!last || typeof last.x !== 'number' || typeof last.y !== 'number'
+          || Math.abs(last.x - node.x) > 0.01 || Math.abs(last.y - node.y) > 0.01) {
+          positions.push({ id, x: node.x, y: node.y });
+        }
       }
     });
 
@@ -1050,17 +1100,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     }
 
     // Rebuild spatial index
-    spatialIndexRef.current.rebuild(Array.from(nodes.values()));
-
-    // Update simulation alpha in store for minimap optimization
-    if (simulationRef.current) {
-      const currentAlpha = simulationRef.current.alpha();
-      simulation.updateSimulationAlpha(currentAlpha);
-    }
+    if (positions.length > 0) spatialIndexRef.current.rebuild(Array.from(nodes.values()));
+    // No alpha write per tick (GX4): nothing reads it, and the end handler still marks the layout settled.
 
     // Mark for re-render
     frameRef.current++;
-  }, [graph, simulation]);
+  }, [graph]);
 
   // Handle simulation end
   const handleSimulationEnd = useCallback(() => {
@@ -1092,6 +1137,44 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const nowPlayingRef = useRef<string | null>(nowPlayingId);
   /** The anchor the tracks are seated around now (GraphStyles, Layout). */
   const anchorRef = useRef<string | null>(null);
+  /** The re-seat in flight (GX4 part 2): one straight-line morph over duration-slow, drawn by the frame loop. */
+  const travelRef = useRef<SeatTravel | null>(null);
+  const travelRafRef = useRef<number | null>(null);
+  /** A clicked track the camera centres on once the re-seat its selection may cause has run: one camera move a click. */
+  const focusAfterSeatRef = useRef<string | null>(null);
+
+  // Draws a re-seat in flight: each frame moves every travelling track along its straight line (graphTravel), eased
+  // by ease-standard, until it lands exactly on its new seat; hit-testing then follows the new seats.
+  const runTravel = useCallback(() => {
+    if (travelRafRef.current != null) return;
+    const ease = cssEase(getComputedStyle(document.documentElement).getPropertyValue('--ease-standard'));
+    const step = () => {
+      const travel = travelRef.current;
+      if (!travel) { travelRafRef.current = null; return; }
+      const { seats, done } = travelFrame(travel, performance.now(), ease);
+      enhancedNodesRef.current.forEach(n => {
+        const s = seats[n.id];
+        if (!s || !n.seat) return;
+        n.x = n.fx = s.x;
+        n.y = n.fy = s.y;
+      });
+      frameRef.current++;
+      if (done) {
+        travelRef.current = null;
+        travelRafRef.current = null;
+        spatialIndexRef.current.rebuild(Array.from(enhancedNodesRef.current.values()).filter(n => n.seat));
+        return;
+      }
+      travelRafRef.current = requestAnimationFrame(step);
+    };
+    travelRafRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => () => {
+    if (travelRafRef.current != null) cancelAnimationFrame(travelRafRef.current);
+    travelRafRef.current = null;
+    travelRef.current = null;
+  }, []);
   /** The strongest link weight in the graph, which scales link weights to the 0–1 strength SN.edgeBand takes. */
   const mostWeightRef = useRef(0);
   /** Band widths and opacities from the graph-edge tokens, read once. */
@@ -1123,19 +1206,29 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     const changed = anchor !== anchorRef.current;
     anchorRef.current = anchor;
     setViewCounts({ nodes: shown.length, links: shownLinks.length, capped: cut.capped });
+    // GraphStyles, Refresh: a new anchor re-seats everything, moving over duration-slow; reduced motion jumps. A re-seat
+    // while one is in flight starts from where each track is now, so nothing snaps.
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const from = seatsNow(nodes);
+    const travel = changed || travelRef.current
+      ? startTravel(from, seats, performance.now(), travelMs(seatMorphMs(), reduced))
+      : null;
     nodes.forEach(n => {
       const seat = seats[n.id];
       if (!seat) { n.seat = undefined; return; }
       n.seat = seat;
-      n.x = n.fx = seat.x;
-      n.y = n.fy = seat.y;
+      const start = travel ? from[n.id] : undefined;
+      n.x = n.fx = start ? start.x : seat.x;
+      n.y = n.fy = start ? start.y : seat.y;
       n.vx = n.vy = 0;
       n.screenRadius = radius[n.id];
     });
+    travelRef.current = travel;
+    if (travel) runTravel();
     spatialIndexRef.current.rebuild(nodes.filter(n => n.seat));
     frameRef.current++;
     return changed;
-  }, []);
+  }, [runTravel]);
 
   // Initialize D3 zoom behavior
   // NOTE: We define the zoom handler inline to avoid React hook ordering issues
@@ -1253,13 +1346,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         viewportRef.current.y = transform.y;
         viewportRef.current.zoom = transform.k;
 
-        // FIX: Update store inside requestAnimationFrame to prevent infinite render loops
-        // This decouples the D3 event from the React render cycle.
-        const updateStore = () => {
-          const store = useStore.getState();
-          store.view.updateViewport(transform.k, { x: transform.x, y: transform.y });
-        };
-        requestAnimationFrame(updateStore);
+        // GX4: the canvas moves every frame from refs; the store's zoom and pan (dock readout, saved view) trail the
+        // gesture by VIEWPORT_STORE_DEBOUNCE_MS, so zooming no longer re-renders this component on every event.
+        storeViewport(transform.k, { x: transform.x, y: transform.y });
+        frameRef.current++;
 
         // Update LOD system
         if (lodSystemRef.current) {
@@ -1986,17 +2076,27 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         g.stroke();
       }
 
-      // Draw the main node circle with a thin outline in the canvas colour
+      // Draw the main node circle with a thin outline in the canvas colour (hollow: canvas fill, fg-2 outline)
       g.circle(0, 0, screenRadius);
-      g.fill({ color: color, alpha: alpha });
-      g.setStrokeStyle({ width: 1.5, color: COLOR_SCHEMES.node.outline, alpha: alpha });
+      g.fill({ color: color ?? COLOR_SCHEMES.canvas, alpha: alpha });
+      g.setStrokeStyle({ width: 1.5, color: color === null ? COLOR_SCHEMES.node.default : COLOR_SCHEMES.node.outline, alpha: alpha });
       g.stroke();
     }
 
     // Show multi-line labels for better readability
     // FIX: Show labels for LOD 0-2 (only hide when culled at LOD 3)
     // Below 25% only hovered, selected and now playing tracks keep their label (GraphControls → View).
-    const shouldShowLabel = viewState.showLabels && lodLevel < 3 && (labelsForAll(zoomK) || !!ring);
+    // Progressive labels (GraphStyles, Labels; graphView.shouldRenderNodeLabel): focused tracks (hovered, selected,
+    // now playing) always; their one-link neighbours from 25%; ring 1 from 85%; every track only from graph-label-zoom.
+    // A path ring keeps its label as before.
+    const frameCtx = frameFocusRef.current;
+    const allFrom = labelZoomRef.current ??= labelZoom();
+    const shouldShowLabel = viewState.showLabels && lodLevel < 3 && (!!ring || shouldRenderNodeLabel({
+      zoom: zoomK,
+      focused: frameCtx.focus.has(node.id) || node.id === nowPlayingRef.current,
+      neighbour: frameCtx.neighbours.has(node.id),
+      ring: node.seat?.ring ?? null,
+    }, allFrom));
 
     // Use the new multi-line label container
     const labelContainer = (node as any).pixiLabelContainer as PIXI.Container | undefined;
@@ -2043,35 +2143,41 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     const band = bands[edgeBandOf(edge.weight ?? 0, mostWeightRef.current) - 1];
     const screenWidth = isPathEdge ? Math.max(3, band.width) : band.width;
 
-    const color = getEdgeColor(edge);
-    const isHighlighted = isPathEdge || color === COLOR_SCHEMES.edge.selected;
-    const alpha = isHighlighted ? 1.0 : band.alpha * (lodLevel > 1 ? 0.5 : 1);
+    // Spotlight (GraphStyles, Links): a hovered or selected track's links turn brand at full opacity; while one is in
+    // focus every other link drops to graph-edge-dim of its band opacity. Path links stay mod-paths at full opacity.
+    const ctx = frameFocusRef.current;
+    const vis = ctx.edges.get(edge);
+    if (vis && !vis.show && !isPathEdge) {
+      edge.pixiEdge.visible = false;
+      edge.isVisible = false;
+      return;
+    }
+    const focused = !!vis?.focus;
+    const color = isPathEdge ? COLOR_SCHEMES.edge.path : focused ? COLOR_SCHEMES.edge.selected : getEdgeColor(edge);
+    const dim = edgeDimRef.current ??= (cssNumber('graph-edge-dim') ?? EDGE_DIM);
+    const alpha = isPathEdge ? 1.0 : spotlightAlpha(band.alpha * (lodLevel > 1 ? 0.5 : 1), { focus: focused, anyFocus: ctx.focus.size > 0, dim });
 
-    // Calculate edge endpoints that stop at node boundaries
-    // Get node radii (use enhanced node data if available)
+    // Node radii (use enhanced node data if available)
     const sourceRadius = (edge.sourceNode as any).screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
     const targetRadius = (edge.targetNode as any).screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
 
-    // Calculate direction vector from source to target
-    const dx = edge.targetNode.x - edge.sourceNode.x;
-    const dy = edge.targetNode.y - edge.sourceNode.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    // Links from the anchor run straight along the ring spokes; every other link is a quadratic curve bowed away
+    // from the centre (graphFrame.linkCurveControl), so it does not cut across the rings.
+    const s = { x: edge.sourceNode.x, y: edge.sourceNode.y };
+    const t = { x: edge.targetNode.x, y: edge.targetNode.y };
+    const radial = isRadialLink(sourceId, targetId, anchorRef.current);
+    const control = radial ? null : linkCurveControl(s, t);
+    const ends = trimmedEnds(s, t, control, sourceRadius, targetRadius);
 
-    // Avoid division by zero for nodes at the same position
-    if (distance < 0.01) {
+    if (!ends) {
       edge.pixiEdge.clear(); // Don't draw edge for overlapping nodes
       return;
     }
 
-    // Normalize direction vector
-    const nx = dx / distance;
-    const ny = dy / distance;
-
-    // Calculate start and end points offset by node radii
-    const startX = edge.sourceNode.x + nx * sourceRadius;
-    const startY = edge.sourceNode.y + ny * sourceRadius;
-    const endX = edge.targetNode.x - nx * targetRadius;
-    const endY = edge.targetNode.y - ny * targetRadius;
+    const startX = ends.start.x;
+    const startY = ends.start.y;
+    const endX = ends.end.x;
+    const endY = ends.end.y;
 
     // GPU OPTIMIZATION: Only redraw if positions or path state changed
     const positionThreshold = 0.1; // Sub-pixel threshold
@@ -2084,6 +2190,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       Math.abs(startY - edge.lastSourceY) > positionThreshold ||
       Math.abs(endX - edge.lastTargetX) > positionThreshold ||
       Math.abs(endY - edge.lastTargetY) > positionThreshold ||
+      (edge as { lastCurved?: boolean }).lastCurved !== !!control ||
       edge.lastPathState !== isPathEdge ||
       (edge as { lastColor?: number }).lastColor !== color ||
       (edge as { lastAlpha?: number }).lastAlpha !== alpha;
@@ -2093,7 +2200,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       edge.pixiEdge.clear();
       edge.pixiEdge.setStrokeStyle({ width: screenWidth, color: color, alpha: alpha });
       edge.pixiEdge.moveTo(startX, startY);  // Start at source node boundary
-      edge.pixiEdge.lineTo(endX, endY);      // End at target node boundary
+      if (control) edge.pixiEdge.quadraticCurveTo(control.x, control.y, endX, endY);
+      else edge.pixiEdge.lineTo(endX, endY); // End at target node boundary
+      (edge as { lastCurved?: boolean }).lastCurved = !!control;
       edge.pixiEdge.stroke();
 
       // Store rendered positions
@@ -2123,43 +2232,102 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     edge.lastUpdateFrame = frameRef.current;
   }, [getEdgeColor, viewState, pathfindingState]);
 
+  // "Now" tag above the now-playing track (GraphStyles, Node states): 30 x 14, `now` fill, `on-brand` 700 text,
+  // drawn in the labels layer above every node. No pulse (MOT-010).
+  const updateNowTag = useCallback(() => {
+    const layer = labelsContainerRef.current;
+    if (!layer) return;
+    const id = nowPlayingRef.current;
+    const node = id ? enhancedNodesRef.current.get(id) : undefined;
+    let tag = nowTagRef.current;
+    if (!node || !node.isVisible || typeof node.x !== 'number' || typeof node.y !== 'number') {
+      if (tag) tag.container.visible = false;
+      return;
+    }
+    if (!tag || tag.container.destroyed || tag.container.parent !== layer) {
+      const container = new PIXI.Container();
+      container.label = 'now-tag';
+      container.eventMode = 'none';
+      const bg = new PIXI.Graphics();
+      const text = new PIXI.Text({ text: 'Now', style: { fontFamily: LABEL_FONT, fontSize: 11, fontWeight: '700', fill: tokenHex('on-brand') } });
+      text.anchor.set(0.5, 0.5);
+      container.addChild(bg, text);
+      layer.addChild(container);
+      tag = nowTagRef.current = { container, bg, text, schemes: null };
+    }
+    if (tag.schemes !== COLOR_SCHEMES) {
+      // First draw or a theme change: repaint from the current tokens.
+      tag.bg.clear();
+      tag.bg.roundRect(-NOW_TAG.width / 2, -NOW_TAG.height / 2, NOW_TAG.width, NOW_TAG.height, NOW_TAG.radius);
+      tag.bg.fill({ color: COLOR_SCHEMES.node.nowPlaying });
+      tag.text.style.fill = tokenHex('on-brand');
+      tag.schemes = COLOR_SCHEMES;
+    }
+    const zoomK = currentTransformRef.current?.k ?? 1;
+    const radius = drawnRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK);
+    const ring = getNodeRing(node);
+    tag.container.visible = true;
+    tag.container.position.set(node.x, node.y + nowTagCentreY(radius, ring?.gap ?? 0, ring?.width ?? 0));
+  }, [getNodeRing]);
+
+  // Focus context for this frame (GX4): spotlight focus = hovered and selected tracks; label focus adds now playing.
+  // Link visibility (Weak links only where they help) and focus come from computeEdgeVisibility, recomputed only when
+  // the focus, now playing or the link set changes.
+  const updateFrameFocus = useCallback(() => {
+    const vs = useStore.getState().viewState;
+    const spotlight = new Set<string>(vs.selectedNodes);
+    if (vs.hoveredNode) spotlight.add(vs.hoveredNode);
+    const now = nowPlayingRef.current;
+    const key = `${focusKey(spotlight)}#${now ?? ''}#${enhancedEdgesRef.current.size}#${mostWeightRef.current}`;
+    const ctx = frameFocusRef.current;
+    if (ctx.key === key) return;
+
+    const idOf = (end: unknown) => (typeof end === 'object' && end !== null ? (end as { id: string }).id : String(end));
+    const edges = Array.from(enhancedEdgesRef.current.values());
+    const links = edges.map((edge) => ({ source: idOf(edge.source), target: idOf(edge.target), weight: edge.weight ?? 0, edge }));
+    const vis = computeEdgeVisibility(links, { anchor: now, focus: spotlight, cuts: SN.EDGE_CUTS_DEFAULT });
+    const byEdge = new WeakMap<object, { show: boolean; focus: boolean }>();
+    vis.edges.forEach((row) => byEdge.set(row.link.edge, { show: row.show, focus: row.focus }));
+
+    const labelFocus = new Set(spotlight);
+    if (now) labelFocus.add(now);
+    frameFocusRef.current = { key, focus: spotlight, neighbours: focusNeighbours(labelFocus, links), edges: byEdge };
+  }, []);
+
   // Main render frame function with throttling
   const renderFrame = useCallback(() => {
     if (!lodSystemRef.current || !pixiAppRef.current) return;
 
-    // PERFORMANCE OPTIMIZATION: Throttle to 30fps for better CPU usage
-    // Skip every other frame when performance is good
+    // GX4: no frame cap; a frame redraws only when frameRef moved (zoom, data, focus, theme), so idle frames cost
+    // nothing. Pausing freezes movement, never hides the graph.
     const currentTime = performance.now();
-    const lastFrameTime = lastFrameTimeRef.current || 0;
-    const frameInterval = 1000 / 30; // 30fps target
-
-    if (currentTime - lastFrameTime < frameInterval && enhancedNodesRef.current.size > 100) {
-      return; // Skip this frame
-    }
     lastFrameTimeRef.current = currentTime;
 
-    // CORRECTED: Always render to show nodes, even when paused
-    // Pausing should freeze movement, not hide the graph
-
     const currentFrame = frameRef.current;
-    const { frameRate, renderTime, shouldOptimize } = performanceMonitorRef.current.update();
+    const { frameRate, renderTime } = performanceMonitorRef.current.update();
 
-    // Update performance metrics
-    const visibleNodes = Array.from(enhancedNodesRef.current.values()).filter(n => n.isVisible).length;
-    const visibleEdges = Array.from(enhancedEdgesRef.current.values()).filter(e => e.isVisible).length;
-
-    performanceStore.updatePerformanceMetrics({
-      frameRate,
-      renderTime,
-      visibleNodes,
-      visibleEdges,
-      nodeCount: enhancedNodesRef.current.size,
-      edgeCount: enhancedEdgesRef.current.size,
-    });
+    // The FPS readout in the store is refreshed once a second, never per frame (a store write re-renders the page).
+    if (due(metricsPublishedAtRef.current, currentTime, METRICS_PUBLISH_MS)) {
+      metricsPublishedAtRef.current = currentTime;
+      let visibleNodes = 0;
+      enhancedNodesRef.current.forEach((n) => { if (n.isVisible) visibleNodes++; });
+      let visibleEdges = 0;
+      enhancedEdgesRef.current.forEach((e) => { if (e.isVisible) visibleEdges++; });
+      useStore.getState().performance.updatePerformanceMetrics({
+        frameRate,
+        renderTime,
+        visibleNodes,
+        visibleEdges,
+        nodeCount: enhancedNodesRef.current.size,
+        edgeCount: enhancedEdgesRef.current.size,
+      });
+    }
 
     // Skip frame if no updates needed
     if (currentFrame === lastRenderFrame.current) return;
     lastRenderFrame.current = currentFrame;
+
+    updateFrameFocus();
 
     const lodSystem = lodSystemRef.current;
     lodSystem.updateCounts(enhancedNodesRef.current.size, enhancedEdgesRef.current.size);
@@ -2242,7 +2410,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       // }
     }
 
-  }, [viewState, updateNodeVisuals, updateEdgeVisuals, performance]);
+    updateNowTag();
+
+  }, [viewState, updateNodeVisuals, updateEdgeVisuals, updateFrameFocus, updateNowTag, performance]);
 
   // Helper function to navigate to a specific node with smooth animation
   const navigateToNode = useCallback((nodeId: string, options?: { highlight?: boolean; openModal?: boolean }) => {
@@ -2254,18 +2424,18 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     }
 
     const div = select(containerRef.current);
-    const viewport = viewportRef.current;
     const k = currentTransformRef.current.k;
 
-    // Calculate the transform needed to center this node
-    const newX = -(node.x * k);
-    const newY = -(node.y * k);
+    // Centre the track where it is going (its seat), so a re-seat in flight does not leave the camera behind.
+    const newX = -((node.seat?.x ?? node.x) * k);
+    const newY = -((node.seat?.y ?? node.y) * k);
 
-
-    // Use D3 transition for smooth animation
-    (div as any).transition()
-      .duration(500)
-      .ease((t: number) => t * (2 - t)) // easeOutQuad for smooth deceleration
+    // 08-motion: a graph camera move (focus) glides over duration-slow with ease-standard and cuts under reduced motion.
+    const root = getComputedStyle(document.documentElement);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    div.transition()
+      .duration(travelMs(parseFloat(root.getPropertyValue('--duration-slow')), reduced))
+      .ease(cssEase(root.getPropertyValue('--ease-standard')))
       .call(
         zoomBehaviorRef.current.transform,
         zoomIdentity.translate(newX, newY).scale(k)
@@ -2291,26 +2461,44 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
   // Fit every track in the canvas (GraphControls "Fit"). The camera moves over duration-slow with ease-standard
   // (08-motion, "graph camera moves") and jumps under reduced motion. Edge padding is the space-8 token.
-  const fitToContent = useCallback(() => {
-    if (!zoomBehaviorRef.current || !containerRef.current) return;
+  // Fits the seats (where tracks are going, not where a re-seat in flight has them now) and sets the zoom range.
+  const seatFit = useCallback((): { fit: FitTransform; range: { min: number; max: number } } | null => {
+    if (!zoomBehaviorRef.current || !containerRef.current) return null;
     const points = Array.from(enhancedNodesRef.current.values())
-      .filter(n => n.seat && typeof n.x === 'number' && typeof n.y === 'number')
-      .map(n => ({ x: n.x, y: n.y, r: n.screenRadius }));
+      .flatMap(n => (n.seat ? [{ x: n.seat.x, y: n.seat.y, r: n.screenRadius }] : []));
     const root = getComputedStyle(document.documentElement);
     const fit = fitTransform(points, viewportRef.current, parseFloat(root.getPropertyValue('--space-8')) || 0,
       { min: fitFloor(viewRef.current), max: ZOOM_LIMITS.max });
-    if (!fit) return;
+    if (!fit) return null;
     // Whole library: a fit below 25% becomes the zoom-out limit; Neighbourhood keeps 25–400%.
     const range = zoomRange(viewRef.current, fit.k);
     zoomBehaviorRef.current.scaleExtent([range.min, range.max]);
     setMinZoom(range.min);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const duration = reduced ? 0 : parseFloat(root.getPropertyValue('--duration-slow')) || 0;
-    select(containerRef.current).transition()
-      .duration(duration)
-      .ease(cssEase(root.getPropertyValue('--ease-standard')))
-      .call(zoomBehaviorRef.current.transform, zoomIdentity.translate(fit.x, fit.y).scale(fit.k));
+    return { fit, range };
   }, []);
+
+  const cameraTo = useCallback((to: FitTransform) => {
+    if (!zoomBehaviorRef.current || !containerRef.current) return;
+    const root = getComputedStyle(document.documentElement);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    select(containerRef.current).transition()
+      .duration(travelMs(parseFloat(root.getPropertyValue('--duration-slow')), reduced))
+      .ease(cssEase(root.getPropertyValue('--ease-standard')))
+      .call(zoomBehaviorRef.current.transform, zoomIdentity.translate(to.x, to.y).scale(to.k));
+  }, []);
+
+  const fitToContent = useCallback(() => {
+    const seated = seatFit();
+    if (seated) cameraTo(seated.fit);
+  }, [seatFit, cameraTo]);
+
+  // GX4 part 2: the one camera move after travelling to a new anchor (graphTravel.travelCamera). Whole library fits;
+  // Neighbourhood keeps the zoom being read, centred on the new anchor, and only zooms in when the fit is closer.
+  const travelCameraMove = useCallback(() => {
+    const seated = seatFit();
+    const to = seated && travelCamera(viewRef.current, seated.fit, currentTransformRef.current.k, seated.range);
+    if (to) cameraTo(to);
+  }, [seatFit, cameraTo]);
 
   // GraphControls: zoom steps (×1.25, 25–400%) about the canvas centre, reset to 100% on the anchor, fit, pause.
   // Each change is announced in the dock's live line.
@@ -2462,10 +2650,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
     switch (tool) {
       case 'select':
+        // GX4 part 2: one camera move a click. Selecting may change the anchor; the anchor effect then re-seats (one
+        // morph) and moves the camera once, or centres on this track when the anchor stays.
+        focusAfterSeatRef.current = nodeId;
         graph.toggleNodeSelection(nodeId);
-
-        // Navigate to the selected node with highlight and modal
-        navigateToNode(nodeId, { highlight: true, openModal: !!node?.track });
+        if (node?.track && onTrackSelect) onTrackSelect(node.track);
 
         if (!node?.track && showDebugInfo) {
         }
@@ -2488,7 +2677,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       default:
     }
     if (showDebugInfo) console.groupEnd();
-  }, [viewState, pathfindingState, graph, pathfinding, navigateToNode, showDebugInfo]);
+  }, [viewState, pathfindingState, graph, pathfinding, onTrackSelect, showDebugInfo]);
 
   const handleNodeHover = useCallback((nodeId: string, isHovering: boolean) => {
     // Debug hover events (less verbose since these fire frequently)
@@ -2834,13 +3023,20 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     frameRef.current++;
   }, [createEnhancedNode, createPixiNode, createEnhancedEdge, createPixiEdge, generateDataHash, startAnimation, applySeats, fitToContent]);
 
-  // A new anchor (now playing, else the selected track) re-seats every track around it, then the view fits again.
-  // Anything else (a live update, adding to a selection) keeps every seat.
+  // A new anchor (now playing, else the selected track) re-seats every track around it in one morph, then the camera
+  // makes one move (travelCameraMove). Anything else (a live update, adding to a selection) keeps every seat; a
+  // clicked track whose selection kept the anchor is centred instead.
   useEffect(() => {
     nowPlayingRef.current = nowPlayingId;
-    if (!isInitialized || enhancedNodesRef.current.size === 0 || layoutPausedRef.current) return;
-    if (applySeats(nowPlayingId)) fitToContent();
-  }, [nowPlayingId, viewState.selectedNodes, isInitialized, applySeats, fitToContent]);
+    const focus = focusAfterSeatRef.current;
+    focusAfterSeatRef.current = null;
+    if (!isInitialized || enhancedNodesRef.current.size === 0 || layoutPausedRef.current) {
+      if (focus) navigateToNode(focus, { highlight: true });
+      return;
+    }
+    if (applySeats(nowPlayingId)) travelCameraMove();
+    else if (focus) navigateToNode(focus, { highlight: true });
+  }, [nowPlayingId, viewState.selectedNodes, isInitialized, applySeats, travelCameraMove, navigateToNode]);
 
   // CRITICAL FIX: Keep graphDataRef in sync with graphData state
   // This allows updateGraphData to access current data without being recreated on every state change
@@ -2859,6 +3055,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
   // Recolour the canvas when the theme changes (no reload): re-read tokens,
   // repaint the ground, swap node textures, restyle labels, redraw links.
+  // A new Colour by mode repaints every drawn node on the next frame.
+  useEffect(() => {
+    frameRef.current++;
+    pixiAppRef.current?.render();
+  }, [colourMode]);
+
   useEffect(() => {
     return onThemeChange(() => {
       COLOR_SCHEMES = buildColorSchemes();
@@ -3240,16 +3442,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     scheduleFrameUpdate();
   }, [viewState.showLabels, viewState.showEdges, viewState.nodeSize, viewState.edgeOpacity, scheduleFrameUpdate]);
 
-  // CRITICAL: Update PIXI ticker callback when renderFrame changes
-  // This ensures the ticker uses the latest closure with current viewState
+  // The ticker keeps one stable callback; it always runs the newest renderFrame (GX4).
   useEffect(() => {
-    if (pixiAppRef.current?.ticker) {
-      // Remove old callback and add new one
-      pixiAppRef.current.ticker.remove(renderFrame as any);
-      pixiAppRef.current.ticker.add(renderFrame as any);
-      // DEBUG: PIXI ticker update logging disabled (too noisy - fires on every render)
-      // console.log('Updated PIXI ticker with latest renderFrame callback');
-    }
+    renderFrameRef.current = renderFrame;
   }, [renderFrame]);
 
   // Handle selected nodes changes with throttling
@@ -3370,6 +3565,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
           onFit={fitView}
           onReset={resetView}
           onTogglePause={togglePause}
+          colourMode={colourMode}
+          onColourModeChange={setColourMode}
+          hasPath={!!pathfindingState.currentPath}
         />
       )}
 

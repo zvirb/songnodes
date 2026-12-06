@@ -258,7 +258,7 @@ const initialState: AppState = {
     showEdges: true,  // PERMANENT: Always show edges
     nodeSize: DEFAULT_CONFIG.graph.defaultRadius,
     edgeOpacity: 0.6,
-    colorBy: 'genre',
+    colorBy: undefined, // Neutral by default (GX4): the graph's Colour by mode lives in lib/graphView (GraphControls)
     sizeBy: 'uniform',
     edgeDisplay: 'all',
     hiddenEdgeTypes: new Set(), // Track which edge types are hidden
@@ -1593,4 +1593,4 @@ if (typeof window !== 'undefined') {
   };
 
   // Debug utilities are available at window.debugZustand
-}
+}

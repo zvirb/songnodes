@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/data.ts",
+      "proposed": "b3234db2aeaf2964ca2d18f4309306420dadf1b23fe6bf518c8629172782e064",
+      "baseline": "8fcd96fd4f9e2fc788980993e26f09d258ec892d441461e08afe6090d4d949b1"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "cc404378a4e1a69761b6f2995377814fa9d7bf924139570114ad1ed1bf0f2a06",
+      "baseline": "7b3257a73f5f11c0389d9a0a96b00b5ae8a81766099a7b8a5fccbaf8d832b510"
+    },
+    {
+      "path": "frontend/src/lib/lastGood.test.ts",
+      "proposed": "fc0de884368f2047dc86bd8c75cffad3829d1b144a40e7e4184db3ffcdc34d3e",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/lib/lastGood.ts",
+      "proposed": "1fb52b6ba16ce5f959cfb5c9a39011b09d7ab3e7c6d7d54a427f1e8893e27c30",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: /library shows the last copy saved on this device, stamped 'Saved copy from <real Melbourne time>' in stale style, when the library API does not answer. Nothing for Markus. Review by criterion: (1) source SN-T10 gap sn-fe-gap-indexeddb-cache: met, lib/lastGood.ts keeps the last good library in IndexedDB (design system 16-platform 'Cache the last good data'). (2) Design system: met, no styles added; PageHeader and FreshnessStamp props only (staleAfterDays 0, staleMessage); no hex, px or local overrides. (3) Stale always labelled with its real timestamp, never live: met, checked in a browser from the isolated copy with synthetic test rows: stamp text 'Saved copy from 5 Dec 2026, 07:06 AEDT', .sn-freshness-stamp--stale present; with no saved copy the error state stays ('The library file didn't load'); screenshots plan/agent-queue/reports/Opus-34-20261205-0635/evidence/shot-1440.png, plan/agent-queue/reports/Opus-34-20261205-0635/evidence/shot-390.png (overflow 0), plan/agent-queue/reports/Opus-34-20261205-0635/evidence/shot-1440-no-copy.png. (4) Unit tests with an injected store: met, src/lib/lastGood.test.ts 7/7 passed (live, stale copy, no copy, broken store, malformed entry, failed write, per key, no IndexedDB). (5) Precheck: passed twice (builder) and verify passed (this integrator run): design-system strict check and tsc. (6) No design-system version written: met. Not run: data.test.ts and LibraryPage.keyboard.test.tsx (vitest jsdom worker start timed out twice on the device VM); Codex review (not available to this run). oxlint: 0 errors, 0 new warnings. Separately: useDataLoader.ts (graph on / and /paths) unchanged; a saved graph copy needs DJInterface.tsx to show stale data instead of its error, not owned by this task.",
+  "reviewer": "Opus-34-int-20261205-0713",
+  "verification": {
+    "proposal": "f0a1e49ff1d943e6b32425ea5a6f227a",
+    "agent": "Opus-34-int-20261205-0713",
+    "claim": "f99d57807180432c9cf8d540f55d2276",
+    "tested": "2026-12-04T20:14:30.409374+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfxanhajp4nkboctypf/snq/aacd78f2ad",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/data.ts",
+        "proposed": "b3234db2aeaf2964ca2d18f4309306420dadf1b23fe6bf518c8629172782e064",
+        "baseline": "8fcd96fd4f9e2fc788980993e26f09d258ec892d441461e08afe6090d4d949b1"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "cc404378a4e1a69761b6f2995377814fa9d7bf924139570114ad1ed1bf0f2a06",
+        "baseline": "7b3257a73f5f11c0389d9a0a96b00b5ae8a81766099a7b8a5fccbaf8d832b510"
+      },
+      {
+        "path": "frontend/src/lib/lastGood.test.ts",
+        "proposed": "fc0de884368f2047dc86bd8c75cffad3829d1b144a40e7e4184db3ffcdc34d3e",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/lib/lastGood.ts",
+        "proposed": "1fb52b6ba16ce5f959cfb5c9a39011b09d7ab3e7c6d7d54a427f1e8893e27c30",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T20:15:02.331395+00:00",
+  "deployed": false
+}

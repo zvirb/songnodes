@@ -1,0 +1,108 @@
+{
+  "outputs": [
+    {
+      "path": "docs/design-system/audits/DC-login.md",
+      "proposed": "aeb5d621dcf564085db119eb01f7eab2490311715df979b41dc449fba1fa409e",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-not-found.md",
+      "proposed": "e82a8ccb70f0fb4d7f87d5103cffa886be7b2319e0a56f6e00f3718427de2da2",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-oauth-callback.md",
+      "proposed": "adbe0ca98256154d52c93bc191edc70dccb87c0714b4977b35b1917a54939569",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-service-callback.md",
+      "proposed": "8ed9a8ffb325c9a6780cc79fe1c427454cc9a356ba84182e6f8702d2ed45e51e",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-settings-detail.md",
+      "proposed": "747cfe94230718683ef497379d0f42fbbc5c6c867c69d7f5bbb5fd260c5089a5",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-settings.md",
+      "proposed": "5a619e8e9b4ec6ad577f8386efc520a05459f89bdda3d7bd4a72577655c08c93",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: six design-check reports (DC-settings, DC-settings-detail, DC-login, DC-oauth-callback, DC-service-callback, DC-not-found) for WQ00128-WQ00132, WQ00134. Nothing for Markus; next the planner imports the follow-up records in DC-settings.md. Review by Opus-49-int (builder Opus-04-20261205-0829): 1. Read-only, only the six audit files: passed (verify outputs list exactly six new docs/design-system/audits files, baselines new). 2. Design-system cards checked: passed by reading each report (header, h1, primary, states, Title Case, Unknown rules covered). 3. Display matrix 3 themes x 390/1440 x m/xl and axe WCAG 2.2 AA: passed, 72 screenshots in reports/Opus-04-20261205-0829/evidence, 0 axe violations per builder; screenshots not re-rendered by integrator. 4. check_design_system.py --check --strict and tsc: passed in integrator verify (exit 0, isolated snapshot); design-rules.spec.ts for /settings: failed 8 of 8 on the zero-console-errors fixture only (API 502), recorded in evidence/design-rules-spec.txt, not re-run. 5. Deviations with rule, card, file:line and follow-up origin design-check:<slug>:<rule>: passed; spot-checked two ways: OAuthCallback.tsx:425 uses SnIcon alert-triangle while useToast.tsx, ExportDialog.tsx and musicLibrary ui.tsx use the Lucide name triangle-alert; LoginPage.tsx has 0 usePageHeader calls; ModulePages.tsx:58 vs 63 title text differs (Page not found vs There is no page here). 6. No design-system version number in any report: passed (grep). 7. Q023 grouped claim and one root-cause record per shared file (G1 header pill, OAuthCallback): passed. Not run: OAuth success/processing states, data-loaded states, Firefox/WebKit, Codex review (no credits checked). Rollback: apply journal backups.",
+  "reviewer": "Opus-49-int-20261205-0857",
+  "verification": {
+    "proposal": "328aae30edab4b9085ed65aea66d7014",
+    "agent": "Opus-49-int-20261205-0857",
+    "claim": "0ec13aacd8574dc7bbda0580f086f48c",
+    "tested": "2026-12-04T21:55:13.781340+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfsxvlhvndabbueqkud/snq/519e42b965",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "docs/design-system/audits/DC-login.md",
+        "proposed": "aeb5d621dcf564085db119eb01f7eab2490311715df979b41dc449fba1fa409e",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-not-found.md",
+        "proposed": "e82a8ccb70f0fb4d7f87d5103cffa886be7b2319e0a56f6e00f3718427de2da2",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-oauth-callback.md",
+        "proposed": "adbe0ca98256154d52c93bc191edc70dccb87c0714b4977b35b1917a54939569",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-service-callback.md",
+        "proposed": "8ed9a8ffb325c9a6780cc79fe1c427454cc9a356ba84182e6f8702d2ed45e51e",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-settings-detail.md",
+        "proposed": "747cfe94230718683ef497379d0f42fbbc5c6c867c69d7f5bbb5fd260c5089a5",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-settings.md",
+        "proposed": "5a619e8e9b4ec6ad577f8386efc520a05459f89bdda3d7bd4a72577655c08c93",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T21:56:36.832147+00:00",
+  "deployed": false
+}

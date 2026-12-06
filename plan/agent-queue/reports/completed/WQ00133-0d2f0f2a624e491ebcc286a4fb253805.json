@@ -1,0 +1,98 @@
+{
+  "outputs": [
+    {
+      "path": "docs/design-system/audits/DC-library-buy.md",
+      "proposed": "93a930d9976119508b5ee55baa1c9c00c4955fe5ff44036ed84485f4362365f8",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-library-review.md",
+      "proposed": "5cbba2f1a4f49f4103dfe6030f28208b9b66af283904d9d6e78580dae933abe3",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-library.md",
+      "proposed": "89d3fbe2c677c6903c71307281e1db81995cb5c411ac6b760ec09c4d39876ce0",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-sets.md",
+      "proposed": "a6a4ed05261afbe9095ef47bcdd0bffc88643e994f7f1b5f9f599eb3e035b3c3",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-track-detail.md",
+      "proposed": "54cff4c4cf7c9aaa36ebe2d9918315533a43f30be6f22fd65ca0c86798b0b1ef",
+      "baseline": null
+    }
+  ],
+  "review": "Done: five design-check audit reports applied (WQ00120 /library, WQ00121 /library/buy, WQ00122 /library/review, WQ00123 /sets, WQ00133 /track/:id). Nothing for Markus; the planner imports the follow-up records RC-1 to RC-4 and the page-own findings. Review by Opus-19-int-20261205-0822 (integrator, builder Opus-49-20261205-0752), criterion by criterion: 1. Read-only, only output the audit report: passed (proposal holds only the five docs/design-system/audits/DC-*.md files, baselines absent, hashes match verify). 2. Every applicable card checked: passed (each report lists the cards read: 01, 06, 07, 10, 11, 13, 14, 17, 18, AGENTS.md rule 8). 3. Full display matrix dark/light/booth x 390/1440 x m/xl with axe WCAG 2.2 AA: passed in the reports (12 views per route, axe 0 violations, test data from frontend/tests/e2e/data/library.fixture.json); browser rerun by this review: not run. 4. check_design_system.py --check --strict and design-rules.spec.ts: passed (strict check exit 0 and tsc exit 0 in this verify; design-rules log in evidence/design-rules-library-sets.log). 5. Each deviation with rule, card, file:line, matrix occurrences and an import-ready record: passed; spot-checked against the tree: ReviewQueuePage.tsx has no usePageHeader call, AppShell.tsx:159 uses navigator.onLine, data.ts:126 generated null, TrackDetailPage.tsx:102 lead Track, BuyListPage.tsx:74-76 catch logs only. 6. Precheck then stage with checks recorded and not-run named: passed (Codex review, e2e on a running stack and print check written not run with reasons). 7. No design-system version number: passed (grep found none). 8. Q023 one claim and one browser session for the group: passed (claim 29010f3a holds all five). 9. Q023 findings grouped by rule across the group: passed (RC-1 to RC-4 each one root-cause record naming the shared file). Codex review: not run (never waited for, Q024).",
+  "reviewer": "Opus-19-int-20261205-0822",
+  "verification": {
+    "proposal": "29010f3aa3a74ab391adeef634cd63c3",
+    "agent": "Opus-19-int-20261205-0822",
+    "claim": "7deb41f797d247858d9c18300bcb32a6",
+    "tested": "2026-12-04T21:23:46.283637+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnftwwkhpucuz2ovr1f9/snq/a2528d7a45",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "docs/design-system/audits/DC-library-buy.md",
+        "proposed": "93a930d9976119508b5ee55baa1c9c00c4955fe5ff44036ed84485f4362365f8",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-library-review.md",
+        "proposed": "5cbba2f1a4f49f4103dfe6030f28208b9b66af283904d9d6e78580dae933abe3",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-library.md",
+        "proposed": "89d3fbe2c677c6903c71307281e1db81995cb5c411ac6b760ec09c4d39876ce0",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-sets.md",
+        "proposed": "a6a4ed05261afbe9095ef47bcdd0bffc88643e994f7f1b5f9f599eb3e035b3c3",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-track-detail.md",
+        "proposed": "54cff4c4cf7c9aaa36ebe2d9918315533a43f30be6f22fd65ca0c86798b0b1ef",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T21:24:45.432392+00:00",
+  "deployed": false
+}

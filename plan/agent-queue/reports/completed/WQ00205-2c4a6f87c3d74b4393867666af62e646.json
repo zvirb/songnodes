@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "a3825a9d224e0105f9da644003e4a43d4bcb27ef14b920a74ed0e1aacc4e08d9",
+      "baseline": "7fd7b72084fefc18bbebeb93219192f79e6a4051fe1bacf5fbee76e66081a7fe"
+    },
+    {
+      "path": "frontend/src/lib/graphTravel.test.ts",
+      "proposed": "b219d54351481ac05350015888982d44a57ebad616a43d6ae4f9d0a0da3e9fd4",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/lib/graphTravel.ts",
+      "proposed": "7b75230221e584c8a6fa2d3d5572dcd6b3e10c03f99c3dcaa0f4ff673356be3e",
+      "baseline": null
+    }
+  ],
+  "review": "Applied WQ00205 GX4 part 2: one 320 ms seat morph and one camera move per click on /graph. Nothing for Markus beyond WQ00225. Criteria review (integrator Opus-04-int-20261205-1104, builder Opus-04-20261205-1010): (1) conflicting navigateToNode vs fitToContent: passed by code read (click now sets focusAfterSeatRef and calls onTrackSelect, same as the old openModal path at navigateToNode line 2408; the anchor effect makes one travelCameraMove or one navigateToNode). Seat morph over duration-slow with interpolateSeats: passed (graphTravel.travelFrame uses interpolateSeats, seatMorphMs, ease-standard, cut under reduced motion). Readable neighbourhood zoom: passed by code read (travelCamera keeps current k when closer than the fit, centred at the anchor). Traversed-edge pulse and breadcrumb ring: not built, withheld because the current design system has neither (GraphStyles node states, 08-motion MOT-010); Markus decides in human task WQ00225 (precedent D025). (2) renderer-independent pure module with unit tests: passed (graphTravel.ts has no PIXI, React or DOM; vitest graphTravel.test.ts 13/13 re-run by the integrator in an isolated copy). (3) precheck: passed at stage; integrator verify (design-system strict, tsc) passed. (4) no version number in notes: passed. (5) tokens only, no mock data: passed (no hex or px added; durations and easing read from --duration-slow and --ease-standard). Separately: GraphVisualization.tsx returns to LF line endings, matching the Git index (i/lf); git diff vs HEAD is the 139 changed lines only. Not run: live data stack, Firefox, WebKit, Codex review (no credits checked). Browser render 390/1440 by the builder: passed (reports/Opus-04-20261205-1010/shots).",
+  "reviewer": "Opus-04-int-20261205-1104",
+  "verification": {
+    "proposal": "093427f4ccc54bf6ad5b9bbd2d904756",
+    "agent": "Opus-04-int-20261205-1104",
+    "claim": "86625c5b47124adaa824000d5ae97c61",
+    "tested": "2026-12-05T00:06:24.515933+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfudqnx2rfuybcknpqz/snq/f026d88376",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "a3825a9d224e0105f9da644003e4a43d4bcb27ef14b920a74ed0e1aacc4e08d9",
+        "baseline": "7fd7b72084fefc18bbebeb93219192f79e6a4051fe1bacf5fbee76e66081a7fe"
+      },
+      {
+        "path": "frontend/src/lib/graphTravel.test.ts",
+        "proposed": "b219d54351481ac05350015888982d44a57ebad616a43d6ae4f9d0a0da3e9fd4",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/lib/graphTravel.ts",
+        "proposed": "7b75230221e584c8a6fa2d3d5572dcd6b3e10c03f99c3dcaa0f4ff673356be3e",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T00:10:12.393783+00:00",
+  "deployed": false
+}

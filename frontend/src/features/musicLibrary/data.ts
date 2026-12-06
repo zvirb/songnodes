@@ -5,6 +5,7 @@
  * Field names are the pipeline's compact keys; do not rename them here, map them at the edge.
  */
 import { DRAFT_KEY, lsGet, lsSet } from './storage';
+import { withLastGood } from '../../lib/lastGood';
 
 export interface LibraryTrack {
   id: string;
@@ -67,9 +68,12 @@ export interface LibraryFile {
   runs: LibraryRun[];
   tracks: LibraryTrack[];
   _source?: 'backend' | 'library-fixture';
+  /** Set when the API did not answer and this is the copy saved on this device (ISO time it was saved). */
+  _savedCopyAt?: string;
 }
 
 let cache: Promise<LibraryFile> | null = null;
+const LAST_GOOD_KEY = 'library';
 
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 export function mapApiToLibraryTrack(row: any): LibraryTrack {
@@ -110,7 +114,7 @@ export function loadLibrary(forceRefresh = false): Promise<LibraryFile> {
     cache = null;
   }
   if (!cache) {
-    cache = (async () => {
+    cache = withLastGood<LibraryFile>(LAST_GOOD_KEY, async () => {
       const res = await fetch('/api/v1/library/search?limit=5000');
       if (!res.ok) {
         throw new Error(`Library search failed with status ${res.status}`);
@@ -127,7 +131,7 @@ export function loadLibrary(forceRefresh = false): Promise<LibraryFile> {
         tracks,
         _source: 'backend' as const,
       };
-    })().catch((err) => {
+    }).then((r) => (r.stale && r.savedAt ? { ...r.data, _savedCopyAt: r.savedAt } : r.data)).catch((err) => {
       cache = null;
       throw err;
     });

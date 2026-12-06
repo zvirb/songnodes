@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "scrapers/pipelines/persistence_pipeline.py",
+      "proposed": "b891b52d6039edffae294deeece1cc2d507e4696e511c7804ee096675365ff8f",
+      "baseline": "671c10c37f073b60b3c77dfc6d9a9800c5870245f196f05716470b1fd064a14f"
+    },
+    {
+      "path": "scrapers/tests/test_persistence_silver_bronze_id.py",
+      "proposed": "acaa14a275b115f317b06afcfe1faa4d4c6cb8c5c3215ccedd43b09944470512",
+      "baseline": "cd6ef50f9b520eab8c6ecada04e2116b5cd2f5ffe5737b2e50fab0dab9eb68e1"
+    },
+    {
+      "path": "scrapers/tests/test_scraper_bronze_only.py",
+      "proposed": "784b6ec61828846fd2c16f841bed0c8b6d9df2a7723074a6d7dbc5a64044626f",
+      "baseline": null
+    }
+  ],
+  "review": "WQ00176 (SN-T05) Done (applied). Nothing for Markus.\n1. Now works: PersistencePipeline in scrapers/pipelines/persistence_pipeline.py writes bronze only (bronze_scraped_playlists, bronze_scraped_tracks, bronze_scraped_artists), rejects silver_*/song_adjacency batches, and skips Unknown Artist silver writes; services/common/datalayer/ingest.py owns silver creation.\n2. Criteria check:\n   (1) sn-be-gap-scraper-bronze-only & MDB1 superseded: passed (silver/adjacency batch queueing/flushing removed; test_persistence_silver_bronze_id.py updated).\n   (2) BRZ1 savepoints & ingest adoption (docs/DATA_LAYER.md line 111): passed (per-row savepoints and bronze_incomplete preserved; services/common/datalayer/ingest.py adopts bronze/silver rows and filters Unknown Artist).\n   (3) scrapers/tests/test_scraper_bronze_only.py + scrapers/tests suite: passed (isolated pre-apply `python -X utf8 -m pytest scrapers/tests/test_scraper_bronze_only.py scrapers/tests -v`: 49 passed, 0 failed, 0 skipped, 785 warnings in 258.66s).\n   (4) Q016/Q017 gates & integrator pytest re-run: passed (`queue.py verify` current design system check exit 0, `tsc --noEmit -p frontend` exit 0, passed=true; integrator re-ran pytest pre-apply).\n   (5) Owned paths only, 1 job, <=~400 lines, no container/DB/.env: passed (persistence_pipeline.py +23/-166=189 lines, test_persistence_silver_bronze_id.py, test_scraper_bronze_only.py).\n   (6) Q024/Q030 isolated build: passed (builder agy-b-wq00176-20261201).\n   (7) Q024 distinct integrator & Codex review: distinct integrator passed (agy-i-wq00176-20261201); Codex CLI review: not run; live container/DB run: not run.",
+  "reviewer": "agy-i-wq00176-20261201",
+  "verification": {
+    "proposal": "78cd586f2eb643edb1ed81571563b7c8",
+    "agent": "agy-i-wq00176-20261201",
+    "claim": "f942f7bbe3ee44e8b3de938181be32c0",
+    "tested": "2026-12-01T08:16:04.687057+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\650b0c52d4",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "scrapers/pipelines/persistence_pipeline.py",
+        "proposed": "b891b52d6039edffae294deeece1cc2d507e4696e511c7804ee096675365ff8f",
+        "baseline": "671c10c37f073b60b3c77dfc6d9a9800c5870245f196f05716470b1fd064a14f"
+      },
+      {
+        "path": "scrapers/tests/test_persistence_silver_bronze_id.py",
+        "proposed": "acaa14a275b115f317b06afcfe1faa4d4c6cb8c5c3215ccedd43b09944470512",
+        "baseline": "cd6ef50f9b520eab8c6ecada04e2116b5cd2f5ffe5737b2e50fab0dab9eb68e1"
+      },
+      {
+        "path": "scrapers/tests/test_scraper_bronze_only.py",
+        "proposed": "784b6ec61828846fd2c16f841bed0c8b6d9df2a7723074a6d7dbc5a64044626f",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-01T08:27:20.050026+00:00",
+  "deployed": false
+}

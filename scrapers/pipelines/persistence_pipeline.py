@@ -184,22 +184,18 @@ class PersistencePipeline:
         self.connection_pool: Optional[asyncpg.Pool] = None
         self.logger = logging.getLogger(__name__)
 
-        # Batch processing configuration
+        # Batch processing configuration (SN-T05: bronze-only persistence; ingest creates silver)
         self.batch_size = 50
         self.item_batches: Dict[str, List[Dict[str, Any]]] = {
-            'bronze_tracks': [],  # NEW: Bronze layer for raw track data
-            'bronze_playlists': [],  # NEW: Bronze layer for raw playlist data
-            'artists': [],
-            'tracks': [],  # Silver layer tracks
-            'playlists': [],  # Silver layer playlists
-            'playlist_tracks': [],
-            'song_adjacency': [],  # Track adjacency relationships (transitions)
+            'bronze_tracks': [],  # Bronze layer for raw track data
+            'bronze_playlists': [],  # Bronze layer for raw playlist data
+            'artists': [],  # Bronze layer for raw artist data (bronze_scraped_artists)
         }
 
         # Track processed items to avoid duplicates within same scraping session
         self.processed_items: Dict[str, set] = {
             'artists': set(),
-            'tracks': set(),  # Changed from 'songs' to 'tracks'
+            'tracks': set(),
             'playlists': set(),
             # Bronze playlist tracks are keyed on (playlist, position), not title::artist, so a
             # track in several playlists, or after its standalone item, still gets its bronze row.
@@ -209,7 +205,7 @@ class PersistencePipeline:
         # Internal statistics tracking
         self.stats: Dict[str, Any] = {
             'total_items': 0,
-            # Rows written across ALL tables (bronze, silver, artists, adjacency): a mixed total,
+            # Rows written across all bronze tables (playlists, tracks, artists): a mixed total,
             # not a playlist or track count.
             'records_written': 0,
             # Per-job bronze counts: rows queued for bronze and rows the bronze inserts returned.
@@ -424,9 +420,10 @@ class PersistencePipeline:
 
     async def _process_track_item(self, item: Dict[str, Any]):
         """
-        Process track/song item and add to BOTH bronze and silver batches.
+        Process track/song item and queue to bronze layer (SN-T05: bronze-only).
 
-        Medallion architecture: Raw data → Bronze → Silver
+        Silver track creation and entity resolution are handled downstream by
+        services/common/datalayer/ingest.py.
 
         Args:
             item: Track item
@@ -506,59 +503,10 @@ class PersistencePipeline:
             source = item.get('data_source', 'unknown')
             tracks_extracted.labels(source=source).inc()
 
-        # First ensure artist exists
+        # First ensure artist exists in bronze_scraped_artists
         artist_name = item.get('artist_name', '').strip()
         if artist_name and artist_name not in self.processed_items['artists']:
             await self._process_artist_item({'artist_name': artist_name, 'genre': item.get('genre')})
-
-        # MEDALLION: Add to SILVER batch (enriched data)
-        silver_item = {
-            'track_id': item.get('track_id'),
-            'title': track_name,
-            'artist_name': artist_name,
-            'genre': item.get('genre'),
-            'bpm': item.get('bpm'),
-            'key': item.get('musical_key') or item.get('key'),
-            'duration_seconds': item.get('duration_seconds'),
-            'release_year': item.get('release_date', '').split('-')[0] if item.get('release_date') else None,
-            'label': item.get('record_label') or item.get('label'),
-            # Streaming platform IDs
-            'spotify_id': item.get('spotify_id'),
-            'musicbrainz_id': item.get('musicbrainz_id'),
-            'tidal_id': item.get('tidal_id'),
-            'beatport_id': item.get('beatport_id'),
-            'apple_music_id': item.get('apple_music_id'),
-            'soundcloud_id': item.get('soundcloud_id'),
-            'deezer_id': item.get('deezer_id'),
-            'youtube_music_id': item.get('youtube_music_id') or item.get('youtube_id'),
-            # Audio features
-            'energy': item.get('energy'),
-            'danceability': item.get('danceability'),
-            'valence': item.get('valence'),
-            'acousticness': item.get('acousticness'),
-            'instrumentalness': item.get('instrumentalness'),
-            'liveness': item.get('liveness'),
-            'speechiness': item.get('speechiness'),
-            'loudness': item.get('loudness'),
-            # Track characteristics
-            'is_remix': item.get('is_remix', False),
-            'is_mashup': item.get('is_mashup', False),
-            'is_live': item.get('is_live', False),
-            'is_cover': item.get('is_cover', False),
-            'is_instrumental': item.get('is_instrumental', False),
-            'is_explicit': item.get('is_explicit', False),
-            # Normalized fields
-            'normalized_title': item.get('normalized_title'),
-            'popularity_score': item.get('popularity_score'),
-            # MEDALLION: Reference to raw data (will be set during flush)
-            '_raw_item': item  # Keep reference to get bronze_id later
-        }
-        self.item_batches['tracks'].append(silver_item)
-
-        if len(self.item_batches['tracks']) >= self.batch_size:
-            # Bronze first, so every queued silver track already has its _bronze_id.
-            await self._flush_batch('bronze_tracks')
-            await self._flush_batch('tracks')
 
     async def _process_playlist_item(self, item: Dict[str, Any]):
         """
@@ -628,25 +576,6 @@ class PersistencePipeline:
                 tracklist_count='0' if tracklist_count == 0 else 'non_zero'
             ).inc()
 
-        # Convert date string to date object if present
-        event_date = item.get('set_date') or item.get('playlist_date') or item.get('event_date')
-        if event_date and isinstance(event_date, str):
-            try:
-                # Parse ISO format date string
-                if 'T' in event_date:
-                    # Full ISO timestamp like '2025-09-29T17:28:42.632833'
-                    event_date = datetime.fromisoformat(event_date.replace('Z', '+00:00').split('.')[0]).date()
-                else:
-                    # Already a date string like '2025-09-29'
-                    event_date = datetime.strptime(event_date, '%Y-%m-%d').date()
-            except Exception as e:
-                self.logger.warning(f"Could not parse date {event_date}: {e}")
-                event_date = None
-        elif isinstance(event_date, datetime):
-            event_date = event_date.date()
-        elif not isinstance(event_date, date):
-            event_date = None
-
         # MEDALLION: Add to BRONZE batch (raw data preservation)
         bronze_batch_size_before = len(self.item_batches['bronze_playlists'])
         self.logger.info(
@@ -661,30 +590,13 @@ class PersistencePipeline:
             f"(new size: {bronze_batch_size_after}/{self.batch_size}) - CONFIRMED: item added (delta={bronze_batch_size_after - bronze_batch_size_before})"
         )
 
-        # MEDALLION: Add to SILVER batch (enriched data)
-        silver_playlist = {
-            'name': playlist_name,
-            'source': source,
-            'source_url': item.get('source_url'),
-            'playlist_type': item.get('playlist_type') or item.get('event_type'),
-            'event_date': event_date,
-            'tracklist_count': tracklist_count,
-            'scrape_error': scrape_error,
-            'last_scrape_attempt': datetime.utcnow(),
-            'parsing_version': parsing_version,
-            # MEDALLION: Reference to raw data (will be set during flush)
-            '_raw_item': item  # Keep reference to get bronze_id later
-        }
-        self.item_batches['playlists'].append(silver_playlist)
-
-        # CRITICAL FIX: Flush playlist batches IMMEDIATELY to populate _playlist_id_map
+        # CRITICAL FIX: Flush playlist batch IMMEDIATELY to populate _playlist_id_map
         # This ensures subsequent EnhancedSetlistTrackItem objects can look up the bronze_playlist_id
         # Without immediate flush, _playlist_id_map remains empty when tracks are processed
         self.logger.info(
             f"🚀 IMMEDIATE FLUSH: Flushing bronze_playlists to populate _playlist_id_map for '{playlist_name}'"
         )
         await self._flush_batch('bronze_playlists')
-        await self._flush_batch('playlists')
 
     async def _process_playlist_track_item(self, item: Dict[str, Any]):
         """
@@ -782,44 +694,12 @@ class PersistencePipeline:
             '_playlist_name': playlist_name  # For flush-time database fallback lookup
         })
 
-        # SECOND: Queue the playlist_track relationship
-        self.item_batches['playlist_tracks'].append({
-            'playlist_name': playlist_name,
-            'track_name': track_name,
-            'artist_name': artist_name,
-            'position': position,
-            'source': item.get('source', 'scraped_data')
-        })
-
-        if len(self.item_batches['playlist_tracks']) >= self.batch_size:
-            await self._flush_batch('playlist_tracks')
-
     async def _process_adjacency_item(self, item: Dict[str, Any]):
         """
-        Process track adjacency item and add to batch.
-
-        Args:
-            item: Track adjacency item
+        SN-T05: Transitions are derived in silver by services/common/datalayer/ingest.py
+        from bronze_scraped_tracks positions; skip legacy song_adjacency writes here.
         """
-        track1 = item.get('track1_name') or item.get('track_1_name', '').strip()
-        track2 = item.get('track2_name') or item.get('track_2_name', '').strip()
-
-        if not track1 or not track2 or track1 == track2:
-            return
-
-        self.item_batches['song_adjacency'].append({
-            'track1_name': track1,
-            'track1_artist': item.get('track1_artist') or item.get('track_1_artist', ''),
-            'track2_name': track2,
-            'track2_artist': item.get('track2_artist') or item.get('track_2_artist', ''),
-            'distance': item.get('distance', 1),
-            'occurrence_count': item.get('occurrence_count', 1),
-            'source_context': item.get('source_context', ''),
-            'source_url': item.get('source_url')
-        })
-
-        if len(self.item_batches['song_adjacency']) >= self.batch_size:
-            await self._flush_batch('song_adjacency')
+        self.logger.debug("Skipping track_adjacency item in bronze-only persistence pipeline")
 
     def _determine_item_type(self, item: Dict[str, Any]) -> str:
         """
@@ -905,17 +785,15 @@ class PersistencePipeline:
             self.logger.debug(f"Skipping empty batch: {batch_type}")
             return
 
-        # Determine target table based on batch type
+        # Determine target table based on batch type (SN-T05: bronze tables only)
         table_map = {
             'bronze_tracks': 'bronze_scraped_tracks',
             'bronze_playlists': 'bronze_scraped_playlists',
             'artists': 'bronze_scraped_artists',
-            'tracks': 'silver_enriched_tracks',
-            'playlists': 'silver_enriched_playlists',
-            'playlist_tracks': 'silver_playlist_tracks',
-            'song_adjacency': 'song_adjacency'
         }
-        target_table = table_map.get(batch_type, batch_type)
+        if batch_type not in table_map:
+            raise ValueError(f"Unsupported non-bronze batch type: {batch_type}")
+        target_table = table_map[batch_type]
 
         self.logger.info(
             f"📤 Flushing {len(batch)} {batch_type} items to {target_table}..."
@@ -943,14 +821,6 @@ class PersistencePipeline:
                         )
                     elif batch_type == 'artists':
                         await self._insert_artists_batch(conn, batch)
-                    elif batch_type == 'tracks':
-                        await self._insert_songs_batch(conn, batch)
-                    elif batch_type == 'playlists':
-                        await self._insert_playlists_batch(conn, batch)
-                    elif batch_type == 'playlist_tracks':
-                        await self._insert_playlist_tracks_batch(conn, batch)
-                    elif batch_type == 'song_adjacency':
-                        await self._insert_song_adjacency_batch(conn, batch)
 
             # BRZ1: the transaction has committed. Only now are bronze rows counted and the
             # "Inserted N ... to bronze layer" line logged (its format is parsed by the scraper API).
@@ -1768,35 +1638,22 @@ class PersistencePipeline:
 
     async def flush_all_batches(self):
         """
-        Flush all batches to database in dependency order.
-
-        Thread-safe via async lock to prevent concurrent flushes
-        from periodic task and manual flush calls.
+        Flush all bronze batches to database in dependency order (SN-T05: bronze-only).
 
         Each batch flush is wrapped in try-except to ensure one failing
         batch doesn't prevent other batches from being persisted.
 
-        IMPORTANT: Flush order matters for medallion architecture!
-        Bronze layer MUST be flushed before silver to establish FK linkage.
-
         Flush order:
-        1. Bronze layer (raw data, returns bronze_ids)
-        2. Legacy/lookup tables (artists)
-        3. Silver layer (enriched data, references bronze_ids)
-        4. Junction tables (playlist_tracks)
-        5. Track adjacency (song_adjacency, explicit spider yields)
+        1. bronze_playlists (raw playlists - must be first for FK resolution)
+        2. bronze_tracks (raw tracks, FK to bronze_playlists)
+        3. artists (bronze_scraped_artists)
         """
         # Define flush order to respect foreign key dependencies
-        # CRITICAL: Bronze before silver for medallion architecture
         # CRITICAL: bronze_playlists BEFORE bronze_tracks (tracks FK to playlists)
         flush_order = [
             'bronze_playlists',   # 1. Bronze layer playlists (raw data) - MUST BE FIRST
             'bronze_tracks',      # 2. Bronze layer tracks (raw data, FK to bronze_playlists)
-            'artists',            # 3. Legacy artists table
-            'tracks',             # 4. Silver layer tracks (links to bronze via bronze_id)
-            'playlists',          # 5. Silver layer playlists (links to bronze via bronze_id)
-            'playlist_tracks',    # 6. Junction table (triggers adjacency via DB triggers)
-            'song_adjacency'      # 7. Track adjacency/transitions (depends on tracks existing)
+            'artists',            # 3. Bronze layer artists (bronze_scraped_artists)
         ]
 
         for batch_type in flush_order:

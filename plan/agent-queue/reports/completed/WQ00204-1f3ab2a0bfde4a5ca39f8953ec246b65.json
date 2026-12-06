@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "7fd7b72084fefc18bbebeb93219192f79e6a4051fe1bacf5fbee76e66081a7fe",
+      "baseline": "833fecf5e57cd7c5b653a1617bdbd8a62497ccf581ae4b7fa73f3d77ce3bf05c"
+    },
+    {
+      "path": "frontend/src/lib/graphFrame.test.ts",
+      "proposed": "dc4ecd43e67ceee50e32e410f8cf2afeb4d24144a46f0b014599f24a9a5e655c",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/lib/graphFrame.ts",
+      "proposed": "aa8098fdbfc4195c2139722b7897b808942b6bde051f0f99972ef8badb0b6b1c",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/store/useStore.ts",
+      "proposed": "033f911670b4301db8c5e21cdfaa1963ec8785c6fbd8aabda11b00094d65d6f9",
+      "baseline": "a70bace634763df3bc17f641ecbd011341dc11b3de21f3f0b61e990122b3d7dd"
+    }
+  ],
+  "review": "Applied WQ00204 (GX4 part 1): /graph zoom and pan no longer re-render the page per event; links curve and spotlight on hover. Nothing for Markus beyond WQ00224 (ring guides). Integrator Opus-49-int-20261205-0950, builder Opus-04-20261205-0915, proposal 7d478359. Verify: check_design_system.py --check --strict exit 0, tsc exit 0 (passed). Criteria review against the diff and builder evidence: 1 passed: useStore colorBy default removed (Neutral, 1-line diff); minimum-strength filter via computeEdgeVisibility with SN.EDGE_CUTS_DEFAULT in GraphVisualization.tsx. 2 passed: zoom handler bumps frameRef.current; 30fps cap (frameInterval 1000/30) removed; simulation alpha store writes removed; updateViewport debounced via graphFrame.debounce, last value written on unmount; one stable ticker callback. 3 passed (static and builder render): quadraticCurveTo with linkCurveControl for non-radial links, Now tag drawn above now playing with token colours, spotlight via computeEdgeVisibility (graph-1440-zoomed.png: anchor links brand, cross link dimmed), shouldRenderNodeLabel labels; no ring guides per the current design system (WQ00224). Now tag on screen: not run (fixture has nothing playing). 4 passed: pure module frontend/src/lib/graphFrame.ts with 17 unit tests (builder vitest 17 of 17; not re-run here). 5 passed by builder: 1440 and 390 renders from isolated copy (reports/Opus-04-20261205-0915/evidence/graph-1440.png, graph-1440-zoomed.png, graph-390.png), no console error, no external request; oxlint 0 errors 174 warnings (evidence/lint.txt). 6 passed: precheck and verify. 7 passed: no version number in notes. 8 passed: no hex colours or mock data in the added lines (grep), colours via tokenHex. Not run: live stack data, frame-rate gain, Codex review (no credits checked), graphView and graphLayout vitest suites.",
+  "reviewer": "Opus-49-int-20261205-0950",
+  "verification": {
+    "proposal": "7d4783598e164ad39f3485aece5e2daf",
+    "agent": "Opus-49-int-20261205-0950",
+    "claim": "e024cfde9bf54b198c46af89769b40cd",
+    "tested": "2026-12-04T22:52:19.445509+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfud46nrggchkxv9ezk/snq/e09b3dff77",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "7fd7b72084fefc18bbebeb93219192f79e6a4051fe1bacf5fbee76e66081a7fe",
+        "baseline": "833fecf5e57cd7c5b653a1617bdbd8a62497ccf581ae4b7fa73f3d77ce3bf05c"
+      },
+      {
+        "path": "frontend/src/lib/graphFrame.test.ts",
+        "proposed": "dc4ecd43e67ceee50e32e410f8cf2afeb4d24144a46f0b014599f24a9a5e655c",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/lib/graphFrame.ts",
+        "proposed": "aa8098fdbfc4195c2139722b7897b808942b6bde051f0f99972ef8badb0b6b1c",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/store/useStore.ts",
+        "proposed": "033f911670b4301db8c5e21cdfaa1963ec8785c6fbd8aabda11b00094d65d6f9",
+        "baseline": "a70bace634763df3bc17f641ecbd011341dc11b3de21f3f0b61e990122b3d7dd"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T22:54:49.722425+00:00",
+  "deployed": false
+}

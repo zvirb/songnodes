@@ -8,29 +8,25 @@ import { usePageHeader } from '../shell/AppShell';
 import { useStore } from '../store/useStore';
 import { useTokenRefresh } from '../hooks/useTokenRefresh';
 import { QuickSearch } from '../components/QuickSearch';
+import { readOAuthSessionTokens } from '../components/OAuthCallback';
 
 const DJInterface = React.lazy(() => import('../components/DJInterface').then((m) => ({ default: m.DJInterface })));
 
-/** One-time move of TIDAL tokens from the old localStorage key into the store. */
+/** Hydrates TIDAL tokens from sessionStorage (or migrates legacy localStorage) into the store. */
 function useLegacyTokenMigration() {
   useEffect(() => {
     try {
-      const raw = localStorage.getItem('tidal_oauth_tokens');
-      if (!raw) return;
-      const legacy = JSON.parse(raw);
       const store = useStore.getState();
-      if (!store.musicCredentials.tidal?.accessToken && legacy.access_token) {
-        store.credentials.updateCredentials('tidal', {
-          accessToken: legacy.access_token,
-          refreshToken: legacy.refresh_token,
-          expiresAt: legacy.expires_at,
-          isConnected: true,
-          lastValidated: Date.now(),
-        });
-      }
-      localStorage.removeItem('tidal_oauth_tokens');
+      if (store.musicCredentials.tidal?.accessToken) return;
+      const tokens = readOAuthSessionTokens('tidal');
+      if (!tokens) return;
+      store.credentials.updateCredentials('tidal', {
+        ...tokens,
+        isConnected: true,
+        lastValidated: Date.now(),
+      });
     } catch (error) {
-      console.error('[Graph] Failed to migrate legacy tokens:', error);
+      console.error('[Graph] Failed to hydrate OAuth session tokens:', error);
     }
   }, []);
 }

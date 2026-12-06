@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "docs/design-system/audits/DC-pipeline-runs.md",
+      "proposed": "6e901ca0dc5564aac183db2c8d213e61f214413fd79d50a09784cab11bbfe158",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-pipeline.md",
+      "proposed": "d5f1f2b1812ae272aadaa486d841f073142d58284854b5f6be60aa273f68eb9a",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-sources-import.md",
+      "proposed": "63be42bbfe4c24cbd03add30e1151ff740a6c1656a1a26d74d12b05d925f85c6",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/audits/DC-sources-targets.md",
+      "proposed": "aa16200dc71b3a58c2bd65426e3733e34f30160ecf361c22ef6cf6e56a647d07",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. Applied four design-check audits (WQ00124 /sources/targets, WQ00125 /sources/import, WQ00126 /pipeline, WQ00127 /pipeline/runs) to docs/design-system/audits/. Independent criteria review by Opus-34-int-20261205-0840 (builder Opus-04-20261205-0810): 1. Read-only, only output the audit file: passed (proposal holds only the 4 DC-*.md files, baselines new). 2. Cards checked (header, h1, primary, freshness, states, Title Case): passed, each audit lists them. 3. Display matrix 3 themes x 390/1440 x m/xl: passed, 48 screenshots in reports/Opus-04-20261205-0810/evidence (12 per route); axe WCAG 2.2 AA 0 violations per builder data files. 4. check_design_system.py --check --strict: passed (verify exit 0); design-rules.spec.ts: run by builder, 20 failed only on the zero-console-errors fixture (API 502), log evidence/design-rules-spec.txt. 5. Deviations with file:line and ready-to-import records: passed, spot-checked AISetlistsPage.tsx:392 (p inside ConfirmDialog) and RunsPage.tsx:207-213 (no error state, failed load shows empty); 21 design-check records across the 4 files. 6. Precheck and verify (design-system strict, tsc): passed. 7. No design-system version number: passed. 8-9. Q023 grouped claim and root-cause grouping G1-G4: passed. Not run: data-loaded states, Firefox and WebKit (need the live stack, WQ00170); Codex review (not available to this run).",
+  "reviewer": "Opus-34-int-20261205-0840",
+  "verification": {
+    "proposal": "5a89096962e8465b813bccc3dad33df8",
+    "agent": "Opus-34-int-20261205-0840",
+    "claim": "0d46e0884dd749c783f200a5cbf56e6b",
+    "tested": "2026-12-04T21:37:52.327048+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfvosfs1g9jyuxqxcqr/snq/0ab11cada9",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "docs/design-system/audits/DC-pipeline-runs.md",
+        "proposed": "6e901ca0dc5564aac183db2c8d213e61f214413fd79d50a09784cab11bbfe158",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-pipeline.md",
+        "proposed": "d5f1f2b1812ae272aadaa486d841f073142d58284854b5f6be60aa273f68eb9a",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-sources-import.md",
+        "proposed": "63be42bbfe4c24cbd03add30e1151ff740a6c1656a1a26d74d12b05d925f85c6",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/audits/DC-sources-targets.md",
+        "proposed": "aa16200dc71b3a58c2bd65426e3733e34f30160ecf361c22ef6cf6e56a647d07",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T21:38:48.768469+00:00",
+  "deployed": false
+}

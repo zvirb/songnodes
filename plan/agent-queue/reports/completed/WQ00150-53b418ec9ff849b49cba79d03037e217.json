@@ -1,0 +1,148 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/buy-list.spec.ts",
+      "proposed": "059a5aa2845863c84998782bb741c251cf8919a9a6f1d0c93e0b26d60bc1ae65",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/home-launcher.spec.ts",
+      "proposed": "a3a898944b69d7a92b139671c7ef70899f4bd02f0027203c54fb0cf325164880",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/review-queue.spec.ts",
+      "proposed": "fa73bdce5e64ad72889a4525fbb94db3c3eba464e38ab003a06893d89b03e98b",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/track-detail.spec.ts",
+      "proposed": "5b20fc016860646645bf1ab801034b37012befc591ad04e2fa51b364f9f75718",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-buy-list.md",
+      "proposed": "0049d1499e14a447ce81ba2d7e7457a071f10b2077c7eb62478624afb9c7c2ae",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-home-launcher.md",
+      "proposed": "46c74c53276108b39c3f6c515dbcb282f579720e1e7abe146822b6d2ba144584",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-ingest-transitions.md",
+      "proposed": "cf255c19653c99f7204552921e124324d8a34d9de10037b0cc274c4bed9f3f18",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-review-queue.md",
+      "proposed": "6c2be97e2b56ea48e591a3f81953d4d5d048d58ab280b852277c05b7e61a9f0f",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-track-detail.md",
+      "proposed": "a0df24651a6ff9361dd0f9a5f84a9526594c0bbd7465a664b15cda74988df13e",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature_checks/test_ingest-transitions.py",
+      "proposed": "c448ab28c701fd5467c414cd131c9d0aa78c3fdea2481d0f714af22cd355578f",
+      "baseline": null
+    }
+  ],
+  "review": "WQ00150, WQ00151, WQ00152, WQ00153, WQ00160 applied: four Playwright feature-check specs (review queue, track detail, buy list, home launcher), one pytest file for ingest and transitions, and five FC reports with 24 fix records. Next for the planner: import the 24 records from tests/feature-checks/FC-*.md. Independent review by Opus-04-int-20261205-1318 (builder Opus-49-20261205-1150). Criteria: 1 specs at the named paths from merged PR criteria (no plan/agents briefs exist for UX-T01, UX-T02, UX-T04, HOMESTATS; builder used PRs and STATUS slots): passed. 2 API from fixtures via page.route only, in test code: passed (page.route in each spec: 5/4/3/2; no source file in outputs). 3 failing criteria kept as fixme with reason and listed with a fix record: passed, fixme count by grep 8 buy, 7 track, 6 review, 2 home = 23, equal to the builder's Playwright tally (23 skipped, 45 passed, evidence/run-all-chromium.txt); pytest 3 strict xfail. 4 source read-only: passed, outputs are 4 specs, 5 reports, 1 pytest file only. 5 precheck and verify: passed (design-system strict, tsc exit 0). 6 no version number: passed. 7 Q023 grouped claim: passed, one claim for all five. Integrator reran pytest tests/feature_checks/test_ingest-transitions.py from the proposal copy: 12 passed, 3 skipped, 3 xfailed, same as builder. Integrator Playwright rerun: not run (device VM disk at 132 MB free, under the run guide's 150 MB floor). Q031 screenshots: not applicable, no route source changed. Live stack: not run (WQ00172).",
+  "reviewer": "Opus-04-int-20261205-1318",
+  "verification": {
+    "proposal": "7ab9b661081b4cb597823fd5277849cf",
+    "agent": "Opus-04-int-20261205-1318",
+    "claim": "76a8b8e129aa4bbfaea8b75cd202b615",
+    "tested": "2026-12-05T02:14:41.286324+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfwsokwmzzekfuabsee/snq/11ee6ac119",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/buy-list.spec.ts",
+        "proposed": "059a5aa2845863c84998782bb741c251cf8919a9a6f1d0c93e0b26d60bc1ae65",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/home-launcher.spec.ts",
+        "proposed": "a3a898944b69d7a92b139671c7ef70899f4bd02f0027203c54fb0cf325164880",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/review-queue.spec.ts",
+        "proposed": "fa73bdce5e64ad72889a4525fbb94db3c3eba464e38ab003a06893d89b03e98b",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/track-detail.spec.ts",
+        "proposed": "5b20fc016860646645bf1ab801034b37012befc591ad04e2fa51b364f9f75718",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-buy-list.md",
+        "proposed": "0049d1499e14a447ce81ba2d7e7457a071f10b2077c7eb62478624afb9c7c2ae",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-home-launcher.md",
+        "proposed": "46c74c53276108b39c3f6c515dbcb282f579720e1e7abe146822b6d2ba144584",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-ingest-transitions.md",
+        "proposed": "cf255c19653c99f7204552921e124324d8a34d9de10037b0cc274c4bed9f3f18",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-review-queue.md",
+        "proposed": "6c2be97e2b56ea48e591a3f81953d4d5d048d58ab280b852277c05b7e61a9f0f",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-track-detail.md",
+        "proposed": "a0df24651a6ff9361dd0f9a5f84a9526594c0bbd7465a664b15cda74988df13e",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature_checks/test_ingest-transitions.py",
+        "proposed": "c448ab28c701fd5467c414cd131c9d0aa78c3fdea2481d0f714af22cd355578f",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T02:18:07.102537+00:00",
+  "deployed": false
+}

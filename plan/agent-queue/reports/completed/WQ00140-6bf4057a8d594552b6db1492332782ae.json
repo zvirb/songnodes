@@ -1,0 +1,148 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/saved-sets.spec.ts",
+      "proposed": "09777bda43f4d496d7cc0ea1990dd42f0a830ac941498dc757323eb95c224a5e",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/send-to-tidal.spec.ts",
+      "proposed": "bbdb4dc1cf9005bc33070bc666059e98f8fd14ad0feaa0b7e468fce1e50b14a1",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/set-export-reorder.spec.ts",
+      "proposed": "a2339feb1315d7f50ccc132210f107887ea201e31e0937bf4200df60e1bd161c",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/set-transitions-presets.spec.ts",
+      "proposed": "9ccc5b45431b27fe9373d8fc7d20e8c84ac397878ef8df6fe951124a73d9dd48",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/target-suggestions.spec.ts",
+      "proposed": "71a34cf0dc672043bd1b1ac0613f7d20e2d71126da9a44d24d1c150f869ee74f",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-saved-sets.md",
+      "proposed": "2c16983d074007f79a421e68ee51cce8d5b86633008efe11e027de27b9e704da",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-send-to-tidal.md",
+      "proposed": "a9d5174fd0130f3d1e695f78f1359f915806ef6b905573185998b9294a4feb58",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-set-export-reorder.md",
+      "proposed": "09a379f7ca2276d7555bf406cafe939880c79db9f5c60318cd37eb63b0a3faca",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-set-transitions-presets.md",
+      "proposed": "42c8f5bb18e51bf8f5ba56adbd337674f3bcbd0a90d7373eae9b8d840c9c6a25",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-target-suggestions.md",
+      "proposed": "8f64c5b17b76c0ab0997c283662f073e99d91178ca704efe88f38014d612e646",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: 5 feature-check specs and 5 FC reports (WQ00138, WQ00140, WQ00142, WQ00143, WQ00144). Nothing for Markus. Criteria review per task, each checked by the integrator: (1) briefs TG1-4, FE9, FL2, FL3, SB1-4, SV1, L3, TX1, TX1C, TV1 turned into specs at the named paths: passed (spec file per task, one test per brief criterion, mapped in each FC report table). (2) API responses from page.route fixtures in test code only: passed (no source file in outputs; outputs are the 10 owned files). (3) Run in Chromium: passed, 21 passed, 5 test.fixme, 0 failed (Playwright 1.65, Chromium headless 158, Vite dev, isolated copy; logs reports/Opus-19-20261205-0920/evidence/playwright-run-1.log and -2.log); each fixme run un-skipped once and failed for its stated reason; each fixme has a ready-to-import fix record in its FC report (4 records: target double POST, keyless Suggest next, Rekordbox XML layout, Send to TIDAL toasts). (4) Source read-only: passed. (5) Precheck and verify: passed (design-system strict check exit 0, tsc exit 0); staged bytes equal the bytes that ran (sha256 match). (6) No design-system version number in notes: passed (grep). (7) Q023 group claim: passed (one claim, one dev server and browser session). Not run: re-run against the live stack (left to the e2e rebuild task as the criteria say), Firefox, WebKit, L3 and TV1 backend pytest, Codex review (not waited for, Q024). Rollback: new files only; move them to _to_delete (Q027).",
+  "reviewer": "Opus-19-int-20261205-0952",
+  "verification": {
+    "proposal": "82beb488179049fea16afcf7c5f2957f",
+    "agent": "Opus-19-int-20261205-0952",
+    "claim": "079207904d3d4c79b16720164728c66b",
+    "tested": "2026-12-04T22:54:26.824254+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfujtcoyeu3txspcoxe/snq/f7a2b36503",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/saved-sets.spec.ts",
+        "proposed": "09777bda43f4d496d7cc0ea1990dd42f0a830ac941498dc757323eb95c224a5e",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/send-to-tidal.spec.ts",
+        "proposed": "bbdb4dc1cf9005bc33070bc666059e98f8fd14ad0feaa0b7e468fce1e50b14a1",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/set-export-reorder.spec.ts",
+        "proposed": "a2339feb1315d7f50ccc132210f107887ea201e31e0937bf4200df60e1bd161c",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/set-transitions-presets.spec.ts",
+        "proposed": "9ccc5b45431b27fe9373d8fc7d20e8c84ac397878ef8df6fe951124a73d9dd48",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/target-suggestions.spec.ts",
+        "proposed": "71a34cf0dc672043bd1b1ac0613f7d20e2d71126da9a44d24d1c150f869ee74f",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-saved-sets.md",
+        "proposed": "2c16983d074007f79a421e68ee51cce8d5b86633008efe11e027de27b9e704da",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-send-to-tidal.md",
+        "proposed": "a9d5174fd0130f3d1e695f78f1359f915806ef6b905573185998b9294a4feb58",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-set-export-reorder.md",
+        "proposed": "09a379f7ca2276d7555bf406cafe939880c79db9f5c60318cd37eb63b0a3faca",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-set-transitions-presets.md",
+        "proposed": "42c8f5bb18e51bf8f5ba56adbd337674f3bcbd0a90d7373eae9b8d840c9c6a25",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-target-suggestions.md",
+        "proposed": "8f64c5b17b76c0ab0997c283662f073e99d91178ca704efe88f38014d612e646",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T22:55:21.953585+00:00",
+  "deployed": false
+}

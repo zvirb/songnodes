@@ -1,0 +1,108 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/ai-setlists.spec.ts",
+      "proposed": "de1fed0c9471aef3bd254819f71d3382597aaa9d1ee9a8e3a31c110415b401d0",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/settings-auth.spec.ts",
+      "proposed": "f5c72b9bcb49159f009d9bc5529ce9b5821595c175d6ee801d481ceb54022662",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-ai-setlists.md",
+      "proposed": "51b9df71b7df13abd223eb57b6166411061ae116628e905cdb45c807446ae50f",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-api-auth.md",
+      "proposed": "8539b5ca6450c3f427f5924b1ca652412fd9b2fcffa5bd1c8a46e125d1c00379",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-settings-auth.md",
+      "proposed": "efdeeee8a243ec4644a148e1679cf2481543153b4f86faa9ddad0fad9d3f0732",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature_checks/test_api-auth.py",
+      "proposed": "eaf974610c18c9a9cdabdb64f048ddeb4f5b9fe536559ebfef64296e33d1054b",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. Integrator review (Opus-19-int, builder Opus-19-20261205-1120): 1. Spec at the named path, one per task: ai-setlists.spec.ts, settings-auth.spec.ts, test_api-auth.py - checked. 2. Fixtures only via page.route in test code, no source changed - checked (outputs are 6 new test/report files). 3. Run where browsers are available: Chromium 19 passed, 3 fixme, 0 failed (builder log evidence/playwright-chromium.txt); each fixme un-skipped failed for its stated reason (evidence/playwright-fixme-unskipped.txt); fix records in FC-ai-setlists.md, FC-settings-auth.md - checked. 4. WQ00161 pytest: re-run by the integrator from the staged bytes: 89 passed, 1 xfailed (SEC5-LIMIT record in FC-api-auth.md), 1 skipped (live stack) - passed. 5. Precheck and verify (design-system strict, tsc): passed. 6. No design-system version number in notes - checked. Staged bytes equal tested bytes (sha256). Not run: live stack, Firefox, WebKit, Codex review. Not deployed.",
+  "reviewer": "Opus-19-int-20261205-1201",
+  "verification": {
+    "proposal": "757fd5bfa0b24730ad907d81a7796f67",
+    "agent": "Opus-19-int-20261205-1201",
+    "claim": "07c0bb2d72594263912957aaba5d6db9",
+    "tested": "2026-12-05T01:02:15.408683+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfuwxtcdt55mnrxjoxd/snq/bef0f9243d",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/ai-setlists.spec.ts",
+        "proposed": "de1fed0c9471aef3bd254819f71d3382597aaa9d1ee9a8e3a31c110415b401d0",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/settings-auth.spec.ts",
+        "proposed": "f5c72b9bcb49159f009d9bc5529ce9b5821595c175d6ee801d481ceb54022662",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-ai-setlists.md",
+        "proposed": "51b9df71b7df13abd223eb57b6166411061ae116628e905cdb45c807446ae50f",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-api-auth.md",
+        "proposed": "8539b5ca6450c3f427f5924b1ca652412fd9b2fcffa5bd1c8a46e125d1c00379",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-settings-auth.md",
+        "proposed": "efdeeee8a243ec4644a148e1679cf2481543153b4f86faa9ddad0fad9d3f0732",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature_checks/test_api-auth.py",
+        "proposed": "eaf974610c18c9a9cdabdb64f048ddeb4f5b9fe536559ebfef64296e33d1054b",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T01:02:58.013815+00:00",
+  "deployed": false
+}

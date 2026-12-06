@@ -1,0 +1,108 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/graph-view.spec.ts",
+      "proposed": "a0c8cf092ee6a92fbeffa0b94c7d91ecd66a0e9418aea3b38744401894cd1e26",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/queue-applied-fixes.spec.ts",
+      "proposed": "39b2ff7402021a443003adf2c8b3c8984b91518e076d9e6c03770780540e3ea2",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-graph-apis.md",
+      "proposed": "e6afb44318909f144e72b509356039e02ee188c951940394ec7eba4a7d290fab",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-graph-view.md",
+      "proposed": "ae6bb384d91a80192cb938efde948fb8c681c28ca5f865d18cbd583f5f24c271",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-queue-applied-fixes.md",
+      "proposed": "f15b4e08072f5849a8e6d638acecaf7c6b196c1d52feb0313ec7bff456564b19",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature_checks/test_graph-apis.py",
+      "proposed": "cd0cbce2e284d8d67ba6100d3d414a821a44d556bbb55ba4c35b989b9b9a01d2",
+      "baseline": null
+    }
+  ],
+  "review": "Applied WQ00154, WQ00157, WQ00162 (integrator Opus-04-int-20261205-1243, builder Opus-04-20261205-1206). Nothing for Markus. Criteria review: 1. Briefs turned into checks: WQ00154 graph-view.spec.ts covers GV1/GV2 (View control, 200 of 300 cut count with InfoTip, Whole library draws all and survives reload, fit below 25% with zoom-out floor), GR1 spacing and bands (in view on load, only anchor at 0,0, nearest-neighbour median 30-90px, widths are graph-edge-w tokens, stale camera dropped without extreme-viewport warning, click re-seats and fits), GR2 dock (bottom-right 40px labelled buttons, 100/125% and announcement, 0 fits, Space pauses, 25% floor): passed, re-run by integrator from staged bytes 12/12 Chromium. WQ00157 queue-applied-fixes.spec.ts covers every rule of WQ00001-WQ00110 on every named route at 390 and 1440 (header-scroll, header, heading, skip-link, connection pill with data-status, More actions, Suspense busy, axe target-size /library, scrollable-region /track/:id, aria-prohibited-attr /oauth/callback, no 401 on /login): passed, integrator re-run 37/37. WQ00162 test_graph-apis.py: integrator re-run 38 passed, 3 skipped (U17B superseded by U17C; two live checks). 2. Fixtures only in test code via page.route; source read-only: passed (proposal holds only the 3 test files and 3 FC reports, sha256 match). 3. Failing criteria kept as fixme: none failed, no fix records. 4. Precheck and verify (design-system strict, tsc): passed. 5. No version number in notes: passed. Not run: live stack (WQ00170, WQ00172), Firefox, WebKit, Codex review. Report: plan/agent-queue/reports/Opus-04-20261205-1206/REPORT.md.",
+  "reviewer": "Opus-04-int-20261205-1243",
+  "verification": {
+    "proposal": "853f6fe73d0c4a66bef1db231560129f",
+    "agent": "Opus-04-int-20261205-1243",
+    "claim": "1266c37f56294a7caca10612143a42c3",
+    "tested": "2026-12-05T01:45:43.949338+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfvvwjyug7vpdlqpk57/snq/1621da8033",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/graph-view.spec.ts",
+        "proposed": "a0c8cf092ee6a92fbeffa0b94c7d91ecd66a0e9418aea3b38744401894cd1e26",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/queue-applied-fixes.spec.ts",
+        "proposed": "39b2ff7402021a443003adf2c8b3c8984b91518e076d9e6c03770780540e3ea2",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-graph-apis.md",
+        "proposed": "e6afb44318909f144e72b509356039e02ee188c951940394ec7eba4a7d290fab",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-graph-view.md",
+        "proposed": "ae6bb384d91a80192cb938efde948fb8c681c28ca5f865d18cbd583f5f24c271",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-queue-applied-fixes.md",
+        "proposed": "f15b4e08072f5849a8e6d638acecaf7c6b196c1d52feb0313ec7bff456564b19",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature_checks/test_graph-apis.py",
+        "proposed": "cd0cbce2e284d8d67ba6100d3d414a821a44d556bbb55ba4c35b989b9b9a01d2",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T01:51:17.161742+00:00",
+  "deployed": false
+}

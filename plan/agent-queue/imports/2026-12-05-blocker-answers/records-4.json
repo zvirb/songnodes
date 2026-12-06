@@ -1,0 +1,29 @@
+[
+ {
+  "origin": "chat:2026-12-05-blocker-answers-gx6-refile",
+  "role": "frontend",
+  "type": "feature",
+  "priority": 1,
+  "dependencies": [
+   "WQ00226-73d44322f0e6411aab0c2df2a4b879cd"
+  ],
+  "resources": [
+   "file:frontend/src/components/GraphControlsDock.test.tsx",
+   "file:frontend/src/components/GraphControlsDock.tsx",
+   "file:frontend/src/lib/graphView.test.ts",
+   "file:frontend/src/lib/graphView.ts"
+  ],
+  "source": "Markus in chat Sat 5 Dec 2026 (WQ00223 answer: Change design system for GX6); re-files WQ00195, whose Waiting state and Retired dependency WQ00223 could not be amended (amend needs Ready, Ready needs Done dependencies)",
+  "description": "GX6: Cap default Neighbourhood expansion to 35 strongest links with '+N weaker links' expand toggle, add Connected clusters (>= 3 tracks) vs All tracks toggle for Whole Library, and add 3-tier zoom + 2D screen-space label collision culling in graphView.ts and GraphControlsDock.tsx (re-filed from WQ00195 after Markus's 5 Dec answer; waits on WQ00226)",
+  "criteria": [
+   "Bound initial Neighbourhood view to top 30-35 strongest connections (max_degree cap) with an optional '+N weaker links' expansion control so staple hub tracks stay readable and bounded",
+   "Add a Connected clusters (>= 3 tracks) / All tracks toggle pill in GraphControlsDock for Whole Library view (defaulting to connected transition topology so 19,800+ singletons/pairs do not swamp the viewport)",
+   "Implement fast 2D screen-space AABB label collision rejection (cullCollidingLabels) and 3 zoom tiers (<60% zero ambient labels; 60%-140% top 40-60 viewport hub labels with collision rejection and optional hide-on-drag; >140% detail/neighbourhood radial labels)",
+   "All unit tests in frontend/src/lib/graphView.test.ts and frontend/src/components/GraphControlsDock.test.tsx pass",
+   "Precheck must pass (design-system strict check and tsc) before stage; record every check actually run, and 'not run' for any that was not",
+   "Never write a design-system version number into notes; say 'the current design system'",
+   "Follow the current design system in full: tokens and sn-* classes only; no mock data",
+   "Build from the GraphControls and GraphStyles cards as WQ00226 leaves them (Markus 5 Dec 2026: 35-link cap with '+N weaker links', Connected clusters / All tracks toggle, three label tiers); where a number in the criteria above differs from the card, the card wins"
+  ]
+ }
+]

@@ -1,0 +1,128 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/pipeline-runs.spec.ts",
+      "proposed": "543c5d49d922f044d2e5cbda3ddf268c17b769fe91497be5c493029a18d0679e",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/pipeline-stages-window.spec.ts",
+      "proposed": "aa75fb65cce61414756ff249451e4d598f42e90dc3628d5a3f76d6e6817f1024",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-bronze-integrity.md",
+      "proposed": "eca41809cb7b4c92a928c8256225c58cb5920d151a16c30e9764f18dc2f28450",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-jobs-window.md",
+      "proposed": "64f97abb7a73d40c48596ec89bcac47795049a1a563a831ed54494994c9ea980",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-pipeline-runs.md",
+      "proposed": "297ab8e1950d9476c5bff5113b2c1626f264bb0e64c8530121bc3ef7c9e1aa57",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-pipeline-stages-window.md",
+      "proposed": "c1fe3d21c113cc19fe6f23e3760efcc9ed2de8390c5e398ab5c9f6c1f323577b",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature_checks/test_bronze-integrity.py",
+      "proposed": "e0e318c50defbaecb4c9bdf139c18ccac85bbe3323dc6b634160cc563a8466bb",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature_checks/test_jobs-window.py",
+      "proposed": "a5f3c92b3c8ee4535251dccd18a1f4e6643a153a3e5876b570bc5580a9cde2a0",
+      "baseline": null
+    }
+  ],
+  "review": "Applied 4 feature checks; nothing for Markus; 5 fix records ready for the planner in the FC reports. Review per criterion (integrator Opus-34-int-20261205-1206, builder Opus-34-20261205-1136): 1) Briefs/PRs turned into checks: WQ00148 DS23/DS24C/TT1/FE12 (14 tests), WQ00149 UX-T03 from PR #591 (10 tests, no brief exists), WQ00158 JOBDATE/DS24B (22 pytest), WQ00159 BRZ1/SC2B (10 pytest): read against the briefs, passed. 2) Fixtures only in test code via page.route or pytest fakes, no mock data in source: outputs are 8 new files, all under tests (verify outputs list), passed. 3) Run where browsers are available: integrator re-ran both specs in Chromium on a vite preview production build, 22 passed, 2 fixme (FE12-CONSOLE, UX-T03-URL), evidence/int-playwright.txt; pytest re-run 28 passed, 4 xfailed (JOBDATE-HDR, SC2B-FAILSOFT, SC2B-RESULT, SC2B-MATCH), evidence/int-pytest.txt; each fixme/xfail confirmed failing for its stated reason. 4) Failing criteria kept as fixme/xfail with a ready-to-import fix record in the FC report: passed (5 records). 5) Source read-only: no file outside the 8 owned outputs, passed. 6) Precheck and verify (design-system strict, tsc): passed. 7) No design-system version number in notes: passed. 8) Q023 group claimed together: passed. Not run: Firefox/WebKit, live stack (WQ00172), Postgres, Codex review (not available in this run), 390/1440 route screenshots (no route change, Q031 n/a). Rollback: delete-by-move of the 8 new files (baseline null).",
+  "reviewer": "Opus-34-int-20261205-1206",
+  "verification": {
+    "proposal": "32a59cb9485c44d4be4a8fb9c0c176d5",
+    "agent": "Opus-34-int-20261205-1206",
+    "claim": "365fb45a09044327ac4dc615b5d848f8",
+    "tested": "2026-12-05T00:57:50.357168+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnftgrek4tkuqsmbzacd/snq/739201d496",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/pipeline-runs.spec.ts",
+        "proposed": "543c5d49d922f044d2e5cbda3ddf268c17b769fe91497be5c493029a18d0679e",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/pipeline-stages-window.spec.ts",
+        "proposed": "aa75fb65cce61414756ff249451e4d598f42e90dc3628d5a3f76d6e6817f1024",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-bronze-integrity.md",
+        "proposed": "eca41809cb7b4c92a928c8256225c58cb5920d151a16c30e9764f18dc2f28450",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-jobs-window.md",
+        "proposed": "64f97abb7a73d40c48596ec89bcac47795049a1a563a831ed54494994c9ea980",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-pipeline-runs.md",
+        "proposed": "297ab8e1950d9476c5bff5113b2c1626f264bb0e64c8530121bc3ef7c9e1aa57",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-pipeline-stages-window.md",
+        "proposed": "c1fe3d21c113cc19fe6f23e3760efcc9ed2de8390c5e398ab5c9f6c1f323577b",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature_checks/test_bronze-integrity.py",
+        "proposed": "e0e318c50defbaecb4c9bdf139c18ccac85bbe3323dc6b634160cc563a8466bb",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature_checks/test_jobs-window.py",
+        "proposed": "a5f3c92b3c8ee4535251dccd18a1f4e6643a153a3e5876b570bc5580a9cde2a0",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-05T00:59:25.976748+00:00",
+  "deployed": false
+}

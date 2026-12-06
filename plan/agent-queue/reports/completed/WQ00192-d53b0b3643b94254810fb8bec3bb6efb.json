@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphControlsDock.test.tsx",
+      "proposed": "e886d6c9bb18f4977407cfab5a25336a80f9cf1ad51180aca3c1b94a4828137c",
+      "baseline": "d57b375c0d6c4d19e58a20b26364063782c4370893fe81481b3a308658f75c44"
+    },
+    {
+      "path": "frontend/src/components/GraphControlsDock.tsx",
+      "proposed": "4cda3d48211becc0e8d38201da1b529a3f208555523ef4e8c10be64300ba7f91",
+      "baseline": "669cb92354cd608a167e4505fcbdb083391a9791f0593f4b40053059584b5052"
+    }
+  ],
+  "review": "GX3 applied: the graph's top-right panel now has Colour by (Neutral, Energy, Key, Genre, remembered per device, announced in the live line) and a legend that follows the mode, then Selected, Now playing and Path rings, then the strength sample. Nothing for Markus. Criteria review: 1) Colour by segmented control in .sn-graph-controls__colour per the GraphControls spec: met, checked in code and rendered at 1440x900 (plan/agent-queue/reports/Opus-19-20261205-0725/shot-1440.png, Energy picked, 9 legend items, no page errors, no overflow; test data, 12 synthetic tracks, no stack in the VM). 2) Legend per mode plus Selected, Now playing and Path rings and GraphStrengthLegend: met, 6 new unit tests (ramp energy-1..10, 24 Camelot key-* dots, 8 genre slots chart-1..8, rings in every mode, Path only with hasPath, strength sample last). 3) GraphControlsDock.test.tsx: passed, 17 of 17 (npx vitest run ... --pool=vmThreads --maxWorkers=1, isolated copy). 4) precheck: passed; verify (design-system strict check, tsc): passed. 5) No design-system version written: met. 6) Tokens and sn-* classes only, no mock data in source: met (swatches set --c from tokens; test data lives only in the screenshot script). 390x844: plan/agent-queue/reports/Opus-19-20261205-0725/shot-390.png shows the phone track explorer; the graph canvas and dock are not on /graph below 768 px (DJInterface isMobile). lint (oxlint): 0 errors. Codex review: not run (no credits checked; never waited for). Separately: canvas node fill and the bottom-left GraphStyles legend do not follow Colour by yet (GraphVisualization.tsx); filed as its own task.",
+  "reviewer": "Opus-19-20261205-0725-int-20261205-0751",
+  "verification": {
+    "proposal": "371209126d2e4fb3bea95026462190e1",
+    "agent": "Opus-19-20261205-0725-int-20261205-0751",
+    "claim": "4ec5d174a48f4ba7919fc52add1c0a7d",
+    "tested": "2026-12-04T20:52:34.441836+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfwikubvkxav6ycepbq/snq/8e097052f8",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphControlsDock.test.tsx",
+        "proposed": "e886d6c9bb18f4977407cfab5a25336a80f9cf1ad51180aca3c1b94a4828137c",
+        "baseline": "d57b375c0d6c4d19e58a20b26364063782c4370893fe81481b3a308658f75c44"
+      },
+      {
+        "path": "frontend/src/components/GraphControlsDock.tsx",
+        "proposed": "4cda3d48211becc0e8d38201da1b529a3f208555523ef4e8c10be64300ba7f91",
+        "baseline": "669cb92354cd608a167e4505fcbdb083391a9791f0593f4b40053059584b5052"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T20:53:34.521345+00:00",
+  "deployed": false
+}

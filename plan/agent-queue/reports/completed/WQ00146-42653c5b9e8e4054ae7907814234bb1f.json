@@ -1,0 +1,108 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/features/audio-preview.spec.ts",
+      "proposed": "c8d4369bf225ee00d6a2b1c9459ed3bce00d46a4573e4087416b3773845b9721",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/harmony.spec.ts",
+      "proposed": "46b6259c909cd9b4c33d68e11b3ba67a3485e29aba9b1da056832e7b6cc20d49",
+      "baseline": null
+    },
+    {
+      "path": "frontend/tests/e2e/features/pathfinder.spec.ts",
+      "proposed": "102496c4f2d3eba33a32381ce816c8d4692dea07deccf5b5ecd7a04adc9776e8",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-audio-preview.md",
+      "proposed": "9776cafbc5af6ad79d706db34c86d8d48c31d22a0d8c139562a6ee6ad23f6a55",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-harmony.md",
+      "proposed": "760caccc5c84890a7580dd5b4d661f0eeedb16ad91797a1a8af91054e41fb681",
+      "baseline": null
+    },
+    {
+      "path": "tests/feature-checks/FC-pathfinder.md",
+      "proposed": "0d9b24b664ef7181aa9793b7f70d1426eeb9475a1dd2eafddd18d3589ce7cd45",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: three feature-check specs and reports; Nothing for Markus. Review by Opus-34-int-20261205-1014 (builder Opus-34-20261205-0937), each criterion: (1) briefs FL4, AA2, P1, PF1, PF01, HS6, P2, HM1 turned into Playwright specs at the named paths: passed (read against plan/agents briefs). (2) API answers only from page.route fixtures in test code; no source file changed: passed (proposal holds 3 specs and 3 reports only). (3) Run in Chromium 158 against the production build (vite preview) from an isolated copy: 24 passed, 1 test.fixme (HM1-NAME: MoveNext.tsx:36 names cards without the Camelot code), listed in FC-harmony.md with a ready-to-import record; FC-audio-preview.md adds record FL4-STRICT (dev server only, MiniAudioPreview.tsx:86-90,118). Evidence plan/agent-queue/reports/Opus-34-20261205-0937/evidence/. Staged bytes equal the tested files (sha256). (4) Source read-only: passed. (5) Precheck and verify (design-system strict, tsc) passed; oxlint on the specs 0 errors, 1 warning; spec typecheck 0 errors. (6) No design-system version written: passed. (7) Claimed together as one group, one server and browser session: passed. Not run: Firefox, WebKit, live stack (e2e rebuild task), Codex review.",
+  "reviewer": "Opus-34-int-20261205-1014",
+  "verification": {
+    "proposal": "5802c78e2ee6494e92827801ad34f62c",
+    "agent": "Opus-34-int-20261205-1014",
+    "claim": "81081f6ab76a4830bdede231c2c56269",
+    "tested": "2026-12-04T23:17:15.219735+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfwzym7b9cqzzxeevth/snq/61a3b2981e",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/features/audio-preview.spec.ts",
+        "proposed": "c8d4369bf225ee00d6a2b1c9459ed3bce00d46a4573e4087416b3773845b9721",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/harmony.spec.ts",
+        "proposed": "46b6259c909cd9b4c33d68e11b3ba67a3485e29aba9b1da056832e7b6cc20d49",
+        "baseline": null
+      },
+      {
+        "path": "frontend/tests/e2e/features/pathfinder.spec.ts",
+        "proposed": "102496c4f2d3eba33a32381ce816c8d4692dea07deccf5b5ecd7a04adc9776e8",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-audio-preview.md",
+        "proposed": "9776cafbc5af6ad79d706db34c86d8d48c31d22a0d8c139562a6ee6ad23f6a55",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-harmony.md",
+        "proposed": "760caccc5c84890a7580dd5b4d661f0eeedb16ad91797a1a8af91054e41fb681",
+        "baseline": null
+      },
+      {
+        "path": "tests/feature-checks/FC-pathfinder.md",
+        "proposed": "0d9b24b664ef7181aa9793b7f70d1426eeb9475a1dd2eafddd18d3589ce7cd45",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T23:17:53.078413+00:00",
+  "deployed": false
+}

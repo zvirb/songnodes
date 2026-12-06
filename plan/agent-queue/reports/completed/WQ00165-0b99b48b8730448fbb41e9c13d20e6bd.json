@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphControlsDock.tsx",
+      "proposed": "669cb92354cd608a167e4505fcbdb083391a9791f0593f4b40053059584b5052",
+      "baseline": "d13a4bed7f3656a9cad373825e026f4217c618f869df970b687470bc5992e7db"
+    },
+    {
+      "path": "frontend/src/components/GraphStrengthLegend.test.tsx",
+      "proposed": "3e4efaaa91563a33b72ddb998a9c0769a6e29a4a2a58366f96dd0a5de4b9bf5a",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/GraphStrengthLegend.tsx",
+      "proposed": "3a8bad8859585f5a9e7716493ee4c08c46aee572575cd4c8e8ee610902da4b44",
+      "baseline": null
+    }
+  ],
+  "review": "Done: WQ00165 /graph now shows a strength legend in the top-right controls panel (four line samples Weak to Very strong, 'Thicker link, stronger.'); unblocks WQ00192. Nothing for Markus. Review by Opus-04-int-20261205-0712 (builder Opus-19-20261205-0624), each criterion: 1. One job, under 400 lines: 3 files, legend 58 lines, test 58, dock diff 8 lines (import, optional edgeCuts prop, one list mount): passed. 2. Design system: no hex, rgb or px in GraphStrengthLegend.tsx (grep), sn-graph-styles edge band classes and sn-graph-controls__legend; minimum-strength slider left out because the current design system puts graph filters in the filter panel (02-information-architecture.md line 26, 09-cognitive-load.md line 18) and GraphFilterPanel.tsx already filters links by strength (lines 28-54): accepted. 3. Real data only: legend prints cut points only when passed in, none hard-coded: passed (source read). 4. Unit tests: integrator re-ran GraphStrengthLegend.test.tsx in the verify sandbox, 7 passed; GraphControlsDock.test.tsx not run by the integrator (vitest worker start timeout twice in the device VM), builder recorded 11 passed. 5. Follow-ups listed in reports/Opus-19-20261205-0624/REPORT.md: passed. 6. Precheck and verify: design-system strict check exit 0, tsc exit 0: passed. 7. No version number written: passed. Browser: builder renders /graph 1440 and 390 px on synthetic test data (reports/Opus-19-20261205-0624/shots); integrator render not run. Codex review and e2e not run.",
+  "reviewer": "Opus-04-int-20261205-0712",
+  "verification": {
+    "proposal": "5e3bc639fb324fd4bb66a67b8fc07b85",
+    "agent": "Opus-04-int-20261205-0712",
+    "claim": "9e4434d8da164c09952bcdb61b9c59ad",
+    "tested": "2026-12-04T20:11:08.786219+00:00",
+    "sandbox": "/tmp/snq-rcw-01nvwnfubuidwjkhjx4gkmot/snq/ae8992a323",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphControlsDock.tsx",
+        "proposed": "669cb92354cd608a167e4505fcbdb083391a9791f0593f4b40053059584b5052",
+        "baseline": "d13a4bed7f3656a9cad373825e026f4217c618f869df970b687470bc5992e7db"
+      },
+      {
+        "path": "frontend/src/components/GraphStrengthLegend.test.tsx",
+        "proposed": "3e4efaaa91563a33b72ddb998a9c0769a6e29a4a2a58366f96dd0a5de4b9bf5a",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/GraphStrengthLegend.tsx",
+        "proposed": "3a8bad8859585f5a9e7716493ee4c08c46aee572575cd4c8e8ee610902da4b44",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "45f0a00cc94b256466fa8d9b84ef9f11997b12be5d8a2ec0385d5d851b4a2bb4",
+      "frontend/src/styles/design-system/tokens.css": "a827ae46e63ae4283fb508941bb458a2a1262279b8c3e273976d10b95051b957"
+    }
+  },
+  "applied": "2026-12-04T20:18:52.556006+00:00",
+  "deployed": false
+}

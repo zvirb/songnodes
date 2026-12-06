@@ -22,6 +22,9 @@ import { LibraryImportDialog } from './components/LibraryImportDialog';
 import { LibraryRowPreview } from './components/LibraryRowPreview';
 import { DiscoveryBanner } from './targetAction/DiscoveryBanner';
 import { useTableKeyboardNav } from '../../hooks/useTableKeyboardNav';
+import {
+  IDLE_BANDS, IDLE_PARAM, countIdleBands, filterByIdle, idleFilterLabel, idleFromParams, idleToParam, melbourneToday, weeksSincePlayed, type IdleBand,
+} from './rotation';
 import './musicLibrary.css';
 
 const FIRST_BATCH = 150;
@@ -67,6 +70,13 @@ const LastHeard: React.FC<{ d: string | null }> = ({ d }) => {
   return <time dateTime={d} title={`Last heard ${SN.format.date(d)}`}>{label}</time>;
 };
 
+/** Whole weeks since the last play (WQ00166); en dash when the library has no play date. The date is in the tooltip. */
+const IdleWeeks: React.FC<{ d: string | null; today: string }> = ({ d, today }) => {
+  const w = weeksSincePlayed(d, today);
+  if (w == null || !d) return <span className="sn-none" title="No play date">–</span>;
+  return <span title={`Last played ${SN.format.date(d)}`}>{SN.format.count(w)} wk</span>;
+};
+
 const LibraryPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -78,6 +88,7 @@ const LibraryPage: React.FC = () => {
   const stored = useMemo(() => lsGet<Partial<Stored> | null>(FILTERS_KEY, null), []);
   const [filters, setFilters] = useState<CrateFilters>(() => (hasFilterParams(params) ? filtersFromParams(params) : sanitiseFilters(stored?.filters ?? DEFAULT_FILTERS)));
   const [query, setQuery] = useState(filters.q);
+  const [idle, setIdle] = useState<IdleBand[]>(() => idleFromParams(params));
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>(() => {
     const s = params.get('sort');
     if (s) { const key = s.replace(/^-/, '') as SortKey; if (COLS.some((c) => c.id === key)) return { key, dir: s.startsWith('-') ? 'descending' : 'ascending' }; }
@@ -103,6 +114,8 @@ const LibraryPage: React.FC = () => {
 
   const tracks = useMemo(() => (lib ? normaliseTracks(lib.tracks, SN.camelot) : []), [lib]);
   const generated = useMemo(() => melbourneStamp(lib?.generated, SN.format.time), [lib]);
+  // The API did not answer: the crate is the copy saved on this device, labelled stale with when it was saved.
+  const savedCopyAt = lib?._savedCopyAt ?? null;
   usePageHeader({ lead: 'Library', title: 'Melbourne crate', current: 'library', updatedAt: generated ?? undefined });
 
   // Search text follows typing after 150 ms (SearchField).
@@ -120,10 +133,12 @@ const LibraryPage: React.FC = () => {
     lsSet(FILTERS_KEY, { filters, sort });
     const next = filtersToParams(filters);
     if (sort.key !== DEFAULT_SORT.key || sort.dir !== DEFAULT_SORT.dir) next.set('sort', `${sort.dir === 'descending' ? '-' : ''}${sort.key}`);
+    const idleParam = idleToParam(idle);
+    if (idleParam) next.set(IDLE_PARAM, idleParam);
     if (params.get('focus')) next.set('focus', params.get('focus')!);
     if (next.toString() !== params.toString()) setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, sort]);
+  }, [filters, sort, idle]);
 
   // A link into this page with filters (figure tile "Review", Set builder "Change filters") wins.
   useEffect(() => {
@@ -145,7 +160,11 @@ const LibraryPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [params, setParams]);
 
-  const rows = useMemo(() => sortTracks(filterTracks(tracks, filters), sort.key, sort.dir), [tracks, filters, sort]);
+  // Weeks since played are counted from today's date in Melbourne, fixed when the crate loads.
+  const today = useMemo(() => melbourneToday(new Date()), [lib]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filtered = useMemo(() => filterTracks(tracks, filters), [tracks, filters]);
+  const idleCounts = useMemo(() => countIdleBands(filtered, today), [filtered, today]);
+  const rows = useMemo(() => sortTracks(filterByIdle(filtered, idle, today), sort.key, sort.dir), [filtered, idle, today, sort]);
   const visible = rows.slice(0, limit);
 
   useEffect(() => {
@@ -167,6 +186,16 @@ const LibraryPage: React.FC = () => {
   }, [activeId]);
 
   const changeFilters = useCallback((f: CrateFilters) => { setFilters(f); setQuery(f.q); setLimit(FIRST_BATCH); setNewFrom(null); }, []);
+  const toggleIdle = (id: IdleBand, label: string) => {
+    const on = !idle.includes(id);
+    setIdle((cur) => (on ? [...cur, id] : cur.filter((b) => b !== id)));
+    setLimit(FIRST_BATCH); setNewFrom(null);
+    say(`Not played in ${label} ${on ? 'on' : 'off'}`);
+  };
+  const clearIdle = () => {
+    setIdle([]); setLimit(FIRST_BATCH); setNewFrom(null);
+    document.querySelector<HTMLButtonElement>('#idle-chips .sn-filter-chip')?.focus();
+  };
   const onSort = (key: SortKey, label: string) => {
     const dir: SortDir = sort.key === key ? (sort.dir === 'ascending' ? 'descending' : 'ascending') : 'ascending';
     setSort({ key, dir });
@@ -251,11 +280,13 @@ const LibraryPage: React.FC = () => {
     ...(filters.rev ? [{ key: 'rev', label: 'Needs an energy check' }] : []),
     ...(filters.multi ? [{ key: 'multi', label: 'Played on 2+ shows' }] : []),
     ...(filters.q ? [{ key: 'q', label: `Search: “${filters.q}”` }] : []),
+    ...(idle.length ? [{ key: 'idle', label: idleFilterLabel(idle) }] : []),
   ];
   const hiddenBy = [
     ...filters.pillar.map((p) => `Pillar: ${pillarLabel(p)}`),
     ...filters.tier.map((t) => `Energy ${t === 'low' ? '1–4' : t === 'building' ? '5–7' : '8–10'}`),
     filters.q ? `search “${filters.q}”` : null,
+    idle.length ? idleFilterLabel(idle) : null,
   ].filter(Boolean).join(' and ');
 
   return (
@@ -265,9 +296,11 @@ const LibraryPage: React.FC = () => {
         lead="Library"
         title="Melbourne crate"
         desc={lib ? <>{SN.format.count(tracks.length)} tracks heard on PBS, 3RRR and triple j, plus the ARIA Club Chart, with TIDAL and Beatport links.</> : 'Every track heard on PBS, 3RRR and triple j, plus the ARIA Club Chart.'}
-        stampVerb="Built"
-        stamp={generated}
-        stampUnknown={!generated && !!lib}
+        stampVerb={savedCopyAt ? 'Saved copy from' : 'Built'}
+        stamp={savedCopyAt ?? generated}
+        stampUnknown={!savedCopyAt && !generated && !!lib}
+        staleAfterDays={savedCopyAt ? 0 : undefined}
+        staleMessage={savedCopyAt ? 'The library API did not answer, so this is the last copy saved on this device. Reload the page to try again.' : undefined}
         actions={
           <>
             <button className="sn-btn sn-btn--quiet sn-page-header__secondary" type="button" onClick={() => setImportOpen(true)}>
@@ -356,6 +389,25 @@ const LibraryPage: React.FC = () => {
           rotationNote={rotationNote}
         />
         <div className="sn-page-library__crate">
+          {lib && tracks.length > 0 ? (
+            <div className="sn-filter-chip-group" role="group" aria-labelledby="lg-idle" id="idle-chips">
+              <div className="sn-filter-chip-group__head">
+                <span className="sn-filter-chip-group__legend" id="lg-idle">Not played in</span>
+                {idle.length ? (
+                  <button className="sn-filter-chip-group__clear" type="button" aria-label={`Clear ${idle.length} not played in ${idle.length === 1 ? 'filter' : 'filters'}`} onClick={clearIdle}>Clear ({idle.length})</button>
+                ) : null}
+              </div>
+              <ul className="sn-filter-chip-group__list">
+                {IDLE_BANDS.map((b) => (
+                  <li key={b.id}>
+                    <button className="sn-chip sn-filter-chip" type="button" aria-pressed={idle.includes(b.id)} data-empty={idleCounts[b.id] === 0 ? '' : undefined} onClick={() => toggleIdle(b.id, b.label)}>
+                      <span>{b.label}</span><span className="sn-filter-chip__count"><span className="sn-sr">, </span>{SN.format.count(idleCounts[b.id])}<span className="sn-sr"> tracks</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className="sn-data-table sn-data-table--stack">
             <div className="sn-data-table__bar">
               <span className="sn-data-table__count" aria-live="polite">
@@ -373,6 +425,7 @@ const LibraryPage: React.FC = () => {
                         <button type="button" onClick={() => onSort(c.id, c.label)} disabled={!lib}>{c.label}</button>
                       </th>
                     ))}
+                    <th scope="col" className="num">Not played</th>
                     <th scope="col"><span className="sn-sr">Preview</span></th>
                     <th scope="col" className="sn-data-table__actions"><span className="sn-sr">Actions</span></th>
                   </tr>
@@ -380,7 +433,7 @@ const LibraryPage: React.FC = () => {
                 <tbody>
                   {error ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={COLS.length + 2}>
+                      <td colSpan={COLS.length + 3}>
                         <section className="sn-error-state sn-error-state--panel" data-status="warn" role="alert" aria-labelledby="crate-err">
                           <div className="sn-error-state__icon"><SnIcon name="cloud-off" /></div>
                           <h3 className="sn-error-state__title" id="crate-err">The library file didn’t load</h3>
@@ -398,11 +451,12 @@ const LibraryPage: React.FC = () => {
                         {COLS.slice(2).map((c) => <td key={c.id}><span className="sn-skel" style={{ ['--w' as string]: '40px', ['--h' as string]: '10px' }} /></td>)}
                         <td />
                         <td />
+                        <td />
                       </tr>
                     ))
                   ) : tracks.length === 0 ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={COLS.length + 2}>
+                      <td colSpan={COLS.length + 3}>
                         <EmptyState
                           icon="list-music"
                           title="The library has not been imported yet"
@@ -414,11 +468,11 @@ const LibraryPage: React.FC = () => {
                     </tr>
                   ) : visible.length === 0 ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={COLS.length + 2}>
+                      <td colSpan={COLS.length + 3}>
                         <EmptyState
                           icon="funnel"
                           title="No tracks match these filters"
-                          actions={nActive || filters.q ? <button className="sn-btn" type="button" onClick={() => changeFilters({ ...DEFAULT_FILTERS })}>Clear filters</button> : undefined}
+                          actions={nActive || filters.q || idle.length ? <button className="sn-btn" type="button" onClick={() => { changeFilters({ ...DEFAULT_FILTERS }); setIdle([]); }}>Clear filters</button> : undefined}
                           meta={activeFilterTags.length ? (
                             <div className="sn-row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
                               {activeFilterTags.map((tag) => (
@@ -444,6 +498,7 @@ const LibraryPage: React.FC = () => {
                           <td data-label="Rotation"><RotationTag rot={t.rot} /></td>
                           <td className="num" data-label="Heard"><Heard t={t} /></td>
                           <td className="num" data-label="Last heard"><LastHeard d={t.last} /></td>
+                          <td className="num" data-label="Not played"><IdleWeeks d={t.last} today={today} /></td>
                           <td className="sn-ml-preview" data-label="Preview"><LibraryRowPreview trackId={t.id} title={name} /></td>
                           <td className="sn-data-table__actions">
                             <TargetActionButton track={t} />

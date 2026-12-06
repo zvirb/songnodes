@@ -1,0 +1,8 @@
+[{"origin": "Opus-04-20261205:GX4-ring-guides",
+  "type": "question", "priority": 2, "role": "human",
+  "description": "In a chat with Markus: do the GX4 ring guides (faint concentric ellipses round the anchor in Neighbourhood view, WQ00204) go into the design system? The current design system says the renderer draws no ring guides (design-system/components/GraphStyles/README.md line 24: the specimen's dotted ellipses are documentation). WQ00204 is built without them, as AGENTS.md says the system wins. Answer 'Change design system' (as for GX1, D025) and a follow-up frontend task draws them; answer 'No ring guides' and this task is Retired.",
+  "resources": [],
+  "dependencies": [],
+  "source": "Opus :04 run, Sat 5 Dec 2026, building WQ00204 (also noted by Opus :34, reports/Opus-34-20261205-0845/REPORT.md item 3)",
+  "criteria": ["Markus answers 'Change design system' or 'No ring guides'; a chat run records the answer with transition --state Retired --note 'Answered by Markus: ...' and, for a change, edits the GraphStyles card and adds the frontend follow-up"]
+}]
