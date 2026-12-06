@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/utils/lexiconTrie.test.ts",
+      "proposed": "540660de57efd5e0398a833eae8f731e0ef8b5db252a4cdcdd81391f3ed05ba7",
+      "baseline": "94e51270ad50096cd5add86d0e5e21baa7a00f7f2ac1d1f82b07a39301d4a6b7"
+    }
+  ],
+  "review": "Criteria review: (1) Verified lexiconTrie.test.ts asserts deterministic bulk insertion of 5000 words (length 5000, Set size 5000, every word present, sample prefixes word0/word123/word4999) with no fixed 50 ms wall-clock check; (2) verify gates (check_design_system --strict, tsc --noEmit) passed exit 0, builder oxlint 0 warnings/0 errors, builder vitest passed 3 consecutive runs (84ms, 83ms, 94ms).",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "bad0326028704942b61483a9de51d033",
+    "agent": "agy-int-20261206",
+    "claim": "bdf642eeaf9849fa8c2c9f848f89c14a",
+    "tested": "2026-12-06T01:04:20.414618+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\2f128ddbd9",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/utils/lexiconTrie.test.ts",
+        "proposed": "540660de57efd5e0398a833eae8f731e0ef8b5db252a4cdcdd81391f3ed05ba7",
+        "baseline": "94e51270ad50096cd5add86d0e5e21baa7a00f7f2ac1d1f82b07a39301d4a6b7"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T01:04:44.453466+00:00",
+  "deployed": false
+}

@@ -16,14 +16,16 @@
 .sn-ml-sets .sn-ml-slot-bk { display: inline-flex; align-items: center; gap: var(--space-2); }
 .sn-ml-sets .sn-set-slot__data .sn-btn { margin-left: calc(-1 * var(--space-2)); }
 
-/* Crate Preview cell (PV2): at table widths the row keeps its play button, time and both actions inside
-   the table (1440px desktop measured). MiniAudioPreview's card lets a tight cell hide the progress line (the
-   time carries the position), and the cell drops its own inline padding so the player's gap and the
-   neighbouring cells' padding space it. 600px is DataTable's own --stack breakpoint (below it rows are
-   cards and the player keeps its line). Candidate for the design system (a DataTable preview-cell rule). */
+/* Crate Preview cell (PV2): keep standard DataTable 8px inline cell padding (DR-050) and drop the
+   progress track at table widths so Play + time fit alongside Track without squeezing titles. */
 @media (min-width: 600px) {
-  .sn-page-library__crate .sn-table td.sn-ml-preview { padding-left: 0; padding-right: 0; }
   .sn-page-library__crate .sn-table td.sn-ml-preview .sn-mini-preview__track { display: none; }
+  /* Buy list DataTable leaves Track cells without .sn-data-table__track; bound width so long titles truncate instead of overflowing booth tables. */
+  .sn-ml-buy .sn-table td:has(> .sn-track-cell) {
+    width: 45%;
+    min-width: 200px;
+    max-width: 0;
+  }
 }
 
 /* The MusicBrainz info flag toggles the coverage panel: a button that looks like the TrackCell flag. */

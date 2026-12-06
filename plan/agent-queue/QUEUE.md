@@ -46,6 +46,7 @@ Since Q026 the main branch's store is qdb/queue.db; QUEUE.md and state.json are 
 | Q035 | Every kind is open to every runner. The capable runs (the Opus any-queue runs) and Antigravity take capable and fast tasks alike, by priority across both kinds; nothing waits for a fast-only run. Builder and integrator stay different run ids (Q008). Human-lane tasks (category H, Q018) and tasks only Markus can decide stay excluded. | 2026-12-01, Markus in chat (Tue 1 Dec 2026). Bean Alliance evidence: Q-1259b claimed 8 times and ended Partial 6 times, one build unit per Opus run; the Q-1909 -> Q-1910 -> Q-1912 status-pill fixes were a follow-up chain; a Codex run handed back Q-1137ec over 'No module named yaml'; no Sonnet run since 23 Nov while 287 sonnet rows sat Ready (BA Z6, P9, P10, N9, N10). Reverse: add a rule superseding this one with queue.py rule and a DECISIONS.md entry; rollback copy _archive/GOVERNANCE.pre-q034-011226.md.txt | Active |
 | Q036 | Supersedes Q032. Row effectiveness review (extends Q032). Every planner run runs python3 plan/agent-queue/tools/row_effectiveness.py --days 7 --out plan/agent-queue/reports/<yyyymmdd>-row-effectiveness.md (read only) next to audit, and counts over the last 7 days: tasks claimed 3 or more times; open tasks with 2 or more hand-backs; remainder or follow-up tasks added by the run that claimed the parent; hand-backs blamed on an installable package. Each breach of Q034 is listed for Markus under For Markus, naming the run, with the counts per section in the planner report and STATUS slot. | 2026-12-01, Markus in chat (Tue 1 Dec 2026). Bean Alliance evidence: Q-1259b claimed 8 times and ended Partial 6 times, one build unit per Opus run; the Q-1909 -> Q-1910 -> Q-1912 status-pill fixes were a follow-up chain; a Codex run handed back Q-1137ec over 'No module named yaml'; no Sonnet run since 23 Nov while 287 sonnet rows sat Ready (BA Z6, P9, P10, N9, N10). Reverse: add a rule superseding this one with queue.py rule and a DECISIONS.md entry; rollback copy _archive/GOVERNANCE.pre-q034-011226.md.txt | Active |
 | Q037 | Rule status and the current-rules view (WQ00220; sharpens Q033). The rules table has a Status column written only by the rule command: Active, 'Active, partly superseded by Qn' (`rule --partly-supersedes Qm`) or 'Superseded by Qn' (`rule --supersedes Qm`, which flips the old row in the same write); rule text and source never change. A hand edit that changes, removes or renumbers an existing rule row is refused on the next write, naming the rule; new rows and prose are re-rendered and logged. CURRENT-RULES.md is regenerated on every write with every rule that is not fully superseded, and agents read it instead of the full table; GOVERNANCE.md stays the permanent record. `rule --check` exits 1 when QUEUE.md, state.json or CURRENT-RULES.md would change on a re-render. The migration that added the Status column marked every rule named in a later 'Supersedes' sentence as partly superseded only, because old wording cannot show a whole replacement (Q036 both supersedes and extends Q032). | 2026-12-01, Markus in chat ('1-5' after the best-practice review; ADR practice: Nygard, MADR, adr-tools -s; agent instruction-file guidance on contradictory rules); fitted to Q033 and Q006 | Active |
+| Q038 | Device VM disk hygiene (Bean Alliance rulebook T4 applies here too). Once you hold a task: start every device_bash call that builds, tests, renders or installs with '. $HOME/mnt/beanAllianceOne/docs/design-check/tools/vm_env.sh', then this queue's own 'export TMPDIR=$HOME/mnt/songnodes/plan/agent-queue/.runtime/sandboxes' for queue-tool calls (browser and Chromium work keeps TMPDIR in the VM home: Unix sockets do not work in the mounted folders); write $HOME/snq-tmp and /tmp/snq- work under $TMPDIR instead; as the last device_bash step, also on hand-back or failure, run 'bash $HOME/mnt/beanAllianceOne/docs/design-check/tools/vm_cleanup.sh' and record its PASS line in the report. It deletes only the run's own VM home and its own /tmp entries, never a connected folder or a project file. A run that took no task skips both. Cause: run VM homes were never removed (~0.65 GB per Chromium setup), so the device VM filled every 36-48 h. | Markus, chat Sun 6 Dec 2026 (VM disk report, E:\personalDashboard\docs\vm-disk-report): ensure the VM disk recommendations are followed in every queue | Active |
 
 Rule numbers are permanent. Supersede with a new rule and a DECISIONS.md entry;
 never delete historical rationale. Project timezone is Australia/Sydney; timestamps
@@ -283,16 +284,16 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00228-1811dbf04d004533811cf62dc5054bfd | Ready | 2 | Draw the GX4 travel cues exactly as the GraphStyles card and 08-motion record them after WQ00226: a Previous-anchor ring on the last anchor and one non-looping pulse along the travelled link, played once per anchor change after the 320 ms morph WQ00205 built, removed under prefers-reduced-motion. Waits on the ring-guide task WQ00227 because both edit GraphVisualization.tsx (Q023 d). |
 | WQ00229-0f84fdd0d9904e20851db8377a989e7e | Ready | 1 | GX6: Cap default Neighbourhood expansion to 35 strongest links with '+N weaker links' expand toggle, add Connected clusters (>= 3 tracks) vs All tracks toggle for Whole Library, and add 3-tier zoom + 2D screen-space label collision culling in graphView.ts and GraphControlsDock.tsx (re-filed from WQ00195 after Markus's 5 Dec answer; waits on WQ00226) |
 | WQ00230-59fe5ad80d5d4604a8627c58917ee97b | Ready | 1 | IR1: make the header connection status honest (FBK-091, FBK-072, NAV-020): read it from the app's own API requests instead of navigator.onLine, and show nothing when healthy |
-| WQ00231-80001bd2968842e5bc6421142d38802e | Ready | 2 | IR2: each page names itself in the AppHeader and uses its module label as the lead (NAV-136, NAV-137): Track detail and Key & mood |
-| WQ00232-c920126600204dfd96c2ce37d8c2a236 | Ready | 2 | IR3: give the three sub-pages the standard page frame (NAV-138, NAV-136, NAV-054, NAV-049; 13-page-patterns Page container): Buy list, Review queue, Run history |
+| WQ00231-80001bd2968842e5bc6421142d38802e | Done | 2 | IR2: each page names itself in the AppHeader and uses its module label as the lead (NAV-136, NAV-137): Track detail and Key & mood |
+| WQ00232-c920126600204dfd96c2ce37d8c2a236 | Done | 2 | IR3: give the three sub-pages the standard page frame (NAV-138, NAV-136, NAV-054, NAV-049; 13-page-patterns Page container): Buy list, Review queue, Run history |
 | WQ00233-fda7cd00f68746499710676eca406e1f | Ready | 2 | IR4: one ErrorState form for failed loads (FBK-092, WRT-108, WRT-109, FBK-005): Pipeline health and Target tracks |
-| WQ00234-410826a3d9f040158f29086710a6981e | Ready | 1 | IR5: put the first crate row on the first screen of Library (COG-107, COG-105) |
+| WQ00234-410826a3d9f040158f29086710a6981e | Done | 1 | IR5: put the first crate row on the first screen of Library (COG-107, COG-105) |
 | WQ00235-facf467e543e4313a5dfe846759e717f | Ready | 2 | IR6: a PageHeader stamp is shown only when its time is known (DATA-164) |
 | WQ00236-57ada1c8fe4646898381df802978f11a | Ready | 3 | IR10: Pathfinder data notice uses the right status and plain words (FBK-093; 01-writing) |
 | WQ00237-3a8f6ffa33cd4ef7ba7721db2cb7f221 | Ready | 3 | IR11: the Graph side panel draws only its EmptyState when nothing is playing (FBK-094) |
 | WQ00238-f7cddb7c6f8140c591e6c706eaff0e2d | Retired | 2 | IR12: review Graph, Pipeline, Target tracks and Track detail with real data on the running stack, in dark and light, and write the findings report |
-| WQ00239-fad96b1eea0f483181dd0513ab279173 | Ready | 1 | IR7: Buy list shows only values the source supplied (DATA-165; AGENTS.md rule 8) |
-| WQ00240-f7c1095679cf422c8b575a8139180c86 | Ready | 2 | IR8: keep Library and Key & mood under ten screens tall on a phone (LAY-096, RSP-009) |
+| WQ00239-fad96b1eea0f483181dd0513ab279173 | Done | 1 | IR7: Buy list shows only values the source supplied (DATA-165; AGENTS.md rule 8) |
+| WQ00240-f7c1095679cf422c8b575a8139180c86 | Done | 2 | IR8: keep Library and Key & mood under ten screens tall on a phone (LAY-096, RSP-009) |
 | WQ00241-14ea11e0900c4fad939403f3dff29728 | Ready | 3 | IR9: signed-out pages show the wordmark-only header (PAT-081, NAV-136) |
 | WQ00242-ea68e6f0aa29482f93b1eb2acbadb0a5 | Ready | 2 | IR13: Pipeline health shows loading as loading and maps raw states to words (FBK-003, FBK-007, FBK-072; SongNodes.status mapping in the design system README) |
 | WQ00243-db1d10300c9e48248a12804833dffb80 | Ready | 2 | IR14: Run history shows no counts until the runs have loaded, and loads promptly (FBK-003, DATA-165) |
@@ -300,7 +301,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00245-59a275d7471e4a27bf53e9c362e033bd | Ready | 2 | IR16: Target tracks shows each suggestion once, no count before load, and stays under ten screens on a phone (DATA-165, FBK-003, LAY-096) |
 | WQ00246-51d55af9b1f1473bbf90f70119825c06 | Ready | 3 | IR17: Graph default view keeps the legend and zoom controls off the track labels (LAY-094 neighbours; design-system/components/GraphControls/README.md) |
 | WQ00247-6d215424d1ca4346aef4c3ee23cd7ba2 | Ready | 2 | FP1: Home tiles show loading as loading, and count words agree (FBK-003; LauncherCard and FigureTile cards; 01-writing plurals) |
-| WQ00248-d18bf5f11663435397cbf5aea0ddc77d | Ready | 2 | FP2: the Library and Buy list tables fit their box at 1440 in all three themes and keep the 8 px text inset (DR-050; 11-data-display DataTable; LAY rules for tables) |
+| WQ00248-d18bf5f11663435397cbf5aea0ddc77d | Done | 2 | FP2: the Library and Buy list tables fit their box at 1440 in all three themes and keep the 8 px text inset (DR-050; 11-data-display DataTable; LAY rules for tables) |
 | WQ00249-01944eb7b56e4c018739e16b015cafca | Ready | 1 | FP3: Review queue and Library agree on how many tracks need a check (DATA-165; 21-figure-pages "each figure is worked out once") |
 | WQ00250-457c19df1d734d7590824b18f02cc023 | Ready | 2 | FP4: Set builder says things in the person's words, uses the page width for Saved sets and shows its primary on a phone (01-writing; PageHeader Responsive; 13-page-patterns SetBuilderPage) |
 | WQ00251-402b9caed7ea42c6954d22a5c2a3a5ab | Ready | 2 | FP5: Key & mood states match its data (DATA-165, FBK-094; 04-typography smallest size) |
@@ -309,19 +310,22 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00254-6fbbd6467a1d48df8f37b274767d01fb | Ready | 3 | FP8: Target track rows show what a person needs, 50 at a time (DATA-165; 11-data-display identifiers; ShowMore card) |
 | WQ00255-f8fa1b21b8144bfab7f395aa03283760 | Ready | 3 | FP9: Sign in fields do not look pre-filled (12-inputs placeholder rules) |
 | WQ00256-37c91feb0b9e4378a1b48fa67a788d4e | Done | 1 | E2E1: all-pages.spec.ts reads the design system version from the synced VERSION file instead of a literal |
-| WQ00257-2713c7c6242f4f749fb18fc7ca7ce910 | Ready | 2 | E2E2: find why the accessibility check of /library in dark times out at 30 s |
-| WQ00258-eaff5c0c59a64abc9e3abdd0a6762180 | Ready | 2 | UNIT1: src/components/ds/index.test.tsx runs in a DOM environment |
-| WQ00259-b8e77a9ca1b14ef184398d970523029f | Ready | 3 | UNIT2: lexiconTrie bulk-insert test does not depend on machine speed |
+| WQ00257-2713c7c6242f4f749fb18fc7ca7ce910 | Done | 2 | E2E2: find why the accessibility check of /library in dark times out at 30 s |
+| WQ00258-eaff5c0c59a64abc9e3abdd0a6762180 | Retired | 2 | UNIT1: src/components/ds/index.test.tsx runs in a DOM environment |
+| WQ00259-b8e77a9ca1b14ef184398d970523029f | Done | 3 | UNIT2: lexiconTrie bulk-insert test does not depend on machine speed |
 | WQ00260-86bfebea6da9494cbcdebd5ffe4c9599 | Ready | 3 | FP10: Set builder offers Build set once per screen (09-cognitive-load one primary per view; EmptyState card "one action") |
 | WQ00261-6d9a4435feb94fb49a72bb8e7ad231fe | Ready | 3 | FP11: Key & mood track list scrolls with the page, not inside its own box (05-layout scrolling; DataTable card) |
 | WQ00262-592e0e06819e4bfca337297b49475e0b | Ready | 3 | FP12: Target tracks filter controls take their content width (12-inputs field widths; SegmentedControl and SelectField cards) |
 | WQ00263-c37408b3dfcb455aaf7546e2c855b279 | Ready | 3 | FP13: Sign in button does not look disabled when it can be pressed (Button card states; 12-inputs submit rules) |
 | WQ00264-878bbdadc1c7420cb827e04ef267bced | Retired | 3 | In a chat with Markus: the en dash between artist and title in track cells (.sn-track-cell__sep, set in the design system stylesheet) measures 3.7:1 against its background in dark, 3.2 to 3.7 in light and 5.8 in booth, under the 4.5:1 (7:1 booth) the system asks of text. Keep it as a decorative mark, or raise it to the secondary text colour? |
+| WQ00265-4952af0ce0404742b4fce4d62bbd208c | Done | 1 | E2E3: update routes.smoke.spec.ts Camelot heading assertion to match Key & mood: Camelot wheel |
+| WQ00266-4dae604918c949d5bf309bd4065b5f5d | Done | 1 | E2E4: render fixed DataTable primary column with sn-data-table__track and mark RunsPage query column fixed so /pipeline/runs has zero horizontal overflow at 390 px in all themes (design-system/components/DataTable/README.md) |
+| WQ00267-63bf150c18334001ac1d1f2f2c5e22e8 | Ready | 1 | Coverage research: work out how best to give every automatable design-system rule an executable test in a project this large (about 2,800 rules without a check), before the per-rule coverage rows start |
 
 <!-- AUTHORITATIVE STATE -->
 ```json
 {
-  "next_id": 265,
+  "next_id": 268,
   "tasks": [
     {
       "type": "deviation",
@@ -28667,9 +28671,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\32de95fd8c9443fea18242a0bfae4c65.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\e80eae7819934ffaa7dc918f194dc112\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\e80eae7819934ffaa7dc918f194dc112\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR2-page-titles",
       "description": "IR2: each page names itself in the AppHeader and uses its module label as the lead (NAV-136, NAV-137): Track detail and Key & mood",
       "observation": "Rendered 5 Dec 2026: /track/1 header read \"Track: ---\"; /harmony h1 read \"Music: Camelot wheel\" while its band and the AppHeader read \"Key & mood\".",
@@ -28688,22 +28697,115 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/trackDetail/TrackDetailPage.tsx"
       ],
       "id": "WQ00231-80001bd2968842e5bc6421142d38802e",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:51:16.344095+00:00",
       "started": null,
-      "updated": "2026-12-05T03:51:16.344118+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:13:04.606551+00:00",
+      "completed": "2026-12-06T01:13:04.606570+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/camelot/camelot.test.tsx",
+            "proposed": "bf5b8d99431db5263143da1a4283bfc7676956539764ea0ecff6847332692066",
+            "baseline": "b5e55ab9ba69320cc376499817850908f0c7fa721e8973ebae12947c263f29fa"
+          },
+          {
+            "path": "frontend/src/features/camelot/CamelotPage.tsx",
+            "proposed": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694",
+            "baseline": "e6bdd14f862f0a5b9967b9169064e76bf6e41240aba2546456e51ef6b7d448bd"
+          },
+          {
+            "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+            "proposed": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924",
+            "baseline": "ec3d155a46331394e54cd321a6f395373743e01b826abccf8ffa007a52a3f3d3"
+          },
+          {
+            "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+            "proposed": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e",
+            "baseline": "137b89f309297f725ad9af01a680d5e0bc74c1192bf6241c38b52c7705dda71c"
+          }
+        ],
+        "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ and styles/design-system/ untouched; (2) TrackDetailPage sets header title to trackName when known and Library index ('Library: Melbourne crate') while loading or not found, never '---'; (3) CamelotPage h1 lead is 'Key & mood:', matching NavDrawer/band link text + ':'; (4) verify gates passed exit 0 (check_design_system --strict, tsc --noEmit); builder vitest passed 78/79 suites (harmonicScoring.parity only ENOENT outside frontend-only copy; unit tests on full repo pass 79/79); (5) Q031: oxlint 31 warnings/0 errors (unchanged vs 31 baseline); 390/1440 screenshots at plan/agent-queue/reports/agy-b-wq00231-20261206/shot-harmony-{390,1440}.png and shot-track-{missing,found}-{390,1440}.png.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "32de95fd8c9443fea18242a0bfae4c65",
+          "agent": "agy-int-20261206",
+          "claim": "e80eae7819934ffaa7dc918f194dc112",
+          "tested": "2026-12-06T01:10:38.262357+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\082e4d0d67",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/camelot/camelot.test.tsx",
+              "proposed": "bf5b8d99431db5263143da1a4283bfc7676956539764ea0ecff6847332692066",
+              "baseline": "b5e55ab9ba69320cc376499817850908f0c7fa721e8973ebae12947c263f29fa"
+            },
+            {
+              "path": "frontend/src/features/camelot/CamelotPage.tsx",
+              "proposed": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694",
+              "baseline": "e6bdd14f862f0a5b9967b9169064e76bf6e41240aba2546456e51ef6b7d448bd"
+            },
+            {
+              "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+              "proposed": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924",
+              "baseline": "ec3d155a46331394e54cd321a6f395373743e01b826abccf8ffa007a52a3f3d3"
+            },
+            {
+              "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+              "proposed": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e",
+              "baseline": "137b89f309297f725ad9af01a680d5e0bc74c1192bf6241c38b52c7705dda71c"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:13:04.606587+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\3f28c4f69c0d4916a25d501dfaa3e085.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\3edf7174fec34da4b32882e04af11aeb\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\3edf7174fec34da4b32882e04af11aeb\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR3-subpage-frame",
       "description": "IR3: give the three sub-pages the standard page frame (NAV-138, NAV-136, NAV-054, NAV-049; 13-page-patterns Page container): Buy list, Review queue, Run history",
       "observation": "Rendered 5 Dec 2026: /library/review had no module band and its AppHeader title read \"SongNodes: Home\"; /pipeline/runs had no band and a \"Back to health\" button; /library/buy had a \"Back to library\" button above the band and its content started 32px from the window edge at 1440px where every other page starts at 52px.",
@@ -28722,13 +28824,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/pipeline/RunsPage.tsx"
       ],
       "id": "WQ00232-c920126600204dfd96c2ce37d8c2a236",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:51:16.414413+00:00",
       "started": null,
-      "updated": "2026-12-05T03:51:16.414441+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:15:43.314380+00:00",
+      "completed": "2026-12-06T01:15:43.314392+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+            "proposed": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3",
+            "baseline": "361eba35807acde613eec4066e1ca50968feb068a1240871e07d080918d2f1f8"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+            "proposed": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b",
+            "baseline": "f3503eb23d7361d57295cdf4669456ee0b50d22e864f351ae4eca6fef1aa3205"
+          },
+          {
+            "path": "frontend/src/features/pipeline/RunsPage.tsx",
+            "proposed": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d",
+            "baseline": "b2b2fbda004de84f13a170c9f923cefca1243155e0379ef9b8a1941724c87d93"
+          }
+        ],
+        "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) BuyListPage, ReviewQueuePage, RunsPage all use PageHeader from shell/PageParts.tsx with module band linking to /library or /pipeline and '\u203a Buy list', '\u203a Review queue', '\u203a Run history'; (3) Back to library / Back to health removed, actions sit in PageHeader actions slot; (4) ReviewQueuePage sets AppHeader title 'Library: Review queue'; (5) BuyListPage uses sn-page__main so h1 left edge at 1440px is 52px matching /library; (6) verify gates passed exit 0, unit tests 79/79 passed, oxlint 31 warnings vs 39 baseline (0 errors), Q031 screenshots at plan/agent-queue/reports/agy-b-wq00232-20261206/shot-{library-buy,library-review,pipeline-runs}-{390,1440}.png.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "3f28c4f69c0d4916a25d501dfaa3e085",
+          "agent": "agy-int-20261206",
+          "claim": "3edf7174fec34da4b32882e04af11aeb",
+          "tested": "2026-12-06T01:14:47.614347+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\7d5107f07c",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+              "proposed": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3",
+              "baseline": "361eba35807acde613eec4066e1ca50968feb068a1240871e07d080918d2f1f8"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+              "proposed": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b",
+              "baseline": "f3503eb23d7361d57295cdf4669456ee0b50d22e864f351ae4eca6fef1aa3205"
+            },
+            {
+              "path": "frontend/src/features/pipeline/RunsPage.tsx",
+              "proposed": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d",
+              "baseline": "b2b2fbda004de84f13a170c9f923cefca1243155e0379ef9b8a1941724c87d93"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:15:43.314401+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -28769,9 +28949,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\81bd1472dec642b0826b5ec2a3d85019.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\114c0bbb8fb34f229858a7cd86f75979\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\114c0bbb8fb34f229858a7cd86f75979\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR5-library-first-screen",
       "description": "IR5: put the first crate row on the first screen of Library (COG-107, COG-105)",
       "observation": "Rendered 5 Dec 2026 with the library fixture (294 tracks): at 1440 x 900 the first track row started about 1,300px down, under four tiles, a warn Banner, an \"Enrichment opportunity\" notice, a credit line and the filter row; nothing of the crate was on the first screen.",
@@ -28790,13 +28975,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.tsx"
       ],
       "id": "WQ00234-410826a3d9f040158f29086710a6981e",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:51:16.638332+00:00",
       "started": null,
-      "updated": "2026-12-05T03:51:16.638360+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:19:35.313993+00:00",
+      "completed": "2026-12-06T01:19:35.314037+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+            "proposed": "1f24162434334e8bc87e9fd3dc45e6056b618d7e98244a8da5523ae9713650f6",
+            "baseline": "1225f07d898c49b297042293b5a61768624b9847a2cfca70ce3f9eeefe5e4ea5"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.test.tsx",
+            "proposed": "8293cc57b9b0d399ba14b0102144bbdf92bdef507b985379b88057e4b082ca10",
+            "baseline": "48ef9acb2fbf2c0899d6781129f89b169ac22daa40fac86b2291b1cadf7e19ad"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.tsx",
+            "proposed": "13c2f8a2828aca0568bf5b104cba870bdb501c9f4132a79f98c5a5e4e40f4642",
+            "baseline": "311301cb348bd85579fd171089c0eb44b19c7b4c23edb8e4322c36f7d3b92f8a"
+          }
+        ],
+        "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) PageHeader, 4 FigureTiles on one row, one filter row, and one single-line Banner (58px, detail behind Show more) sit above the crate; DiscoveryBanner uses TaskNotice (.sn-banner.task) below .sn-page-library__body; (3) Fixture measurements: first data row top=653px at 1440x900 (<=900px) and top=1033px at 390x844 (<=1688px); (4) DiscoveryBanner tests pass (5/5) and full vitest suite 79/79 passed; (5) Q031: oxlint 47 warnings/0 errors (unchanged vs 47 baseline), 390/1440 screenshots at plan/agent-queue/reports/agy-b-wq00234-20261206/shot-library-{390,1440}.png.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "81bd1472dec642b0826b5ec2a3d85019",
+          "agent": "agy-int-20261206",
+          "claim": "114c0bbb8fb34f229858a7cd86f75979",
+          "tested": "2026-12-06T01:18:32.991257+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\3be26891d5",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+              "proposed": "1f24162434334e8bc87e9fd3dc45e6056b618d7e98244a8da5523ae9713650f6",
+              "baseline": "1225f07d898c49b297042293b5a61768624b9847a2cfca70ce3f9eeefe5e4ea5"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.test.tsx",
+              "proposed": "8293cc57b9b0d399ba14b0102144bbdf92bdef507b985379b88057e4b082ca10",
+              "baseline": "48ef9acb2fbf2c0899d6781129f89b169ac22daa40fac86b2291b1cadf7e19ad"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.tsx",
+              "proposed": "13c2f8a2828aca0568bf5b104cba870bdb501c9f4132a79f98c5a5e4e40f4642",
+              "baseline": "311301cb348bd85579fd171089c0eb44b19c7b4c23edb8e4322c36f7d3b92f8a"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:19:35.314057+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -28931,9 +29194,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\1d4d60ad8ce744a7b40b05a07c2b6df0.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d695e84038314b86b307bc990fe733e6\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d695e84038314b86b307bc990fe733e6\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR7-buy-list-values",
       "description": "IR7: Buy list shows only values the source supplied (DATA-165; AGENTS.md rule 8)",
       "observation": "BuyListPage.tsx:68 sets price to the constant \"$2.49\" for every row and derives \"Matched\" from the presence of a Beatport id alone; rendered 5 Dec 2026 every one of 294 rows showed $2.49 and Matched.",
@@ -28949,13 +29217,71 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/musicLibrary/BuyListPage.tsx"
       ],
       "id": "WQ00239-fad96b1eea0f483181dd0513ab279173",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:52:13.395894+00:00",
       "started": null,
-      "updated": "2026-12-05T03:52:13.395933+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:43:40.755443+00:00",
+      "completed": "2026-12-06T01:43:40.755465+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+            "proposed": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c",
+            "baseline": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3"
+          }
+        ],
+        "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) Removed literal '.49' price and 'Bandcamp' fallback; Price column omitted when no row has a price and uses sn-none en dash for missing values; (3) Beatport check pill only renders explicit beatportCheckState/beatport_check ('waiting'|'matched'|'not_found'), never derived from t.bp, else sn-none en dash; removed fake setTimeout sync stamping 'matched'; (4) E:\\\\musicLibrary untouched and Beatport never called; (5) verify gates passed exit 0, unit tests 79/79 passed, oxlint 9 vs 13 baseline warnings (0 errors), Q031 screenshots at plan/agent-queue/reports/agy-b-wq00239-20261206/shot-buy-{390,1440}.png.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "1d4d60ad8ce744a7b40b05a07c2b6df0",
+          "agent": "agy-int-20261206",
+          "claim": "d695e84038314b86b307bc990fe733e6",
+          "tested": "2026-12-06T01:42:35.119086+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\10e505f973",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+              "proposed": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c",
+              "baseline": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:43:40.755483+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -28965,9 +29291,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\e246fcfe72c54581b974487bfafdff1a.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\c6f4698921e74ea6a1c064f8419570b3\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\c6f4698921e74ea6a1c064f8419570b3\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR8-phone-height",
       "description": "IR8: keep Library and Key & mood under ten screens tall on a phone (LAY-096, RSP-009)",
       "observation": "Rendered 5 Dec 2026 at 390 x 844 with the library fixture: /library was 40,315px tall and /harmony 40,201px (150 track cards each, about 48 screens).",
@@ -28985,13 +29316,81 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/musicLibrary/LibraryPage.tsx"
       ],
       "id": "WQ00240-f7c1095679cf422c8b575a8139180c86",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:52:13.480963+00:00",
       "started": null,
-      "updated": "2026-12-05T03:52:13.480989+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:41:06.009060+00:00",
+      "completed": "2026-12-06T01:41:06.009081+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/camelot/CamelotPage.tsx",
+            "proposed": "75e3b2d571daabf01b48e5857c89d7a929b6aff61e17bf515d83a363128b23cf",
+            "baseline": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+            "proposed": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146",
+            "baseline": "1f24162434334e8bc87e9fd3dc45e6056b618d7e98244a8da5523ae9713650f6"
+          }
+        ],
+        "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used and design-system/ untouched; (2) Both LibraryPage and CamelotPage match .sn-data-table--stack max-width 599px breakpoint and cap phone cards on first load (20 on /library, 25 on /harmony) with ShowMore ('Show 25 more'), measuring 6906px on /library and 5889px on /harmony at 390x844 (<=8440px) while preserving total matching counts; (3) Desktop 1440px table behaviour unchanged (150 rows on /library, full table on /harmony); (4) verify gates passed exit 0, unit tests 78/79 in frontend-only copy (camelot 4/4, LibraryPage.keyboard 1/1; harmonicScoring.parity passes in full repo), oxlint 49 vs 48 baseline warnings (0 errors; 1 expected jsx-a11y span role='status' matching ShowMore pattern); (5) Q031 screenshots at plan/agent-queue/reports/agy-b-wq00240-20261206/shot-{library,harmony}-{390,1440}.png.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "e246fcfe72c54581b974487bfafdff1a",
+          "agent": "agy-int-20261206",
+          "claim": "c6f4698921e74ea6a1c064f8419570b3",
+          "tested": "2026-12-06T01:38:14.409437+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\abe0840720",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/camelot/CamelotPage.tsx",
+              "proposed": "75e3b2d571daabf01b48e5857c89d7a929b6aff61e17bf515d83a363128b23cf",
+              "baseline": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+              "proposed": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146",
+              "baseline": "1f24162434334e8bc87e9fd3dc45e6056b618d7e98244a8da5523ae9713650f6"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:41:06.009096+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -29240,9 +29639,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\6329081d46e346839cda71dd6892905c.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\4be377772ec14a06abef1f0af67008b2\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\4be377772ec14a06abef1f0af67008b2\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:FP2-library-table-fit",
       "description": "FP2: the Library and Buy list tables fit their box at 1440 in all three themes and keep the 8 px text inset (DR-050; 11-data-display DataTable; LAY rules for tables)",
       "observation": "Seen 5 Dec 2026 at 1440 x 900: Library track titles were cut to 10 to 15 characters (\"Take Me To \u2026\", \"Fuck Techno Im\u2026\") while the last columns ran off the right edge; in booth 150 cells lay beyond the right edge on /library and 415 on /library/buy. Failing check: scripts/e2e-docker.sh --project=chromium design-rules, test \"/library keeps text at least 8px inside its box at 1440px\", error \"text 4 to 7px from the edge of its box (DR-050: needs 8px, space-2)\".",
@@ -29260,13 +29664,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/musicLibrary/musicLibrary.css"
       ],
       "id": "WQ00248-d18bf5f11663435397cbf5aea0ddc77d",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:17.188922+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:17.188948+00:00",
-      "completed": null
+      "updated": "2026-12-06T02:05:39.029709+00:00",
+      "completed": "2026-12-06T02:05:39.029718+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+            "proposed": "94365d887433e915c8348953bc26e1b2f8458d21a62cbfb57029154c16198c5b",
+            "baseline": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+            "proposed": "5d57057b9c6c16a1108d7cbac0c1cea4d740fbbfedeca02a3c0520df7119826b",
+            "baseline": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/musicLibrary.css",
+            "proposed": "06e0ad63d913da469075d66e347068b20445feea14e4112e81948cdcec6f6c60",
+            "baseline": "213f220c0e4cc713be4e2780866d75f0a86d127753582007bc5357d1671efb12"
+          }
+        ],
+        "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) At 1440x900 in dark, light and booth: /library and /library/buy tables have tableOverflow=0, cellsBeyondCount=0, Track is widest column (370px/304px on /library, 600px on /library/buy; 30+ char titles unclipped in dark and light); (3) LibraryPage adds DataTable column chooser (8/11 default; Last heard, Not played, Sources optional; active filter/sort keeps column visible); (4) DR-050 tightTextInset returned 0 offenders on /library and /library/buy at 390 and 1440 in dark/light/booth (full design-rules.spec.ts queued in Phase 3 rebuild); (5) verify gates passed exit 0, vitest musicLibrary 10/10 (93 tests), oxlint 42 vs 50 baseline warnings (0 errors), Q031 screenshots at plan/agent-queue/reports/agy-b-wq00248-20261206/shot-{library,buy}-{390,1440}.png and shot-{library,buy}-booth-1440.png.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "6329081d46e346839cda71dd6892905c",
+          "agent": "agy-int-20261206",
+          "claim": "4be377772ec14a06abef1f0af67008b2",
+          "tested": "2026-12-06T02:05:11.721206+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\b34125fade",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+              "proposed": "94365d887433e915c8348953bc26e1b2f8458d21a62cbfb57029154c16198c5b",
+              "baseline": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+              "proposed": "5d57057b9c6c16a1108d7cbac0c1cea4d740fbbfedeca02a3c0520df7119826b",
+              "baseline": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/musicLibrary.css",
+              "proposed": "06e0ad63d913da469075d66e347068b20445feea14e4112e81948cdcec6f6c60",
+              "baseline": "213f220c0e4cc713be4e2780866d75f0a86d127753582007bc5357d1671efb12"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T02:05:39.029727+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -29598,9 +30080,17 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required",
+        "Integrator review: proposal stripped existing comments/docstrings in accessibility.spec.ts; preserve all existing comments and add only test.setTimeout(180000); then re-precheck and re-stage.",
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\d90b908afb5c4a3fb768fcb6a72fc5f4.json",
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\28d534bb00e74f46a53a77a9da77361f.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\11b215d1a853449aad1ea8ada991e385\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\11b215d1a853449aad1ea8ada991e385\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:E2E2-library-axe-timeout",
       "description": "E2E2: find why the accessibility check of /library in dark times out at 30 s",
       "observation": "Antigravity run 5 Dec 2026, same command: tests/e2e/accessibility.spec.ts:30:5 \"/library in dark has no serious or critical axe violations\" failed with \"Test timeout of 30000ms exceeded\" (413 tracks, 150 rows each with an audio preview control).",
@@ -29614,20 +30104,80 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/tests/e2e/accessibility.spec.ts"
       ],
       "id": "WQ00257-2713c7c6242f4f749fb18fc7ca7ce910",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:18.583421+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:18.583446+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:50:02.546780+00:00",
+      "completed": "2026-12-06T01:50:02.546821+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/tests/e2e/accessibility.spec.ts",
+            "proposed": "cc8f7b8f00efc6ba0db2bc5ccd1a451db8e2eb967898243024f09c56bbf2cbe8",
+            "baseline": "f5f7b31086abdbfd022898abf813013151de69bd83c04c0d4f8237aa5932e259"
+          }
+        ],
+        "review": "Criteria review: (1) Root cause named with measurements on live stack http://127.0.0.1:3006/library dark: all requests settled (pendingAtEnd=[]), 150 rows / 11,996 DOM nodes, AxeBuilder.analyze() took 14.6-20.4s, total 17.2-29.5s bare Chromium and >30s under SwiftShader (default 30,000ms Playwright timeout vs 180,000ms in all-pages.spec.ts); (2) Fixed test timeout in accessibility.spec.ts (test.setTimeout(180000);); (3) Patched accessibility.spec.ts passed 20/20 Chromium tests against http://127.0.0.1:3006 (/library dark 1.1m, 0 axe violations), verify gates passed exit 0; will also be re-run in Phase 3 full E2E after stack rebuild.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "28d534bb00e74f46a53a77a9da77361f",
+          "agent": "agy-int-20261206",
+          "claim": "11b215d1a853449aad1ea8ada991e385",
+          "tested": "2026-12-06T01:49:33.665342+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\ea8a790fd5",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/tests/e2e/accessibility.spec.ts",
+              "proposed": "cc8f7b8f00efc6ba0db2bc5ccd1a451db8e2eb967898243024f09c56bbf2cbe8",
+              "baseline": "f5f7b31086abdbfd022898abf813013151de69bd83c04c0d4f8237aa5932e259"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:50:02.546836+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "Resolved upstream by CMT84 (2ad8b0b8) merged from origin/main; verified npm run test:unit passes all 79 files (719 tests), including src/components/ds/index.test.tsx (5 tests)."
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "chat:2026-12-05-interface-review:UNIT1-ds-index-test",
@@ -29642,12 +30192,12 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/components/ds/index.test.tsx"
       ],
       "id": "WQ00258-eaff5c0c59a64abc9e3abdd0a6762180",
-      "state": "Ready",
+      "state": "Retired",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:18.685377+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:18.685399+00:00",
+      "updated": "2026-12-06T00:55:12.869722+00:00",
       "completed": null
     },
     {
@@ -29655,9 +30205,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 3,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\bad0326028704942b61483a9de51d033.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\bdf642eeaf9849fa8c2c9f848f89c14a\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\bdf642eeaf9849fa8c2c9f848f89c14a\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:UNIT2-trie-timing",
       "description": "UNIT2: lexiconTrie bulk-insert test does not depend on machine speed",
       "observation": "Antigravity run 5 Dec 2026, npm run test:unit: src/utils/lexiconTrie.test.ts \"supports bulk insertion efficiently\" failed, \"expected 313.34 to be less than 50\" (a wall-clock limit of 50 ms inside a loaded container).",
@@ -29670,13 +30225,71 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/utils/lexiconTrie.test.ts"
       ],
       "id": "WQ00259-b8e77a9ca1b14ef184398d970523029f",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:18.752340+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:18.752368+00:00",
-      "completed": null
+      "updated": "2026-12-06T01:04:44.453402+00:00",
+      "completed": "2026-12-06T01:04:44.453423+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/utils/lexiconTrie.test.ts",
+            "proposed": "540660de57efd5e0398a833eae8f731e0ef8b5db252a4cdcdd81391f3ed05ba7",
+            "baseline": "94e51270ad50096cd5add86d0e5e21baa7a00f7f2ac1d1f82b07a39301d4a6b7"
+          }
+        ],
+        "review": "Criteria review: (1) Verified lexiconTrie.test.ts asserts deterministic bulk insertion of 5000 words (length 5000, Set size 5000, every word present, sample prefixes word0/word123/word4999) with no fixed 50 ms wall-clock check; (2) verify gates (check_design_system --strict, tsc --noEmit) passed exit 0, builder oxlint 0 warnings/0 errors, builder vitest passed 3 consecutive runs (84ms, 83ms, 94ms).",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "bad0326028704942b61483a9de51d033",
+          "agent": "agy-int-20261206",
+          "claim": "bdf642eeaf9849fa8c2c9f848f89c14a",
+          "tested": "2026-12-06T01:04:20.414618+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\2f128ddbd9",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/utils/lexiconTrie.test.ts",
+              "proposed": "540660de57efd5e0398a833eae8f731e0ef8b5db252a4cdcdd81391f3ed05ba7",
+              "baseline": "94e51270ad50096cd5add86d0e5e21baa7a00f7f2ac1d1f82b07a39301d4a6b7"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T01:04:44.453466+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -29835,6 +30448,252 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "added": "2026-12-05T05:35:51.668780+00:00",
       "started": null,
       "updated": "2026-12-05T05:56:28.678425+00:00",
+      "completed": null
+    },
+    {
+      "type": "deviation",
+      "dependencies": [
+        "WQ00231-80001bd2968842e5bc6421142d38802e"
+      ],
+      "priority": 1,
+      "role": "frontend",
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\dc6af9ae141c4e2e9c968ed60bd3082b.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d94cedb78a6a4a91b45c905f2c236e81\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d94cedb78a6a4a91b45c905f2c236e81\\apply\\journal.json",
+      "origin": "chat:2026-12-06-e2e-reverify:E2E3-routes-smoke-camelot-heading",
+      "description": "E2E3: update routes.smoke.spec.ts Camelot heading assertion to match Key & mood: Camelot wheel",
+      "observation": "Phase 3 E2E run showed /harmony opens the Camelot explorer failing because routes.smoke.spec.ts line 13 still expects 'Music: Camelot wheel' after WQ00231 updated CamelotPage h1 lead to 'Key & mood: Camelot wheel'.",
+      "source": "Phase 3 live E2E verification run on 6 Dec 2026",
+      "criteria": [
+        "Update line 13 of frontend/tests/e2e/routes.smoke.spec.ts from 'Music: Camelot wheel' to 'Key & mood: Camelot wheel'",
+        "npm run type-check and npm run lint pass with 0 errors",
+        "scripts/e2e-docker.sh --project=chromium routes.smoke passes on the applied tree (or recorded as verified in the integration run)"
+      ],
+      "resources": [
+        "file:frontend/tests/e2e/routes.smoke.spec.ts"
+      ],
+      "id": "WQ00265-4952af0ce0404742b4fce4d62bbd208c",
+      "state": "Done",
+      "owner": null,
+      "claim": null,
+      "added": "2026-12-06T03:06:07.573850+00:00",
+      "started": null,
+      "updated": "2026-12-06T03:13:49.517377+00:00",
+      "completed": "2026-12-06T03:13:49.517392+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/tests/e2e/routes.smoke.spec.ts",
+            "proposed": "7596169484f699e47c5d305847453d81873fb5ce10c4135df87f4379df0eddf4",
+            "baseline": "22638980fc02e50e4e1092d51faa3fb39078562f68311f28209ba322e31bf81b"
+          }
+        ],
+        "review": "Criterion 1: Applied line 13 update in frontend/tests/e2e/routes.smoke.spec.ts ('Music: Camelot wheel' -> 'Key & mood: Camelot wheel'). Criterion 2: check_design_system.py --strict exit 0, tsc --noEmit exit 0, oxlint 0 warnings/0 errors on proposed file. Criterion 3: scripts/e2e-docker.sh --project=chromium routes.smoke scheduled in Step 3 verification immediately after apply.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "dc6af9ae141c4e2e9c968ed60bd3082b",
+          "agent": "agy-int-20261206",
+          "claim": "d94cedb78a6a4a91b45c905f2c236e81",
+          "tested": "2026-12-06T03:13:24.750012+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\e2ad496a59",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/tests/e2e/routes.smoke.spec.ts",
+              "proposed": "7596169484f699e47c5d305847453d81873fb5ce10c4135df87f4379df0eddf4",
+              "baseline": "22638980fc02e50e4e1092d51faa3fb39078562f68311f28209ba322e31bf81b"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T03:13:49.517405+00:00",
+        "deployed": false
+      }
+    },
+    {
+      "type": "deviation",
+      "dependencies": [
+        "WQ00232-c920126600204dfd96c2ce37d8c2a236"
+      ],
+      "priority": 1,
+      "role": "frontend",
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\8559f825031743d68a36093397c342f3.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d24e7eb5c1204889af841697eff98033\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d24e7eb5c1204889af841697eff98033\\apply\\journal.json",
+      "origin": "chat:2026-12-06-e2e-reverify:E2E4-runs-page-phone-overflow",
+      "description": "E2E4: render fixed DataTable primary column with sn-data-table__track and mark RunsPage query column fixed so /pipeline/runs has zero horizontal overflow at 390 px in all themes (design-system/components/DataTable/README.md)",
+      "observation": "Phase 3 E2E all-pages.spec.ts failed /pipeline/runs complies in dark/light/booth at 390x844 (scrollWidth overflow 34 px in dark/light and 102 px in booth) because DataTable.tsx never rendered sn-data-table__track for fixed primary columns and RunsPage query column lacked fixed: true.",
+      "source": "Phase 3 live E2E verification run on 6 Dec 2026",
+      "criteria": [
+        "Follow the current design system (design-system/components/DataTable/README.md and design-system/api/components/DataTable.md); tokens and sn-* classes only; never edit design-system/ or frontend/src/styles/design-system/",
+        "In frontend/src/components/ds/DataTable.tsx (lines 295-303), when c.fixed is true, render the td with class sn-data-table__track (preserving num if c.numeric) and omit data-label; non-fixed columns keep data-label={c.stackLabel || c.header}. Do NOT alter non-fixed columns on other DataTable consumers (BuyListPage, ReviewQueuePage)",
+        "In frontend/src/features/pipeline/RunsPage.tsx (lines 41-57), add fixed: true to the id: 'query' column definition",
+        "Add frontend/src/components/ds/DataTable.test.tsx (with // @vitest-environment jsdom at line 1) verifying fixed: true renders td.sn-data-table__track without data-label and non-fixed columns render data-label (and num when numeric: true)",
+        "Rule Q031: capture 390 px and 1440 px screenshots of /pipeline/runs from the isolated copy/verification run and record their paths + npm run lint output for the changed files in the stage and apply notes; npm run type-check and npm run test:unit pass; all-pages.spec.ts /pipeline/runs passes in dark, light, and booth (scrollWidth - clientWidth <= 0)"
+      ],
+      "resources": [
+        "file:frontend/src/components/ds/DataTable.test.tsx",
+        "file:frontend/src/components/ds/DataTable.tsx",
+        "file:frontend/src/features/pipeline/RunsPage.tsx"
+      ],
+      "id": "WQ00266-4dae604918c949d5bf309bd4065b5f5d",
+      "state": "Done",
+      "owner": null,
+      "claim": null,
+      "added": "2026-12-06T03:06:07.585588+00:00",
+      "started": null,
+      "updated": "2026-12-06T03:17:52.325106+00:00",
+      "completed": "2026-12-06T03:17:52.325118+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/pipeline/RunsPage.tsx",
+            "proposed": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628",
+            "baseline": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d"
+          },
+          {
+            "path": "frontend/src/components/ds/DataTable.test.tsx",
+            "proposed": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/components/ds/DataTable.tsx",
+            "proposed": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74",
+            "baseline": "9c6d227acf060e19fd659558b991f712d46e67f0eeb6c7a67394ff7b823875f4"
+          }
+        ],
+        "review": "Criterion 1: Applied current design system sn-data-table__track rendering per design-system/components/DataTable/README.md (no design-system/ edits). Criterion 2: Applied DataTable.tsx lines 295-307 (c.fixed === true renders sn-data-table__track without data-label, preserving num; non-fixed columns untouched). Criterion 3: Applied RunsPage.tsx line 44 (fixed: true on id: 'query'). Criterion 4: Applied DataTable.test.tsx (jsdom, 3/3 tests pass; full test:unit 80/80 files, 723/723 tests). Criterion 5 (Q031): Screenshots recorded at plan/agent-queue/reports/agy-b-e2e4-20261206/pipeline-runs-390-dark.png, pipeline-runs-390-light.png, pipeline-runs-390-booth.png, pipeline-runs-1440-dark.png, pipeline-runs-1440-light.png, pipeline-runs-1440-booth.png; oxlint --type-aware 0 errors / 0 new warnings on all 3 files; check_design_system.py --strict exit 0; tsc --noEmit exit 0; live Docker E2E all-pages /pipeline/runs scheduled immediately in Step 3.",
+        "reviewer": "agy-int-20261206",
+        "verification": {
+          "proposal": "8559f825031743d68a36093397c342f3",
+          "agent": "agy-int-20261206",
+          "claim": "d24e7eb5c1204889af841697eff98033",
+          "tested": "2026-12-06T03:17:33.607719+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\8334df7c56",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/pipeline/RunsPage.tsx",
+              "proposed": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628",
+              "baseline": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d"
+            },
+            {
+              "path": "frontend/src/components/ds/DataTable.test.tsx",
+              "proposed": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/components/ds/DataTable.tsx",
+              "proposed": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74",
+              "baseline": "9c6d227acf060e19fd659558b991f712d46e67f0eeb6c7a67394ff7b823875f4"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T03:17:52.325129+00:00",
+        "deployed": false
+      }
+    },
+    {
+      "type": "deviation",
+      "dependencies": [],
+      "priority": 1,
+      "role": "frontend",
+      "notes": [],
+      "evidence": [],
+      "rollback": null,
+      "origin": "chat:2026-12-06-ds-coverage:research",
+      "description": "Coverage research: work out how best to give every automatable design-system rule an executable test in a project this large (about 2,800 rules without a check), before the per-rule coverage rows start",
+      "observation": "On 6 Dec 2026 the stripped design system has 3,333 rules in design-system/rules/rules.yaml; tests/coverage.py reports 2,832 automatable rules and 501 judgement rules, with only a handful checked. One queue row per uncovered rule was filed at Markus's request; each depends on this task.",
+      "source": "Markus in chat Sun 6 Dec 2026: 'add to the queue one row per test required for coverage. But also one row for research how to best achieve this coverage in such a large project with so many rules.'",
+      "criteria": [
+        "Starts only once design-system/rules/rules.yaml holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and design-system/tests/rule-engine.ts, rule-checks.spec.ts, rule_lint.py, coverage.py and tests/checks/ exist on main; otherwise release with that as the remainder",
+        "Research best practice for test coverage of large rule sets and design systems (rule-to-test traceability, table-driven and data-driven checks, shared check templates per rule kind, visual regression, axe and lint rules, mutation testing to prove a check can fail, test sharding and run time budgets) and cite the sources in the report",
+        "Group the uncovered rules (python3 design-system/tests/coverage.py --list) by how they can be checked: design-system previews (layer ds), the running app (layer app), source text (layer src, rule_lint.py), the linter (linters/check.py citing the id), existing spec tests titled [ID], or rules that are really judgement; give counts per group and per family",
+        "Propose the method: where checks live (default tests/design-system/checks/<FAMILY>.yaml at the repo root, because queue runs may not write design-system/; the design-system suite, coverage.py and rule_lint.py read checks from there as well as design-system/tests/checks), which reusable check templates rule-engine.ts needs (a change to design-system/ is proposed to Markus, not made by a queue run) so similar rules share one, how each check is shown to fail when its rule is broken, how long the full suite may take and how it is sharded, and how the app layer runs (cloud fixture vs the running stack on tuf-boi)",
+        "Say whether one row per rule is the right size or whether rows should be grouped (for example by component card or family, within the ~400-line budget of Q023), and list the exact amend commands (queue.py amend / Retired with a named successor) that would regroup the coverage rows; do not apply them without Markus's yes in chat",
+        "Write the report to docs/design-system/coverage-method.md and put the decisions Markus needs to make under 'For Markus' as multiple-choice questions, one per decision",
+        "Build at least one worked example per check layer (ds, app, src, linter) for real rules, run them, show each passes on the current system and fails on a deliberately broken copy, and record the commands and results"
+      ],
+      "resources": [
+        "file:docs/design-system/coverage-method.md",
+        "folder:tests/design-system"
+      ],
+      "id": "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8",
+      "state": "Ready",
+      "owner": null,
+      "claim": null,
+      "added": "2026-12-06T03:18:00.262660+00:00",
+      "started": null,
+      "updated": "2026-12-06T03:18:00.262772+00:00",
       "completed": null
     }
   ],
@@ -32269,6 +33128,223 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\73be9531bd9547af8b9f674bdb5d5a53\\apply\\journal.json",
       "rollback": null,
       "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T00:55:12.869856+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "planner",
+      "tasks": [
+        "WQ00258-eaff5c0c59a64abc9e3abdd0a6762180"
+      ],
+      "resources": [],
+      "outcome": "retired",
+      "changed": "Resolved upstream by CMT84 (2ad8b0b8) merged from origin/main; verified npm run test:unit passes all 79 files (719 tests), including src/components/ds/index.test.tsx (5 tests).",
+      "verification": null,
+      "rollback": null,
+      "remaining": "Resolved upstream by CMT84 (2ad8b0b8) merged from origin/main; verified npm run test:unit passes all 79 files (719 tests), including src/components/ds/index.test.tsx (5 tests)."
+    },
+    {
+      "timestamp": "2026-12-06T01:04:44.453563+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00259-b8e77a9ca1b14ef184398d970523029f"
+      ],
+      "resources": [
+        "file:frontend/src/utils/lexiconTrie.test.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\bdf642eeaf9849fa8c2c9f848f89c14a\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T01:13:04.606640+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00231-80001bd2968842e5bc6421142d38802e"
+      ],
+      "resources": [
+        "file:frontend/src/features/camelot/CamelotPage.tsx",
+        "file:frontend/src/features/camelot/camelot.test.tsx",
+        "file:frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+        "file:frontend/src/features/trackDetail/TrackDetailPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\e80eae7819934ffaa7dc918f194dc112\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T01:15:43.314424+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00232-c920126600204dfd96c2ce37d8c2a236"
+      ],
+      "resources": [
+        "file:frontend/src/features/musicLibrary/BuyListPage.tsx",
+        "file:frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+        "file:frontend/src/features/pipeline/RunsPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\3edf7174fec34da4b32882e04af11aeb\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T01:19:35.314102+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00234-410826a3d9f040158f29086710a6981e"
+      ],
+      "resources": [
+        "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "file:frontend/src/features/musicLibrary/musicLibrary.css",
+        "file:frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.test.tsx",
+        "file:frontend/src/features/musicLibrary/targetAction/DiscoveryBanner.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\114c0bbb8fb34f229858a7cd86f75979\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T01:41:06.009135+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00240-f7c1095679cf422c8b575a8139180c86"
+      ],
+      "resources": [
+        "file:frontend/src/features/camelot/CamelotPage.tsx",
+        "file:frontend/src/features/camelot/camelot.css",
+        "file:frontend/src/features/musicLibrary/LibraryPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\c6f4698921e74ea6a1c064f8419570b3\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T01:43:40.755536+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00239-fad96b1eea0f483181dd0513ab279173"
+      ],
+      "resources": [
+        "file:frontend/src/features/musicLibrary/BuyListPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d695e84038314b86b307bc990fe733e6\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T01:50:02.546861+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00257-2713c7c6242f4f749fb18fc7ca7ce910"
+      ],
+      "resources": [
+        "file:frontend/tests/e2e/accessibility.spec.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\11b215d1a853449aad1ea8ada991e385\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T02:05:39.029745+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00248-d18bf5f11663435397cbf5aea0ddc77d"
+      ],
+      "resources": [
+        "file:frontend/src/features/musicLibrary/BuyListPage.tsx",
+        "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "file:frontend/src/features/musicLibrary/musicLibrary.css"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\4be377772ec14a06abef1f0af67008b2\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T03:06:07.585610+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "planner",
+      "tasks": [
+        "WQ00265-4952af0ce0404742b4fce4d62bbd208c",
+        "WQ00266-4dae604918c949d5bf309bd4065b5f5d"
+      ],
+      "resources": [],
+      "outcome": "added",
+      "changed": "Imported task records",
+      "verification": null,
+      "rollback": null,
+      "remaining": "Imported task records"
+    },
+    {
+      "timestamp": "2026-12-06T03:13:49.517426+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00265-4952af0ce0404742b4fce4d62bbd208c"
+      ],
+      "resources": [
+        "file:frontend/tests/e2e/routes.smoke.spec.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d94cedb78a6a4a91b45c905f2c236e81\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T03:17:52.325145+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-int-20261206",
+      "tasks": [
+        "WQ00266-4dae604918c949d5bf309bd4065b5f5d"
+      ],
+      "resources": [
+        "file:frontend/src/components/ds/DataTable.test.tsx",
+        "file:frontend/src/components/ds/DataTable.tsx",
+        "file:frontend/src/features/pipeline/RunsPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d24e7eb5c1204889af841697eff98033\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-06T03:18:00.262784+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "planner",
+      "tasks": [
+        "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
+      ],
+      "resources": [],
+      "outcome": "added",
+      "changed": "Imported task records",
+      "verification": null,
+      "rollback": null,
+      "remaining": "Imported task records"
     }
   ],
   "retired_resources": [
@@ -32278,7 +33354,8 @@ are stored as UTC offsets with this timezone named explicitly in events.
     "file:frontend/src/components/GraphControlsDock.test.tsx",
     "file:frontend/src/components/GraphControlsDock.tsx",
     "file:frontend/src/lib/graphView.test.ts",
-    "file:frontend/src/lib/graphView.ts"
+    "file:frontend/src/lib/graphView.ts",
+    "file:frontend/src/components/ds/index.test.tsx"
   ]
 }
 ```

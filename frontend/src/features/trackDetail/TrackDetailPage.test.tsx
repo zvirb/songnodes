@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TrackDetailPage from './TrackDetailPage';
+import { usePageHeader } from '../../shell/AppShell';
+import { fetchLibraryTracks } from '../../services/unifiedTrackService';
 
 vi.mock('../../shell/AppShell', () => ({
   usePageHeader: vi.fn(),
@@ -95,6 +97,11 @@ describe('TrackDetailPage', () => {
     );
 
     expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*Bicep – Glue/ })).toBeTruthy();
+    expect(usePageHeader).toHaveBeenCalledWith({
+      lead: 'Track',
+      title: 'Bicep – Glue',
+      current: 'library',
+    });
 
     expect(screen.getByText('8A')).toBeTruthy();
     expect(screen.getByText('A minor')).toBeTruthy();
@@ -106,7 +113,57 @@ describe('TrackDetailPage', () => {
     expect(screen.getByText('3.5')).toBeTruthy();
   });
 
-  it('renders not found state when track id does not exist', async () => {
+  it('sets Library index title in AppHeader while loading and until track is known', async () => {
+    let resolveLibrary!: (value: Awaited<ReturnType<typeof fetchLibraryTracks>>) => void;
+    vi.mocked(fetchLibraryTracks).mockImplementationOnce(
+      () => new Promise((resolve) => { resolveLibrary = resolve; })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/tracks/lib-only-1']}>
+        <Routes>
+          <Route path="/tracks/:id" element={<TrackDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(usePageHeader).toHaveBeenCalledWith({
+      lead: 'Library',
+      title: 'Melbourne crate',
+      current: 'library',
+    });
+
+    resolveLibrary({
+      tracks: [
+        {
+          id: 'lib-only-1',
+          artist: '3.14 (AR)',
+          title: 'My Type of House',
+          mix: null,
+          durationSec: 360,
+          bpm: 124,
+          key: '8A',
+          energy: 6,
+          genre: 'House',
+          label: null,
+          source: 'library-fixture',
+          isTarget: false,
+          targetPriority: null,
+          tidalUrl: null,
+        },
+      ],
+      source: 'library-fixture',
+    });
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*3\.14 \(AR\) – My Type of House/ })).toBeTruthy();
+    expect(usePageHeader).toHaveBeenLastCalledWith({
+      lead: 'Track',
+      title: '3.14 (AR) – My Type of House',
+      current: 'library',
+    });
+  });
+
+  it('renders not found state and keeps Library index title in AppHeader when track id does not exist', async () => {
     render(
       <MemoryRouter initialEntries={['/tracks/nonexistent-track']}>
         <Routes>
@@ -116,5 +173,15 @@ describe('TrackDetailPage', () => {
     );
 
     expect(await screen.findByText('Track not found in library')).toBeTruthy();
+    expect(usePageHeader).toHaveBeenCalledWith({
+      lead: 'Library',
+      title: 'Melbourne crate',
+      current: 'library',
+    });
+    const calls = vi.mocked(usePageHeader).mock.calls;
+    for (const [arg] of calls) {
+      expect(`${arg.lead}: ${arg.title}`).not.toContain('---');
+      expect(`${arg.lead}: ${arg.title}`).not.toContain('– – –');
+    }
   });
 });

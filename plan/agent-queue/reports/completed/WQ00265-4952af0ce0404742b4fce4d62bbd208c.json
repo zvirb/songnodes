@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/routes.smoke.spec.ts",
+      "proposed": "7596169484f699e47c5d305847453d81873fb5ce10c4135df87f4379df0eddf4",
+      "baseline": "22638980fc02e50e4e1092d51faa3fb39078562f68311f28209ba322e31bf81b"
+    }
+  ],
+  "review": "Criterion 1: Applied line 13 update in frontend/tests/e2e/routes.smoke.spec.ts ('Music: Camelot wheel' -> 'Key & mood: Camelot wheel'). Criterion 2: check_design_system.py --strict exit 0, tsc --noEmit exit 0, oxlint 0 warnings/0 errors on proposed file. Criterion 3: scripts/e2e-docker.sh --project=chromium routes.smoke scheduled in Step 3 verification immediately after apply.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "dc6af9ae141c4e2e9c968ed60bd3082b",
+    "agent": "agy-int-20261206",
+    "claim": "d94cedb78a6a4a91b45c905f2c236e81",
+    "tested": "2026-12-06T03:13:24.750012+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\e2ad496a59",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/routes.smoke.spec.ts",
+        "proposed": "7596169484f699e47c5d305847453d81873fb5ce10c4135df87f4379df0eddf4",
+        "baseline": "22638980fc02e50e4e1092d51faa3fb39078562f68311f28209ba322e31bf81b"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T03:13:49.517405+00:00",
+  "deployed": false
+}

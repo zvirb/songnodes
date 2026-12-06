@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+      "proposed": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c",
+      "baseline": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3"
+    }
+  ],
+  "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) Removed literal '.49' price and 'Bandcamp' fallback; Price column omitted when no row has a price and uses sn-none en dash for missing values; (3) Beatport check pill only renders explicit beatportCheckState/beatport_check ('waiting'|'matched'|'not_found'), never derived from t.bp, else sn-none en dash; removed fake setTimeout sync stamping 'matched'; (4) E:\\\\musicLibrary untouched and Beatport never called; (5) verify gates passed exit 0, unit tests 79/79 passed, oxlint 9 vs 13 baseline warnings (0 errors), Q031 screenshots at plan/agent-queue/reports/agy-b-wq00239-20261206/shot-buy-{390,1440}.png.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "1d4d60ad8ce744a7b40b05a07c2b6df0",
+    "agent": "agy-int-20261206",
+    "claim": "d695e84038314b86b307bc990fe733e6",
+    "tested": "2026-12-06T01:42:35.119086+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\10e505f973",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+        "proposed": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c",
+        "baseline": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T01:43:40.755483+00:00",
+  "deployed": false
+}

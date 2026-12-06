@@ -10,7 +10,7 @@ for (const route of ROUTES) {
 
 test('/harmony opens the Camelot explorer', async ({ page }) => {
   await openRoute(page, '/harmony');
-  await expect(page.getByRole('heading', { name: 'Music: Camelot wheel' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Key & mood: Camelot wheel' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Acoustic mood and energy profile' })).toBeVisible();
 });
 

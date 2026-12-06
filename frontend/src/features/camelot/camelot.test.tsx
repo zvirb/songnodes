@@ -5,6 +5,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { MoveNext } from './MoveNext';
 import CamelotPage from './CamelotPage';
+import { usePageHeader } from '../../shell/AppShell';
 
 globalThis.window.SongNodes = {
   format: {
@@ -38,13 +39,22 @@ afterEach(() => {
 });
 
 describe('CamelotPage', () => {
-  it('renders page header and track table', () => {
+  it('renders page header with Key & mood lead matching band link and track table', () => {
     render(
       <MemoryRouter>
         <CamelotPage />
       </MemoryRouter>
     );
-    expect(screen.getByText('Camelot wheel')).toBeDefined();
+    const h1 = screen.getByRole('heading', { level: 1 });
+    const bandLink = screen.getByRole('link', { name: 'Key & mood' });
+    expect(bandLink).toBeDefined();
+    expect(h1.querySelector('.sn-lead')?.textContent).toBe(`${bandLink.textContent}:`);
+    expect(h1.textContent).toBe('Key & mood: Camelot wheel');
+    expect(usePageHeader).toHaveBeenCalledWith({
+      lead: 'Key & mood',
+      title: 'Camelot wheel',
+      current: 'harmony',
+    });
     expect(screen.getByText('Keys, mood and energy across the library.')).toBeDefined();
     expect(screen.getByText('Artist A –')).toBeDefined();
     expect(screen.getByText('Track A')).toBeDefined();

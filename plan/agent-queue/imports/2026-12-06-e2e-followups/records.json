@@ -1,0 +1,46 @@
+[
+ {
+  "origin": "chat:2026-12-06-e2e-reverify:E2E3-routes-smoke-camelot-heading",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "E2E3: update routes.smoke.spec.ts Camelot heading assertion to match Key & mood: Camelot wheel",
+  "observation": "Phase 3 E2E run showed /harmony opens the Camelot explorer failing because routes.smoke.spec.ts line 13 still expects 'Music: Camelot wheel' after WQ00231 updated CamelotPage h1 lead to 'Key & mood: Camelot wheel'.",
+  "source": "Phase 3 live E2E verification run on 6 Dec 2026",
+  "criteria": [
+   "Update line 13 of frontend/tests/e2e/routes.smoke.spec.ts from 'Music: Camelot wheel' to 'Key & mood: Camelot wheel'",
+   "npm run type-check and npm run lint pass with 0 errors",
+   "scripts/e2e-docker.sh --project=chromium routes.smoke passes on the applied tree (or recorded as verified in the integration run)"
+  ],
+  "resources": [
+   "file:frontend/tests/e2e/routes.smoke.spec.ts"
+  ],
+  "dependencies": [
+   "WQ00231-80001bd2968842e5bc6421142d38802e"
+  ]
+ },
+ {
+  "origin": "chat:2026-12-06-e2e-reverify:E2E4-runs-page-phone-overflow",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "E2E4: render fixed DataTable primary column with sn-data-table__track and mark RunsPage query column fixed so /pipeline/runs has zero horizontal overflow at 390 px in all themes (design-system/components/DataTable/README.md)",
+  "observation": "Phase 3 E2E all-pages.spec.ts failed /pipeline/runs complies in dark/light/booth at 390x844 (scrollWidth overflow 34 px in dark/light and 102 px in booth) because DataTable.tsx never rendered sn-data-table__track for fixed primary columns and RunsPage query column lacked fixed: true.",
+  "source": "Phase 3 live E2E verification run on 6 Dec 2026",
+  "criteria": [
+   "Follow the current design system (design-system/components/DataTable/README.md and design-system/api/components/DataTable.md); tokens and sn-* classes only; never edit design-system/ or frontend/src/styles/design-system/",
+   "In frontend/src/components/ds/DataTable.tsx (lines 295-303), when c.fixed is true, render the td with class sn-data-table__track (preserving num if c.numeric) and omit data-label; non-fixed columns keep data-label={c.stackLabel || c.header}. Do NOT alter non-fixed columns on other DataTable consumers (BuyListPage, ReviewQueuePage)",
+   "In frontend/src/features/pipeline/RunsPage.tsx (lines 41-57), add fixed: true to the id: 'query' column definition",
+   "Add frontend/src/components/ds/DataTable.test.tsx (with // @vitest-environment jsdom at line 1) verifying fixed: true renders td.sn-data-table__track without data-label and non-fixed columns render data-label (and num when numeric: true)",
+   "Rule Q031: capture 390 px and 1440 px screenshots of /pipeline/runs from the isolated copy/verification run and record their paths + npm run lint output for the changed files in the stage and apply notes; npm run type-check and npm run test:unit pass; all-pages.spec.ts /pipeline/runs passes in dark, light, and booth (scrollWidth - clientWidth <= 0)"
+  ],
+  "resources": [
+   "file:frontend/src/components/ds/DataTable.tsx",
+   "file:frontend/src/components/ds/DataTable.test.tsx",
+   "file:frontend/src/features/pipeline/RunsPage.tsx"
+  ],
+  "dependencies": [
+   "WQ00232-c920126600204dfd96c2ce37d8c2a236"
+  ]
+ }
+]

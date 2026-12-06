@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+      "proposed": "94365d887433e915c8348953bc26e1b2f8458d21a62cbfb57029154c16198c5b",
+      "baseline": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "5d57057b9c6c16a1108d7cbac0c1cea4d740fbbfedeca02a3c0520df7119826b",
+      "baseline": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/musicLibrary.css",
+      "proposed": "06e0ad63d913da469075d66e347068b20445feea14e4112e81948cdcec6f6c60",
+      "baseline": "213f220c0e4cc713be4e2780866d75f0a86d127753582007bc5357d1671efb12"
+    }
+  ],
+  "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) At 1440x900 in dark, light and booth: /library and /library/buy tables have tableOverflow=0, cellsBeyondCount=0, Track is widest column (370px/304px on /library, 600px on /library/buy; 30+ char titles unclipped in dark and light); (3) LibraryPage adds DataTable column chooser (8/11 default; Last heard, Not played, Sources optional; active filter/sort keeps column visible); (4) DR-050 tightTextInset returned 0 offenders on /library and /library/buy at 390 and 1440 in dark/light/booth (full design-rules.spec.ts queued in Phase 3 rebuild); (5) verify gates passed exit 0, vitest musicLibrary 10/10 (93 tests), oxlint 42 vs 50 baseline warnings (0 errors), Q031 screenshots at plan/agent-queue/reports/agy-b-wq00248-20261206/shot-{library,buy}-{390,1440}.png and shot-{library,buy}-booth-1440.png.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "6329081d46e346839cda71dd6892905c",
+    "agent": "agy-int-20261206",
+    "claim": "4be377772ec14a06abef1f0af67008b2",
+    "tested": "2026-12-06T02:05:11.721206+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\b34125fade",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+        "proposed": "94365d887433e915c8348953bc26e1b2f8458d21a62cbfb57029154c16198c5b",
+        "baseline": "6ca312a810de4600ef280fde4a6af3e7e9049037a5053fd0ce1e8bd2b41be83c"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "5d57057b9c6c16a1108d7cbac0c1cea4d740fbbfedeca02a3c0520df7119826b",
+        "baseline": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/musicLibrary.css",
+        "proposed": "06e0ad63d913da469075d66e347068b20445feea14e4112e81948cdcec6f6c60",
+        "baseline": "213f220c0e4cc713be4e2780866d75f0a86d127753582007bc5357d1671efb12"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T02:05:39.029727+00:00",
+  "deployed": false
+}

@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/camelot/CamelotPage.tsx",
+      "proposed": "75e3b2d571daabf01b48e5857c89d7a929b6aff61e17bf515d83a363128b23cf",
+      "baseline": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146",
+      "baseline": "1f24162434334e8bc87e9fd3dc45e6056b618d7e98244a8da5523ae9713650f6"
+    }
+  ],
+  "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used and design-system/ untouched; (2) Both LibraryPage and CamelotPage match .sn-data-table--stack max-width 599px breakpoint and cap phone cards on first load (20 on /library, 25 on /harmony) with ShowMore ('Show 25 more'), measuring 6906px on /library and 5889px on /harmony at 390x844 (<=8440px) while preserving total matching counts; (3) Desktop 1440px table behaviour unchanged (150 rows on /library, full table on /harmony); (4) verify gates passed exit 0, unit tests 78/79 in frontend-only copy (camelot 4/4, LibraryPage.keyboard 1/1; harmonicScoring.parity passes in full repo), oxlint 49 vs 48 baseline warnings (0 errors; 1 expected jsx-a11y span role='status' matching ShowMore pattern); (5) Q031 screenshots at plan/agent-queue/reports/agy-b-wq00240-20261206/shot-{library,harmony}-{390,1440}.png.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "e246fcfe72c54581b974487bfafdff1a",
+    "agent": "agy-int-20261206",
+    "claim": "c6f4698921e74ea6a1c064f8419570b3",
+    "tested": "2026-12-06T01:38:14.409437+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\abe0840720",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/camelot/CamelotPage.tsx",
+        "proposed": "75e3b2d571daabf01b48e5857c89d7a929b6aff61e17bf515d83a363128b23cf",
+        "baseline": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "d2b5f0626fda13d7b5f78ae2784a68b46d70e8d20e764612ebda3a5fce0e3146",
+        "baseline": "1f24162434334e8bc87e9fd3dc45e6056b618d7e98244a8da5523ae9713650f6"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T01:41:06.009096+00:00",
+  "deployed": false
+}

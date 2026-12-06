@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.tsx",
+      "proposed": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628",
+      "baseline": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d"
+    },
+    {
+      "path": "frontend/src/components/ds/DataTable.test.tsx",
+      "proposed": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/ds/DataTable.tsx",
+      "proposed": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74",
+      "baseline": "9c6d227acf060e19fd659558b991f712d46e67f0eeb6c7a67394ff7b823875f4"
+    }
+  ],
+  "review": "Criterion 1: Applied current design system sn-data-table__track rendering per design-system/components/DataTable/README.md (no design-system/ edits). Criterion 2: Applied DataTable.tsx lines 295-307 (c.fixed === true renders sn-data-table__track without data-label, preserving num; non-fixed columns untouched). Criterion 3: Applied RunsPage.tsx line 44 (fixed: true on id: 'query'). Criterion 4: Applied DataTable.test.tsx (jsdom, 3/3 tests pass; full test:unit 80/80 files, 723/723 tests). Criterion 5 (Q031): Screenshots recorded at plan/agent-queue/reports/agy-b-e2e4-20261206/pipeline-runs-390-dark.png, pipeline-runs-390-light.png, pipeline-runs-390-booth.png, pipeline-runs-1440-dark.png, pipeline-runs-1440-light.png, pipeline-runs-1440-booth.png; oxlint --type-aware 0 errors / 0 new warnings on all 3 files; check_design_system.py --strict exit 0; tsc --noEmit exit 0; live Docker E2E all-pages /pipeline/runs scheduled immediately in Step 3.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "8559f825031743d68a36093397c342f3",
+    "agent": "agy-int-20261206",
+    "claim": "d24e7eb5c1204889af841697eff98033",
+    "tested": "2026-12-06T03:17:33.607719+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\8334df7c56",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.tsx",
+        "proposed": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628",
+        "baseline": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d"
+      },
+      {
+        "path": "frontend/src/components/ds/DataTable.test.tsx",
+        "proposed": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/ds/DataTable.tsx",
+        "proposed": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74",
+        "baseline": "9c6d227acf060e19fd659558b991f712d46e67f0eeb6c7a67394ff7b823875f4"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T03:17:52.325129+00:00",
+  "deployed": false
+}

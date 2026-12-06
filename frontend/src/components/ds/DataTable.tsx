@@ -292,15 +292,19 @@ export function DataTable<T>({
                         />
                       </td>
                     ) : null}
-                    {activeCols.map((c) => (
-                      <td
-                        key={c.id}
-                        className={c.numeric ? 'num' : undefined}
-                        data-label={c.stackLabel || c.header}
-                      >
-                        {c.cell(row)}
-                      </td>
-                    ))}
+                    {activeCols.map((c) => {
+                      const isPrimary = c.fixed === true;
+                      const tdClass = [c.numeric ? 'num' : '', isPrimary ? 'sn-data-table__track' : ''].filter(Boolean).join(' ') || undefined;
+                      return (
+                        <td
+                          key={c.id}
+                          className={tdClass}
+                          data-label={isPrimary ? undefined : (c.stackLabel || c.header)}
+                        >
+                          {c.cell(row)}
+                        </td>
+                      );
+                    })}
                     {rowActions ? (
                       <td className="sn-data-table__actions">
                         {rowActions(row)}

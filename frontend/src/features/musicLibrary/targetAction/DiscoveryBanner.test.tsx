@@ -47,9 +47,10 @@ describe('DiscoveryBanner', () => {
     cleanup();
   });
 
-  it('renders when un-targeted tracks are present', () => {
-    render(<DiscoveryBanner tracks={[mockTrack1, mockTrack2, mockTrack3]} />);
+  it('renders as a TaskNotice when un-targeted tracks are present', () => {
+    const { container } = render(<DiscoveryBanner tracks={[mockTrack1, mockTrack2, mockTrack3]} />);
 
+    expect(container.querySelector('.sn-banner.task')).not.toBeNull();
     expect(screen.getByText('Enrichment opportunity')).not.toBeNull();
     expect(screen.getByText(/2 tracks in this view lack BPM, key, or graph adjacencies/)).not.toBeNull();
   });

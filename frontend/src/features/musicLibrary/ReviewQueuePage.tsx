@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { usePageHeader } from '../../shell/AppShell';
 import { PageHeader } from '../../shell/PageParts';
 import { StatusPill, SnIcon } from '../../lib/songnodes';
 import {
@@ -46,6 +47,8 @@ const ROTATION_OPTIONS = [
 ];
 
 export const ReviewQueuePage: React.FC = () => {
+  usePageHeader({ lead: 'Library', title: 'Review queue', current: 'library' });
+
   const [items, setItems] = useState<ReviewQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -260,8 +263,10 @@ export const ReviewQueuePage: React.FC = () => {
   );
 
   return (
-    <main className="sn-page__main sn-m-library" id="main" tabIndex={-1}>
+    <main className="sn-page__main" id="main" tabIndex={-1}>
       <PageHeader
+        mod="library"
+        here="Review queue"
         lead="Library"
         title="Review queue"
         desc="Curate tracks needing metadata verification, energy score estimates, and rotation confirmation before weekly run."

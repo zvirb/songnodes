@@ -22,6 +22,7 @@ function blocking(violations: Result[]): string[] {
 for (const theme of ['dark', 'light'] as const) {
   for (const route of SHELL_ROUTES) {
     test(`${route} in ${theme} has no serious or critical axe violations`, async ({ page }) => {
+      test.setTimeout(180000);
       await page.addInitScript((t) => {
         try { localStorage.setItem('sn-theme', t); } catch {}
       }, theme);

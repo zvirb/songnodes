@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Music, Layers } from 'lucide-react';
 import { useUnifiedTracks } from '../../hooks/useUnifiedTracks';
 import { PageHeader } from '../../shell/PageParts';
@@ -12,11 +12,40 @@ import { HarmonicSet } from '../../components/HarmonicCompatibility';
 import { MoveNext } from './MoveNext';
 import './camelot.css';
 
+const PHONE_FIRST_BATCH = 25;
+const PHONE_NEXT_BATCH = 25;
+const STACK_BREAKPOINT_QUERY = '(max-width: 599px)';
+
+function isStackedCardsViewport(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(STACK_BREAKPOINT_QUERY).matches
+    : false;
+}
+
 const CamelotPage: React.FC = () => {
   usePageHeader({ lead: 'Key & mood', title: 'Camelot wheel', current: 'harmony' });
   const { tracks, isLoading, source } = useUnifiedTracks();
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [isPhone, setIsPhone] = useState(isStackedCardsViewport);
+  const [limit, setLimit] = useState(PHONE_FIRST_BATCH);
+  const [newFrom, setNewFrom] = useState<number | null>(null);
+  const pendingFocusRowRef = useRef<number | null>(null);
+  const tableBoxRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return () => {};
+    }
+    const mq = window.matchMedia(STACK_BREAKPOINT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsPhone(e.matches);
+      setLimit(PHONE_FIRST_BATCH);
+      setNewFrom(null);
+    };
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const { counts, tracksWithoutKey } = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -48,8 +77,19 @@ const CamelotPage: React.FC = () => {
     return tracks.filter(t => t.key && keysToShow.includes(t.key));
   }, [tracks, selectedKeys]);
 
+  const visibleTracks = isPhone ? displayedTracks.slice(0, limit) : displayedTracks;
+
+  useEffect(() => {
+    const row = pendingFocusRowRef.current;
+    if (row == null || row >= visibleTracks.length) return;
+    tableBoxRef.current?.querySelector<HTMLElement>(`tr[data-row="${row}"]`)?.focus();
+    pendingFocusRowRef.current = null;
+  }, [visibleTracks.length]);
+
   const handleSelectedChange = (keys: string[]) => {
     setSelectedKeys(keys);
+    setLimit(PHONE_FIRST_BATCH);
+    setNewFrom(null);
     if (keys.length > 0) {
       const newKey = keys.find(k => !selectedKeys.includes(k));
       if (newKey) setActiveKey(newKey);
@@ -81,7 +121,7 @@ const CamelotPage: React.FC = () => {
     <main className="sn-page__main" id="main" tabIndex={-1}>
       <PageHeader
         mod="harmony"
-        lead="Music"
+        lead="Key & mood"
         title="Camelot wheel"
         desc="Keys, mood and energy across the library."
       />
@@ -116,7 +156,7 @@ const CamelotPage: React.FC = () => {
 
           {/* See ADR-016: keep tabIndex=0 and aria-label on scrollable tablebox for axe */}
           <div className="sn-data-table sn-data-table--stack">
-          <section className="sn-tablebox sn-data-table__box" tabIndex={0} aria-label="Tracks by key">
+          <section ref={tableBoxRef} className="sn-tablebox sn-data-table__box" tabIndex={0} aria-label="Tracks by key">
             <table className="sn-table">
               <thead>
                 <tr>
@@ -127,8 +167,13 @@ const CamelotPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {displayedTracks.map(track => (
-                  <tr key={track.id}>
+                {visibleTracks.map((track, i) => (
+                  <tr
+                    key={track.id}
+                    data-row={i}
+                    tabIndex={isPhone && i >= PHONE_FIRST_BATCH ? -1 : undefined}
+                    className={newFrom != null && i >= newFrom ? 'sn-show-more__new' : undefined}
+                  >
                     <td className="sn-data-table__track">
                       <div className="sn-track-cell">
                         <div className="sn-track-cell__title">
@@ -159,6 +204,43 @@ const CamelotPage: React.FC = () => {
             </table>
           </section>
           </div>
+          {isPhone && displayedTracks.length > 0 ? (
+            <div className="sn-show-more">
+              <span className="sn-show-more__count" role="status">
+                Showing <b>{SN.format.count(visibleTracks.length)}</b> of <b>{SN.format.count(displayedTracks.length)}</b> tracks
+              </span>
+              {displayedTracks.length > visibleTracks.length ? (
+                <div className="sn-show-more__actions">
+                  <button
+                    className="sn-btn sn-btn--sm"
+                    type="button"
+                    onClick={() => {
+                      pendingFocusRowRef.current = limit;
+                      setNewFrom(limit);
+                      setLimit((l) => l + PHONE_NEXT_BATCH);
+                    }}
+                  >
+                    {displayedTracks.length - visibleTracks.length <= PHONE_NEXT_BATCH
+                      ? `Show the last ${SN.format.count(displayedTracks.length - visibleTracks.length)}`
+                      : `Show ${SN.format.count(PHONE_NEXT_BATCH)} more`}
+                  </button>
+                  {displayedTracks.length <= 2000 && displayedTracks.length - visibleTracks.length > PHONE_NEXT_BATCH ? (
+                    <button
+                      className="sn-btn sn-btn--sm sn-btn--quiet"
+                      type="button"
+                      onClick={() => {
+                        pendingFocusRowRef.current = limit;
+                        setNewFrom(limit);
+                        setLimit(displayedTracks.length);
+                      }}
+                    >
+                      Show all {SN.format.count(displayedTracks.length)}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       </div>
 

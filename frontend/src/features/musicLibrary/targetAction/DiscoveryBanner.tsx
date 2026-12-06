@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import { Banner } from '../components/ui';
+import React, { useId, useState } from 'react';
 import { LibraryTrack } from '../data';
 import { useUnifiedTracks } from '../../../hooks/useUnifiedTracks';
-import { SN } from '../../../lib/songnodes';
+import { SN, SnIcon } from '../../../lib/songnodes';
 
 interface DiscoveryBannerProps {
   tracks: LibraryTrack[];
@@ -11,6 +10,7 @@ interface DiscoveryBannerProps {
 export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({ tracks }) => {
   const { targetTracks, setTrackAsTarget } = useUnifiedTracks();
   const [dismissed, setDismissed] = useState(false);
+  const headingId = useId();
 
   const unenrichedTracks = tracks.filter((t) => !t.bpm || !t.k);
 
@@ -53,24 +53,31 @@ export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({ tracks }) => {
   };
 
   return (
-    <div style={{ marginBottom: 'var(--space-4)' }}>
-      <Banner
-        status="info"
-        title="Enrichment opportunity"
-        dismissLabel="Dismiss enrichment banner"
-        onDismiss={() => setDismissed(true)}
-      >
-        <span style={{ display: 'block', marginBottom: 'var(--space-2)' }}>
+    <aside className="sn-banner task" data-status="info" aria-labelledby={headingId}>
+      <span className="sn-banner__icon"><SnIcon name="info" /></span>
+      <div className="sn-banner__body">
+        <p className="sn-banner__content">
+          <span className="sn-banner__title" id={headingId}>Enrichment opportunity</span>{' '}
           {SN.format.count(unTargetedTracks.length)} {unTargetedTracks.length === 1 ? 'track' : 'tracks'} in this view {unTargetedTracks.length === 1 ? 'lacks' : 'lack'} BPM, key, or graph adjacencies and {unTargetedTracks.length === 1 ? 'is' : 'are'} not yet targeted.
-        </span>
-        <button
-          type="button"
-          className="sn-btn sn-btn--sm"
-          onClick={handleTargetBatch}
-        >
-          Target top un-enriched
-        </button>
-      </Banner>
-    </div>
+        </p>
+        <div className="sn-task-acts">
+          <button
+            type="button"
+            className="sn-btn sn-btn--sm"
+            onClick={handleTargetBatch}
+          >
+            Target top un-enriched
+          </button>
+        </div>
+      </div>
+      <button
+        className="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-banner__dismiss"
+        type="button"
+        aria-label="Dismiss: Dismiss enrichment banner"
+        onClick={() => setDismissed(true)}
+      >
+        <SnIcon name="x" />
+      </button>
+    </aside>
   );
 };

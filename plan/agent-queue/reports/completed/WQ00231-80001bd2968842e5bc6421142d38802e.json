@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/camelot/camelot.test.tsx",
+      "proposed": "bf5b8d99431db5263143da1a4283bfc7676956539764ea0ecff6847332692066",
+      "baseline": "b5e55ab9ba69320cc376499817850908f0c7fa721e8973ebae12947c263f29fa"
+    },
+    {
+      "path": "frontend/src/features/camelot/CamelotPage.tsx",
+      "proposed": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694",
+      "baseline": "e6bdd14f862f0a5b9967b9169064e76bf6e41240aba2546456e51ef6b7d448bd"
+    },
+    {
+      "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+      "proposed": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924",
+      "baseline": "ec3d155a46331394e54cd321a6f395373743e01b826abccf8ffa007a52a3f3d3"
+    },
+    {
+      "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+      "proposed": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e",
+      "baseline": "137b89f309297f725ad9af01a680d5e0bc74c1192bf6241c38b52c7705dda71c"
+    }
+  ],
+  "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ and styles/design-system/ untouched; (2) TrackDetailPage sets header title to trackName when known and Library index ('Library: Melbourne crate') while loading or not found, never '---'; (3) CamelotPage h1 lead is 'Key & mood:', matching NavDrawer/band link text + ':'; (4) verify gates passed exit 0 (check_design_system --strict, tsc --noEmit); builder vitest passed 78/79 suites (harmonicScoring.parity only ENOENT outside frontend-only copy; unit tests on full repo pass 79/79); (5) Q031: oxlint 31 warnings/0 errors (unchanged vs 31 baseline); 390/1440 screenshots at plan/agent-queue/reports/agy-b-wq00231-20261206/shot-harmony-{390,1440}.png and shot-track-{missing,found}-{390,1440}.png.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "32de95fd8c9443fea18242a0bfae4c65",
+    "agent": "agy-int-20261206",
+    "claim": "e80eae7819934ffaa7dc918f194dc112",
+    "tested": "2026-12-06T01:10:38.262357+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\082e4d0d67",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/camelot/camelot.test.tsx",
+        "proposed": "bf5b8d99431db5263143da1a4283bfc7676956539764ea0ecff6847332692066",
+        "baseline": "b5e55ab9ba69320cc376499817850908f0c7fa721e8973ebae12947c263f29fa"
+      },
+      {
+        "path": "frontend/src/features/camelot/CamelotPage.tsx",
+        "proposed": "b4de31e50f8d41231b732860c1eb0642874cfe4f242b6e630cbf21a4eb66f694",
+        "baseline": "e6bdd14f862f0a5b9967b9169064e76bf6e41240aba2546456e51ef6b7d448bd"
+      },
+      {
+        "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+        "proposed": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924",
+        "baseline": "ec3d155a46331394e54cd321a6f395373743e01b826abccf8ffa007a52a3f3d3"
+      },
+      {
+        "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+        "proposed": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e",
+        "baseline": "137b89f309297f725ad9af01a680d5e0bc74c1192bf6241c38b52c7705dda71c"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T01:13:04.606587+00:00",
+  "deployed": false
+}

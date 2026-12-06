@@ -59,6 +59,7 @@ export const TrackDetailPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLibraryTrack(null);
     setIsLoading(true);
 
     fetchLibraryTracks()
@@ -86,8 +87,14 @@ export const TrackDetailPage: React.FC = () => {
     return graphNodes.find((n) => n.id === id || n.track?.id === id) ?? null;
   }, [graphNodes, id]);
 
-  const artist = libraryTrack?.artist || graphNode?.track?.artist || graphNode?.artist || '–';
-  const title = libraryTrack?.title || graphNode?.track?.name || graphNode?.title || graphNode?.label || '–';
+  const rawArtist = libraryTrack?.artist || graphNode?.track?.artist || graphNode?.artist || '';
+  const rawTitle = libraryTrack?.title || graphNode?.track?.name || graphNode?.title || graphNode?.label || '';
+  const hasTrack = Boolean(libraryTrack || graphNode);
+  const trackName = hasTrack
+    ? (rawArtist && rawTitle ? `${rawArtist} – ${rawTitle}` : (rawTitle || rawArtist))
+    : '';
+  const artist = rawArtist || '–';
+  const title = rawTitle || '–';
   const bpm = libraryTrack?.bpm ?? graphNode?.track?.bpm ?? graphNode?.bpm ?? null;
   const rawKey = libraryTrack?.key ?? graphNode?.track?.key ?? graphNode?.key ?? null;
   const key = rawKey ? (SN.camelot ? SN.camelot(rawKey) : rawKey) : null;
@@ -98,7 +105,11 @@ export const TrackDetailPage: React.FC = () => {
   const source = libraryTrack?.source || (graphNode ? 'Graph' : 'Library');
   const tidalUrl = libraryTrack?.tidalUrl || null;
 
-  usePageHeader({ lead: 'Track', title: `${artist} – ${title}`, current: 'library' });
+  usePageHeader(
+    trackName
+      ? { lead: 'Track', title: trackName, current: 'library' }
+      : { lead: 'Library', title: 'Melbourne crate', current: 'library' }
+  );
 
   const connectedEdges = useMemo(() => {
     if (!id) return [];
@@ -177,7 +188,7 @@ export const TrackDetailPage: React.FC = () => {
         <PageHeader
           mod="library"
           lead="Track"
-          title={`${artist} – ${title}`}
+          title={trackName || `${artist} – ${title}`}
           actions={
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <Link to={`/graph?select=${id}`} className="sn-btn sn-btn--quiet sn-btn--sm">

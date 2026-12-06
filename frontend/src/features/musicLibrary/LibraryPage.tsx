@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
 import { PageHeader, EmptyState } from '../../shell/PageParts';
@@ -9,7 +9,7 @@ import {
   pillarLabel, sanitiseFilters, sortTracks, sourceName, type CrateFilters, type SortDir, type SortKey,
 } from './setBuilder';
 import { FILTERS_KEY, bannerKey, lsGet, lsSet, melbourneStamp, normaliseTracks, readDraft, writeDraft } from './storage';
-import { Banner, OverflowMenu, TrackCell, useAnnouncer, useToaster } from './components/ui';
+import { OverflowMenu, TrackCell, useAnnouncer, useToaster } from './components/ui';
 import { CrateFilterRail } from './components/CrateFilterRail';
 import { TargetActionButton } from './targetAction/TargetActionButton';
 import { LibraryImportDialog } from './components/LibraryImportDialog';
@@ -23,41 +23,110 @@ import './musicLibrary.css';
 
 const FIRST_BATCH = 150;
 const NEXT_BATCH = 300;
+const PHONE_FIRST_BATCH = 20;
+const PHONE_NEXT_BATCH = 25;
+const STACK_BREAKPOINT_QUERY = '(max-width: 599px)';
+const COLS_STORAGE_KEY = 'sn-cols-library';
+
+function isStackedCardsViewport(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(STACK_BREAKPOINT_QUERY).matches
+    : false;
+}
 
 interface Stored { filters: CrateFilters; sort: { key: SortKey; dir: SortDir } }
 const DEFAULT_SORT = { key: 'e' as SortKey, dir: 'descending' as SortDir };
 
-const COLS: { id: SortKey; label: string; num?: boolean }[] = [
-  { id: 'e', label: 'Energy' },
-  { id: 'track', label: 'Track' },
-  { id: 'bpm', label: 'BPM', num: true },
-  { id: 'k', label: 'Key' },
-  { id: 'p', label: 'Pillar' },
-  { id: 'rot', label: 'Rotation' },
-  { id: 'src', label: 'Heard', num: true },
-  { id: 'last', label: 'Last heard', num: true },
+type CrateColId = SortKey | 'idle' | 'sources' | 'preview';
+
+interface CrateColDef {
+  id: CrateColId;
+  label: string;
+  sortKey?: SortKey;
+  num?: boolean;
+  defaultVisible: boolean;
+  fixed?: boolean;
+}
+
+const CRATE_COLS: readonly CrateColDef[] = [
+  { id: 'e', label: 'Energy', sortKey: 'e', defaultVisible: true },
+  { id: 'track', label: 'Track', sortKey: 'track', defaultVisible: true, fixed: true },
+  { id: 'bpm', label: 'BPM', sortKey: 'bpm', num: true, defaultVisible: true },
+  { id: 'k', label: 'Key', sortKey: 'k', defaultVisible: true },
+  { id: 'p', label: 'Pillar', sortKey: 'p', defaultVisible: true },
+  { id: 'rot', label: 'Rotation', sortKey: 'rot', defaultVisible: true },
+  { id: 'src', label: 'Heard', sortKey: 'src', num: true, defaultVisible: true },
+  { id: 'last', label: 'Last heard', sortKey: 'last', num: true, defaultVisible: false },
+  { id: 'idle', label: 'Not played', num: true, defaultVisible: false },
+  { id: 'sources', label: 'Sources', defaultVisible: false },
+  { id: 'preview', label: 'Preview', defaultVisible: true },
 ];
+
+const DEFAULT_VISIBLE_COL_IDS: CrateColId[] = CRATE_COLS.filter((c) => c.defaultVisible).map((c) => c.id);
+const SORTABLE_COL_KEYS: Readonly<Record<string, SortKey>> = {
+  e: 'e',
+  track: 'track',
+  bpm: 'bpm',
+  k: 'k',
+  p: 'p',
+  rot: 'rot',
+  src: 'src',
+  last: 'last',
+};
+const VALID_COL_IDS: Readonly<Record<string, CrateColId>> = {
+  e: 'e',
+  track: 'track',
+  bpm: 'bpm',
+  k: 'k',
+  p: 'p',
+  rot: 'rot',
+  src: 'src',
+  last: 'last',
+  idle: 'idle',
+  sources: 'sources',
+  preview: 'preview',
+};
 
 const RotationTag: React.FC<{ rot: number | null }> = ({ rot }) =>
   rot == null ? <span className="sn-none">–</span>
-    : <span className={`sn-tag sn-category-tag${rot === 1 ? ' sn-category-tag--high' : rot === 3 ? ' sn-category-tag--vault' : ''}`}>{rot === 1 ? 'High rotation' : ROT[rot]}</span>;
+    : <span className={`sn-tag sn-category-tag${rot === 1 ? ' sn-category-tag--high' : rot === 3 ? ' sn-category-tag--vault' : ''}`}>{ROT[rot]}</span>;
 
 const Heard: React.FC<{ t: LibraryTrack }> = ({ t }) => {
   const names = t.src.map(sourceName).join(', ');
+  const chartInfo = t.chart ? ` · ARIA Club Chart #${t.chart.rank}, ${t.chart.weeks} weeks in` : '';
   return (
     <span className="sn-source-badge">
-      <span className="sn-source-badge__name" title={names}>
+      <span className="sn-source-badge__name" title={`${names}${chartInfo}`}>
         <SnIcon name="radio-tower" size={14} />{SN.format.count(t.src.length)}
-        <span className="sn-sr"> {t.src.length === 1 ? 'show' : 'shows'}: {names}</span>
-        {t.chart ? <span className="sn-source-badge__detail" title={`ARIA Club Chart: number ${t.chart.rank}, ${t.chart.weeks} weeks in`}>#{t.chart.rank} · {t.chart.weeks}w</span> : null}
+        <span className="sn-sr"> {t.src.length === 1 ? 'show' : 'shows'}: {names}{chartInfo}</span>
       </span>
+    </span>
+  );
+};
+
+const SourcesCell: React.FC<{ t: LibraryTrack }> = ({ t }) => {
+  if (!t.src.length && !t.chart) return <span className="sn-none">–</span>;
+  const names = t.src.map(sourceName);
+  return (
+    <span className="sn-source-badge">
+      {names.length ? (
+        <span className="sn-source-badge__name" title={names.join(', ')}>
+          {names[0]}
+          {names.length > 1 ? <span className="sn-source-badge__detail">+{names.length - 1}</span> : null}
+        </span>
+      ) : null}
+      {t.chart ? (
+        <span className="sn-source-badge__detail" title={`ARIA Club Chart: number ${t.chart.rank}, ${t.chart.weeks} weeks in`}>
+          #{t.chart.rank} · {t.chart.weeks}w
+        </span>
+      ) : null}
     </span>
   );
 };
 
 const LastHeard: React.FC<{ d: string | null }> = ({ d }) => {
   if (!d) return <span className="sn-none">–</span>;
-  const noon = melbourneStamp(d, SN.format.time);
+  const noon = melbourneStamp(d, (x) => SN.format.time(x));
   const days = noon ? Math.floor((Date.now() - (noon.getTime() - 12 * 3600000)) / 86400000) : null;
   const label = days == null || days < 0 || days >= 7 ? SN.format.date(d) : days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} d ago`;
   return <time dateTime={d} title={`Last heard ${SN.format.date(d)}`}>{label}</time>;
@@ -84,15 +153,38 @@ const LibraryPage: React.FC = () => {
   const [idle, setIdle] = useState<IdleBand[]>(() => idleFromParams(params));
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>(() => {
     const s = params.get('sort');
-    if (s) { const key = s.replace(/^-/, '') as SortKey; if (COLS.some((c) => c.id === key)) return { key, dir: s.startsWith('-') ? 'descending' : 'ascending' }; }
-    return stored?.sort && COLS.some((c) => c.id === stored.sort!.key) ? stored.sort : DEFAULT_SORT;
+    if (s) {
+      const candidate = SORTABLE_COL_KEYS[s.replace(/^-/, '')];
+      if (candidate) return { key: candidate, dir: s.startsWith('-') ? 'descending' : 'ascending' };
+    }
+    return stored?.sort && SORTABLE_COL_KEYS[stored.sort.key] ? stored.sort : DEFAULT_SORT;
   });
-  const [limit, setLimit] = useState(FIRST_BATCH);
+  const [visibleColIds, setVisibleColIds] = useState<CrateColId[]>(() => {
+    const saved = lsGet<unknown>(COLS_STORAGE_KEY, null);
+    if (Array.isArray(saved)) {
+      const filtered: CrateColId[] = [];
+      for (const item of saved) {
+        if (typeof item === 'string' && VALID_COL_IDS[item]) filtered.push(VALID_COL_IDS[item]);
+      }
+      if (filtered.length > 0) return filtered.includes('track') ? filtered : ['track', ...filtered];
+    }
+    return DEFAULT_VISIBLE_COL_IDS;
+  });
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const chooserRef = useRef<HTMLDivElement>(null);
+  const chooserBtnRef = useRef<HTMLButtonElement>(null);
+  const chooserPopId = useId();
+  const [isPhone, setIsPhone] = useState(isStackedCardsViewport);
+  const firstBatch = isPhone ? PHONE_FIRST_BATCH : FIRST_BATCH;
+  const nextBatch = isPhone ? PHONE_NEXT_BATCH : NEXT_BATCH;
+  const [limit, setLimit] = useState(firstBatch);
   const [focusRow, setFocusRow] = useState<number | null>(null);
   const [newFrom, setNewFrom] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [bannerGone, setBannerGone] = useState<number | null>(() => lsGet<number | null>(bannerKey('library'), null));
+  const [bannerMore, setBannerMore] = useState(false);
+  const bannerContentId = useId();
   const [activeId, setActiveId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const { toast, region } = useToaster();
@@ -102,23 +194,46 @@ const LibraryPage: React.FC = () => {
     setError(null);
     const t = window.setTimeout(() => setSlow(true), 1000);
     loadLibrary(attempt > 0).then(setLib).catch(() => setError('load')).finally(() => window.clearTimeout(t));
-    return () => window.clearTimeout(t);
+    return () => { window.clearTimeout(t); };
   }, [attempt]);
 
-  const tracks = useMemo(() => (lib ? normaliseTracks(lib.tracks, SN.camelot) : []), [lib]);
-  const generated = useMemo(() => melbourneStamp(lib?.generated, SN.format.time), [lib]);
+  useEffect(() => {
+    if (!chooserOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && !chooserRef.current?.contains(e.target)) setChooserOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => { document.removeEventListener('pointerdown', onPointerDown); };
+  }, [chooserOpen]);
+
+  const tracks = useMemo(() => (lib ? normaliseTracks(lib.tracks, (k) => SN.camelot(k)) : []), [lib]);
+  const generated = useMemo(() => melbourneStamp(lib?.generated, (x) => SN.format.time(x)), [lib]);
   // The API did not answer: the crate is the copy saved on this device, labelled stale with when it was saved.
   const savedCopyAt = lib?._savedCopyAt ?? null;
   usePageHeader({ lead: 'Library', title: 'Melbourne crate', current: 'library', updatedAt: generated ?? undefined });
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia(STACK_BREAKPOINT_QUERY);
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsPhone(e.matches);
+      setLimit(e.matches ? PHONE_FIRST_BATCH : FIRST_BATCH);
+      setNewFrom(null);
+    };
+    mq.addEventListener?.('change', onChange);
+    return () => { mq.removeEventListener?.('change', onChange); };
+  }, []);
+
+  useEffect(() => {
     if (query === filters.q) return;
     const t = window.setTimeout(() => {
       setFilters((f) => ({ ...f, q: query }));
-      setLimit(FIRST_BATCH);
+      setLimit(firstBatch);
     }, 150);
-    return () => window.clearTimeout(t);
-  }, [query, filters.q]);
+    return () => { window.clearTimeout(t); };
+  }, [query, filters.q, firstBatch]);
 
   useEffect(() => {
     lsSet(FILTERS_KEY, { filters, sort });
@@ -126,7 +241,8 @@ const LibraryPage: React.FC = () => {
     if (sort.key !== DEFAULT_SORT.key || sort.dir !== DEFAULT_SORT.dir) next.set('sort', `${sort.dir === 'descending' ? '-' : ''}${sort.key}`);
     const idleParam = idleToParam(idle);
     if (idleParam) next.set(IDLE_PARAM, idleParam);
-    if (params.get('focus')) next.set('focus', params.get('focus')!);
+    const focusParam = params.get('focus');
+    if (focusParam) next.set('focus', focusParam);
     if (next.toString() !== params.toString()) setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, sort, idle]);
@@ -147,7 +263,7 @@ const LibraryPage: React.FC = () => {
     const next = new URLSearchParams(params);
     next.delete('focus');
     setParams(next, { replace: true });
-    return () => window.clearTimeout(t);
+    return () => { window.clearTimeout(t); };
   }, [params, setParams]);
 
   // Weeks since played are counted from today's date in Melbourne, fixed when the crate loads.
@@ -156,6 +272,36 @@ const LibraryPage: React.FC = () => {
   const idleCounts = useMemo(() => countIdleBands(filtered, today), [filtered, today]);
   const rows = useMemo(() => sortTracks(filterByIdle(filtered, idle, today), sort.key, sort.dir), [filtered, idle, today, sort]);
   const visible = rows.slice(0, limit);
+
+  // Never hide the column a sort or filter is applied to (05-layout).
+  const effectiveColSet = useMemo(() => {
+    const set = new Set<CrateColId>(visibleColIds);
+    set.add('track');
+    set.add(sort.key);
+    if (idle.length > 0) set.add('idle');
+    return set;
+  }, [visibleColIds, sort.key, idle.length]);
+
+  const visibleCols = useMemo(
+    () => CRATE_COLS.filter((c) => effectiveColSet.has(c.id)),
+    [effectiveColSet],
+  );
+
+  const toggleCol = (id: CrateColId, checked: boolean) => {
+    if (id === 'track') return;
+    setVisibleColIds((cur) => {
+      const next = checked
+        ? (cur.includes(id) ? cur : [...cur, id])
+        : cur.filter((c) => c !== id);
+      lsSet(COLS_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
+  const resetCols = () => {
+    setVisibleColIds(DEFAULT_VISIBLE_COL_IDS);
+    lsSet(COLS_STORAGE_KEY, DEFAULT_VISIBLE_COL_IDS);
+  };
 
   useEffect(() => {
     if (activeId && !visible.some((t) => t.id === activeId)) {
@@ -175,15 +321,15 @@ const LibraryPage: React.FC = () => {
     }
   }, [activeId]);
 
-  const changeFilters = useCallback((f: CrateFilters) => { setFilters(f); setQuery(f.q); setLimit(FIRST_BATCH); setNewFrom(null); }, []);
+  const changeFilters = useCallback((f: CrateFilters) => { setFilters(f); setQuery(f.q); setLimit(firstBatch); setNewFrom(null); }, [firstBatch]);
   const toggleIdle = (id: IdleBand, label: string) => {
     const on = !idle.includes(id);
     setIdle((cur) => (on ? [...cur, id] : cur.filter((b) => b !== id)));
-    setLimit(FIRST_BATCH); setNewFrom(null);
+    setLimit(firstBatch); setNewFrom(null);
     say(`Not played in ${label} ${on ? 'on' : 'off'}`);
   };
   const clearIdle = () => {
-    setIdle([]); setLimit(FIRST_BATCH); setNewFrom(null);
+    setIdle([]); setLimit(firstBatch); setNewFrom(null);
     document.querySelector<HTMLButtonElement>('#idle-chips .sn-filter-chip')?.focus();
   };
   const onSort = (key: SortKey, label: string) => {
@@ -231,14 +377,14 @@ const LibraryPage: React.FC = () => {
   const buildFromCrate = () => {
     const p = filtersToParams(filters);
     p.set('pool', 'crate');
-    navigate(`/sets?${p.toString()}`);
+    void navigate(`/sets?${p.toString()}`);
   };
 
   const keyed = tracks.filter((t) => t.k && t.bpm).length;
   const review = tracks.filter((t) => t.rev).length;
   const lastRun = lib?.runs?.[lib.runs.length - 1];
   const weekAgo = lib ? new Date((generated ?? new Date()).getTime() - 7 * 86400000) : null;
-  const thisWeek = weekAgo ? tracks.filter((t) => { const d = melbourneStamp(t.last, SN.format.time); return d && d >= weekAgo; }) : [];
+  const thisWeek = weekAgo ? tracks.filter((t) => { const d = melbourneStamp(t.last, (x) => SN.format.time(x)); return d && d >= weekAgo; }) : [];
   const weekShows = new Set(thisWeek.flatMap((t) => t.src)).size;
   const highRot = tracks.filter((t) => t.rot === 1).length, stdRot = tracks.filter((t) => t.rot === 2).length, vault = tracks.filter((t) => t.rot === 3).length;
   const firstPlay = tracks.reduce<string | null>((a, t) => (t.first && (!a || t.first < a) ? t.first : a), null);
@@ -276,6 +422,23 @@ const LibraryPage: React.FC = () => {
     filters.q ? `search “${filters.q}”` : null,
     idle.length ? idleFilterLabel(idle) : null,
   ].filter(Boolean).join(' and ');
+
+  const renderCell = (c: CrateColDef, t: LibraryTrack, name: string) => {
+    switch (c.id) {
+      case 'e': return <td key={c.id} data-label={c.label}><EnergyBar value={t.e} /></td>;
+      case 'track': return <td key={c.id} className="sn-data-table__track"><TrackCell t={t} /></td>;
+      case 'bpm': return <td key={c.id} className="num" data-label={c.label}><Bpm value={t.bpm} /></td>;
+      case 'k': return <td key={c.id} data-label={c.label}><KeyBadge value={t.k} /></td>;
+      case 'p': return <td key={c.id} data-label={c.label}>{t.p ? <span className="sn-tag sn-category-tag">{pillarLabel(t.p)}</span> : <span className="sn-none">–</span>}</td>;
+      case 'rot': return <td key={c.id} data-label={c.label}><RotationTag rot={t.rot} /></td>;
+      case 'src': return <td key={c.id} className="num" data-label={c.label}><Heard t={t} /></td>;
+      case 'last': return <td key={c.id} className="num" data-label={c.label}><LastHeard d={t.last} /></td>;
+      case 'idle': return <td key={c.id} className="num" data-label={c.label}><IdleWeeks d={t.last} today={today} /></td>;
+      case 'sources': return <td key={c.id} data-label={c.label}><SourcesCell t={t} /></td>;
+      case 'preview': return <td key={c.id} className="sn-ml-preview" data-label={c.label}><LibraryRowPreview trackId={t.id} title={name} /></td>;
+      default: return null;
+    }
+  };
 
   return (
     <main className="sn-page__main" id="main" tabIndex={-1}>
@@ -355,14 +518,37 @@ const LibraryPage: React.FC = () => {
       )}
 
       {showBanner ? (
-        <Banner status="warn" title="Sets are shaped on energy alone." dismissLabel="key and BPM notice" onDismiss={() => { setBannerGone(keyed); lsSet(bannerKey('library'), keyed); document.querySelector<HTMLElement>('#main h1')?.focus(); }}>
-          {keyed === 0 ? 'None of the' : `Only ${SN.format.count(keyed)} of the`} {SN.format.count(tracks.length)} tracks {keyed === 0 ? 'has' : 'have'} a key and BPM yet, so key moves show as unknown. TIDAL and Deezer don’t supply key or BPM; they fill in once a key and BPM source is added to the weekly run.
-        </Banner>
+        <div className="sn-banner" data-status="warn">
+          <span className="sn-banner__icon"><SnIcon name="triangle-alert" /></span>
+          <div className="sn-banner__body">
+            <p className="sn-banner__content" id={bannerContentId}>
+              <span className="sn-banner__title">Sets are shaped on energy alone.</span>{' '}
+              {keyed === 0 ? 'None of the' : `Only ${SN.format.count(keyed)} of the`} {SN.format.count(tracks.length)} tracks {keyed === 0 ? 'has' : 'have'} a key and BPM yet.
+              {bannerMore ? ' Key moves show as unknown. TIDAL and Deezer don’t supply key or BPM; they fill in once a key and BPM source is added to the weekly run.' : null}
+            </p>
+            <div className="sn-banner__actions">
+              <button
+                className="sn-btn sn-btn--sm"
+                type="button"
+                aria-expanded={bannerMore}
+                aria-controls={bannerContentId}
+                onClick={() => setBannerMore((m) => !m)}
+              >
+                {bannerMore ? 'Show less' : 'Show more'}
+              </button>
+            </div>
+          </div>
+          <button
+            className="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-banner__dismiss"
+            type="button"
+            aria-label="Dismiss: key and BPM notice"
+            onClick={() => { setBannerGone(keyed); lsSet(bannerKey('library'), keyed); document.querySelector<HTMLElement>('#main h1')?.focus(); }}
+          >
+            <SnIcon name="x" />
+          </button>
+        </div>
       ) : null}
 
-      <DiscoveryBanner tracks={rows} />
-
-      <div className="body-s" style={{ textAlign: "center", color: "var(--fg-2)", padding: "var(--space-4)", marginBottom: "var(--space-4)" }}>Data from MusicBrainz (musicbrainz.org); tags CC BY-NC-SA 3.0</div>
       <div className="sn-page-library__body">
         <CrateFilterRail
           tracks={tracks}
@@ -401,6 +587,65 @@ const LibraryPage: React.FC = () => {
               <span className="sn-data-table__count" aria-live="polite">
                 {lib ? `${SN.format.count(rows.length)} of ${SN.format.count(tracks.length)} tracks · showing ${SN.format.count(visible.length)}` : 'Loading the crate…'}
               </span>
+              <div className="sn-data-table__bar-end">
+                <div className="sn-data-table__chooser" ref={chooserRef}>
+                  <button
+                    ref={chooserBtnRef}
+                    className="sn-btn sn-btn--sm"
+                    type="button"
+                    aria-expanded={chooserOpen}
+                    aria-controls={chooserPopId}
+                    onClick={() => setChooserOpen((o) => !o)}
+                  >
+                    <SnIcon name="sliders-horizontal" />
+                    <span>Columns</span>
+                    <span className="sn-dim sn-mono">{visibleCols.length}/{CRATE_COLS.length}</span>
+                  </button>
+                  <div
+                    className="sn-data-table__chooser-pop"
+                    id={chooserPopId}
+                    hidden={!chooserOpen}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setChooserOpen(false);
+                        chooserBtnRef.current?.focus();
+                      }
+                    }}
+                  >
+                    <fieldset>
+                      <legend>Shown by default</legend>
+                      {CRATE_COLS.filter((c) => c.defaultVisible).map((c) => (
+                        <label key={c.id} className="sn-check">
+                          <input
+                            type="checkbox"
+                            checked={effectiveColSet.has(c.id)}
+                            disabled={c.fixed}
+                            onChange={(e) => toggleCol(c.id, e.target.checked)}
+                          />
+                          <span>{c.label}{c.fixed ? <span className="sn-dim"> (always shown)</span> : null}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    <fieldset>
+                      <legend>Optional</legend>
+                      {CRATE_COLS.filter((c) => !c.defaultVisible).map((c) => (
+                        <label key={c.id} className="sn-check">
+                          <input
+                            type="checkbox"
+                            checked={effectiveColSet.has(c.id)}
+                            onChange={(e) => toggleCol(c.id, e.target.checked)}
+                          />
+                          <span>{c.label}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    <button className="sn-btn sn-btn--quiet sn-btn--sm" type="button" onClick={resetCols}>
+                      Reset to default
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div className="sn-tablebox sn-data-table__box" {...boxProps}>
               <p className="sn-sr" aria-live="polite">{announcement}</p>
@@ -408,20 +653,27 @@ const LibraryPage: React.FC = () => {
                 <caption className="sn-sr">Crate, {SN.format.count(visible.length)} of {SN.format.count(rows.length)} matching tracks. Column headers with buttons are sortable.</caption>
                 <thead>
                   <tr>
-                    {COLS.map((c) => (
-                      <th key={c.id} scope="col" className={c.num ? 'num' : undefined} data-sortable="" aria-sort={sort.key === c.id ? sort.dir : undefined}>
-                        <button type="button" onClick={() => onSort(c.id, c.label)} disabled={!lib}>{c.label}</button>
-                      </th>
-                    ))}
-                    <th scope="col" className="num">Not played</th>
-                    <th scope="col"><span className="sn-sr">Preview</span></th>
+                    {visibleCols.map((c) => {
+                      const sortKey = c.sortKey;
+                      if (sortKey) {
+                        return (
+                          <th key={c.id} scope="col" className={c.num ? 'num' : undefined} data-sortable="" aria-sort={sort.key === sortKey ? sort.dir : undefined}>
+                            <button type="button" onClick={() => onSort(sortKey, c.label)} disabled={!lib}>{c.label}</button>
+                          </th>
+                        );
+                      }
+                      if (c.id === 'preview') {
+                        return <th key={c.id} scope="col"><span className="sn-sr">{c.label}</span></th>;
+                      }
+                      return <th key={c.id} scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>;
+                    })}
                     <th scope="col" className="sn-data-table__actions"><span className="sn-sr">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {error ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={COLS.length + 3}>
+                      <td colSpan={visibleCols.length + 1}>
                         <section className="sn-error-state sn-error-state--panel" data-status="warn" role="alert" aria-labelledby="crate-err">
                           <div className="sn-error-state__icon"><SnIcon name="cloud-off" /></div>
                           <h3 className="sn-error-state__title" id="crate-err">The library file didn’t load</h3>
@@ -434,17 +686,24 @@ const LibraryPage: React.FC = () => {
                   ) : !lib ? (
                     [0, 1, 2, 3, 4].map((i) => (
                       <tr className="sn-data-table__skel" aria-hidden="true" key={i}>
-                        <td><span className="sn-skel" style={{ ['--w' as string]: '96px', ['--h' as string]: '10px' }} /></td>
-                        <td className="sn-data-table__track"><span className="sn-loading-state__lines"><span className="sn-skel" style={{ ['--w' as string]: '220px', ['--h' as string]: '12px' }} /><span className="sn-skel" style={{ ['--w' as string]: '140px', ['--h' as string]: '10px' }} /></span></td>
-                        {COLS.slice(2).map((c) => <td key={c.id}><span className="sn-skel" style={{ ['--w' as string]: '40px', ['--h' as string]: '10px' }} /></td>)}
-                        <td />
-                        <td />
-                        <td />
+                        {visibleCols.map((c) => (
+                          c.id === 'track' ? (
+                            <td key={c.id} className="sn-data-table__track">
+                              <span className="sn-loading-state__lines">
+                                <span className="sn-skel" style={{ ['--w' as string]: '220px', ['--h' as string]: '12px' }} />
+                                <span className="sn-skel" style={{ ['--w' as string]: '140px', ['--h' as string]: '10px' }} />
+                              </span>
+                            </td>
+                          ) : (
+                            <td key={c.id}><span className="sn-skel" style={{ ['--w' as string]: c.id === 'e' ? '96px' : '40px', ['--h' as string]: '10px' }} /></td>
+                          )
+                        ))}
+                        <td className="sn-data-table__actions" />
                       </tr>
                     ))
                   ) : tracks.length === 0 ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={COLS.length + 3}>
+                      <td colSpan={visibleCols.length + 1}>
                         <EmptyState
                           icon="list-music"
                           title="The library has not been imported yet"
@@ -456,7 +715,7 @@ const LibraryPage: React.FC = () => {
                     </tr>
                   ) : visible.length === 0 ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={COLS.length + 3}>
+                      <td colSpan={visibleCols.length + 1}>
                         <EmptyState
                           icon="funnel"
                           title="No tracks match these filters"
@@ -477,17 +736,8 @@ const LibraryPage: React.FC = () => {
                     visible.map((t, i) => {
                       const name = `${t.a} – ${t.t}`;
                       return (
-                        <tr key={t.id} data-id={t.id} data-active={activeId === t.id ? '' : undefined} data-flag={t.rev ? '' : undefined} data-row={i} tabIndex={i >= FIRST_BATCH ? -1 : undefined} className={newFrom != null && i >= newFrom ? 'sn-show-more__new' : undefined}>
-                          <td data-label="Energy"><EnergyBar value={t.e} /></td>
-                          <td className="sn-data-table__track"><TrackCell t={t} /></td>
-                          <td className="num" data-label="BPM"><Bpm value={t.bpm} /></td>
-                          <td data-label="Key"><KeyBadge value={t.k} /></td>
-                          <td data-label="Pillar">{t.p ? <span className="sn-tag sn-category-tag">{pillarLabel(t.p)}</span> : <span className="sn-none">–</span>}</td>
-                          <td data-label="Rotation"><RotationTag rot={t.rot} /></td>
-                          <td className="num" data-label="Heard"><Heard t={t} /></td>
-                          <td className="num" data-label="Last heard"><LastHeard d={t.last} /></td>
-                          <td className="num" data-label="Not played"><IdleWeeks d={t.last} today={today} /></td>
-                          <td className="sn-ml-preview" data-label="Preview"><LibraryRowPreview trackId={t.id} title={name} /></td>
+                        <tr key={t.id} data-id={t.id} data-active={activeId === t.id ? '' : undefined} data-flag={t.rev ? '' : undefined} data-row={i} tabIndex={i >= firstBatch ? -1 : undefined} className={newFrom != null && i >= newFrom ? 'sn-show-more__new' : undefined}>
+                          {visibleCols.map((c) => renderCell(c, t, name))}
                           <td className="sn-data-table__actions">
                             <TargetActionButton track={t} />
                             <button className="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" aria-label={`Add ${name} to set`} title={`Add ${name} to set`} onClick={() => addToSet(t)}>
@@ -508,10 +758,10 @@ const LibraryPage: React.FC = () => {
               <span className="sn-show-more__count" role="status">Showing <b>{SN.format.count(visible.length)}</b> of <b>{SN.format.count(rows.length)}</b> tracks</span>
               {rows.length > visible.length ? (
                 <div className="sn-show-more__actions">
-                  <button className="sn-btn sn-btn--sm" type="button" onClick={() => { setFocusRow(limit); setNewFrom(limit); setLimit((l) => l + NEXT_BATCH); }}>
-                    {rows.length - visible.length <= NEXT_BATCH ? `Show the last ${SN.format.count(rows.length - visible.length)}` : `Show ${SN.format.count(NEXT_BATCH)} more`}
+                  <button className="sn-btn sn-btn--sm" type="button" onClick={() => { setFocusRow(limit); setNewFrom(limit); setLimit((l) => l + nextBatch); }}>
+                    {rows.length - visible.length <= nextBatch ? `Show the last ${SN.format.count(rows.length - visible.length)}` : `Show ${SN.format.count(nextBatch)} more`}
                   </button>
-                  {rows.length <= 2000 && rows.length - visible.length > NEXT_BATCH ? (
+                  {rows.length <= 2000 && rows.length - visible.length > nextBatch ? (
                     <button className="sn-btn sn-btn--sm sn-btn--quiet" type="button" onClick={() => { setFocusRow(limit); setNewFrom(limit); setLimit(rows.length); }}>Show all {SN.format.count(rows.length)}</button>
                   ) : null}
                 </div>
@@ -520,6 +770,8 @@ const LibraryPage: React.FC = () => {
           ) : null}
         </div>
       </div>
+      <DiscoveryBanner tracks={rows} />
+      <div className="sn-attribution body-s">Data from MusicBrainz (musicbrainz.org); tags CC BY-NC-SA 3.0</div>
       {liveNode}
       {region}
     </main>

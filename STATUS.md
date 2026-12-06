@@ -3888,3 +3888,21 @@ Nothing for Markus. Twelve tasks are Ready in the agent queue: WQ00230 to WQ0024
 - Checks passed: `python -m py_compile` on all 10 `.py` files in `services/browser-collector`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt55-tests-integration-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
 - Next task: Wave 9 next smallest unratcheted modules.
 <!-- SLOT:CMT56 END -->
+
+<!-- SLOT:IR-FIXES-20261206 BEGIN -->
+### IR-FIXES-20261206 — Interface review remediation, PR merges, and full E2E verification (completed 2026-12-06)
+- Scope:
+  - Merged all 15 mergeable open PRs (`#1`–`#15`) on `zvirb/songnodes` and closed superseded PR `#16`; merged `origin/main` (`cd5a5b79`) into local `main` (`cf83c7d5`) preserving the latest synced design system, local data-flow docs, and applied queue features.
+  - Completed and independently integrated 10 queue tasks via proposal-only builder subagents + `agy-int-20261206`: `WQ00259` (`UNIT2`, `lexiconTrie.test.ts`), `WQ00231` (`IR2`, `CamelotPage.tsx`, `TrackDetailPage.tsx`), `WQ00232` (`IR3`, `BuyListPage.tsx`, `ReviewQueuePage.tsx`, `RunsPage.tsx`), `WQ00234` (`IR5`, `LibraryPage.tsx`, `DiscoveryBanner.tsx`), `WQ00240` (`IR8`, `CamelotPage.tsx`, `LibraryPage.tsx`), `WQ00239` (`IR7`, `BuyListPage.tsx`), `WQ00257` (`E2E2`, `accessibility.spec.ts`), `WQ00248` (`FP2`, `BuyListPage.tsx`, `LibraryPage.tsx`, `musicLibrary.css`), `WQ00265` (`E2E3`, `routes.smoke.spec.ts`), and `WQ00266` (`E2E4`, `DataTable.tsx`, `DataTable.test.tsx`, `RunsPage.tsx`). Retired `WQ00258` (`UNIT1`, resolved upstream by `CMT84`); `WQ00256` (`E2E1`, `all-pages.spec.ts`) already applied.
+  - Updated `scripts/e2e-docker.sh` Playwright image to `v1.65.1-noble` to match `@playwright/test ^1.65.1`.
+- Checks passed on applied tree + rebuilt dev stack (`http://127.0.0.1:3006/`):
+  - `python -X utf8 scripts/check_design_system.py --check --strict` (exit 0)
+  - `scripts/sync-design-system.sh --check` (exit 0; frontend copy in sync)
+  - `cd frontend && npm run type-check` (exit 0)
+  - `cd frontend && npm run lint` (exit 0, 0 errors)
+  - `cd frontend && npm run test:unit` (80/80 files, 723/723 tests passed)
+  - Docker Playwright E2E (`scripts/e2e-docker.sh --project=chromium`): `design-rules` + `routes.smoke` 87/87 passed, `all-pages -g "/pipeline/runs"` 3/3 passed (dark/light/booth), plus Phase 3 `accessibility` 20/20 and `shell` 6/6.
+  - `queue.py validate`, `queue.py audit`, `queue.py git-check` (`safe: true`), and `monitor_refresh.py` all exit 0.
+- Unresolved issues: None for the interface review test failures; concurrent unstaged workspace files (`plan/agent-queue/CURRENT-RULES.md`, `GOVERNANCE.md`, `_archive/GOVERNANCE.pre-vmhygiene-061226.md.txt`, `imports/2026-12-06-ds-coverage/`, `scripts/capture_stack_fixtures.py`) left untouched.
+- Next task: Continue remaining Ready items in `plan/agent-queue/qdb/queue.db` (44 open).
+<!-- SLOT:IR-FIXES-20261206 END -->

@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+      "proposed": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3",
+      "baseline": "361eba35807acde613eec4066e1ca50968feb068a1240871e07d080918d2f1f8"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+      "proposed": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b",
+      "baseline": "f3503eb23d7361d57295cdf4669456ee0b50d22e864f351ae4eca6fef1aa3205"
+    },
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.tsx",
+      "proposed": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d",
+      "baseline": "b2b2fbda004de84f13a170c9f923cefca1243155e0379ef9b8a1941724c87d93"
+    }
+  ],
+  "review": "Criteria review: (1) Verified current design system tokens/sn-* classes used, design-system/ untouched; (2) BuyListPage, ReviewQueuePage, RunsPage all use PageHeader from shell/PageParts.tsx with module band linking to /library or /pipeline and '\u203a Buy list', '\u203a Review queue', '\u203a Run history'; (3) Back to library / Back to health removed, actions sit in PageHeader actions slot; (4) ReviewQueuePage sets AppHeader title 'Library: Review queue'; (5) BuyListPage uses sn-page__main so h1 left edge at 1440px is 52px matching /library; (6) verify gates passed exit 0, unit tests 79/79 passed, oxlint 31 warnings vs 39 baseline (0 errors), Q031 screenshots at plan/agent-queue/reports/agy-b-wq00232-20261206/shot-{library-buy,library-review,pipeline-runs}-{390,1440}.png.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "3f28c4f69c0d4916a25d501dfaa3e085",
+    "agent": "agy-int-20261206",
+    "claim": "3edf7174fec34da4b32882e04af11aeb",
+    "tested": "2026-12-06T01:14:47.614347+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\7d5107f07c",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+        "proposed": "d95e30bcb7c2294724b757eb11c8cf9fc9673aa1f3b9558ccabe99ab5d9655a3",
+        "baseline": "361eba35807acde613eec4066e1ca50968feb068a1240871e07d080918d2f1f8"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+        "proposed": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b",
+        "baseline": "f3503eb23d7361d57295cdf4669456ee0b50d22e864f351ae4eca6fef1aa3205"
+      },
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.tsx",
+        "proposed": "1f0b48b5648043365c3c8582aaae8912ae38cd85e4741f127857d310d472c18d",
+        "baseline": "b2b2fbda004de84f13a170c9f923cefca1243155e0379ef9b8a1941724c87d93"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T01:15:43.314401+00:00",
+  "deployed": false
+}

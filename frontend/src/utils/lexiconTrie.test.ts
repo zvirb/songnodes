@@ -63,17 +63,20 @@ describe('LexiconTrie', () => {
     expect(results[1].word).toBe('B-52s');
   });
 
-  it('supports bulk insertion efficiently', () => {
-    const start = performance.now();
+  it('supports bulk insertion of 5000 words', () => {
     const words = Array.from({ length: 5000 }, (_, i) => `word${i}`);
     trie.insertBatch(words);
-    const end = performance.now();
 
-    expect(end - start).toBeLessThan(50);
+    const allMatches = trie.searchPrefix('word', words.length + 1);
+    expect(allMatches).toHaveLength(5000);
 
-    const results = trie.searchPrefix('word123');
-    expect(results.length).toBeGreaterThan(0);
-    expect(results[0].word).toBe('word123');
+    const insertedSet = new Set(allMatches.map(result => result.word));
+    expect(insertedSet.size).toBe(5000);
+    expect(words.every(word => insertedSet.has(word))).toBe(true);
+
+    expect(trie.searchPrefix('word0')[0].word).toBe('word0');
+    expect(trie.searchPrefix('word123')[0].word).toBe('word123');
+    expect(trie.searchPrefix('word4999')[0].word).toBe('word4999');
   });
 
   it('clears correctly', () => {

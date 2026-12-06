@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/accessibility.spec.ts",
+      "proposed": "cc8f7b8f00efc6ba0db2bc5ccd1a451db8e2eb967898243024f09c56bbf2cbe8",
+      "baseline": "f5f7b31086abdbfd022898abf813013151de69bd83c04c0d4f8237aa5932e259"
+    }
+  ],
+  "review": "Criteria review: (1) Root cause named with measurements on live stack http://127.0.0.1:3006/library dark: all requests settled (pendingAtEnd=[]), 150 rows / 11,996 DOM nodes, AxeBuilder.analyze() took 14.6-20.4s, total 17.2-29.5s bare Chromium and >30s under SwiftShader (default 30,000ms Playwright timeout vs 180,000ms in all-pages.spec.ts); (2) Fixed test timeout in accessibility.spec.ts (test.setTimeout(180000);); (3) Patched accessibility.spec.ts passed 20/20 Chromium tests against http://127.0.0.1:3006 (/library dark 1.1m, 0 axe violations), verify gates passed exit 0; will also be re-run in Phase 3 full E2E after stack rebuild.",
+  "reviewer": "agy-int-20261206",
+  "verification": {
+    "proposal": "28d534bb00e74f46a53a77a9da77361f",
+    "agent": "agy-int-20261206",
+    "claim": "11b215d1a853449aad1ea8ada991e385",
+    "tested": "2026-12-06T01:49:33.665342+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\ea8a790fd5",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/accessibility.spec.ts",
+        "proposed": "cc8f7b8f00efc6ba0db2bc5ccd1a451db8e2eb967898243024f09c56bbf2cbe8",
+        "baseline": "f5f7b31086abdbfd022898abf813013151de69bd83c04c0d4f8237aa5932e259"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T01:50:02.546836+00:00",
+  "deployed": false
+}
