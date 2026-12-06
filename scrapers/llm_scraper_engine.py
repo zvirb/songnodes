@@ -12,7 +12,6 @@ from bs4 import BeautifulSoup
 import os
 import time
 
-# Optional LLM imports with graceful fallback
 try:
     import openai
     OPENAI_AVAILABLE = True
@@ -61,7 +60,6 @@ class LLMScraperEngine:
         self.provider = provider
         self.client = None
         self.api_key = None
-        # Auto-detect Ollama URL based on environment
         if ollama_url:
             self.ollama_url = ollama_url
         else:
@@ -74,14 +72,13 @@ class LLMScraperEngine:
                 self.ollama_url = "http://ollama:11434"
             else:
                 self.ollama_url = "http://localhost:11434"
-        self.ollama_model = "llama3.2:3b"  # Default model
+        self.ollama_model = "llama3.2:3b"
 
         if provider == "ollama" and REQUESTS_AVAILABLE:
-            # Test Ollama connection
             try:
                 response = requests.get(f"{self.ollama_url}/api/tags", timeout=5)
                 if response.status_code == 200:
-                    self.client = "ollama"  # Mark as available
+                    self.client = "ollama"
                     logger.info(f"Connected to Ollama at {self.ollama_url}")
                 else:
                     logger.warning(f"Ollama not available at {self.ollama_url}")
@@ -98,7 +95,6 @@ class LLMScraperEngine:
                 self.client = Anthropic(api_key=self.api_key)
 
         if not self.client:
-            # Fallback to pattern matching
             logger.info("No LLM client available, using pattern-based extraction")
 
         self.max_iterations = 5
@@ -117,9 +113,7 @@ class LLMScraperEngine:
             "data_patterns": []
         }
 
-        # Find patterns based on target data type
         if "tracklist" in target_data.lower():
-            # Look for tracklist patterns
             patterns = [
                 r'class=["\'].*track.*["\']',
                 r'class=["\'].*song.*["\']',
@@ -138,7 +132,6 @@ class LLMScraperEngine:
                     })
 
         elif "artist" in target_data.lower():
-            # Look for artist patterns
             patterns = [
                 r'class=["\'].*artist.*["\']',
                 r'class=["\'].*performer.*["\']',
@@ -153,7 +146,6 @@ class LLMScraperEngine:
                         "count": len(matches)
                     })
 
-        # Find likely data containers
         for element in soup.find_all(['div', 'ul', 'table', 'article', 'section']):
             if element.get('class'):
                 classes = ' '.join(element.get('class'))
@@ -182,7 +174,6 @@ class LLMScraperEngine:
     def _generate_with_ollama(self, html: str, target_data: str, previous_attempts: List[Dict] = None) -> Dict[str, Any]:
         """Generate extraction logic using Ollama"""
         try:
-            # Truncate HTML if too long
             html_snippet = html[:4000] if len(html) > 4000 else html
 
             prompt = f"""You are an expert web scraper. Analyze this HTML and generate extraction logic for {target_data}.
@@ -203,7 +194,6 @@ Respond with valid JSON only:
 
 Focus on finding the most specific selectors that target {target_data}."""
 
-            # Make request to Ollama
             response = requests.post(
                 f"{self.ollama_url}/api/generate",
                 json={
@@ -222,17 +212,13 @@ Focus on finding the most specific selectors that target {target_data}."""
                 result = response.json()
                 response_text = result.get("response", "")
 
-                # Try to extract JSON from response
                 try:
-                    # Look for JSON in the response
                     import re
-                    # More robust JSON extraction
                     json_matches = re.findall(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', response_text, re.DOTALL)
 
                     for json_text in json_matches:
                         try:
                             extraction_logic = json.loads(json_text)
-                            # Validate it has expected keys
                             if 'css_selectors' in extraction_logic or 'regex_patterns' in extraction_logic:
                                 logger.info("Ollama generated extraction logic successfully")
                                 return extraction_logic
@@ -256,7 +242,6 @@ Focus on finding the most specific selectors that target {target_data}."""
     def _generate_with_openai(self, html: str, target_data: str, previous_attempts: List[Dict] = None) -> Dict[str, Any]:
         """Generate extraction logic using OpenAI"""
         try:
-            # Truncate HTML if too long
             html_snippet = html[:8000] if len(html) > 8000 else html
 
             prompt = f"""
@@ -296,7 +281,6 @@ Focus on finding the most specific selectors that target {target_data}."""
     def _generate_with_anthropic(self, html: str, target_data: str, previous_attempts: List[Dict] = None) -> Dict[str, Any]:
         """Generate extraction logic using Anthropic Claude"""
         try:
-            # Truncate HTML if too long
             html_snippet = html[:8000] if len(html) > 8000 else html
 
             prompt = f"""
@@ -335,7 +319,6 @@ Focus on finding the most specific selectors that target {target_data}."""
     def _generate_with_patterns(self, html: str, target_data: str) -> Dict[str, Any]:
         """Fallback pattern-based generation"""
 
-        # Common patterns for music data
         if "tracklist" in target_data.lower() or "1001" in target_data.lower():
             return {
                 "css_selectors": [
@@ -417,13 +400,12 @@ Focus on finding the most specific selectors that target {target_data}."""
                         "data_attributes": {k: v for k, v in elem.attrs.items() if k.startswith('data-')}
                     }
 
-                    # Filter out empty results
                     if data["text"] or data["href"]:
                         results.append(data)
 
                 if results:
                     logger.info(f"CSS selector '{selector}' found {len(results)} items")
-                    break  # Use first successful selector
+                    break
 
             except Exception as e:
                 logger.debug(f"CSS selector '{selector}' failed: {e}")
@@ -463,11 +445,9 @@ Focus on finding the most specific selectors that target {target_data}."""
         if not data:
             return False, 0.0
 
-        # Check for expected data patterns
         confidence = 0.0
 
         if "tracklist" in target_data.lower():
-            # Check for tracklist URLs
             has_urls = any((item.get('href') or '').count('/tracklist/') > 0 for item in data)
             has_text = any(len(item.get('text', '')) > 3 for item in data)
 
@@ -475,11 +455,10 @@ Focus on finding the most specific selectors that target {target_data}."""
                 confidence += 0.5
             if has_text:
                 confidence += 0.3
-            if len(data) > 5:  # Multiple items suggest a list
+            if len(data) > 5:
                 confidence += 0.2
 
         elif "artist" in target_data.lower():
-            # Check for artist names
             has_names = any(len(item.get('text', '')) > 2 for item in data)
             if has_names:
                 confidence += 0.7
@@ -487,11 +466,10 @@ Focus on finding the most specific selectors that target {target_data}."""
                 confidence += 0.3
 
         elif "setlist" in target_data.lower():
-            # Check for song names
             has_songs = any(len(item.get('text', '')) > 2 for item in data)
             if has_songs:
                 confidence += 0.6
-            if len(data) > 3:  # Setlists usually have multiple songs
+            if len(data) > 3:
                 confidence += 0.4
 
         is_valid = confidence >= self.confidence_threshold
@@ -508,10 +486,8 @@ Focus on finding the most specific selectors that target {target_data}."""
         for iteration in range(self.max_iterations):
             logger.info(f"Extraction iteration {iteration + 1}/{self.max_iterations} for {target_data}")
 
-            # Generate extraction logic
             logic = self.generate_extraction_logic(html, target_data, attempts)
 
-            # Try CSS selectors first
             if logic.get("css_selectors"):
                 css_data = self.extract_with_css(html, logic["css_selectors"])
                 is_valid, confidence = self.validate_extraction(css_data, target_data)
@@ -531,12 +507,11 @@ Focus on finding the most specific selectors that target {target_data}."""
 
                 attempts.append({
                     "method": "css_selectors",
-                    "selectors": logic["css_selectors"][:3],  # Log first 3 tried
+                    "selectors": logic["css_selectors"][:3],
                     "result_count": len(css_data),
                     "confidence": confidence
                 })
 
-            # Try regex patterns
             if logic.get("regex_patterns"):
                 regex_data = self.extract_with_regex(html, logic["regex_patterns"])
                 is_valid, confidence = self.validate_extraction(regex_data, target_data)
@@ -556,18 +531,16 @@ Focus on finding the most specific selectors that target {target_data}."""
 
                 attempts.append({
                     "method": "regex_patterns",
-                    "patterns": logic["regex_patterns"][:2],  # Log first 2 tried
+                    "patterns": logic["regex_patterns"][:2],
                     "result_count": len(regex_data),
                     "confidence": confidence
                 })
 
-            # Add delay between iterations
             if iteration < self.max_iterations - 1:
                 time.sleep(0.5)
 
-        # Return best attempt even if not meeting threshold
         return ExtractionResult(
-            success=best_confidence > 0.3,  # Lower threshold for partial success
+            success=best_confidence > 0.3,
             data=best_result or [],
             confidence=best_confidence,
             extraction_method="best_attempt",
@@ -601,13 +574,12 @@ Focus on finding the most specific selectors that target {target_data}."""
         return result
 
 
-# Integration helper for Scrapy spiders
 class ScrapyLLMExtractor:
     """Helper class to integrate LLM extraction with Scrapy spiders"""
 
     def __init__(self, spider_name: str):
         self.spider_name = spider_name
-        self.engine = LLMScraperEngine(provider="ollama")  # Use local Ollama
+        self.engine = LLMScraperEngine(provider="ollama")
 
     def extract_tracklists(self, response) -> List[str]:
         """Extract tracklist URLs from a response"""
@@ -615,7 +587,6 @@ class ScrapyLLMExtractor:
         result = self.engine.iterative_extraction(html, f"tracklist URLs for {self.spider_name}")
 
         if result.success:
-            # Return just the URLs
             return [item.get('href') for item in result.data if item.get('href')]
         else:
             logger.warning(f"LLM extraction failed for {self.spider_name}: {result.error_message}")
@@ -634,7 +605,6 @@ class ScrapyLLMExtractor:
 
         structured_data = self.engine.extract_structured_data(html, schema)
 
-        # Combine into track items
         tracks = []
         track_names = structured_data.get("track_names", [])
         artist_names = structured_data.get("artist_names", [])

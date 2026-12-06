@@ -24,19 +24,17 @@ from uuid import UUID
 
 import asyncpg
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Database configuration (host external port)
 DB_CONFIG = {
     'host': 'localhost',
     'port': 5433,
     'user': 'musicdb_user',
-    'password': os.environ['POSTGRES_PASSWORD'],  # from .env; never hard-coded
+    'password': os.environ['POSTGRES_PASSWORD'],
     'database': 'musicdb'
 }
 
@@ -63,12 +61,10 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
     if dry_run:
         logger.warning("DRY RUN MODE - No database writes")
 
-    # Connect to database
     logger.info("Connecting to database...")
     conn = await asyncpg.connect(**DB_CONFIG)
 
     try:
-        # Find tracks that need artist backfill
         query = """
             SELECT
                 t.id,
@@ -95,7 +91,6 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
             logger.info("No tracks need backfilling!")
             return stats
 
-        # Show sample
         logger.info("\nSample tracks:")
         for track in tracks[:5]:
             logger.info(
@@ -108,24 +103,17 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
             logger.info(f"\nWould backfill {len(tracks)} tracks")
             return stats
 
-        # Process each track
         for idx, track in enumerate(tracks, 1):
             track_id = track['id']
             spotify_id = track['spotify_id']
 
             try:
-                # Call the /enrich endpoint to re-trigger enrichment
-                # This will create artist relationships
                 logger.info(
                     f"[{idx}/{len(tracks)}] Backfilling: {track['title'][:40]}"
                 )
 
-                # ALTERNATIVE APPROACH: Call Spotify API directly to get artists
-                # Then create artist records and relationships
-                # This requires importing the SpotifyClient which may not work outside container
 
-                # SIMPLER APPROACH: Use SQL to extract artists from metadata JSONB
-                # Many tracks may already have artist data in metadata
+                # See ADR-076: backfill artists from metadata JSONB via SQL without container-only SpotifyClient
                 query_metadata = """
                     SELECT metadata FROM tracks WHERE id = $1
                 """
@@ -134,7 +122,6 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
                 if row and row['metadata']:
                     metadata = row['metadata']
 
-                    # Check if metadata has artists array
                     if 'artists' in metadata and isinstance(metadata['artists'], list):
                         for position, artist_data in enumerate(metadata['artists']):
                             artist_name = artist_data.get('name')
@@ -143,7 +130,6 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
                             if not artist_name:
                                 continue
 
-                            # Create or get artist
                             artist_result = await conn.fetchrow("""
                                 INSERT INTO artists (name, spotify_id)
                                 VALUES ($1, $2)
@@ -155,7 +141,6 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
                             artist_id = artist_result['artist_id']
                             stats['artists_created'] += 1
 
-                            # Link to track
                             await conn.execute("""
                                 INSERT INTO track_artists (track_id, artist_id, role, position)
                                 VALUES ($1, $2, 'primary', $3)
@@ -174,7 +159,6 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
 
                 stats['tracks_processed'] += 1
 
-                # Progress update
                 if idx % 100 == 0:
                     logger.info(
                         f"Progress: {idx}/{len(tracks)} tracks, "
@@ -188,7 +172,6 @@ async def backfill_artists(limit: int = None, dry_run: bool = False):
                 )
                 stats['errors'] += 1
 
-        # Summary
         logger.info("\n" + "=" * 80)
         logger.info("BACKFILL COMPLETE")
         logger.info("=" * 80)

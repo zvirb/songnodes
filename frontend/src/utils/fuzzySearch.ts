@@ -1,52 +1,32 @@
-/**
- * Fuzzy Search Utilities using Fuse.js
- *
- * Provides intelligent search across tracks with:
- * - Typo tolerance
- * - Multi-field searching
- * - Weighted scoring
- * - Advanced filtering
- */
 
 import Fuse, { type FuseResult, type IFuseOptions, type FuseResultMatch } from 'fuse.js';
 import { GraphNode, Track } from '../types';
 
 export interface SearchFilters {
-  // Text search
   query?: string;
 
-  // Genre filtering
   genres?: string[];
 
-  // BPM range
   bpmMin?: number;
   bpmMax?: number;
 
-  // Key filtering (Camelot notation)
   keys?: string[];
 
-  // Energy range (0-1)
   energyMin?: number;
   energyMax?: number;
 
-  // Mood categories
   moods?: string[];
 
-  // Release year range
   yearMin?: number;
   yearMax?: number;
 
-  // Duration range (seconds)
   durationMin?: number;
   durationMax?: number;
 
-  // Artist filtering
   artists?: string[];
 
-  // Label filtering
   labels?: string[];
 
-  // Platform-specific IDs
   hasSpotifyId?: boolean;
   hasTidalId?: boolean;
   hasYoutubeId?: boolean;
@@ -74,39 +54,31 @@ export interface SearchFacets {
   bpmRanges: FacetCount[];
 }
 
-/**
- * Advanced Fuzzy Search Engine for Tracks
- */
 export class TrackSearchEngine {
   private fuse: Fuse<GraphNode>;
   private allNodes: GraphNode[];
 
-  // Fuse.js configuration for optimal music track searching
   private static readonly FUSE_OPTIONS: IFuseOptions<GraphNode> = {
-    // Keys to search with weights (higher = more important)
     keys: [
-      { name: 'track.title', weight: 2.0 },           // Track title most important
-      { name: 'track.artist', weight: 1.5 },          // Artist name very important
-      { name: 'metadata.genre', weight: 1.0 },        // Genre important
-      { name: 'metadata.label', weight: 0.7 },        // Label moderately important
-      { name: 'metadata.remix_type', weight: 0.5 },   // Remix info helpful
-      { name: 'metadata.mood', weight: 0.8 },         // Mood helpful
+      { name: 'track.title', weight: 2.0 },
+      { name: 'track.artist', weight: 1.5 },
+      { name: 'metadata.genre', weight: 1.0 },
+      { name: 'metadata.label', weight: 0.7 },
+      { name: 'metadata.remix_type', weight: 0.5 },
+      { name: 'metadata.mood', weight: 0.8 },
     ],
 
-    // Search algorithm settings
-    threshold: 0.4,           // 0.0 = perfect match, 1.0 = match anything
-    distance: 100,            // Max distance to search
-    minMatchCharLength: 2,    // Minimum character length to match
+    threshold: 0.4,
+    distance: 100,
+    minMatchCharLength: 2,
 
-    // Features
-    includeScore: true,       // Include relevance score
-    includeMatches: true,     // Include match locations for highlighting
-    useExtendedSearch: true,  // Enable advanced query syntax
-    ignoreLocation: true,     // Search entire string, not just beginning
+    includeScore: true,
+    includeMatches: true,
+    useExtendedSearch: true,
+    ignoreLocation: true,
 
-    // Performance
-    shouldSort: true,         // Sort by relevance
-    findAllMatches: false,    // Stop at first match per key
+    shouldSort: true,
+    findAllMatches: false,
   };
 
   constructor(nodes: GraphNode[]) {
@@ -114,61 +86,39 @@ export class TrackSearchEngine {
     this.fuse = new Fuse(nodes, TrackSearchEngine.FUSE_OPTIONS);
   }
 
-  /**
-   * Update search index with new data
-   */
   updateIndex(nodes: GraphNode[]): void {
     this.allNodes = nodes;
     this.fuse.setCollection(nodes);
   }
 
-  /**
-   * Perform fuzzy search with advanced filtering
-   */
   search(
     query: string,
     filters?: SearchFilters,
     limit: number = 50
   ): SearchResult<GraphNode>[] {
-    // Apply fuzzy search first if query provided
     let results: GraphNode[];
 
     if (query && query.trim().length > 0) {
-      const fuseResults = this.fuse.search(query, { limit: limit * 2 }); // Get more for filtering
+      const fuseResults = this.fuse.search(query, { limit: limit * 2 });
       results = fuseResults.map(r => r.item);
     } else {
       results = [...this.allNodes];
     }
 
-    // Apply filters
     if (filters) {
       results = this.applyFilters(results, filters);
     }
 
-    // Limit results
     results = results.slice(0, limit);
 
-    // Convert to SearchResult format
     return results.map((item, index) => ({
       item,
-      score: 1.0 / (index + 1), // Inverse rank scoring
+      score: 1.0 / (index + 1),
       matches: [],
       highlights: []
     }));
   }
 
-  /**
-   * Advanced search with extended Fuse.js syntax
-   *
-   * Supported syntax:
-   * - "word" - Exact match
-   * - ^word - Starts with
-   * - word$ - Ends with
-   * - !word - Exclude
-   * - 'word - Include exact
-   * - word1 word2 - OR search
-   * - word1 | word2 - OR operator
-   */
   advancedSearch(
     query: string,
     filters?: SearchFilters,
@@ -183,7 +133,6 @@ export class TrackSearchEngine {
       highlights: this.extractHighlights(r.matches)
     }));
 
-    // Apply additional filters
     if (filters) {
       results = results.filter(r => this.matchesFilters(r.item, filters));
     }
@@ -191,21 +140,14 @@ export class TrackSearchEngine {
     return results.slice(0, limit);
   }
 
-  /**
-   * Apply filters to search results
-   */
   private applyFilters(nodes: GraphNode[], filters: SearchFilters): GraphNode[] {
     return nodes.filter(node => this.matchesFilters(node, filters));
   }
 
-  /**
-   * Check if node matches all filters
-   */
   private matchesFilters(node: GraphNode, filters: SearchFilters): boolean {
     const track = node.track;
     const metadata = node.metadata || {};
 
-    // Genre filter
     if (filters.genres && filters.genres.length > 0) {
       const nodeGenre = metadata.genre || track?.genre;
       if (!nodeGenre || !filters.genres.some(g => {
@@ -216,7 +158,6 @@ export class TrackSearchEngine {
       }
     }
 
-    // BPM range
     if (filters.bpmMin !== undefined || filters.bpmMax !== undefined) {
       const bpm = track?.bpm || metadata.bpm;
       if (bpm === undefined || bpm === null) return false;
@@ -224,13 +165,11 @@ export class TrackSearchEngine {
       if (filters.bpmMax !== undefined && bpm > filters.bpmMax) return false;
     }
 
-    // Key filter
     if (filters.keys && filters.keys.length > 0) {
       const key = track?.key || metadata.key || metadata.camelot_key;
       if (!key || !filters.keys.includes(key)) return false;
     }
 
-    // Energy range
     if (filters.energyMin !== undefined || filters.energyMax !== undefined) {
       const energy = metadata.energy;
       if (energy === undefined || energy === null) return false;
@@ -238,7 +177,6 @@ export class TrackSearchEngine {
       if (filters.energyMax !== undefined && energy > filters.energyMax) return false;
     }
 
-    // Mood filter
     if (filters.moods && filters.moods.length > 0) {
       const mood = metadata.mood || metadata.mood_category;
       if (!mood || !filters.moods.some(m => {
@@ -249,7 +187,6 @@ export class TrackSearchEngine {
       }
     }
 
-    // Year range
     if (filters.yearMin !== undefined || filters.yearMax !== undefined) {
       const year = track?.release_year || metadata.release_year;
       if (year === undefined || year === null) return false;
@@ -257,7 +194,6 @@ export class TrackSearchEngine {
       if (filters.yearMax !== undefined && year > filters.yearMax) return false;
     }
 
-    // Duration range
     if (filters.durationMin !== undefined || filters.durationMax !== undefined) {
       const duration = track?.duration_seconds || metadata.duration_seconds;
       if (duration === undefined || duration === null) return false;
@@ -265,7 +201,6 @@ export class TrackSearchEngine {
       if (filters.durationMax !== undefined && duration > filters.durationMax) return false;
     }
 
-    // Artist filter
     if (filters.artists && filters.artists.length > 0) {
       const artist = track?.artist || metadata.primary_artist;
       if (!artist || !filters.artists.some(a => {
@@ -276,7 +211,6 @@ export class TrackSearchEngine {
       }
     }
 
-    // Label filter
     if (filters.labels && filters.labels.length > 0) {
       const label = metadata.label;
       if (!label || !filters.labels.some(l => {
@@ -287,7 +221,6 @@ export class TrackSearchEngine {
       }
     }
 
-    // Platform ID filters
     if (filters.hasSpotifyId !== undefined) {
       const hasId = !!metadata.spotify_id;
       if (hasId !== filters.hasSpotifyId) return false;
@@ -306,9 +239,6 @@ export class TrackSearchEngine {
     return true;
   }
 
-  /**
-   * Extract highlighted text from matches
-   */
   private extractHighlights(matches?: readonly FuseResultMatch[]): string[] {
     if (!matches) return [];
 
@@ -330,9 +260,6 @@ export class TrackSearchEngine {
     });
   }
 
-  /**
-   * Generate facets for filter UI
-   */
   generateFacets(nodes?: GraphNode[]): SearchFacets {
     const dataSet = nodes || this.allNodes;
 
@@ -349,9 +276,6 @@ export class TrackSearchEngine {
     return facets;
   }
 
-  /**
-   * Count occurrences for facet generation
-   */
   private countFacet(nodes: GraphNode[], extractor: (node: GraphNode) => string | undefined): FacetCount[] {
     const counts = new Map<string, number>();
 
@@ -365,12 +289,9 @@ export class TrackSearchEngine {
     return Array.from(counts.entries())
       .map(([value, count]) => ({ value, count }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 20); // Top 20 facets
+      .slice(0, 20);
   }
 
-  /**
-   * Generate year range facets
-   */
   private generateYearRangeFacets(nodes: GraphNode[]): FacetCount[] {
     const ranges = [
       { label: '2024-2025', min: 2024, max: 2025 },
@@ -391,9 +312,6 @@ export class TrackSearchEngine {
     })).filter(r => r.count > 0);
   }
 
-  /**
-   * Generate BPM range facets
-   */
   private generateBPMRangeFacets(nodes: GraphNode[]): FacetCount[] {
     const ranges = [
       { label: '60-90 (Downtempo)', min: 60, max: 90 },
@@ -413,9 +331,6 @@ export class TrackSearchEngine {
     })).filter(r => r.count > 0);
   }
 
-  /**
-   * Get suggestions for autocomplete
-   */
   getSuggestions(query: string, limit: number = 10): string[] {
     if (!query || query.length < 2) return [];
 
@@ -433,16 +348,10 @@ export class TrackSearchEngine {
   }
 }
 
-/**
- * Create search engine instance from graph nodes
- */
 export function createSearchEngine(nodes: GraphNode[]): TrackSearchEngine {
   return new TrackSearchEngine(nodes);
 }
 
-/**
- * Highlight matching text in search results
- */
 export function highlightMatches(text: string, query: string): string {
   if (!query || query.length < 2) return text;
 

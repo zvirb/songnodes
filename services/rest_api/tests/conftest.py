@@ -7,7 +7,6 @@ import asyncpg
 from httpx import ASGITransport, AsyncClient
 from fastapi.testclient import TestClient
 
-# Import the app but prevent actual database connections
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -24,14 +23,12 @@ def mock_db_pool():
     """Mock database connection pool"""
     pool = AsyncMock(spec=asyncpg.Pool)
 
-    # Mock connection
     conn = AsyncMock()
     conn.fetch.return_value = []
     conn.fetchrow.return_value = None
     conn.fetchval.return_value = 1
     conn.execute.return_value = None
 
-    # Mock pool acquire context manager
     pool.acquire.return_value.__aenter__.return_value = conn
     pool.acquire.return_value.__aexit__.return_value = None
     pool.get_size.return_value = 10
@@ -43,12 +40,10 @@ def mock_db_pool():
 @pytest.fixture
 async def test_client(mock_db_pool) -> AsyncGenerator:
     """Create test client with mocked database"""
-    # Mock the database pool creation
     with patch('main.asyncpg.create_pool', return_value=mock_db_pool):
         with patch('main.db_pool', mock_db_pool):
             from main import app
 
-            # Override db_pool globally
             import main
             main.db_pool = mock_db_pool
 

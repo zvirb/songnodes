@@ -21,25 +21,19 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-# ============================================================================
-# RESOURCE BLOCKING CONFIGURATION
-# ============================================================================
 
-# Resource types to block (reduces bandwidth and memory by ~60%)
 BLOCKED_RESOURCE_TYPES: Set[str] = {
-    'image',       # Images (PNG, JPG, GIF, WebP)
-    'stylesheet',  # CSS files
-    'font',        # Web fonts (WOFF, TTF, etc.)
-    'media',       # Audio/video files
-    'manifest',    # Web app manifests
-    'texttrack',   # Video subtitles
-    'eventsource', # Server-sent events
-    'websocket',   # WebSocket connections (usually for chat/live updates)
+    'image',
+    'stylesheet',
+    'font',
+    'media',
+    'manifest',
+    'texttrack',
+    'eventsource',
+    'websocket',
 }
 
-# URL patterns to block (analytics, tracking, ads)
 BLOCKED_URL_PATTERNS: List[str] = [
-    # Analytics
     'google-analytics.com',
     'googletagmanager.com',
     'analytics.google.com',
@@ -48,45 +42,35 @@ BLOCKED_URL_PATTERNS: List[str] = [
     'amplitude.com',
     'hotjar.com',
 
-    # Advertising
     'doubleclick.net',
     'googlesyndication.com',
     'adservice.google.com',
     'facebook.com/tr',
     'advertising.com',
 
-    # Social media tracking
     'connect.facebook.net',
     'platform.twitter.com',
     'linkedin.com/px',
 
-    # CDNs for unnecessary resources (optional - be selective)
-    'cdn.jsdelivr.net/npm/font-awesome',  # Font icons
-    'fonts.googleapis.com',               # Google Fonts
+    'cdn.jsdelivr.net/npm/font-awesome',
+    'fonts.googleapis.com',
     'fonts.gstatic.com',
 ]
 
-# Allow list - never block these even if they match patterns
 ALLOW_LIST_PATTERNS: List[str] = [
-    # Allow API endpoints
     '/api/',
     '/graphql',
     '/v1/',
     '/v2/',
 
-    # Allow JSON data
     '.json',
 
-    # Allow critical scripts
     'react',
     'vue',
     'angular',
 ]
 
 
-# ============================================================================
-# REQUEST INTERCEPTION HANDLER
-# ============================================================================
 
 def should_abort_request(route, request) -> bool:
     """
@@ -108,26 +92,23 @@ def should_abort_request(route, request) -> bool:
     resource_type = request.resource_type
     url = request.url.lower()
 
-    # Check allow list first (highest priority)
+    # See ADR-049: check allowlist before resource-type and URL blocklists
     for pattern in ALLOW_LIST_PATTERNS:
         if pattern in url:
             route.continue_()
             return False
 
-    # Block by resource type
     if resource_type in BLOCKED_RESOURCE_TYPES:
         logger.debug(f"Blocking {resource_type}: {url[:100]}")
         route.abort()
         return True
 
-    # Block by URL pattern
     for pattern in BLOCKED_URL_PATTERNS:
         if pattern in url:
             logger.debug(f"Blocking tracking URL: {url[:100]}")
             route.abort()
             return True
 
-    # Allow all other requests
     route.continue_()
     return False
 
@@ -147,13 +128,11 @@ def should_abort_request_strict(route, request) -> bool:
     resource_type = request.resource_type
     url = request.url.lower()
 
-    # Check allow list
     for pattern in ALLOW_LIST_PATTERNS:
         if pattern in url:
             route.continue_()
             return False
 
-    # Strict: Block all images, styles, fonts, media
     strict_blocked_types = {
         'image', 'stylesheet', 'font', 'media', 'manifest',
         'texttrack', 'eventsource', 'websocket', 'other'
@@ -163,20 +142,15 @@ def should_abort_request_strict(route, request) -> bool:
         route.abort()
         return True
 
-    # Block by URL pattern (same as standard)
     for pattern in BLOCKED_URL_PATTERNS:
         if pattern in url:
             route.abort()
             return True
 
-    # Allow document, script, xhr, fetch
     route.continue_()
     return False
 
 
-# ============================================================================
-# PLAYWRIGHT PAGE METHODS GENERATORS
-# ============================================================================
 
 def page_methods_with_blocking(
     wait_selector: str = None,
@@ -205,7 +179,7 @@ def page_methods_with_blocking(
     """
     methods = []
 
-    # Set up request interception (MUST be first)
+    # See ADR-049: register route interception before navigation/wait methods
     blocker = should_abort_request_strict if strict_blocking else should_abort_request
     methods.append({
         'method': 'route',
@@ -213,7 +187,6 @@ def page_methods_with_blocking(
         'kwargs': {'handler': blocker}
     })
 
-    # Wait for selector if specified
     if wait_selector:
         methods.append({
             'method': 'wait_for_selector',
@@ -221,7 +194,6 @@ def page_methods_with_blocking(
             'kwargs': {'timeout': wait_timeout}
         })
     else:
-        # Wait for network idle (all requests finished)
         methods.append({
             'method': 'wait_for_load_state',
             'args': ['networkidle'],
@@ -259,34 +231,29 @@ def page_methods_for_spa(
     """
     methods = []
 
-    # Request blocking
     methods.append({
         'method': 'route',
         'args': ['**/*'],
         'kwargs': {'handler': should_abort_request}
     })
 
-    # Wait for main content
     methods.append({
         'method': 'wait_for_selector',
         'args': [wait_selector],
         'kwargs': {'timeout': wait_timeout}
     })
 
-    # Scroll to bottom if requested (triggers lazy loading)
     if scroll_to_bottom:
         methods.append({
             'method': 'evaluate',
             'args': ['window.scrollTo(0, document.body.scrollHeight)']
         })
 
-        # Wait for lazy-loaded content
         methods.append({
             'method': 'wait_for_timeout',
-            'args': [2000]  # 2 second wait for content to load
+            'args': [2000]
         })
 
-    # Final wait for network idle
     methods.append({
         'method': 'wait_for_load_state',
         'args': ['networkidle'],
@@ -324,34 +291,28 @@ def page_methods_for_infinite_scroll(
     """
     methods = []
 
-    # Request blocking
     methods.append({
         'method': 'route',
         'args': ['**/*'],
         'kwargs': {'handler': should_abort_request}
     })
 
-    # Wait for initial load
     methods.append({
         'method': 'wait_for_load_state',
         'args': ['networkidle']
     })
 
-    # Scroll multiple times
     for i in range(scroll_count):
-        # Scroll to bottom
         methods.append({
             'method': 'evaluate',
             'args': ['window.scrollTo(0, document.body.scrollHeight)']
         })
 
-        # Wait for content to load
         methods.append({
             'method': 'wait_for_timeout',
             'args': [scroll_pause_ms]
         })
 
-    # Wait for final selector if specified
     if final_selector:
         methods.append({
             'method': 'wait_for_selector',
@@ -362,9 +323,6 @@ def page_methods_for_infinite_scroll(
     return methods
 
 
-# ============================================================================
-# CUSTOM BLOCKING RULES
-# ============================================================================
 
 def create_custom_blocker(
     blocked_types: Set[str] = None,
@@ -399,33 +357,26 @@ def create_custom_blocker(
         resource_type = request.resource_type
         url = request.url.lower()
 
-        # Check allow list
         for pattern in allow_patterns:
             if pattern in url:
                 route.continue_()
                 return False
 
-        # Block by type
         if resource_type in blocked_types:
             route.abort()
             return True
 
-        # Block by pattern
         for pattern in blocked_patterns:
             if pattern in url:
                 route.abort()
                 return True
 
-        # Allow
         route.continue_()
         return False
 
     return custom_blocker
 
 
-# ============================================================================
-# PERFORMANCE MONITORING
-# ============================================================================
 
 class RequestMonitor:
     """
@@ -450,24 +401,20 @@ class RequestMonitor:
         resource_type = request.resource_type
         url = request.url.lower()
 
-        # Check if should block
         should_block = False
         block_reason = None
 
-        # Check allow list
         for pattern in ALLOW_LIST_PATTERNS:
             if pattern in url:
                 route.continue_()
                 self.allowed_count += 1
                 return
 
-        # Check resource type
         if resource_type in BLOCKED_RESOURCE_TYPES:
             should_block = True
             block_reason = f"type:{resource_type}"
             self.blocked_by_type[resource_type] = self.blocked_by_type.get(resource_type, 0) + 1
 
-        # Check URL patterns
         if not should_block:
             for pattern in BLOCKED_URL_PATTERNS:
                 if pattern in url:

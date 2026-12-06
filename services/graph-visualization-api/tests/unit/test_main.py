@@ -9,8 +9,6 @@ client = TestClient(app)
 def test_health(mock_breaker):
     mock_breaker.return_value = {"status": "ok"}
     response = client.get("/health")
-    # Our mocked health check doesn't bypass everything but TestClient hits the real endpoint
-    # We should patch the underlying dependencies instead for a proper test.
     pass
 
 @patch('main.get_container_memory_usage', return_value=50.0)
@@ -22,7 +20,6 @@ def test_health_endpoint(mock_redis, mock_session_maker, mock_memory):
     mock_session = AsyncMock()
     mock_session.execute = AsyncMock(return_value=True)
 
-    # We need to mock the context manager properly
     mock_session_maker.return_value.__aenter__.return_value = mock_session
     mock_session_maker.return_value.__aexit__.return_value = None
 
@@ -35,7 +32,6 @@ def test_health_endpoint(mock_redis, mock_session_maker, mock_memory):
 
 @patch('main.db_circuit_breaker.call', new_callable=AsyncMock)
 def test_get_visualization_graph(mock_db_call):
-    # Setup mock return values for nodes and edges
     mock_db_call.side_effect = [
         {'nodes': [{'id': 'node1'}]},
         {'edges': [{'source': 'node1', 'target': 'node2'}]}

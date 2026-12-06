@@ -4,7 +4,6 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { CamelotWheel } from './CamelotWheel';
 
-// Graph store: two 8A tracks and one 9A track, so the graph fallback differs from the counts prop.
 vi.mock('../store/useStore', () => ({
   useStore: vi.fn((selector: (s: unknown) => unknown) => selector({
     graphData: { nodes: [{ id: 'g1', key: '8A' }, { id: 'g2', key: '8A' }, { id: 'g3', key: '9A' }] },

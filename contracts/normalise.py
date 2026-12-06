@@ -10,8 +10,6 @@ def combined_lookup(artist_credit_name: str, recording_name: str) -> str:
     title = recording_name or ""
     combined = artist + title
 
-    # Strip non-word characters and lowercase
     stripped = re.sub(r'[^\w]+', '', combined).lower()
 
-    # Unidecode to handle accents
     return unidecode(stripped)

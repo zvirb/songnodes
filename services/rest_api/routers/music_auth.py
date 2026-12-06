@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/music-auth", tags=["Music Authentication"])
 
-# Get database pool from app state
 async def get_db_pool():
     """Dependency to get database pool"""
     from main import db_pool
@@ -38,25 +37,14 @@ async def get_db_pool():
         )
     return db_pool
 
-# ===========================================
-# MUSIC SERVICE CREDENTIALS FROM ENVIRONMENT
-# ===========================================
 TIDAL_CLIENT_ID = os.getenv("TIDAL_CLIENT_ID", "")
 TIDAL_CLIENT_SECRET = os.getenv("TIDAL_CLIENT_SECRET", "")
 
 SPOTIFY_CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET", "")
 
-# ===========================================
-# OAUTH STATE STORAGE (Redis-based for production)
-# ===========================================
-# Redis-based storage for OAuth state/PKCE parameters
-# Supports multi-instance deployments (horizontal scaling)
-# Note: oauth_state_store dictionary REMOVED - all flows use Redis
+# See ADR-085: Redis-backed service-namespaced OAuth state/PKCE with 10 min one-time TTL
 
-# ===========================================
-# REDIS CONNECTION FOR OAUTH STATE STORAGE
-# ===========================================
 redis_client: Optional[redis.Redis] = None
 
 async def get_redis() -> redis.Redis:
@@ -65,7 +53,7 @@ async def get_redis() -> redis.Redis:
     if redis_client is None:
         redis_password = os.getenv("REDIS_PASSWORD", "")
         if redis_password:
-            # Password authentication - use password parameter directly (not URL-encoded in URL)
+            # See ADR-085: pass Redis password parameter directly instead of URL-encoding
             redis_client = redis.Redis(
                 host="redis",
                 port=6379,
@@ -74,7 +62,6 @@ async def get_redis() -> redis.Redis:
                 decode_responses=True
             )
         else:
-            # No password - connect directly
             redis_client = await redis.from_url(
                 "redis://redis:6379",
                 encoding="utf-8",
@@ -82,16 +69,11 @@ async def get_redis() -> redis.Redis:
             )
     return redis_client
 
-# ===========================================
-# OAUTH HELPER FUNCTIONS
-# ===========================================
 
 def generate_pkce_pair() -> tuple[str, str]:
     """Generate PKCE code verifier and challenge"""
-    # Generate random code verifier (43-128 characters)
     code_verifier = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode('utf-8').rstrip('=')
 
-    # Generate code challenge (SHA256 hash of verifier)
     code_challenge = base64.urlsafe_b64encode(
         hashlib.sha256(code_verifier.encode('utf-8')).digest()
     ).decode('utf-8').rstrip('=')
@@ -102,9 +84,6 @@ def generate_state() -> str:
     """Generate random state for OAuth flow"""
     return secrets.token_urlsafe(32)
 
-# ===========================================
-# REQUEST/RESPONSE MODELS
-# ===========================================
 
 class TidalOAuthInitRequest(BaseModel):
     """Request to initiate Tidal OAuth flow - credentials come from backend env vars"""
@@ -143,9 +122,6 @@ class AuthTestResponse(BaseModel):
     details: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
 
-# ===========================================
-# TIDAL AUTHENTICATION
-# ===========================================
 
 @router.post("/test/tidal", response_model=AuthTestResponse)
 async def test_tidal_auth(auth: TidalAuthRequest):
@@ -154,10 +130,8 @@ async def test_tidal_auth(auth: TidalAuthRequest):
     Validates against Tidal's OAuth token endpoint
     """
     try:
-        # Tidal OAuth token endpoint
         token_url = "https://auth.tidal.com/v1/oauth2/token"
 
-        # Prepare OAuth client credentials flow request
         token_data = {
             "client_id": auth.client_id,
             "client_secret": auth.client_secret,
@@ -165,7 +139,6 @@ async def test_tidal_auth(auth: TidalAuthRequest):
         }
 
         async with aiohttp.ClientSession() as session:
-            # Attempt to get access token
             async with session.post(
                 token_url,
                 data=token_data,
@@ -178,9 +151,7 @@ async def test_tidal_auth(auth: TidalAuthRequest):
                     try:
                         token_result = await response.json() if response.content_type == 'application/json' else None
 
-                        # Validate we got an access token
                         if token_result and 'access_token' in token_result:
-                            # Test the token with a simple API call to catalog
                             test_url = "https://openapi.tidal.com/search"
                             test_headers = {
                                 'Authorization': f"Bearer {token_result['access_token']}",
@@ -263,9 +234,6 @@ async def test_tidal_auth(auth: TidalAuthRequest):
             error=str(e)
         )
 
-# ===========================================
-# SPOTIFY AUTHENTICATION
-# ===========================================
 
 @router.post("/test/spotify", response_model=AuthTestResponse)
 async def test_spotify_auth(auth: SpotifyAuthRequest):
@@ -273,7 +241,6 @@ async def test_spotify_auth(auth: SpotifyAuthRequest):
     Test Spotify OAuth credentials using client credentials flow
     """
     try:
-        # Encode credentials for Basic Auth
         auth_str = f"{auth.client_id}:{auth.client_secret}"
         auth_bytes = auth_str.encode('utf-8')
         auth_base64 = base64.b64encode(auth_bytes).decode('utf-8')
@@ -294,7 +261,6 @@ async def test_spotify_auth(auth: SpotifyAuthRequest):
                 if response.status == 200:
                     token_data = await response.json()
 
-                    # Test the token by making a simple API call
                     test_headers = {
                         'Authorization': f"Bearer {token_data['access_token']}"
                     }
@@ -353,9 +319,6 @@ async def test_spotify_auth(auth: SpotifyAuthRequest):
             error=str(e)
         )
 
-# ===========================================
-# SPOTIFY OAUTH AUTHORIZATION CODE FLOW
-# ===========================================
 
 @router.get("/spotify/authorize")
 async def spotify_authorize(
@@ -385,74 +348,62 @@ async def spotify_authorize(
     - user-library-read: Read saved tracks
     - user-top-read: Read top artists and tracks
     """
-    # Validate credentials are configured
     if not SPOTIFY_CLIENT_ID or not SPOTIFY_CLIENT_SECRET:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Spotify credentials not configured. Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET environment variables."
         )
 
-    # Generate state if not provided (CSRF protection)
     if not state:
         state = secrets.token_urlsafe(32)
 
-    # Generate PKCE pair for authorization code flow security (OAuth 2.1 Best Practice)
     code_verifier, code_challenge = generate_pkce_pair()
 
-    # Store state and PKCE verifier in Redis with service-specific namespace (2025 Best Practice)
-    # This prevents state collisions between Spotify and Tidal OAuth flows
     r = await get_redis()
     oauth_data = {
-        'code_verifier': code_verifier,  # PKCE verifier for token exchange
+        'code_verifier': code_verifier,
         'client_id': SPOTIFY_CLIENT_ID,
-        'client_secret': SPOTIFY_CLIENT_SECRET,  # Store securely server-side
+        'client_secret': SPOTIFY_CLIENT_SECRET,
         'redirect_uri': redirect_uri,
         'created_at': time.time(),
         'service': 'spotify'
     }
     await r.setex(
-        f"oauth:spotify:{state}",  # Service-specific namespace
-        600,  # 10 minutes TTL (IETF Best Practice)
+        f"oauth:spotify:{state}",
+        600,
         json.dumps(oauth_data)
     )
 
     logger.info(f"🎵 [SPOTIFY] Stored OAuth state with PKCE in Redis: oauth:spotify:{state[:8]}...")
 
-    # Spotify authorization scopes
     scopes = [
-        # User Profile & Library (Read-only)
         'user-read-email',
         'user-read-private',
         'user-library-read',
         'user-top-read',
 
-        # Playlists (Read)
         'playlist-read-private',
         'playlist-read-collaborative',
 
-        # Playlists (Write - for exporting DJ sets)
         'playlist-modify-public',
         'playlist-modify-private',
 
-        # Playback Control (for DJ interface preview)
         'user-modify-playback-state',
         'user-read-playback-state',
         'user-read-currently-playing',
 
-        # Recently Played (for recommendations)
         'user-read-recently-played'
     ]
 
-    # Build authorization URL with PKCE parameters
     auth_params = {
         'client_id': SPOTIFY_CLIENT_ID,
         'response_type': 'code',
         'redirect_uri': redirect_uri,
         'state': state,
         'scope': ' '.join(scopes),
-        'code_challenge': code_challenge,       # PKCE challenge (SHA256 of verifier)
-        'code_challenge_method': 'S256',       # PKCE method (SHA256)
-        'show_dialog': 'false'  # Set to 'true' to force re-approval
+        'code_challenge': code_challenge,
+        'code_challenge_method': 'S256',
+        'show_dialog': 'false'
     }
 
     auth_url = f"https://accounts.spotify.com/authorize?{urllib.parse.urlencode(auth_params)}"
@@ -477,7 +428,6 @@ async def spotify_callback(
     - State parameter validated to prevent CSRF attacks
     """
     try:
-        # Handle authorization errors
         if error:
             logger.error(f"Spotify authorization error: {error}")
             raise HTTPException(
@@ -485,7 +435,6 @@ async def spotify_callback(
                 detail="Spotify authorization failed"
             )
 
-        # Validate state parameter (CSRF protection) - retrieve from Redis
         r = await get_redis()
         oauth_data_json = await r.get(f"oauth:spotify:{state}")
 
@@ -499,7 +448,6 @@ async def spotify_callback(
         oauth_data = json.loads(oauth_data_json)
         redirect_uri = oauth_data['redirect_uri']
 
-        # Validate service match (prevent cross-service attacks)
         if oauth_data.get('service') != 'spotify':
             logger.error(f"🎵 [SPOTIFY] Service mismatch! Expected 'spotify', got '{oauth_data.get('service')}'")
             raise HTTPException(
@@ -509,16 +457,13 @@ async def spotify_callback(
 
         logger.info(f"🎵 [SPOTIFY] Retrieved OAuth state from Redis for state: {state[:8]}...")
 
-        # Clean up state from Redis (one-time use, IETF Best Practice)
         await r.delete(f"oauth:spotify:{state}")
         logger.info(f"🎵 [SPOTIFY] Deleted OAuth state from Redis (one-time use)")
 
         logger.info(f"🎵 [SPOTIFY] Exchanging authorization code for tokens (state: {state[:8]}...)")
 
-        # Exchange authorization code for access token
         token_url = 'https://accounts.spotify.com/api/token'
 
-        # Encode credentials for Basic Auth (retrieve from Redis, not env vars)
         auth_str = f"{oauth_data['client_id']}:{oauth_data['client_secret']}"
         auth_bytes = auth_str.encode('utf-8')
         auth_base64 = base64.b64encode(auth_bytes).decode('utf-8')
@@ -532,7 +477,7 @@ async def spotify_callback(
             'grant_type': 'authorization_code',
             'code': code,
             'redirect_uri': redirect_uri,
-            'code_verifier': oauth_data['code_verifier']  # PKCE verifier from Redis
+            'code_verifier': oauth_data['code_verifier']
         }
 
         async with aiohttp.ClientSession() as session:
@@ -545,10 +490,8 @@ async def spotify_callback(
                 result = await response.json()
 
                 if response.status == 200:
-                    # Successfully obtained tokens
                     logger.info("🎵 [SPOTIFY] Successfully exchanged authorization code for tokens")
 
-                    # Store tokens in database for enrichment service to use
                     try:
                         db_pool = await get_db_pool()
                         expires_at = datetime.now() + timedelta(seconds=result['expires_in'])
@@ -567,7 +510,7 @@ async def spotify_callback(
                                     updated_at = CURRENT_TIMESTAMP
                             """,
                                 'spotify',
-                                'default_user',  # Single-user mode for now
+                                'default_user',
                                 result['access_token'],
                                 result.get('refresh_token'),
                                 result['token_type'],
@@ -577,7 +520,7 @@ async def spotify_callback(
                         logger.info("🎵 [SPOTIFY] Stored user OAuth tokens in database for enrichment service")
                     except Exception as db_error:
                         logger.error(f"Failed to store Spotify tokens in database: {db_error}")
-                        # Don't fail the request, tokens are still returned to frontend
+                        # See ADR-085: DB persistence failure must not fail OAuth token response
 
                     return JSONResponse({
                         "success": True,
@@ -636,7 +579,7 @@ async def store_oauth_token(request: StoreTokenRequest):
                     updated_at = CURRENT_TIMESTAMP
             """,
                 request.service,
-                'default_user',  # Single-user mode for now
+                'default_user',
                 request.access_token,
                 request.refresh_token,
                 request.token_type,
@@ -675,7 +618,6 @@ async def spotify_exchange_token(
 
     SECURITY LIMITATION: Without PKCE, this flow is vulnerable to authorization code interception.
     """
-    # Validate credentials are configured
     if not SPOTIFY_CLIENT_ID or not SPOTIFY_CLIENT_SECRET:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -685,7 +627,6 @@ async def spotify_exchange_token(
     try:
         logger.info(f"🎵 [SPOTIFY] Exchanging authorization code for tokens...")
 
-        # Prepare token exchange request
         token_url = 'https://accounts.spotify.com/api/token'
 
         auth_str = f"{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}"
@@ -713,7 +654,6 @@ async def spotify_exchange_token(
                 result = await response.json()
 
                 if response.status == 200:
-                    # Successfully obtained tokens
                     logger.info("🎵 [SPOTIFY] Successfully exchanged authorization code for tokens")
 
                     return JSONResponse({
@@ -759,7 +699,6 @@ async def spotify_refresh_token(
     Access tokens expire after 1 hour. Use this endpoint to get a new access token.
     The refresh token must be provided by the frontend (stored securely in their session).
     """
-    # Validate backend has credentials configured
     if not SPOTIFY_CLIENT_ID or not SPOTIFY_CLIENT_SECRET:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -769,7 +708,7 @@ async def spotify_refresh_token(
     try:
         token_url = 'https://accounts.spotify.com/api/token'
 
-        # Use backend credentials from environment variables (NEVER from frontend)
+        # See ADR-085: OAuth client secrets stay server-side in env/Redis, never from frontend or URL
         auth_str = f"{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}"
         auth_bytes = auth_str.encode('utf-8')
         auth_base64 = base64.b64encode(auth_bytes).decode('utf-8')
@@ -796,7 +735,6 @@ async def spotify_refresh_token(
                 if response.status == 200:
                     logger.info("🎵 [SPOTIFY] Successfully refreshed access token")
 
-                    # Store refreshed tokens in database for enrichment service
                     try:
                         db_pool = await get_db_pool()
                         expires_at = datetime.now() + timedelta(seconds=result['expires_in'])
@@ -819,7 +757,7 @@ async def spotify_refresh_token(
                         logger.info("🎵 [SPOTIFY] Updated tokens in database")
                     except Exception as db_error:
                         logger.error(f"Failed to update Spotify tokens in database: {db_error}")
-                        # Don't fail the request, tokens are still returned to frontend
+                        # See ADR-085: DB persistence failure must not fail refreshed token response
 
                     return JSONResponse({
                         "success": True,
@@ -908,9 +846,6 @@ async def search_spotify_tracks(
             detail="Spotify search failed"
         )
 
-# ===========================================
-# TIDAL DEVICE CODE FLOW (Recommended for localhost)
-# ===========================================
 
 @router.post("/tidal/device/init", response_model=TidalDeviceCodeResponse)
 async def init_tidal_device_flow(
@@ -960,8 +895,6 @@ async def init_tidal_device_flow(
                 if response.status == 200:
                     result = await response.json()
 
-                    # Store device code for polling in Redis (10 minutes TTL)
-                    # Device code flow uses longer TTL than auth code (user must manually authorize)
                     device_code = result['device_code']
                     r = await get_redis()
                     oauth_data = {
@@ -972,8 +905,8 @@ async def init_tidal_device_flow(
                         'flow_type': 'device_code'
                     }
                     await r.setex(
-                        f"oauth:tidal:device:{device_code}",  # Namespace for device code flow
-                        600,  # 10 minutes TTL (IETF Best Practice)
+                        f"oauth:tidal:device:{device_code}",
+                        600,
                         json.dumps(oauth_data)
                     )
 
@@ -1001,7 +934,6 @@ async def poll_tidal_device_token(device_code: str = Query(...)):
     Returns tokens when authorization is complete
     """
     try:
-        # Retrieve device code data from Redis
         r = await get_redis()
         oauth_data_json = await r.get(f"oauth:tidal:device:{device_code}")
 
@@ -1033,7 +965,6 @@ async def poll_tidal_device_token(device_code: str = Query(...)):
                 result = await response.json()
 
                 if response.status == 200:
-                    # Success! Clean up device code from Redis (one-time use, IETF Best Practice)
                     await r.delete(f"oauth:tidal:device:{device_code}")
                     logger.info(f"🎵 [TIDAL DEVICE] Deleted device code from Redis (authorization successful)")
 
@@ -1045,19 +976,16 @@ async def poll_tidal_device_token(device_code: str = Query(...)):
                         'token_type': result.get('token_type')
                     })
                 elif response.status == 400 and result.get('error') == 'authorization_pending':
-                    # User hasn't authorized yet - frontend should keep polling
                     return JSONResponse(
                         status_code=202,
                         content={'pending': True, 'message': 'User has not authorized yet'}
                     )
                 elif response.status == 400 and result.get('error') == 'slow_down':
-                    # Polling too fast
                     return JSONResponse(
                         status_code=429,
                         content={'error': 'slow_down', 'message': 'Polling too frequently'}
                     )
                 else:
-                    # Other error
                     raise HTTPException(
                         status_code=response.status,
                         detail=result.get('error_description', result.get('error', 'Unknown error'))
@@ -1069,9 +997,6 @@ async def poll_tidal_device_token(device_code: str = Query(...)):
         logger.error(f"Device token polling failed: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail="Device token polling failed")
 
-# ===========================================
-# TIDAL OAUTH AUTHORIZATION CODE FLOW
-# ===========================================
 
 @router.post("/tidal/oauth/init", response_model=TidalOAuthInitResponse)
 async def init_tidal_oauth(request: TidalOAuthInitRequest):
@@ -1083,46 +1008,40 @@ async def init_tidal_oauth(request: TidalOAuthInitRequest):
     never exposed to frontend. This follows OAuth 2.1 best practices.
     """
     try:
-        # Validate backend has Tidal credentials configured
         if not TIDAL_CLIENT_ID or not TIDAL_CLIENT_SECRET:
             raise HTTPException(
                 status_code=500,
                 detail="Tidal OAuth not configured. Please set TIDAL_CLIENT_ID and TIDAL_CLIENT_SECRET environment variables."
             )
 
-        # Generate PKCE pair and state
         code_verifier, code_challenge = generate_pkce_pair()
         state = generate_state()
 
-        # Store PKCE verifier, client secret, and redirect URI in Redis (expires in 10 minutes)
-        # SECURITY: Client secret stored server-side in Redis, never sent to frontend
+        # See ADR-085: store Tidal PKCE verifier and client secret server-side in Redis only
         r = await get_redis()
         oauth_data = {
             'code_verifier': code_verifier,
             'client_id': TIDAL_CLIENT_ID,
-            'client_secret': TIDAL_CLIENT_SECRET,  # Stored securely server-side
+            'client_secret': TIDAL_CLIENT_SECRET,
             'redirect_uri': request.redirect_uri,
             'created_at': time.time()
         }
         await r.setex(
             f"oauth:tidal:{state}",
-            600,  # 10 minutes TTL
+            600,
             json.dumps(oauth_data)
         )
 
-        # Build authorization URL
-        # Scopes from Tidal Developer Portal configuration (2025 Update - Modern API)
-        # NOTE: Tidal migrated from legacy scopes (r_usr/w_usr) to modern scopes (user.read/user.write)
-        # 'playback' does NOT mean audio streaming - it's for playlist/queue metadata access
+        # See ADR-085: Tidal modern scopes use user.read/write; playback covers metadata not streaming
         scopes = [
-            'user.read',             # REQUIRED: Read user profile (replaces legacy 'r_usr')
-            'playback',              # REQUIRED: Access to playback-related APIs (metadata, not streaming)
-            'collection.read',       # Read access to user's "My Collection"
-            'collection.write',      # Write access to user's "My Collection"
-            'playlists.read',        # Required to list playlists created by user
-            'playlists.write',       # Write access to user's playlists
-            'recommendations.read',  # Read access to user's personal recommendations
-            'search.read'           # Required to read personalized search results
+            'user.read',
+            'playback',
+            'collection.read',
+            'collection.write',
+            'playlists.read',
+            'playlists.write',
+            'recommendations.read',
+            'search.read'
         ]
 
         auth_params = {
@@ -1133,13 +1052,11 @@ async def init_tidal_oauth(request: TidalOAuthInitRequest):
             'code_challenge': code_challenge,
             'code_challenge_method': 'S256',
             'state': state,
-            'lang': 'en'  # Add language parameter
+            'lang': 'en'
         }
 
-        # Use the correct authorization endpoint for web apps
         authorization_url = f"https://login.tidal.com/authorize?{urllib.parse.urlencode(auth_params)}"
 
-        # Debug logging to help diagnose Tidal OAuth issues
         logger.info(f"Generated OAuth URL for client {TIDAL_CLIENT_ID[:8]}... with scopes: {', '.join(scopes)}")
         logger.info(f"OAuth Parameters: response_type={auth_params['response_type']}, "
                    f"redirect_uri={auth_params['redirect_uri']}, "
@@ -1168,7 +1085,6 @@ async def tidal_oauth_callback(
     never exposed to frontend or URL parameters.
     """
     try:
-        # Validate state and retrieve stored data from Redis
         r = await get_redis()
         oauth_data_json = await r.get(f"oauth:tidal:{state}")
 
@@ -1178,15 +1094,14 @@ async def tidal_oauth_callback(
 
         oauth_data = json.loads(oauth_data_json)
 
-        # Exchange authorization code for access token
-        # SECURITY: client_secret comes from Redis, not from URL parameters
+        # See ADR-085: read Tidal client_secret from Redis, never URL parameters
         token_url = "https://auth.tidal.com/v1/oauth2/token"
         token_data = {
             'grant_type': 'authorization_code',
             'code': code,
             'redirect_uri': oauth_data['redirect_uri'],
             'client_id': oauth_data['client_id'],
-            'client_secret': oauth_data['client_secret'],  # Retrieved from Redis
+            'client_secret': oauth_data['client_secret'],
             'code_verifier': oauth_data['code_verifier']
         }
 
@@ -1202,10 +1117,8 @@ async def tidal_oauth_callback(
                 if response.status == 200:
                     token_result = await response.json()
 
-                    # Clean up state from Redis
                     await r.delete(f"oauth:tidal:{state}")
 
-                    # Return tokens to frontend
                     return JSONResponse(content={
                         'success': True,
                         'access_token': token_result.get('access_token'),
@@ -1299,9 +1212,6 @@ async def refresh_tidal_token(
         logger.error(f"Tidal token refresh failed: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail="Token refresh failed")
 
-# ===========================================
-# HEALTH CHECK
-# ===========================================
 
 @router.get("/health")
 async def health_check():
@@ -1371,7 +1281,6 @@ async def manual_refresh_spotify_token():
     try:
         db_pool = await get_db_pool()
 
-        # Get current refresh token
         async with db_pool.acquire() as conn:
             result = await conn.fetchrow("""
                 SELECT refresh_token, expires_at
@@ -1395,14 +1304,12 @@ async def manual_refresh_spotify_token():
 
             refresh_token = result['refresh_token']
 
-        # Validate backend has credentials configured
         if not SPOTIFY_CLIENT_ID or not SPOTIFY_CLIENT_SECRET:
             raise HTTPException(
                 status_code=500,
                 detail="Spotify credentials not configured on backend"
             )
 
-        # Refresh the token
         token_url = 'https://accounts.spotify.com/api/token'
 
         auth_str = f"{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}"
@@ -1431,7 +1338,6 @@ async def manual_refresh_spotify_token():
                 if response.status == 200:
                     logger.info("🎵 [SPOTIFY] Successfully refreshed access token (manual)")
 
-                    # Store refreshed tokens in database
                     expires_at = datetime.now() + timedelta(seconds=result_data['expires_in'])
 
                     async with db_pool.acquire() as conn:

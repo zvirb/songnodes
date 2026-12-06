@@ -12,14 +12,12 @@ export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({ tracks }) => {
   const { targetTracks, setTrackAsTarget } = useUnifiedTracks();
   const [dismissed, setDismissed] = useState(false);
 
-  // Find tracks in the current view that lack BPM/key
   const unenrichedTracks = tracks.filter((t) => !t.bpm || !t.k);
 
   if (dismissed || unenrichedTracks.length === 0) {
     return null;
   }
 
-  // Filter out tracks that are already targeted
   const unTargetedTracks = unenrichedTracks.filter((track) => {
     return !targetTracks.some(
       (t) => t.id === track.id ||
@@ -38,7 +36,6 @@ export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({ tracks }) => {
 
       const searchTerms = [track.a, track.t, track.m].filter(Boolean);
 
-      // Fire off API request (optimistic, following TargetActionButton pattern)
       fetch('/api/v1/target-tracks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -51,7 +48,6 @@ export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({ tracks }) => {
           genres: track.g ? [track.g] : undefined
         })
       }).catch(() => {
-        // Silently fail for individual background saves like TargetActionButton does
       });
     });
   };

@@ -1,11 +1,10 @@
-/** Provider attributions the interface must display (for example the GetSongBPM backlink once that provider is enabled). */
 export interface Attribution {
   provider: string;
   text: string;
   url: string;
 }
 
-/** Keep only well-formed https attributions; anything else is dropped rather than rendered as a link. */
+// See ADR-081: keep only well-formed https attribution URLs
 export function parseAttributions(payload: unknown): Attribution[] {
   const list = (payload as { attributions?: unknown })?.attributions;
   if (!Array.isArray(list)) return [];

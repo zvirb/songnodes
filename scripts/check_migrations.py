@@ -11,7 +11,6 @@ def main():
     with open(ownership_file, 'r') as f:
         ownership = yaml.safe_load(f)
 
-    # Determine current branch WP
     branch_name = subprocess.check_output(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).decode('utf-8').strip()
     wp_id = None
     if branch_name.startswith('wp'):
@@ -42,13 +41,11 @@ def main():
             print(f"Error: Migration number {num} has duplicate up/down scripts: {files}", file=sys.stderr)
             sys.exit(1)
 
-    # Check if newly added migrations are in the WP's range
     if wp_id and wp_id in ownership:
         range_str = ownership[wp_id].get('migrations')
         if range_str:
             min_num, max_num = map(int, range_str.split('-'))
 
-            # Get new migrations added in this branch
             changed_files = subprocess.check_output(['git', 'diff', '--name-only', 'main']).decode('utf-8').splitlines()
             new_migrations = [f for f in changed_files if f.startswith(migrations_dir)]
 

@@ -6,7 +6,6 @@ import { Bpm, KeyBadge, SN, type CompatLevel } from '../lib/songnodes';
 import { CompatibilityBadge, Dialog, TrackEnergy } from './ds';
 import './EdgeDetailsModal.css';
 
-/** Stored harmonic scoring of an observed edge (graph API `scoring`, spec harmonic-1 section 2.7). Null when unscored. */
 export interface EdgeScoring {
   key_relation: string | null; key_level: CompatLevel | null;
   bpm_relation: string | null; bpm_gap: number | null; bpm_level: CompatLevel | null;
@@ -18,7 +17,7 @@ type ApiEdges = { edges?: Array<{ source: string; target: string; scoring?: Edge
 
 const none = <span className="sn-none">–</span>;
 
-/** The stored scoring of the directed edge source → target, read from the graph API (never recomputed here). */
+// See ADR-090: read stored edge scoring from graph API without client recomputation
 const useStoredScoring = (edge: GraphEdge | null): ScoringState => {
   const [answer, setAnswer] = useState<{ id: string; state: ScoringState } | null>(null);
   useEffect(() => {
@@ -41,8 +40,7 @@ const useStoredScoring = (edge: GraphEdge | null): ScoringState => {
   return answer && edge && answer.id === edge.id ? answer.state : { status: 'loading' };
 };
 
-/** The stored level is the verdict; the words are the design system's for the tracks' values only when they give that
- *  same verdict, otherwise the badge names the stored level alone. */
+// See ADR-090: show design-system words only when track values match stored verdict
 const keyBadge = (s: EdgeScoring, from?: string, to?: string) => {
   if (!s.key_level) return none;
   if (s.key_level === 'unknown') return <CompatibilityBadge level="unknown" label="key ?" />;
@@ -94,7 +92,6 @@ const getEdgeTypeDescription = (type: GraphEdge['type']): string => {
 export const EdgeDetailsModal: React.FC<EdgeDetailsModalProps> = ({ edge, onClose }) => {
   const graphData = useStore(state => state.graphData);
 
-  // Find source and target nodes
   const { sourceNode, targetNode } = useMemo(() => {
     if (!edge || !graphData.nodes) {
       return { sourceNode: null, targetNode: null };

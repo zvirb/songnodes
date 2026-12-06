@@ -6,12 +6,7 @@ import { HarmonicCompatibility } from './HarmonicCompatibility';
 import { Track } from '../types/dj';
 import { useGraphNodes, useGraphEdges } from '../store/useStore';
 
-/**
- * TrackDetailsModal - Detailed track inspection interface
- * Shows track metadata, relationships, and edges with option to set as currently playing
- *
- * Uses edges from Zustand store instead of making API calls
- */
+// See ADR-090: read incident track edges from Zustand store without extra API calls
 
 interface TrackDetailsModalProps {
   track: Track | null;
@@ -43,24 +38,20 @@ export const TrackDetailsModal: React.FC<TrackDetailsModalProps> = ({
   onSetAsCurrentlyPlaying,
   currentlyPlayingTrack
 }) => {
-  // Get edges and nodes from Zustand store
   const graphNodes = useGraphNodes();
   const graphEdges = useGraphEdges();
   const sheetRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  // Compute connected tracks from store data
   const edges = useMemo(() => {
     if (!track || !isOpen) {
       return [];
     }
 
-    // Find all edges connected to this track
     const connectedEdges = graphEdges.filter(
       edge => edge.source === track.id || edge.target === track.id
     );
 
-    // Transform edges and add related track info from nodes
     const trackEdges: TrackEdge[] = connectedEdges.map((edge, index) => {
       const relatedNodeId = edge.source === track.id ? edge.target : edge.source;
       const relatedNode = graphNodes.find(node => node.id === relatedNodeId);
@@ -95,7 +86,6 @@ export const TrackDetailsModal: React.FC<TrackDetailsModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    // Save previous active element to restore focus on close
     const previousFocus = document.activeElement as HTMLElement | null;
     titleRef.current?.focus();
 
@@ -106,7 +96,6 @@ export const TrackDetailsModal: React.FC<TrackDetailsModalProps> = ({
         return;
       }
 
-      // Simple focus trap
       if (e.key === 'Tab' && sheetRef.current) {
         const focusables = Array.from(
           sheetRef.current.querySelectorAll<HTMLElement>(

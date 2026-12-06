@@ -20,7 +20,6 @@ from scrapers.spiders.utils import parse_track_string
 
 MIX_URL = 'https://www.mixesdb.com/w/2008-03-01_-_Test_DJ_-_Remix_Mix'
 
-# (tracklist line, track name, artist, expected remix_type)
 DROPPED_IN_LOCAL_TEST = [
     ('Deadmau5 - Strobe (Michael Cassette Remix)', 'Strobe', 'Deadmau5', 'remix'),
     ('Scared Of Heights - Don\'t Look Down (Kidnap Edit)', "Don't Look Down", 'Scared Of Heights', 'edit'),
@@ -77,7 +76,7 @@ def test_real_spider_remixes_pass_validation_pipeline():
 
     pipeline = ValidationPipeline()
     for track in tracks:
-        assert pipeline.process_item(track, spider) is track  # DropItem would raise
+        assert pipeline.process_item(track, spider) is track
 
     assert pipeline.stats['invalid_items'] == 0
     by_name = {(t['track_name'], t['artist_name']): t for t in tracks}

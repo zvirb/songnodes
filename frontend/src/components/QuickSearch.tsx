@@ -166,8 +166,8 @@ export const QuickSearch: React.FC = () => {
             if (found) {
               recentResults.push({ item: found });
             }
-          } catch { // ignore e
-            // ignore
+          } catch {
+            // See ADR-090: ignore malformed JSON entries in recent-search storage
           }
         }
         if (recentResults.length > 0) {

@@ -1,7 +1,3 @@
-/**
- * Secure WebSocket Service for Real-time Visualization Updates
- * Implements JWT authentication and input validation
- */
 
 import { WebSocket } from 'ws';
 import { RedisService } from './redis.js';
@@ -23,7 +19,7 @@ export class WebSocketService {
   private redis: RedisService;
   private heartbeatInterval?: NodeJS.Timeout;
   private sessionCleanupInterval?: NodeJS.Timeout;
-  public authService = authService; // Expose authService for route access
+  public authService = authService;
 
   constructor(redis: RedisService) {
     this.redis = redis;
@@ -35,11 +31,7 @@ export class WebSocketService {
     this.startSessionCleanup();
   }
 
-  /**
-   * Add authenticated WebSocket connection
-   */
   addConnection(id: string, ws: WebSocket, token?: string): void {
-    // Authenticate user via JWT token
     if (!token) {
       logger.warn(`WebSocket connection ${id} rejected: No authentication token provided`);
       ws.close(1008, 'Authentication required');
@@ -55,7 +47,6 @@ export class WebSocketService {
       return;
     }
 
-    // Check if user has permission to access visualization
     if (!authService.canAccessVisualization(user)) {
       logger.warn(`WebSocket connection ${id} rejected: Insufficient permissions for user ${user.userId}`);
       ws.close(1008, 'Insufficient permissions');
@@ -71,7 +62,6 @@ export class WebSocketService {
       lastActivity: now
     });
     
-    // Record connection metrics
     metricsService.recordWebSocketConnection();
     sessionTracker.startSession(id, user.userId);
     
@@ -82,14 +72,12 @@ export class WebSocketService {
         const connection = this.connections.get(id);
         if (!connection) return;
 
-        // Update last activity
         connection.lastActivity = new Date();
 
         const message = JSON.parse(data.toString());
         const messageSize = Buffer.byteLength(data.toString(), 'utf8');
         
-        // Check message size limit (prevent DoS)
-        if (messageSize > 1024 * 1024) { // 1MB limit
+        if (messageSize > 1024 * 1024) {
           logger.warn(`Message too large from connection ${id}: ${messageSize} bytes`);
           ws.close(1009, 'Message too large');
           return;
@@ -97,7 +85,6 @@ export class WebSocketService {
         
         metricsService.recordWebSocketMessage('received', message.type || 'unknown', messageSize);
         
-        // Handle different message types with authentication context
         this.handleIncomingMessage(id, message, connection.user);
         
       } catch (error) {
@@ -128,9 +115,6 @@ export class WebSocketService {
     logger.debug(`WebSocket connection ${id} added`);
   }
 
-  /**
-   * Broadcast message to all authenticated connections
-   */
   broadcast(message: any): void {
     const serialized = JSON.stringify(message);
     const messageSize = Buffer.byteLength(serialized, 'utf8');
@@ -160,9 +144,6 @@ export class WebSocketService {
     }
   }
 
-  /**
-   * Send message to specific authenticated connection
-   */
   sendToConnection(connectionId: string, message: any): boolean {
     const connection = this.connections.get(connectionId);
     
@@ -184,9 +165,6 @@ export class WebSocketService {
     return false;
   }
 
-  /**
-   * Send message to all connections for a specific user
-   */
   sendToUser(userId: string, message: any): number {
     let sentCount = 0;
     for (const [id, connection] of this.connections) {
@@ -219,9 +197,8 @@ export class WebSocketService {
         }
       }
       
-      // Update active connections metric
       metricsService.websocketConnections.set(this.connections.size);
-    }, 30000); // 30 seconds
+    }, 30000);
   }
 
   private setupRedisSubscriptions(): void {
@@ -248,7 +225,6 @@ export class WebSocketService {
       clearInterval(this.sessionCleanupInterval);
     }
     
-    // Close all connections
     for (const [id, connection] of this.connections) {
       try {
         connection.ws.close(1000, 'Server shutdown');
@@ -266,38 +242,29 @@ export class WebSocketService {
     return this.connections.size;
   }
 
-  /**
-   * Handle incoming WebSocket messages with authentication context and validation
-   */
   private handleIncomingMessage(connectionId: string, message: any, user: AuthenticatedUser): void {
-    // Rate limiting per user (basic implementation)
     const connection = this.connections.get(connectionId);
     if (!connection) return;
 
-    // Check if message is too frequent (prevent spam)
     const timeSinceLastActivity = Date.now() - connection.lastActivity.getTime();
-    if (timeSinceLastActivity < 10) { // 10ms minimum between messages
+    if (timeSinceLastActivity < 10) {
       logger.warn(`Rate limit exceeded for connection ${connectionId}`);
       return;
     }
 
     switch (message.type) {
       case 'pong':
-        // Handle pong response - connection is alive
         break;
         
       case 'subscribe':
-        // Handle room/channel subscriptions
         this.handleSubscription(connectionId, message, user);
         break;
         
       case 'visualization_request':
-        // Handle visualization data requests
         this.handleVisualizationRequest(connectionId, message, user);
         break;
         
       case 'user_interaction':
-        // Handle user interactions (zoom, pan, etc.)
         this.handleUserInteraction(connectionId, message, user);
         break;
         
@@ -306,9 +273,6 @@ export class WebSocketService {
     }
   }
 
-  /**
-   * Handle channel subscriptions with validation
-   */
   private handleSubscription(connectionId: string, message: any, user: AuthenticatedUser): void {
     try {
       const subscriptionSchema = z.object({
@@ -319,7 +283,6 @@ export class WebSocketService {
 
       const validatedMessage = subscriptionSchema.parse(message);
       
-      // Check if user can subscribe to this channel
       const allowedChannels = ['graph:updates', 'layout:updates'];
       if (user.roles.includes('admin')) {
         allowedChannels.push('admin:updates');
@@ -332,7 +295,6 @@ export class WebSocketService {
 
       logger.debug(`Connection ${connectionId} subscribed to channel: ${validatedMessage.channel}`);
       
-      // TODO: Implement actual subscription logic
       
     } catch (error) {
       logger.error(`Invalid subscription request from ${connectionId}:`, error);
@@ -344,12 +306,8 @@ export class WebSocketService {
     }
   }
 
-  /**
-   * Handle visualization requests with input validation
-   */
   private handleVisualizationRequest(connectionId: string, message: any, user: AuthenticatedUser): void {
     try {
-      // Validate message structure
       const requestSchema = z.object({
         type: z.literal('visualization_request'),
         requestId: z.string().max(50).optional(),
@@ -373,7 +331,6 @@ export class WebSocketService {
 
       const validatedMessage = requestSchema.parse(message);
       
-      // Check permissions
       if (!authService.canAccessVisualization(user)) {
         logger.warn(`Visualization request denied for user ${user.userId}: insufficient permissions`);
         this.sendToConnection(connectionId, {
@@ -387,7 +344,6 @@ export class WebSocketService {
 
       logger.debug(`Validated visualization request from user ${user.username} (${connectionId}):`, validatedMessage.params);
       
-      // Send acknowledgment
       this.sendToConnection(connectionId, {
         type: 'visualization_response',
         requestId: validatedMessage.requestId,
@@ -395,7 +351,6 @@ export class WebSocketService {
         timestamp: Date.now()
       });
       
-      // TODO: Implement actual visualization data retrieval
       
     } catch (error) {
       logger.error(`Invalid visualization request from ${connectionId}:`, error);
@@ -407,12 +362,8 @@ export class WebSocketService {
     }
   }
 
-  /**
-   * Handle user interactions with input validation
-   */
   private handleUserInteraction(connectionId: string, message: any, user: AuthenticatedUser): void {
     try {
-      // Validate message structure
       const interactionSchema = z.object({
         type: z.literal('user_interaction'),
         interaction: z.object({
@@ -423,13 +374,12 @@ export class WebSocketService {
             y: z.number()
           }).optional(),
           scale: z.number().min(0.01).max(100).optional(),
-          timestamp: z.number().min(Date.now() - 60000).max(Date.now() + 1000) // Allow 1 minute past to 1 second future
+          timestamp: z.number().min(Date.now() - 60000).max(Date.now() + 1000)
         })
       });
 
       const validatedMessage = interactionSchema.parse(message);
       
-      // Check if user can modify visualization (for actions that change state)
       const modifyingActions = ['select', 'drag'];
       if (modifyingActions.includes(validatedMessage.interaction.action) && 
           !authService.canModifyVisualization(user)) {
@@ -444,7 +394,6 @@ export class WebSocketService {
 
       logger.debug(`Validated user interaction from user ${user.username} (${connectionId}):`, validatedMessage.interaction);
       
-      // Broadcast interaction to other users (excluding sender)
       const broadcastMessage = {
         type: 'user_interaction_broadcast',
         user: {
@@ -471,13 +420,10 @@ export class WebSocketService {
     }
   }
 
-  /**
-   * Start periodic session cleanup
-   */
   private startSessionCleanup(): void {
     this.sessionCleanupInterval = setInterval(() => {
       const now = Date.now();
-      const inactiveThreshold = 30 * 60 * 1000; // 30 minutes
+      const inactiveThreshold = 30 * 60 * 1000;
 
       for (const [id, connection] of this.connections) {
         const inactiveTime = now - connection.lastActivity.getTime();
@@ -490,12 +436,9 @@ export class WebSocketService {
       }
 
       sessionTracker.cleanup();
-    }, 15 * 60 * 1000); // Every 15 minutes
+    }, 15 * 60 * 1000);
   }
 
-  /**
-   * Get connection statistics
-   */
   getStats(): any {
     const userStats = new Map<string, number>();
     for (const connection of this.connections.values()) {
@@ -511,24 +454,15 @@ export class WebSocketService {
     };
   }
 
-  /**
-   * Cleanup method for graceful shutdown
-   */
   cleanup(): void {
     this.stop();
   }
 
-  /**
-   * Get user information for a connection
-   */
   getConnectionUser(connectionId: string): AuthenticatedUser | null {
     const connection = this.connections.get(connectionId);
     return connection ? connection.user : null;
   }
 
-  /**
-   * Disconnect all sessions for a specific user
-   */
   disconnectUser(userId: string, reason: string = 'User disconnected'): number {
     let disconnectedCount = 0;
     for (const [id, connection] of this.connections) {

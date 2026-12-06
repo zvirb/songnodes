@@ -1,39 +1,20 @@
-/**
- * @file Level of Detail (LOD) Rendering Utilities
- * @description Implements zoom-based detail levels for optimal rendering performance
- *
- * LOD Levels:
- * - Level 0 (Close): Full detail with labels, metadata, effects
- * - Level 1 (Medium): Standard rendering, labels for selected/important nodes
- * - Level 2 (Far): Simplified rendering, no labels, reduced effects
- * - Level 3 (Culled): Outside viewport, not rendered
- *
- * Performance target: 60fps with 1000+ nodes
- */
 
 import * as PIXI from 'pixi.js';
 import { GraphNode, GraphEdge } from '../types';
 
-// LOD thresholds based on zoom level
 export const LOD_THRESHOLDS = {
-  // Zoom levels (1.0 = default, >1.0 = zoomed in, <1.0 = zoomed out)
-  CLOSE_ZOOM: 1.5,     // Above this zoom: full detail (Level 0)
-  MEDIUM_ZOOM: 0.75,   // Between this and close: standard detail (Level 1)
-  FAR_ZOOM: 0.3,       // Between this and medium: simplified (Level 2)
-  // Below FAR_ZOOM: minimal detail or culled (Level 3)
+  CLOSE_ZOOM: 1.5,
+  MEDIUM_ZOOM: 0.75,
+  FAR_ZOOM: 0.3,
 
-  // Distance from viewport center (normalized 0-1)
-  CLOSE_DISTANCE: 0.3,   // Within 30% of viewport diagonal
-  MEDIUM_DISTANCE: 0.6,  // Within 60% of viewport diagonal
-  FAR_DISTANCE: 0.9,     // Within 90% of viewport diagonal
-  // Beyond FAR_DISTANCE: culled
+  CLOSE_DISTANCE: 0.3,
+  MEDIUM_DISTANCE: 0.6,
+  FAR_DISTANCE: 0.9,
 
-  // Node count thresholds for adaptive LOD
-  HIGH_NODE_COUNT: 500,   // Above this: more aggressive LOD
-  VERY_HIGH_NODE_COUNT: 1000, // Above this: most aggressive LOD
+  HIGH_NODE_COUNT: 500,
+  VERY_HIGH_NODE_COUNT: 1000,
 } as const;
 
-// Visual detail levels for each LOD
 export const LOD_VISUAL_DETAIL = {
   LEVEL_0: {
     name: 'Close/Full Detail',
@@ -49,7 +30,7 @@ export const LOD_VISUAL_DETAIL = {
   LEVEL_1: {
     name: 'Medium/Standard Detail',
     showLabels: true,
-    showAllLabels: false, // Only selected/important nodes
+    showAllLabels: false,
     showMetadata: false,
     showEffects: true,
     nodeQuality: 'medium' as const,
@@ -84,32 +65,23 @@ export const LOD_VISUAL_DETAIL = {
 export type LODLevel = 0 | 1 | 2 | 3;
 export type LODQuality = 'high' | 'medium' | 'low' | 'none';
 
-/**
- * Viewport information for LOD calculations
- */
 export interface LODViewport {
-  x: number;          // Pan offset X
-  y: number;          // Pan offset Y
-  width: number;      // Viewport width in pixels
-  height: number;     // Viewport height in pixels
-  zoom: number;       // Current zoom level
-  centerX: number;    // Viewport center X
-  centerY: number;    // Viewport center Y
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  zoom: number;
+  centerX: number;
+  centerY: number;
 }
 
-/**
- * Node position in world and screen space
- */
 export interface NodePosition {
-  worldX: number;     // World space X
-  worldY: number;     // World space Y
-  screenX: number;    // Screen space X
-  screenY: number;    // Screen space Y
+  worldX: number;
+  worldY: number;
+  screenX: number;
+  screenY: number;
 }
 
-/**
- * Calculate LOD level based on zoom and distance from viewport center
- */
 export function calculateLODLevel(
   nodePosition: NodePosition,
   viewport: LODViewport,
@@ -117,13 +89,11 @@ export function calculateLODLevel(
   isSelected: boolean = false,
   isHovered: boolean = false
 ): LODLevel {
-  // Selected and hovered nodes always get highest detail
   if (isSelected || isHovered) {
     return 0;
   }
 
-  // Check if node is outside viewport (with buffer)
-  const buffer = 200; // pixels
+  const buffer = 200;
   const isOutsideViewport =
     nodePosition.screenX < -buffer ||
     nodePosition.screenX > viewport.width + buffer ||
@@ -131,10 +101,9 @@ export function calculateLODLevel(
     nodePosition.screenY > viewport.height + buffer;
 
   if (isOutsideViewport) {
-    return 3; // Culled
+    return 3;
   }
 
-  // Calculate distance from viewport center (normalized)
   const dx = nodePosition.screenX - viewport.centerX;
   const dy = nodePosition.screenY - viewport.centerY;
   const distance = Math.sqrt(dx * dx + dy * dy);
@@ -143,26 +112,21 @@ export function calculateLODLevel(
   );
   const normalizedDistance = distance / viewportDiagonal;
 
-  // Determine LOD based on zoom level first, then distance
   const zoom = viewport.zoom;
 
-  // High zoom (zoomed in) - prioritize detail
   if (zoom >= LOD_THRESHOLDS.CLOSE_ZOOM) {
     if (normalizedDistance < LOD_THRESHOLDS.CLOSE_DISTANCE) return 0;
     if (normalizedDistance < LOD_THRESHOLDS.MEDIUM_DISTANCE) return 1;
     return 2;
   }
 
-  // Medium zoom - balanced approach
   if (zoom >= LOD_THRESHOLDS.MEDIUM_ZOOM) {
     if (normalizedDistance < LOD_THRESHOLDS.CLOSE_DISTANCE) return 1;
     if (normalizedDistance < LOD_THRESHOLDS.FAR_DISTANCE) return 2;
     return 3;
   }
 
-  // Low zoom (zoomed out) - prioritize performance
   if (zoom >= LOD_THRESHOLDS.FAR_ZOOM) {
-    // With many nodes, be more aggressive
     if (nodeCount > LOD_THRESHOLDS.VERY_HIGH_NODE_COUNT) {
       if (normalizedDistance < LOD_THRESHOLDS.CLOSE_DISTANCE) return 2;
       return 3;
@@ -171,17 +135,13 @@ export function calculateLODLevel(
     return 3;
   }
 
-  // Very low zoom - most aggressive LOD
   if (nodeCount > LOD_THRESHOLDS.HIGH_NODE_COUNT) {
-    return 3; // Cull most nodes when very zoomed out with many nodes
+    return 3;
   }
   if (normalizedDistance < LOD_THRESHOLDS.CLOSE_DISTANCE) return 2;
   return 3;
 }
 
-/**
- * Transform world coordinates to screen coordinates
- */
 export function worldToScreen(
   worldX: number,
   worldY: number,
@@ -193,9 +153,6 @@ export function worldToScreen(
   };
 }
 
-/**
- * Calculate node position in both world and screen space
- */
 export function calculateNodePosition(
   node: { x?: number; y?: number },
   viewport: LODViewport
@@ -212,9 +169,6 @@ export function calculateNodePosition(
   };
 }
 
-/**
- * Get visual detail configuration for a given LOD level
- */
 export function getLODVisualDetail(level: LODLevel) {
   switch (level) {
     case 0: return LOD_VISUAL_DETAIL.LEVEL_0;
@@ -225,9 +179,6 @@ export function getLODVisualDetail(level: LODLevel) {
   }
 }
 
-/**
- * Apply LOD-based styling to a PIXI node
- */
 export function applyNodeLOD(
   node: PIXI.Container,
   circle: PIXI.Graphics | PIXI.Sprite,
@@ -237,7 +188,6 @@ export function applyNodeLOD(
 ): void {
   const detail = getLODVisualDetail(level);
 
-  // Level 3: Culled - hide everything
   if (level === 3) {
     node.visible = false;
     return;
@@ -245,19 +195,15 @@ export function applyNodeLOD(
 
   node.visible = true;
 
-  // Apply node quality
   if (circle instanceof PIXI.Graphics) {
     switch (detail.nodeQuality) {
       case 'high':
-        // Full quality with antialiasing
         circle.alpha = 1.0;
         break;
       case 'medium':
-        // Standard quality
         circle.alpha = 0.95;
         break;
       case 'low':
-        // Simplified - smaller size
         circle.alpha = 0.85;
         circle.scale.set(0.8);
         break;
@@ -279,7 +225,6 @@ export function applyNodeLOD(
     }
   }
 
-  // Apply label visibility and styling
   if (label) {
     label.visible = detail.showLabels;
     if (detail.showLabels) {
@@ -289,9 +234,6 @@ export function applyNodeLOD(
   }
 }
 
-/**
- * Apply LOD-based styling to a PIXI edge
- */
 export function applyEdgeLOD(
   edge: PIXI.Graphics,
   level: LODLevel,
@@ -299,7 +241,6 @@ export function applyEdgeLOD(
 ): void {
   const detail = getLODVisualDetail(level);
 
-  // Level 3: Culled - hide
   if (level === 3) {
     edge.visible = false;
     return;
@@ -307,27 +248,19 @@ export function applyEdgeLOD(
 
   edge.visible = true;
 
-  // Apply edge quality
   switch (detail.edgeQuality) {
     case 'high':
-      // Full quality
       edge.alpha = 0.6;
       break;
     case 'medium':
-      // Standard quality with reduced thickness
       edge.alpha = 0.5;
       break;
     case 'low':
-      // Simplified - thinner lines
       edge.alpha = 0.3;
       break;
   }
 }
 
-/**
- * Batch calculate LOD levels for all nodes
- * Optimized for performance
- */
 export function batchCalculateNodeLOD(
   nodes: Array<{ id: string; x?: number; y?: number }>,
   viewport: LODViewport,
@@ -348,9 +281,6 @@ export function batchCalculateNodeLOD(
   return lodMap;
 }
 
-/**
- * Calculate LOD statistics for monitoring/debugging
- */
 export interface LODStats {
   level0Count: number;
   level1Count: number;
@@ -388,24 +318,17 @@ export function calculateLODStats(lodMap: Map<string, LODLevel>): LODStats {
   };
 }
 
-/**
- * Determine if LOD system should use aggressive culling
- */
 export function shouldUseAggressiveLOD(
   nodeCount: number,
   edgeCount: number,
   zoom: number
 ): boolean {
-  // Use aggressive LOD when:
-  // 1. Very high node count
   if (nodeCount > LOD_THRESHOLDS.VERY_HIGH_NODE_COUNT) return true;
 
-  // 2. High node count and zoomed out
   if (nodeCount > LOD_THRESHOLDS.HIGH_NODE_COUNT && zoom < LOD_THRESHOLDS.MEDIUM_ZOOM) {
     return true;
   }
 
-  // 3. Very high edge count
   if (edgeCount > 2000) return true;
 
   return false;

@@ -12,7 +12,7 @@ import asyncio
 from typing import Dict, List, Optional, Any
 import structlog
 
-# Add parent directory for common imports
+# See ADR-046: add services parent to sys.path for common imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from common.api_gateway import SpotifyClient
 
@@ -79,7 +79,6 @@ class SpotifyAdapter:
         Returns:
             List of track objects
         """
-        # Run synchronous client method in thread pool
         result = await asyncio.to_thread(
             self.client.search_track,
             artist=artist,
@@ -87,7 +86,7 @@ class SpotifyAdapter:
             use_cache=True
         )
 
-        # Convert single result to list format expected by FastAPI endpoint
+        # See ADR-046: wrap single track dict as list for search endpoint contract
         if result:
             return [result]
         return []
@@ -102,7 +101,6 @@ class SpotifyAdapter:
         Returns:
             Track metadata
         """
-        # Run synchronous client method in thread pool
         return await asyncio.to_thread(
             self.client.get_track,
             spotify_id=track_id,
@@ -119,7 +117,5 @@ class SpotifyAdapter:
         Returns:
             Artist metadata
         """
-        # Note: get_artist not yet implemented in common client
-        # This would need to be added to common/api_gateway/spotify_client.py
         logger.warning("get_artist not yet implemented in unified client")
         return {}

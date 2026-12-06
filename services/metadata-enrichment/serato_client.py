@@ -8,13 +8,11 @@ from pathlib import Path
 from typing import Dict, Optional, Any
 import structlog
 
-# Add serato-integration to path
 sys.path.append('/app/serato-integration')
 
 try:
     from serato_parser import SeratoFileParser, SeratoTrackMetadata
 except ImportError:
-    # If running locally without Docker
     try:
         sys.path.append('../serato-integration')
         from serato_parser import SeratoFileParser, SeratoTrackMetadata
@@ -98,14 +96,12 @@ class SeratoClient:
                 logger.warning(f"Path is not a file", file_path=file_path)
                 return None
 
-            # Extract Serato metadata using parser
             metadata: SeratoTrackMetadata = self.parser.extract_metadata(path)
 
             if not metadata or not metadata.has_serato_data:
                 logger.debug(f"No Serato data in file", file_path=file_path)
                 return None
 
-            # Convert to enrichment format
             enrichment_data = {
                 'serato_bpm': metadata.bpm,
                 'serato_key': metadata.key,
@@ -117,7 +113,6 @@ class SeratoClient:
                 'serato_analyzed_at': metadata.analyzed_at.isoformat() if metadata.analyzed_at else None
             }
 
-            # Remove None values
             enrichment_data = {k: v for k, v in enrichment_data.items() if v is not None}
 
             logger.info(

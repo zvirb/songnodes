@@ -56,17 +56,14 @@ class NLPFallbackPipeline:
         """
         self.total_processed += 1
 
-        # Skip if NLP fallback disabled
         if not self.enable_nlp_fallback:
             return item
 
-        # Check if item needs enrichment
         needs_enrichment = self._should_enrich_item(item, spider)
 
         if not needs_enrichment:
             return item
 
-        # Try to enrich item with NLP
         enriched_item = self._enrich_with_nlp(item, spider)
 
         if enriched_item:
@@ -92,12 +89,10 @@ class NLPFallbackPipeline:
         """
         item_type = item.get('item_type', '')
 
-        # Check playlist/setlist items
         if item_type in ['playlist', 'setlist']:
             tracks = item.get('tracks', [])
             total_tracks = item.get('total_tracks', 0)
 
-            # Enrich if track count is low
             if isinstance(tracks, list) and len(tracks) < self.min_track_threshold:
                 logger.debug(f"Low track count detected: {len(tracks)} tracks")
                 return True
@@ -106,13 +101,11 @@ class NLPFallbackPipeline:
                 logger.debug(f"Low total_tracks detected: {total_tracks}")
                 return True
 
-        # Check extraction method
         extraction_method = item.get('extraction_method', '')
         if extraction_method in ['failed', 'partial', 'incomplete']:
             logger.debug(f"Failed extraction method detected: {extraction_method}")
             return True
 
-        # Check for missing critical fields
         if item_type in ['playlist', 'setlist']:
             if not item.get('name') or not item.get('source_url'):
                 logger.debug("Missing critical fields detected")
@@ -137,17 +130,14 @@ class NLPFallbackPipeline:
                 logger.warning("Cannot enrich item without source_url")
                 return None
 
-            # Check if spider has NLP fallback capability
             if not hasattr(spider, 'extract_via_nlp_sync'):
                 logger.debug(f"Spider {spider.name} does not support NLP fallback")
                 return None
 
-            # Get cached response if available
             if hasattr(spider, 'last_response') and spider.last_response:
                 response = spider.last_response
                 html = response.body.decode('utf-8') if isinstance(response.body, bytes) else str(response.body)
             else:
-                # Fetch URL if no cached response
                 import httpx
                 import asyncio
 
@@ -165,14 +155,12 @@ class NLPFallbackPipeline:
                 finally:
                     loop.close()
 
-            # Extract tracks via NLP
             tracks = spider.extract_via_nlp_sync(html, source_url)
 
             if not tracks or len(tracks) < self.min_track_threshold:
                 logger.debug(f"NLP extraction yielded insufficient tracks: {len(tracks) if tracks else 0}")
                 return None
 
-            # Enrich item with NLP tracks
             item['tracks'] = tracks
             item['total_tracks'] = len(tracks)
             item['extraction_method'] = 'nlp_enriched'

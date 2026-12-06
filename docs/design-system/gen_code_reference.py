@@ -27,7 +27,6 @@ WRAPPER = ROOT / "frontend" / "src" / "lib" / "songnodes.tsx"
 FENCE = "`" * 3
 
 
-# ---------------------------------------------------------------- tokens
 def css_value(v):
     """tokens.json alias "{name}" -> var(--name), as tokens.css writes it."""
     if isinstance(v, str):
@@ -71,7 +70,6 @@ def gen_tokens():
     out = ["<!-- tokens.json %s; themes: %s -->" % (d["version"], ", ".join("%s (%s)" % (t["id"], t["name"]) for t in d["color"]["themes"])), ""]
     n_total = 0
 
-    # colour
     out.append("### Colour (`var(--name)`; value per theme where they differ)")
     out.append("")
     placed = set()
@@ -86,7 +84,6 @@ def gen_tokens():
             n_total += 1
         out.append("")
 
-    # type
     ty = d["type"]
     out += ["### Type", "", "#### Families", "", "| Token | Value |", "|---|---|"]
     for k, v in ty["families"].items():
@@ -106,7 +103,6 @@ def gen_tokens():
             n_total += 1
     out.append("")
 
-    # scales
     scale_titles = [("spacing", "Spacing"), ("radius", "Radius"), ("shadow", "Shadow"), ("size", "Size"),
                     ("zIndex", "Z-index"), ("duration", "Duration"), ("easing", "Easing"),
                     ("breakpoint", "Breakpoint (reference values; media queries cannot read var())"), ("opacity", "Opacity")]
@@ -117,14 +113,13 @@ def gen_tokens():
             out += ["<!-- %s -->" % grp["note"], ""]
         out += ["| Token | Value | Usage |", "|---|---|---|"]
         for t in grp["tokens"]:
-            name = t["name"].replace(".", "\\.")  # tokens.css escapes the dot: --space-0\.5
+            name = t["name"].replace(".", "\\.")  # See ADR-013: escape dots in token names to match tokens.css
             out.append("| `--%s` | %s | %s |" % (name, cell(themed(t["value"], themes)), cell(t.get("usage", ""))))
             n_total += 1
         out.append("")
     return "\n".join(out).rstrip() + "\n", n_total
 
 
-# ---------------------------------------------------------------- helpers
 def gen_helpers():
     src = (DS / "components" / "index.d.ts").read_text(encoding="utf-8")
     start = src.index("/* ---- window.SongNodes helpers")
@@ -132,7 +127,6 @@ def gen_helpers():
     return "%sts\n// design-system/components/index.d.ts (verbatim)\n%s\n%s\n" % (FENCE, body, FENCE)
 
 
-# ---------------------------------------------------------------- react wrapper
 def gen_react():
     if not WRAPPER.exists():
         return "<!-- frontend/src/lib/songnodes.tsx not found -->\n"
@@ -146,7 +140,7 @@ def gen_react():
             if c in "<({[":
                 depth += 1
             elif c in ">)}]":
-                # ignore the '>' of an arrow '=>'
+                # See ADR-013: ignore '>' of arrow '=>' when tracking bracket depth
                 if not (c == ">" and src[j - 1] == "="):
                     depth -= 1
             elif depth == 0 and (src.startswith(" = ", j) or c == ";"):
@@ -154,7 +148,7 @@ def gen_react():
             j += 1
         sig = src[i:j].strip()
         sig = re.sub(r"\s+", " ", sig)
-        if re.fullmatch(r"export const \w+", sig):  # untyped arrow: keep its parameter list
+        if re.fullmatch(r"export const \w+", sig):  # See ADR-013: preserve parameter list for untyped arrow exports
             line = src[i:src.index("\n", i)]
             sig = line.rstrip().rstrip(";")
         if sig.startswith("export type {"):
@@ -178,7 +172,6 @@ def gen_react():
     return "\n".join(out) + "\n"
 
 
-# ---------------------------------------------------------------- components
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
@@ -307,7 +300,6 @@ def gen_components():
     return "\n".join(out).rstrip() + "\n", n
 
 
-# ---------------------------------------------------------------- write
 def replace(doc, key, body):
     b, e = "<!-- BEGIN GENERATED: %s -->" % key, "<!-- END GENERATED: %s -->" % key
     if b not in doc or e not in doc:

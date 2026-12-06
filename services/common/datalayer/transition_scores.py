@@ -11,7 +11,6 @@ from uuid import UUID
 
 from common.metadata.transition_scoring import score_transition
 
-# Stored columns and their SQL types, in parameter order (scored_at is set to NOW() on every write).
 COLUMNS: Tuple[Tuple[str, str], ...] = (
     ('key_relation', 'text'), ('key_level', 'text'), ('key_score', 'float8'),
     ('bpm_relation', 'text'), ('bpm_gap', 'int4'), ('bpm_level', 'text'), ('bpm_score', 'float8'),
@@ -47,7 +46,7 @@ def edge_values(from_row: Optional[Dict[str, Any]], to_row: Optional[Dict[str, A
     """Column values (COLUMNS order) for the directed edge from -> to."""
     scored = score_transition(track_input(from_row), track_input(to_row))
     for side, row in (('from', from_row or {}), ('to', to_row or {})):
-        known = scored[f'energy_{side}'] is not None   # provenance only for an energy that was used
+        known = scored[f'energy_{side}'] is not None  # See ADR-083: record energy provenance only when energy contributed to score
         scored[f'energy_{side}_source'] = row.get('energy_source') if known else None
         scored[f'energy_{side}_calibrated'] = row.get('energy_calibrated') if known else None
     return tuple(scored[name] for name in NAMES)

@@ -72,7 +72,6 @@ def test_login_fails_without_configured_users(client, unconfigured_auth_env, use
 
 
 def test_partial_env_credentials_rejected(client, unconfigured_auth_env, monkeypatch):
-    # Password/hash set without a configured username must never authorize empty/whitespace users.
     monkeypatch.setenv("AUTH_PASSWORD", "secret_pass")
     assert verify_user_credentials("", "secret_pass") is False
     assert verify_user_credentials("   ", "secret_pass") is False
@@ -90,7 +89,6 @@ def test_partial_env_credentials_rejected(client, unconfigured_auth_env, monkeyp
     assert verify_user_credentials("", "secret_pass") is False
     assert verify_user_credentials("admin", "secret_pass") is False
 
-    # Username set without password or hash must never succeed.
     monkeypatch.setenv("AUTH_USERNAME", "admin")
     monkeypatch.delenv("AUTH_PASSWORD_HASH", raising=False)
     monkeypatch.setenv("AUTH_PASSWORD", "")

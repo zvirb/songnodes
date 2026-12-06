@@ -1,11 +1,3 @@
-/**
- * FileDrop (design system 1.2.0, Inputs).
- *
- * A visible drop zone with a Choose button, the accepted types and size, then one row per file
- * with its parse result or error and a Remove button. Type, size and empty checks run here before
- * anything is added; rejected files get an error row of their own and never reach onAdd.
- * Markup and behaviour: design-system/components/FileDrop/README.md.
- */
 import React, { useId, useRef, useState } from 'react';
 import { CircleAlert, FileInput, FileJson, FileText, Upload, X } from 'lucide-react';
 
@@ -20,34 +12,23 @@ export interface FileDropFile {
 }
 
 export interface FileDropProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onDrop'> {
-  /** Visible label ("Import tracklists"). */
   label: string;
-  /** Accepted extensions [".txt", ".csv"]. */
   accept: string[];
-  /** Size limit per file in MB. */
   maxMb: number;
-  /** Allow several files. */
   multiple?: boolean;
-  /** Line under the title: types, contents and limit. */
   hint: string;
-  /** Parse a valid file; resolve with a short summary or throw a message. Run here for every added file. */
   parse: (file: File) => Promise<{ summary: string }>;
-  /** Files currently selected, with state (owned by the page). */
   files: FileDropFile[];
-  /** Files added (already type/size checked). */
   onAdd: (files: File[]) => void;
-  /** Remove one file. */
   onRemove: (id: string) => void;
 }
 
 const ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true, className: 'sn-icon' } as const;
 
-/** "18 KB", "3.3 MB" (FileDrop content rules). */
 export function fileSize(bytes: number): string {
   return bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-/** The GOV.UK file-upload messages, in the order the preview checks them. */
 export function fileDropError(file: { name: string; size: number }, accept: string[], maxMb: number): string | null {
   const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
   if (!accept.map((a) => a.toLowerCase()).includes(ext)) return `The selected file must be a ${accept.join(' or ')} file.`;
@@ -112,7 +93,7 @@ export const FileDrop = React.forwardRef<HTMLDivElement, FileDropProps>(({
     (next ?? inputRef.current)?.focus();
   };
 
-  // Page rows first (a page-set summary or error wins over the local parse), then rejected files.
+  // See ADR-088: page rows precede rejected files so page state overrides local parse
   const rows: FileDropFile[] = [
     ...files.map((f) => {
       const p = parsed[keyOf(f)];

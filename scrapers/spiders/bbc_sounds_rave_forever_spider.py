@@ -25,7 +25,7 @@ from urllib.parse import urljoin
 import scrapy
 from scrapy import Request
 
-try:  # Scrapy project import path
+try:
     from ..items import (
         EnhancedSetlistItem,
         EnhancedSetlistTrackItem,
@@ -35,7 +35,7 @@ try:  # Scrapy project import path
     from ..pydantic_models import DataSource
     from ..track_id_generator import generate_track_id
     from ..secrets_utils import resolve_secret
-except ImportError:  # Standalone execution fallback
+except ImportError:
     from items import (  # type: ignore
         EnhancedSetlistItem,
         EnhancedSetlistTrackItem,
@@ -51,11 +51,10 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
     name = "bbc_sounds_rave_forever"
     allowed_domains = ["bbc.co.uk", "www.bbc.co.uk", "account.bbc.com"]
 
-    # Base endpoints
     LOGIN_URL = "https://account.bbc.com/signin"
     EPISODE_GUIDE_URL = "https://www.bbc.co.uk/programmes/m001dkv1/episodes/guide"
 
-    # Shared Playwright context keeps authenticated cookies between requests
+    # See ADR-084: shared Playwright context keeps authenticated cookies across requests
     PLAYWRIGHT_CONTEXT = "bbc-sounds-session"
 
     custom_settings = {
@@ -82,7 +81,6 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
         self.login_attempted = False
         self.target_episode_urls: Optional[List[str]] = None
 
-        # Allow CLI args to target specific episode URLs (comma-separated)
         urls_from_args: List[str] = []
         if episode_urls:
             urls_from_args.extend([u.strip() for u in episode_urls.split(",") if u.strip()])
@@ -90,7 +88,6 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
             urls_from_args.append(episode_url.strip())
 
         if urls_from_args:
-            # Deduplicate while preserving order
             seen = set()
             cleaned: List[str] = []
             for url in urls_from_args:
@@ -99,9 +96,6 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
                     seen.add(url)
             self.target_episode_urls = cleaned or None
 
-    # ------------------------------------------------------------------
-    # Scrapy entrypoints
-    # ------------------------------------------------------------------
     def start_requests(self) -> Iterable[Request]:
         """Kick off by authenticating (if credentials supplied)."""
 
@@ -150,9 +144,6 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
         else:
             yield from self._episode_requests(page_number=1)
 
-    # ------------------------------------------------------------------
-    # Request factories
-    # ------------------------------------------------------------------
     def _episode_requests(self, page_number: int) -> Iterable[Request]:
         url = self.EPISODE_GUIDE_URL
         if page_number > 1:
@@ -189,9 +180,6 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
             },
         )
 
-    # ------------------------------------------------------------------
-    # Parsing logic
-    # ------------------------------------------------------------------
     def parse_episode_list(self, response: scrapy.http.HtmlResponse) -> Iterable[Request]:
         page_number = response.meta.get("page_number", 1)
         self.logger.info("Parsing Rave Forever episode guide page %s", page_number)
@@ -325,16 +313,12 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
                 scrape_timestamp=datetime.now(timezone.utc),
             )
 
-    # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
     async def _perform_login(self, page) -> None:
         """Playwright coroutine that fills the BBC login form."""
 
         try:
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
 
-            # Dismiss cookie banners if present (best-effort)
             await self._click_first_selector(
                 page,
                 [
@@ -371,7 +355,6 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
                 return
             await password_input.fill(self.password)
 
-            # Submit the form
             submitted = await self._click_first_selector(
                 page,
                 [
@@ -391,7 +374,7 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
             except Exception:
                 self.logger.debug("Login redirect did not complete before timeout")
 
-        except Exception as exc:  # pragma: no cover - defensive path
+        except Exception as exc:  # pragma: no cover
             self.logger.error("BBC login sequence failed: %s", exc)
 
     async def _wait_for_first_selector(
@@ -475,7 +458,7 @@ class BBCSoundsRaveForeverSpider(scrapy.Spider):
         match = re.search(r"/programmes/([a-z0-9]+)", url)
         return match.group(1) if match else None
 
-    def handle_request_error(self, failure):  # pragma: no cover - network errors
+    def handle_request_error(self, failure):  # pragma: no cover
         page = failure.request.meta.get("playwright_page")
         if page:
             try:

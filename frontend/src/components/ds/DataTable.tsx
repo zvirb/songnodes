@@ -70,7 +70,6 @@ export function DataTable<T>({
   bulkActions,
   className = '',
 }: DataTableProps<T>): React.ReactElement {
-  // Local sort state if uncontrolled
   const [internalSort, setInternalSort] = useState<{ column: string; direction: 'ascending' | 'descending' } | undefined>(sort);
   const activeSort = sort !== undefined ? sort : internalSort;
 

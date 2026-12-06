@@ -122,14 +122,14 @@ async def enrich_track(conn, track_id: UUID, providers: Sequence[Provider], unkn
                                                     raw=raw_payload)
                     summary['evidence'] += int(written)
             summary['matched'].append({'provider': provider.name, 'ref': found.track.ref, 'reasons': list(decision.reasons)})
-            # The first confirmed match pins duration and ISRC for the providers that follow.
+            # See ADR-083: first confirmed match pins duration and ISRC for subsequent providers
             if target.duration_ms is None and found.track.duration_ms:
                 target = replace(target, duration_ms=found.track.duration_ms)
             if not target.isrc and found.track.isrc:
                 target = replace(target, isrc=found.track.isrc)
         await evidence._set_reasons(conn, track_id, ('match_',), [f"match_review_{r['provider']}" for r in summary['review']])
         applied = await evidence.apply_all(conn, track_id)
-        # A run where providers were unavailable and nothing matched is not an attempt: leave it eligible for retry.
+        # See ADR-083: unavailable-provider run with zero matches does not consume retry attempt
         attempted = not (summary['unavailable'] and not summary['matched'])
         await conn.execute("""
             UPDATE silver_enriched_tracks SET enriched_at = CASE WHEN $3 THEN NOW() ELSE enriched_at END,

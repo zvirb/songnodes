@@ -1,54 +1,41 @@
-/**
- * Commitlint Configuration
- * Enforces Conventional Commits specification
- *
- * Reference: https://www.conventionalcommits.org/
- * Commitlint docs: https://commitlint.js.org/
- */
-
 module.exports = {
   extends: ['@commitlint/config-conventional'],
 
   rules: {
-    // Enforce type-enum
     'type-enum': [
       2,
       'always',
       [
-        'feat',     // New feature
-        'fix',      // Bug fix
-        'docs',     // Documentation only
-        'style',    // Code style (formatting, no logic changes)
-        'refactor', // Code refactoring (no feature/bug changes)
-        'perf',     // Performance improvements
-        'test',     // Adding or correcting tests
-        'build',    // Build system or external dependencies
-        'ci',       // CI configuration changes
-        'chore',    // Other changes (tooling, etc.)
-        'revert',   // Revert previous commit
+        'feat',
+        'fix',
+        'docs',
+        'style',
+        'refactor',
+        'perf',
+        'test',
+        'build',
+        'ci',
+        'chore',
+        'revert',
       ],
     ],
 
-    // Enforce scope-enum (based on SongNodes architecture)
     'scope-enum': [
       2,
       'always',
       [
-        // Frontend
         'frontend',
         'ui',
         'graph',
         'pixi',
         'components',
 
-        // Backend Services
         'api',
         'rest-api',
         'graph-api',
         'websocket',
         'nlp',
 
-        // Scraping
         'scraper',
         'scrapers',
         'orchestrator',
@@ -56,7 +43,6 @@ module.exports = {
         'mixesdb',
         'setlistfm',
 
-        // Infrastructure
         'database',
         'db',
         'redis',
@@ -65,13 +51,11 @@ module.exports = {
         'k8s',
         'kubernetes',
 
-        // Data & Processing
         'pipeline',
         'enrichment',
         'validation',
         'transformer',
 
-        // Features
         'auth',
         'oauth',
         'search',
@@ -79,7 +63,6 @@ module.exports = {
         'camelot',
         'fuzzy-search',
 
-        // Quality & Testing
         'test',
         'tests',
         'e2e',
@@ -88,7 +71,6 @@ module.exports = {
         'a11y',
         'accessibility',
 
-        // Documentation & Tooling
         'docs',
         'build',
         'ci',
@@ -96,59 +78,48 @@ module.exports = {
         'lint',
         'format',
 
-        // Release Management
         'release',
         'deps',
         'dependencies',
 
-        // Compliance & Auditing
         'audit',
         'compliance',
         'monitoring',
         'metrics',
 
-        // Configuration
         'config',
         'env',
         'secrets',
 
-        // Captcha & Anti-Detection
         'captcha',
         'proxy',
         'headers',
       ],
     ],
 
-    // Scope is recommended but not required
-    'scope-empty': [1, 'never'], // Warning if scope is missing
+    'scope-empty': [1, 'never'],
 
-    // Subject requirements
     'subject-case': [
       2,
       'always',
-      ['sentence-case', 'lower-case'], // Allow both
+      ['sentence-case', 'lower-case'],
     ],
     'subject-empty': [2, 'never'],
     'subject-full-stop': [2, 'never', '.'],
     'subject-max-length': [2, 'always', 100],
 
-    // Type requirements
     'type-case': [2, 'always', 'lower-case'],
     'type-empty': [2, 'never'],
 
-    // Header requirements
     'header-max-length': [2, 'always', 100],
 
-    // Body requirements
-    'body-leading-blank': [1, 'always'], // Warning
+    'body-leading-blank': [1, 'always'],
     'body-max-line-length': [2, 'always', 500],
 
-    // Footer requirements
-    'footer-leading-blank': [1, 'always'], // Warning
+    'footer-leading-blank': [1, 'always'],
     'footer-max-line-length': [2, 'always', 100],
   },
 
-  // Custom prompt for interactive commits
   prompt: {
     settings: {},
     messages: {

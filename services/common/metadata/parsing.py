@@ -26,11 +26,11 @@ GENERIC_VERSIONS = {'extended', 'extended mix', 'original', 'original mix', 'rad
 @dataclass(frozen=True)
 class ParsedTrack:
     original: str
-    artist_string: str                       # exactly as written before the title separator
-    artists: Tuple[str, ...]                 # split, original casing
+    artist_string: str
+    artists: Tuple[str, ...]
     featured: Tuple[str, ...]
-    title: str                               # without version/feature decorations, original casing
-    versions: Tuple[str, ...]                # normalised phrases; "original mix" is the default and is dropped
+    title: str
+    versions: Tuple[str, ...]
     remixers: Tuple[str, ...]
     unidentified: bool = False
     notes: Tuple[str, ...] = field(default_factory=tuple)
@@ -46,7 +46,7 @@ def split_artists(text: str, is_known_artist: Optional[Callable[[str], bool]] = 
     lead, *rest = re.split(r'\s+(?:feat\.?|ft\.?|featuring)\s+', text, maxsplit=1, flags=re.IGNORECASE)
     featured = [p for p in (x.strip() for x in ARTIST_SEPARATORS.split(rest[0])) if p] if rest else []
     artists = [p for p in (x.strip() for x in ARTIST_SEPARATORS.split(lead)) if p]
-    if is_known_artist:  # protect compounds the catalogue already knows: rejoin adjacent parts that form a known name
+    if is_known_artist:  # See ADR-083: preserve known catalogue compound artist names across splits
         joined, i = [], 0
         while i < len(artists):
             for span in range(len(artists), i + 1, -1):
@@ -79,7 +79,7 @@ def parse_track(raw: str, is_known_artist: Optional[Callable[[str], bool]] = Non
     parts = TITLE_SEPARATORS.split(text, maxsplit=1)
     artist_string, title_text = (parts[0].strip(), parts[1].strip()) if len(parts) == 2 else ('', text)
     artists, featured = split_artists(artist_string, is_known_artist)
-    # Version suffix after the final dash ("Artist - Title - Eric Prydz Remix") counts as part of the title.
+    # See ADR-083: retain trailing dash remix/version suffix as part of track title
     parsed = parse_title(title_text)
     title = clean_title(title_text)
     featured += [f.strip() for f in (m.group(1) for m in FEAT.finditer(title_text)) for f in re.split(ARTIST_SEPARATORS, f) if f.strip()]

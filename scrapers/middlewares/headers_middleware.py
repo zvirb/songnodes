@@ -31,9 +31,7 @@ class DynamicHeaderMiddleware:
     preventing fingerprinting mismatches that could reveal automated scraping.
     """
 
-    # Realistic User-Agent pool (Chrome, Firefox, Safari, Edge - recent versions)
     USER_AGENTS = [
-        # Chrome on Windows (most common)
         {
             'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'sec_ch_ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
@@ -47,7 +45,6 @@ class DynamicHeaderMiddleware:
             'browser': 'chrome'
         },
 
-        # Chrome on macOS
         {
             'user_agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'sec_ch_ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
@@ -55,10 +52,9 @@ class DynamicHeaderMiddleware:
             'browser': 'chrome'
         },
 
-        # Firefox on Windows
         {
             'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
-            'sec_ch_ua': None,  # Firefox doesn't send sec-ch-ua headers
+            'sec_ch_ua': None,  # See ADR-069: Firefox omits sec-ch-ua headers; None marks excluded headers
             'sec_ch_ua_platform': None,
             'browser': 'firefox'
         },
@@ -69,7 +65,6 @@ class DynamicHeaderMiddleware:
             'browser': 'firefox'
         },
 
-        # Firefox on macOS
         {
             'user_agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:121.0) Gecko/20100101 Firefox/121.0',
             'sec_ch_ua': None,
@@ -77,10 +72,9 @@ class DynamicHeaderMiddleware:
             'browser': 'firefox'
         },
 
-        # Safari on macOS
         {
             'user_agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15',
-            'sec_ch_ua': None,  # Safari doesn't send sec-ch-ua headers
+            'sec_ch_ua': None,  # See ADR-069: Safari omits sec-ch-ua and Sec-Fetch-* headers
             'sec_ch_ua_platform': None,
             'browser': 'safari'
         },
@@ -91,7 +85,6 @@ class DynamicHeaderMiddleware:
             'browser': 'safari'
         },
 
-        # Edge on Windows (Chromium-based)
         {
             'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0',
             'sec_ch_ua': '"Not_A Brand";v="8", "Chromium";v="120", "Microsoft Edge";v="120"',
@@ -99,7 +92,6 @@ class DynamicHeaderMiddleware:
             'browser': 'edge'
         },
 
-        # Chrome on Linux
         {
             'user_agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'sec_ch_ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
@@ -137,7 +129,6 @@ class DynamicHeaderMiddleware:
         logger.info("=== Dynamic Header Middleware Statistics ===")
         logger.info(f"Total requests processed: {self.request_count}")
 
-        # Log per-browser distribution
         for browser in ['chrome', 'firefox', 'safari', 'edge']:
             count = self.stats.get_value(f'headers_middleware/browser_{browser}', 0)
             if count > 0:
@@ -154,27 +145,21 @@ class DynamicHeaderMiddleware:
         Returns:
             None (modifies request in-place)
         """
-        # Skip if headers are explicitly disabled for this request
         if request.meta.get('skip_dynamic_headers', False):
             return None
 
-        # Skip if User-Agent is already set with custom value
         if 'User-Agent' in request.headers and request.meta.get('custom_user_agent', False):
             logger.debug(f"Using custom User-Agent for {request.url}")
             return None
 
-        # Select User-Agent configuration
         ua_config = self._select_user_agent(request)
 
-        # Generate complete header set
         headers = self._generate_headers(ua_config, request)
 
-        # Apply headers to request
         for key, value in headers.items():
-            if value is not None:  # Skip None values (browser-specific exclusions)
+            if value is not None:  # See ADR-069: skip None values to honor browser-specific header exclusions
                 request.headers[key] = value
 
-        # Track request
         self.request_count += 1
         self.stats.inc_value(f'headers_middleware/browser_{ua_config["browser"]}')
 
@@ -197,21 +182,17 @@ class DynamicHeaderMiddleware:
         Returns:
             User-Agent configuration dict
         """
-        # Check for explicit UA selection in request metadata
         if 'user_agent_type' in request.meta:
             ua_type = request.meta['user_agent_type']
             matching = [ua for ua in self.USER_AGENTS if ua['browser'] == ua_type]
             if matching:
                 return random.choice(matching)
 
-        # Check for sticky UA (same UA for entire domain)
         if request.meta.get('sticky_user_agent', False):
-            domain = request.url.split('/')[2]  # Extract domain
-            # Use deterministic selection based on domain hash
+            domain = request.url.split('/')[2]
             index = hash(domain) % len(self.USER_AGENTS)
             return self.USER_AGENTS[index]
 
-        # Default: random selection
         return random.choice(self.USER_AGENTS)
 
     def _generate_headers(self, ua_config: Dict[str, Optional[str]], request: Request) -> Dict[str, Optional[str]]:
@@ -227,7 +208,6 @@ class DynamicHeaderMiddleware:
         """
         browser = ua_config['browser']
 
-        # Base headers (common to all browsers)
         headers = {
             'User-Agent': ua_config['user_agent'],
             'Accept-Language': self._get_accept_language(),
@@ -237,9 +217,7 @@ class DynamicHeaderMiddleware:
             'Upgrade-Insecure-Requests': '1',
         }
 
-        # Browser-specific headers
         if browser in ['chrome', 'edge']:
-            # Chromium-based browsers
             headers.update({
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
                 'sec-ch-ua': ua_config['sec_ch_ua'],
@@ -252,7 +230,6 @@ class DynamicHeaderMiddleware:
             })
 
         elif browser == 'firefox':
-            # Firefox-specific
             headers.update({
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
                 'Sec-Fetch-Dest': 'document',
@@ -260,16 +237,14 @@ class DynamicHeaderMiddleware:
                 'Sec-Fetch-Site': 'none',
                 'Sec-Fetch-User': '?1',
             })
-            # Firefox doesn't send sec-ch-ua headers
+            # See ADR-069: Firefox omits sec-ch-ua headers
 
         elif browser == 'safari':
-            # Safari-specific
             headers.update({
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             })
-            # Safari doesn't send Sec-Fetch-* headers
+            # See ADR-069: Safari omits Sec-Fetch-* headers
 
-        # Add Referer if this is not the first request in a chain
         if 'referer' in request.meta:
             headers['Referer'] = request.meta['referer']
 
@@ -282,7 +257,6 @@ class DynamicHeaderMiddleware:
         Returns:
             Accept-Language header value
         """
-        # Most common language preferences (slightly randomized)
         languages = [
             'en-US,en;q=0.9',
             'en-US,en;q=0.9,es;q=0.8',

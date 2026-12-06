@@ -16,7 +16,6 @@ from urllib.parse import urlparse
 
 from pipelines.persistence_pipeline import PersistencePipeline
 
-# Setup logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -40,16 +39,13 @@ class NodesDataImporter:
 
             logger.info(f"Loaded {len(nodes_data)} track nodes")
 
-            # Transform nodes to track items
             track_items = []
             for node in nodes_data:
                 track_item = self._transform_node_to_track(node)
                 track_items.append(track_item)
 
-            # Create a sample playlist to establish adjacencies
             playlist_item = self._create_sample_playlist(nodes_data)
 
-            # Create playlist-song relationships
             playlist_song_items = self._create_playlist_song_items(nodes_data, playlist_item['playlist_id'])
 
             logger.info(f"Transformed data: {len(track_items)} tracks, 1 playlist, {len(playlist_song_items)} playlist-song relationships")
@@ -68,13 +64,13 @@ class NodesDataImporter:
         return {
             'track_name': node['label'],
             'artist_name': node['artist'],
-            'genre': '',  # Not provided in nodes data
+            'genre': '',
             'bpm': node.get('bpm'),
             'key': node.get('key', ''),
-            'source_url': '',  # Generated from scraped data, not provided
+            'source_url': '',
             'spotify_id': None,
             'release_year': None,
-            'node_id': node['id'],  # Preserve original node ID
+            'node_id': node['id'],
             'connections': node.get('connections', 0),
             'size': node.get('size', 0)
         }
@@ -100,11 +96,9 @@ class NodesDataImporter:
         """Create playlist-song relationship items with position ordering"""
         playlist_songs = []
 
-        # Sort by connections to create a meaningful sequence for adjacencies
         sorted_nodes = sorted(nodes_data, key=lambda x: x.get('connections', 0), reverse=True)
 
         for position, node in enumerate(sorted_nodes, 1):
-            # Generate song_id using same method as pipeline
             song_id = str(uuid.uuid5(
                 uuid.NAMESPACE_DNS,
                 f"{node['label']}-{node['artist']}".lower()
@@ -140,32 +134,25 @@ class NodesDataImporter:
         """Main import function"""
         logger.info("Starting nodes data import process")
 
-        # Get database configuration from environment
         database_config = self._get_database_config()
         logger.info(f"Database config: host={database_config['host']}, port={database_config['port']}")
 
-        # Initialize pipeline
         self.pipeline = PersistencePipeline(database_config)
         await self.pipeline.open_spider(None)
 
         try:
-            # Load and transform data
             track_items, playlist_items, playlist_song_items = await self.load_and_transform_data()
 
-            # Import tracks first
             logger.info("Importing track data...")
             await self.pipeline.process_batch(track_items)
 
-            # Import playlist
             logger.info("Importing playlist data...")
             await self.pipeline.process_batch(playlist_items)
 
-            # Import playlist-song relationships (this triggers adjacency generation)
             logger.info("Importing playlist-song relationships...")
             for playlist_song in playlist_song_items:
                 await self.pipeline.process_playlist_song_item(playlist_song)
 
-            # Flush any remaining batches
             await self.pipeline.flush_all_batches()
 
             logger.info("✓ Data import completed successfully")
@@ -175,15 +162,12 @@ class NodesDataImporter:
             logger.error(f"Error during import: {e}")
             raise
         finally:
-            # Clean up pipeline (Twisted-compatible cleanup)
             if self.pipeline:
                 try:
-                    # Close async connection pool first
                     if hasattr(self.pipeline, 'connection_pool') and self.pipeline.connection_pool:
                         await self.pipeline.connection_pool.close()
                         logger.info("✓ Closed async connection pool")
 
-                    # Close Twisted connection pool
                     if hasattr(self.pipeline, 'dbpool') and self.pipeline.dbpool:
                         self.pipeline.dbpool.close()
                         logger.info("✓ Closed Twisted connection pool")

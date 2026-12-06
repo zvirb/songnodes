@@ -1,7 +1,3 @@
-/**
- * IntelligentBrowser - Main Component
- * Modular, accessible track recommendation interface adhering strictly to Design System.
- */
 
 import React, { useRef, useMemo } from 'react';
 import { CurrentTrack } from './CurrentTrack';

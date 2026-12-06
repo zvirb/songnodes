@@ -17,17 +17,14 @@ async def test_web_call_log_records_request():
 
     logger = WebCallLogger(provider_name="fake_provider", run_id="run_123", log_callback=log_callback)
 
-    # Use a mock transport to avoid actual network calls
     def mock_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"result": "success"}, request=request)
 
     transport = httpx.MockTransport(mock_handler)
 
     async with httpx.AsyncClient(transport=transport) as client:
-        # Attach the wrapper to the client
         client = attach_web_call_wrapper(client, logger)
 
-        # Make a request
         response = await client.get("https://fake.provider.com/api/v1/search")
         assert response.status_code == 200
 
@@ -41,8 +38,6 @@ async def test_web_call_log_records_request():
     assert "duration_ms" in log
     assert isinstance(log["duration_ms"], int)
 
-
-# --- WEB1: the wrapper is attached where every provider client is built (HttpProvider) ---
 
 from common.metadata.matching import Track  # noqa: E402
 from common.providers import base  # noqa: E402

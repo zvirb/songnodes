@@ -17,13 +17,11 @@ from collections import Counter, defaultdict
 E = lambda s: html.escape(str(s), quote=True)
 
 W_PORTRAIT, W_WIDE = 703, 1032
-CW = {"label": 6.6, "value": 6.7, "data": 6.7}      # mean advance per character in px (12px Inter, 11px mono)
+CW = {"label": 6.6, "value": 6.7, "data": 6.7}
 
-# ---- colour maps: defined once, assigned to the entity, never to rank -------------------------------
-# Domains use F["colour_map"]. Non-domain categories:
-MEASURE_COLOUR = "chart-1"                          # single measured series (C3 signal counts, C6 request load)
-FLOW_DIR_COLOUR = {"in": "chart-6", "out": "chart-7"}   # C4 fan-in / fan-out
-# State categories use status tokens with glyph + word (mirrors render.py OUTCOME_STATUS / RULE_STATUS).
+# See ADR-082: entity-bound colour maps and glyph+word status categories
+MEASURE_COLOUR = "chart-1"
+FLOW_DIR_COLOUR = {"in": "chart-6", "out": "chart-7"}
 GLYPH = {"ok": "●", "fair": "◐", "warn": "▲", "bad": "✕", "info": "○", "idle": "–"}
 RULE_ORDER = [("pass", "ok", "Pass"), ("exception", "fair", "Accepted exception"), ("violation", "bad", "Violation"), ("n/a", "idle", "n/a")]
 OUTCOME_ORDER = [("confirmed", "ok", "Confirmed"), ("corrected", "fair", "Corrected"), ("refuted", "bad", "Refuted"),
@@ -34,7 +32,6 @@ AREA_NAME = {"ml": "musicLibrary", "sn-backend": "songnodes backend", "sn-fronte
 REPO_CODE = [("sn-be-", "be"), ("sn-fe-", "fe"), ("ml-", "ml"), ("sn-", "sn")]
 
 
-# ---- small helpers -----------------------------------------------------------------------------------
 def fmt(v):
     if isinstance(v, int) or (isinstance(v, float) and v.is_integer() and abs(v) >= 1):
         return "{:,}".format(int(v))
@@ -162,7 +159,6 @@ def desc(takeaway, n, unit, state, source):
     return "%s n = %s %s. State: %s. Source: findings.json %s." % (takeaway, n, unit, state.capitalize(), source)
 
 
-# ==== C1 pages by domain and status ====================================================================
 def data_c1(F):
     order = {d: i for i, d in enumerate(F["domain_order"])}
     agg = defaultdict(lambda: [0, 0, 0])
@@ -223,7 +219,6 @@ def c1(F):
                svg, D["table"], filter_table="t-pages")
 
 
-# ==== C2 page x store access matrix ====================================================================
 def access_links(F):
     S = {s["id"] for s in F["stores"]}
     P = {p["id"] for p in F["pages"]}
@@ -311,7 +306,6 @@ def c2(F):
                "Rows and columns ranked by distinct connections (ties by id) and capped at 25 by 15.", svg, D["table"], filter_table="t-signals")
 
 
-# ==== C3 signal primitive prevalence ===================================================================
 def data_c3(F):
     b, q = Counter(), Counter()
     for s in F["signals"]:
@@ -352,11 +346,10 @@ def c3(F):
                "Count of signals per type; Built = state built, Projected = built + queued; sorted by projected count.", svg, D["table"], filter_table="t-signals")
 
 
-# ==== C4 store fan-in / fan-out ========================================================================
 def data_c4(F):
     S = {s["id"]: s for s in F["stores"]}
     sig = {s["id"]: s for s in F["signals"]}
-    v = defaultdict(lambda: [0, 0, 0, 0])       # in built, in queued, out built, out queued
+    v = defaultdict(lambda: [0, 0, 0, 0])
     chans = defaultdict(Counter)
     n = 0
     for f in F["flows"]:
@@ -411,7 +404,6 @@ def c4(F):
         name = D["S"][s]["name"]
         y = top + i * rh + (rh - bh) / 2
         b.append('<text x="%s" y="%s" class="sn-rchart__label" text-anchor="end">%s<title>%s</title></text>' % (lab - 4, r(y + bh - 3), E(trunc(store_short(name), 32)), E(name)))
-        # in (left)
         w_in = a[0] * sc
         if a[0]:
             b.append(rect(xc - w_in, y, w_in, bh, "sn-rchart__bar", FLOW_DIR_COLOUR["in"], "%s in: %d flows" % (name, a[0])))
@@ -438,10 +430,9 @@ def c4(F):
                svg, D["table"], filter_table="t-stores")
 
 
-# ==== C5 timing constants on a log axis ================================================================
 LOG_TICKS = [(100, "100 ms"), (1000, "1 s"), (10000, "10 s"), (60000, "1 min"), (600000, "10 min"), (3600000, "1 h"),
              (86400000, "1 d"), (604800000, "1 wk"), (2592000000, "30 d"), (31536000000, "1 y")]
-REF_RULES = [  # (label, predicate on a timing) — the key thresholds the data names
+REF_RULES = [
     ("Heartbeat stale", lambda x: x["kind"] == "heartbeat" and "stale" in x["name"]),
     ("Job lease", lambda x: x["kind"] == "lease" and x["id"].endswith("lease-default")),
     ("Job stall", lambda x: "stall threshold" in x["name"]),
@@ -478,8 +469,7 @@ def c5(F):
     x0, x1 = 112, W - 24
     lo, hi = math.log10(60), math.log10(5e10)
     sx = lambda v: x0 + (x1 - x0) * (math.log10(v) - lo) / (hi - lo)
-    # reference labels: one lane per line, in value order, text starting just right of its own line, so no
-    # label sits on its own line and every other line either ends above it or lies to its left.
+    # See ADR-082: value-ordered one-lane-per-line labels avoid overlapping lines
     lanes, ref_svg_lab = [], []
     for lane, (label, v, rid) in enumerate(sorted(D["refs"], key=lambda x: (x[1], x[0]))):
         x = sx(v)
@@ -536,7 +526,6 @@ def c5(F):
                svg, D["table"], wide=True, filter_table="t-timings")
 
 
-# ==== C6 polling / request load by store ===============================================================
 def poll_target(F, where):
     S = {s["id"]: store_short(s["name"]) for s in F["stores"]}
     P = {p["id"]: p for p in F["pages"]}
@@ -610,7 +599,6 @@ def c6(F):
                svg, D["table"], filter_table="t-timings")
 
 
-# ==== C7 size against limit ============================================================================
 def parse_current(l):
     c, unit = l["current"], l.get("unit", "")
     if isinstance(c, (int, float)):
@@ -645,7 +633,7 @@ def data_c7(F):
             status = "bad" if ratio > 1 else ("warn" if ratio >= 0.9 else "ok")
             word = {"bad": "over limit", "warn": "near limit", "ok": "within limit"}[status]
         rows.append((l, cur, ratio, status, word, how))
-    rows.sort(key=lambda x: ((x[2] - 1) if is_floor(x[0]) else (1 - x[2]), x[0]["id"]))   # least headroom first
+    rows.sort(key=lambda x: ((x[2] - 1) if is_floor(x[0]) else (1 - x[2]), x[0]["id"]))
     table = {"columns": ["Limit", "Current", "Limit value", "Unit", "Per cent of limit", "Status", "Current taken from"],
              "rows": [[l["name"], round(cur, 4), l["value"], l["unit"], round(100 * ratio, 1), word, how] for l, cur, ratio, _, word, how in rows]}
     return {"rows": rows, "table": table, "n": len(L), "state": state_of(l["state"] for l in L)}
@@ -691,7 +679,6 @@ def c7(F):
                "Floors (name says floor or minimum) are near when under 110 %, others when at or over 90 %.", svg, D["table"], filter_table="t-limits")
 
 
-# ==== C8 standing-rule conformance =====================================================================
 def data_c8(F):
     c = Counter((x["rule"], x["result"]) for x in F["rule_results"])
     rules = [x["id"] for x in F["standing_rules"]]
@@ -750,7 +737,6 @@ def c8(F):
                "Count of page results per rule R1–R8 (ordinal, not sorted) split by result.", svg, D["table"], filter_table="t-rules")
 
 
-# ==== C9 persona x page matrix =========================================================================
 def ranges(nums):
     nums = sorted(set(nums))
     out, i = [], 0
@@ -802,7 +788,7 @@ def c9(F):
                 txt = ranges(D["cells"][(p["id"], pg)])
                 b.append(rect(x + 1, y + 1, cw - 2, ch - 2, "sn-rchart__cell", title="%s, %s: step %s" % (p["name"], page_name(P, pg), txt)))
                 nsteps = len(D["cells"][(p["id"], pg)])
-                show = txt if len(txt) * CW["data"] <= cw - 4 else "×%d" % nsteps     # too wide: step count, detail in title and table
+                show = txt if len(txt) * CW["data"] <= cw - 4 else "×%d" % nsteps
                 b.append(t(x + cw / 2, y + ch - 8, show, "sn-rchart__cell-text", "middle"))
             else:
                 b.append(rect(x + 1, y + 1, cw - 2, ch - 2, "sn-rchart__cell--empty"))
@@ -818,7 +804,6 @@ def c9(F):
                svg, D["table"], wide=True)
 
 
-# ==== C10 risk matrix ==================================================================================
 def debt_short(F):
     out, used = {}, set()
     for d in sorted(F["debt"], key=lambda x: x["id"]):
@@ -883,7 +868,6 @@ def c10(F):
                "Count of debt items per severity (ordinal rows) and effort S/M/L (ordinal columns), with each item's short id.", svg, D["table"], filter_table="t-debt")
 
 
-# ==== C11 verification outcome by area =================================================================
 def data_c11(F):
     c = defaultdict(Counter)
     for x in F["claims"]:
@@ -909,7 +893,6 @@ def c11(F):
                "Count of claims per scanning area split by outcome; sorted by total.", svg, D["table"], filter_table="t-claims")
 
 
-# ==== C12 tasks by project, type and status ============================================================
 def task_status(x):
     return "Ready" if not x["depends"] else "Waits on " + ", ".join(x["depends"])
 
@@ -963,7 +946,6 @@ def c12(F):
                svg, D["table"], filter_table="t-tasks")
 
 
-# ---- entry points ------------------------------------------------------------------------------------
 CHARTS = [("C1", c1, data_c1), ("C2", c2, data_c2), ("C3", c3, data_c3), ("C4", c4, data_c4), ("C5", c5, data_c5), ("C6", c6, data_c6),
           ("C7", c7, data_c7), ("C8", c8, data_c8), ("C9", c9, data_c9), ("C10", c10, data_c10), ("C11", c11, data_c11), ("C12", c12, data_c12)]
 

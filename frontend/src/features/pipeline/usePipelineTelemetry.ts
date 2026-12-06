@@ -39,7 +39,7 @@ export const mapJobsToTelemetry = (jobs: JobResponse[]): PipelineBatchTelemetry 
 
   let throughputRate: number | null = null;
   if (recentFinishedTimes.length >= 2) {
-    throughputRate = recentFinishedTimes.length / 15; // items per minute over the last 15 mins
+    throughputRate = recentFinishedTimes.length / 15;
   }
 
   return {
@@ -52,7 +52,7 @@ export const mapJobsToTelemetry = (jobs: JobResponse[]): PipelineBatchTelemetry 
   };
 };
 
-/** Job kinds the worker runs on a timer; they are housekeeping, not pipeline work. */
+// See ADR-051: exclude periodic housekeeping job kinds from pipeline work views
 export const HOUSEKEEPING_KINDS = new Set(['projection_consume', 'ingest_pending']);
 
 export type ScrapeRunState = 'queued' | 'running' | 'found_nothing' | 'done' | 'failed';
@@ -72,7 +72,7 @@ export interface ScrapeRun {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-/** One row per scrape job, in API order (newest first). A finished scrape that saved nothing is 'found_nothing', not 'done'. */
+// See ADR-051: map zero-result finished scrapes to found_nothing instead of done
 export const mapScrapeRuns = (jobs: JobResponse[]): ScrapeRun[] => {
   const runs: ScrapeRun[] = jobs
     .filter((j) => j.kind === 'scrape')
@@ -103,18 +103,12 @@ export const mapScrapeRuns = (jobs: JobResponse[]): ScrapeRun[] => {
         error: j.last_error,
       };
     });
-  return runs; // GET /jobs returns newest first
+  return runs;
 };
 
 const STALL_MS = 10 * 60 * 1000;
 
-/**
- * The four stages from real signals: scrape jobs (bronze), the projection_tracks and
- * graph_projection outbox consumers (silver, gold) and the projection drift report (serving).
- * A consumer with a backlog that has not moved for 10 minutes is shown as failed (stalled).
- * A consumer's updated_at moves only when it handles an event (outbox.advance), not on every 15 s poll,
- * so an idle consumer reports when it last handled a change, not when it last ran.
- */
+// See ADR-051: derive 4 medallion stages from real signals and 10-min stall heuristic
 export const mapPipelineStages = (outbox: OutboxStatusResponse, runs: ScrapeRun[], now = Date.now()): MedallionStageInfo[] => {
   const consumer = (id: string) => outbox.consumers.find((c) => c.consumer === id);
   const consumerStage = (id: string): Pick<MedallionStageInfo, 'state' | 'done' | 'total' | 'detail'> => {
@@ -164,7 +158,7 @@ export const mapPipelineStages = (outbox: OutboxStatusResponse, runs: ScrapeRun[
   ];
 };
 
-/** Kept for callers of the old name. */
+// See ADR-051: keep mapOutboxToStages compatibility alias for existing callers
 export const mapOutboxToStages = (outbox: OutboxStatusResponse): MedallionStageInfo[] => mapPipelineStages(outbox, []);
 
 export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => {
@@ -183,7 +177,6 @@ export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => 
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
-  // Group by (kind, source)
   jobs.forEach(job => {
     const source = job.payload?.source ?? '';
     const key = `${job.kind}-${source}`;
@@ -220,14 +213,13 @@ export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => 
     }
   });
 
-  // Calculate success rate over last 100 for each worker
   for (const [key, worker] of workersMap.entries()) {
     const workerJobs = jobs.filter(j => j.kind === worker.kind && (j.payload?.source || 'unknown') === worker.source)
       .filter(j => j.status === 'succeeded' || j.status === 'dead')
       .sort((a, b) => {
          const tA = a.finished_at ? new Date(a.finished_at).getTime() : 0;
          const tB = b.finished_at ? new Date(b.finished_at).getTime() : 0;
-         return tB - tA; // descending
+         return tB - tA;
       })
       .slice(0, 100);
 
@@ -271,9 +263,9 @@ export const usePipelineTelemetry = () => {
 
   const fetchData = useCallback(async () => {
     try {
-      if (document.hidden) return; // Pause polling when tab is hidden
+      if (document.hidden) return;
 
-      // Scrape jobs are fetched on their own so housekeeping ticks cannot push them out of the window.
+      // See ADR-051: fetch scrape jobs separately so housekeeping ticks cannot evict them
       const [jobsRes, scrapeRes, outboxRes] = await Promise.all([
         api.get('/jobs?limit=200'),
         api.get('/jobs?kind=scrape&limit=50'),
@@ -320,7 +312,6 @@ export const usePipelineTelemetry = () => {
     const startPolling = (interval = 10000) => {
       timeoutRef.current = window.setTimeout(async () => {
         await fetchData();
-        // Simple backoff on error
         startPolling(error ? 30000 : 10000);
       }, interval);
     };

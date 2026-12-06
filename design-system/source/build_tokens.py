@@ -10,7 +10,6 @@ import json, math, sys, os
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# ---------------------------------------------------------------- colour maths
 def srgb_to_lin(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 def lin_to_srgb(c):
@@ -40,7 +39,7 @@ def oklch_to_rgb_lin(L, C, H):
             -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
             -0.0041960863*l - 0.7034186147*m + 1.7076147010*s)
 def oklch(L, C, H):
-    # reduce chroma until in gamut
+    # See ADR-091: reduce chroma until colour fits in sRGB gamut
     c = C
     while c > 0:
         r, g, b = oklch_to_rgb_lin(L, c, H)
@@ -53,10 +52,9 @@ def lum(h):
 def cr(a, b):
     la, lb = lum(a), lum(b); return (max(la, lb) + .05) / (min(la, lb) + .05)
 
-# ---------------------------------------------------------------- INPUTS (decisions)
 THEMES = [("dark", "Dark"), ("light", "Light"), ("booth", "Booth")]
 
-NEUTRAL = {  # Elektronauts charcoal for dark; warm-neutral light; pure black booth
+NEUTRAL = {  # See ADR-091: dark charcoal, light warm-neutral, and pure black booth bases
   "bg":          {"dark": "#222222", "light": "#f4f4f1", "booth": "#000000"},
   "surface-1":   {"dark": "#2d2d2d", "light": "#ffffff", "booth": "#0f0f0f"},
   "surface-2":   {"dark": "#373737", "light": "#ecece8", "booth": "#1c1c1c"},
@@ -69,13 +67,13 @@ NEUTRAL = {  # Elektronauts charcoal for dark; warm-neutral light; pure black bo
   "fg-3":        {"dark": "#a3a3a3", "light": "#616166", "booth": "#cfcfcf"},
   "fg-disabled": {"dark": "#6a6a6a", "light": "#a3a3a0", "booth": "#8a8a8a"},
 }
-BRAND = {  # Elektronauts highlight lavender
+BRAND = {
   "brand":        {"dark": "#9b85cb", "light": "#6a52a6", "booth": "#c9b9f0"},
   "brand-strong": {"dark": "#b4a2dc", "light": "#56408f", "booth": "#e0d6fa"},
   "brand-soft":   {"dark": "#332b45", "light": "#ebe5f7", "booth": "#271e3d"},
   "on-brand":     {"dark": "#160f26", "light": "#ffffff", "booth": "#000000"},
 }
-# Studio palette (choice "palette: a"); harmony moved off lavender so it can't be read as the brand.
+# See ADR-091: studio palette moves harmony off lavender brand accent
 MODULES = [
   ("graph",    "Graph",       "#6fa8dc", "Explore the track graph: nodes, edges, neighbourhoods."),
   ("library",  "Library",     "#c9a85c", "The crate: every track, filters, rotation, sources."),
@@ -86,7 +84,7 @@ MODULES = [
   ("pipeline", "Pipeline",    "#7fa1b3", "Scrapers, jobs, enrichment, health and data quality."),
   ("services", "Services",    "#a5a07b", "Connected services and settings: Spotify, TIDAL, API keys."),
 ]
-STATUS = {  # traffic light in every theme (choices "harm: a" and "booth-status: b"); glyph + word always carry the meaning too
+STATUS = {  # See ADR-091: traffic-light status tokens always paired with glyph and word
   "ok":     {"dark": "#5fd08f", "light": "#1d7a45", "booth": "#6fe0a0"},
   "fair":   {"dark": "#b6d35a", "light": "#5d7414", "booth": "#c6e36a"},
   "warn":   {"dark": "#efb54a", "light": "#8a5a00", "booth": "#f7c35a"},
@@ -94,7 +92,7 @@ STATUS = {  # traffic light in every theme (choices "harm: a" and "booth-status:
   "info":   {"dark": "#bbbbbb", "light": "#47474b", "booth": "#e8e8e8"},
 }
 ENERGY = ["#3b3a8f","#4c3fa6","#6a43b3","#8a47b5","#a94ba9","#c55394","#db6278","#ea795c","#f39a45","#f7c04a"]
-CHART = {  # Okabe-Ito based (choice "chart-palette: b"): colour-blind distinguishable; lightened for dark, darkened for light
+CHART = {  # See ADR-091: Okabe-Ito colour-blind-safe chart palette
   "dark":  ["#56b4e9","#e69f00","#3fc29a","#cc79a7","#e8d95a","#5aa0e0","#f08a4b","#999999"],
   "light": ["#0072b2","#b36b00","#007a5a","#b0477f","#8a7d00","#005a8c","#b34700","#6b6b6b"],
 }
@@ -103,7 +101,6 @@ KEY_NAMES = {"1A":"A♭ minor","1B":"B major","2A":"E♭ minor","2B":"F♯ major
  "8A":"A minor","8B":"C major","9A":"E minor","9B":"G major","10A":"B minor","10B":"D major","11A":"F♯ minor","11B":"A major",
  "12A":"D♭ minor","12B":"E major"}
 
-# ---------------------------------------------------------------- build colour tokens
 tokens = []
 def add(name, value, usage):
     tokens.append({"name": name, "value": value, "usage": usage})
@@ -133,7 +130,6 @@ add("focus", "{brand}", "Focus ring: 2px solid, 2px offset, on every interactive
 add("hover-bg", {"dark": "rgba(255, 255, 255, 0.06)", "light": "rgba(0, 0, 0, 0.045)", "booth": "rgba(255, 255, 255, 0.14)"}, "Hover wash on rows, menu items and quiet buttons.")
 add("flag-bg", {"dark": "#3a3020", "light": "#fbf0d9", "booth": "#3a2a00"}, "Background for a row or cell flagged for attention (needs an energy check, duplicate, stale). The only tint used for flagging; pair with a warn marker.")
 
-# modules: derive tonal sets from the base hue
 for key, label, base, purpose in MODULES:
     L0, C0, H = hex_to_oklch(base)
     mod = {"dark": base, "light": oklch(0.50, min(C0*1.05, 0.14), H), "booth": oklch(0.86, C0*0.8, H)}
@@ -181,7 +177,7 @@ for i, c in enumerate(ENERGY, 1):
 for theme in ("dark",):
     pass
 for n in range(1, 13):
-    H = (165 - (n - 1) * 30) % 360   # wheel hue steps 30° per Camelot position
+    H = (165 - (n - 1) * 30) % 360  # See ADR-091: Camelot wheel hue steps 30 degrees per position
     for letter, Ld, Ll, Lb in (("A", 0.64, 0.52, 0.72), ("B", 0.80, 0.62, 0.86)):
         code = f"{n}{letter}"
         add(f"key-{code.lower()}", {"dark": oklch(Ld, 0.13, H), "light": oklch(Ll, 0.13, H), "booth": oklch(Lb, 0.14, H)},
@@ -199,7 +195,7 @@ add("svc-spotify", "#1db954", "Spotify's own green: only on the 'Connect Spotify
 add("on-svc-spotify", "#000000", "Text on svc-spotify.")
 add("svc-tidal", {"dark": "#000000", "light": "#000000", "booth": "#000000"}, "TIDAL's black: only on the 'Connect TIDAL' button (with a 1px white border on dark grounds).")
 add("on-svc-tidal", "#ffffff", "Text on svc-tidal.")
-# 1.15.0: Queue monitor (WorkQueue card). Aliases of existing tokens only: no new values, so every theme follows.
+# See ADR-091: WorkQueue tokens alias existing tokens so every theme follows
 add("queue-done", "{status-ok}", "Queue monitor (WorkQueue): fill of a task tile whose task is complete. Solid, with the origin letter in queue-tile-ink; the state word is in the tile's name and the legend, never colour alone.")
 add("queue-ready", "{status-warn}", "Queue monitor: fill of a task tile that is ready for a run to pick up. Solid, letter in queue-tile-ink.")
 add("queue-running", "{fg}", "Queue monitor: fill of a task tile a run has claimed (In progress). The inverse of the page (fg), so it stands out in every theme; letter in queue-tile-ink.")
@@ -211,7 +207,6 @@ add("origin-followup", "{chart-2}", "Queue monitor: bottom edge and chart fill f
 add("origin-planner", "{chart-3}", "Queue monitor: bottom edge and chart fill for a task the planner added. Letter P.")
 add("origin-chat", "{chart-4}", "Queue monitor: bottom edge and chart fill for a task added from a chat session. Letter C.")
 
-# ---------------------------------------------------------------- contrast report
 def val(name, theme):
     t = next(x for x in tokens if x["name"] == name)
     v = t["value"]
@@ -248,17 +243,15 @@ for th, _ in THEMES:
     for b in ("bg", "surface-1", "surface-2"): need("now", b, 3, th)
     need("on-now", "now", 4.5, th)
     for i in range(1, 9): need(f"chart-{i}", "surface-1", 3, th)
-    # 1.15.0 Queue monitor: the origin letter on solid tiles; the waiting edge and solid tiles against the card
     for q in ("queue-done", "queue-ready", "queue-running"): need("queue-tile-ink", q, 4.5, th); need(q, "surface-1", 3, th)
     need("queue-waiting", "surface-1", 3, th); need("fg-2", "surface-1", 4.5, th)
     for n in range(1, 13):
         for l in "ab": need(f"key-{n}{l}", "surface-1", 3, th)
 print("CONTRAST FAILS:" if fails else "Contrast: all pairs pass.")
 for f in fails: print("  ", f)
-# booth ok/bad lightness separation (colour-blind rule)
+# See ADR-091: enforce booth ok/bad lightness separation for colour-blind contrast
 
 
-# ---------------------------------------------------------------- other families
 SP = [("space-0","0px","No gap."),("space-0.5","2px","Hairline nudges: energy segment gap, icon-to-badge."),("space-1","4px","Tight: chip padding block, icon-to-label in dense rows."),
       ("space-2","8px","Default gap inside controls and between chips."),("space-3","12px","Gap between form fields in a row; table cell inline padding."),
       ("space-4","16px","Card padding (compact), page side gutter minimum, gap between cards."),("space-5","20px","Card padding (default)."),
@@ -298,7 +291,6 @@ GRAPH = [("graph-edge-w-1","1px","Link width, Weak band (below the first fitted 
          ("graph-label-tier-high","1.4","Label tiers: above this zoom every label in view shows (detail labels). Between the two tiers only hub labels show."),
          ("graph-label-hubs","60","Label tiers, middle tier: at most this many labels in view, most-linked tracks first, each dropped if it would overlap one already drawn.")]
 
-# 1.11.0: imported from LedgerSchedule v5.5 (stroke-mark, dash, dash-gap; tokens v22) and v5.9 (LiveChange timings, LS_LIVE 1.0), 8 Nov 2026.
 SIZE += [("stroke-mark","1.5px","Edge of a chart mark and a dashed what-if or reference outline (from LedgerSchedule v5.5)."),
          ("dash","4px","Dash length of a dashed reference line and of the LiveChange waiting border (LedgerSchedule v5.5)."),
          ("dash-gap","3px","Gap of a dashed reference line (LedgerSchedule v5.5).")]
@@ -314,7 +306,6 @@ LIVE = [("live-glide-short","150ms","LiveChange glide under one row of travel (L
         ("live-glide-limit","12","More items than this gliding at once: nothing glides, markers only (LedgerSchedule's value, kept: a set rebuild that moves more slots shows markers, which matches Layout stability)."),
         ("live-bar-h","8px","Height of a placeholder bar in an item being generated."),("live-mark-w","2px","Width of the changed-elsewhere, waiting and put-back outline.")]
 
-# 1.14.0: form alignment (from LedgerSchedule v5.0, fitted): the narrowest a field in a row of fields may get before the row wraps.
 SIZE += [("field-min","14rem","Form alignment: the narrowest a field in a .sn-field-row may be before the row wraps to another line (1.14.0).")]
 
 def fam(lst, note=None):
@@ -352,9 +343,7 @@ TYPE = {
     {"name": "data-strong", "fontSize": "0.8125rem", "lineHeight": 1.4, "fontWeight": 600, "sample": "+1 key · +2 BPM", "usage": "Emphasised data: the transition verdict, the current value."},
     {"name": "data-s", "fontSize": "0.6875rem", "lineHeight": 1.35, "fontWeight": 400, "sample": "trk_01HF9Z", "usage": "External IDs (ISRC, Spotify ID), chart tick labels."}]}]}
 
-# 1.14.0 (from LedgerSchedule v4.23 and v5.2): the type scale as tokens, generated from the named styles above, so CSS can take a
-# size, line height and weight from the scale instead of writing the number: --fs-<style>, --lh-<style>, --fw-<style>.
-# No new sizes: an off-scale size snaps to the nearest style and is never given a name of its own (TYP-086, TYP-087).
+# See ADR-091: generate type-scale tokens from named styles only (TYP-086/087)
 TYPESCALE = []
 for _g in TYPE["groups"]:
     for _s in _g["styles"]:
@@ -383,7 +372,6 @@ tok = {
 with open(os.path.join(OUT, "tokens.json"), "w", encoding="utf-8") as f:
     json.dump(tok, f, ensure_ascii=False, indent=1)
 
-# ---------------------------------------------------------------- tokens.css (laid out as the page compiles it)
 def cssval(v):
     return f"var(--{v[1:-1]})" if isinstance(v, str) and v.startswith("{") else v
 lines = ["/* SongNodes — generated from tokens.json */"]
@@ -424,7 +412,6 @@ for fnt in TYPE["fonts"]:
     lines.append(f"@font-face {{ font-family: \"{fnt['family']}\"; src: url(\"{fnt['file']}\") format(\"woff2\"); font-weight: {fnt['weight']}; font-style: {fnt['style']}; font-display: swap; }}")
 with open(os.path.join(OUT, "tokens.css"), "w", encoding="utf-8") as f:
     f.write("\n".join(lines) + "\n")
-# system-theme fallback and print: light values when no data-theme is set / on paper
 def light_decls():
     out=[]
     for t in tokens:
@@ -435,8 +422,7 @@ def light_decls():
 media = "/* generated by build_tokens.py: light values for 'system' before JS runs, and for print */\n"
 media += "@media (prefers-color-scheme: light) {\n:root:not([data-theme]) {\n" + light_decls() + "\n  color-scheme: light;\n}\n}\n"
 media += "@media print {\n:root, [data-theme] {\n" + light_decls() + "\n  color-scheme: light;\n}\n}\n"
-# 1.10.0: named print pages for documents (opt in with .sn-print-doc; landscape blocks with .sn-print-wide).
-# Margin boxes cannot read CSS variables, so the page number takes its values from the token tables here.
+# See ADR-091: interpolate token values into @page margin boxes (no CSS vars)
 def _tok(name):
     for t in tokens:
         if t["name"] == name: return t["value"]["light"] if isinstance(t["value"], dict) else t["value"]
@@ -446,9 +432,7 @@ _pgno = ('@bottom-right { content: "Page " counter(page) " of " counter(pages); 
 media += "@media print {\n"
 media += "  @page doc { size: A4 portrait; margin: 14mm 12mm 18mm; " + _pgno + " }\n"
 media += "  @page wide { size: A4 landscape; margin: 12mm 12mm 16mm; " + _pgno + " }\n"
-# 1.14.0 (from LedgerSchedule v4.24): every printed page carries "Page n of N" in its bottom-right margin box, not only documents.
-# The unnamed @page adds the margin box to the page rule in 61-pages-b.css; @page sheet is the PrintSheet's, with the number at the
-# top of the margin so it clears the sheet's own footer line.
+# See ADR-091: put Page n of N on all printed pages; clear PrintSheet footer
 media += "  @page { " + _pgno + " }\n"
 media += "  @page sheet { size: A4 portrait; margin: 14mm 12mm 18mm; " + _pgno.replace("; color:", "; vertical-align: top; padding-top: 1mm; color:") + " }\n"
 media += "}\n"

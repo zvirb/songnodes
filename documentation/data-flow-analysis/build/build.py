@@ -19,7 +19,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent                                   # documentation/data-flow-analysis
+OUT = HERE.parent
 sys.path.insert(0, str(HERE))
 import ds            # noqa: E402
 import figures       # noqa: E402
@@ -36,7 +36,7 @@ def icons_from_bundle(bundle_js):
 
 
 def icon_svg(icons, name, size=18):
-    # Same markup as SongNodes.icon(name, {size}) in design-system/source/bundle.src.js
+    # See ADR-082: mirror SongNodes.icon markup from bundle.src.js
     return '<svg class="sn-icon" viewBox="0 0 24 24" width="%d" height="%d" aria-hidden="true" focusable="false">%s</svg>' % (size, size, icons[name])
 
 
@@ -145,7 +145,7 @@ def print_page(F, FG, D, icons, stamp, sha):
         E(stamp["text"]), E(F["meta"]["builder"]), E(F["meta"]["songnodes_commit"][:7]), E(F["meta"]["branch"]), E(F["meta"]["ml_snapshot"]), D["version"], sha[:12])
     tocp = ('<section class="sn-print-toc-page sn-print-only" aria-label="Contents">%s<ol class="sn-print-toc">%s</ol>%s<ol class="sn-print-toc">%s</ol></section>') % (
         render.title("", "Contents", "title-m", "h2"), "".join(toc(F, FG, "print")), render.title("", "Figures", "title-m", "h2"), "".join(list_of_figures(FG, "print")))
-    foot = ""   # the traceability footer is the PDF footer template (pdf.py), styled from tokens.json; see trace_footer()
+    foot = ""  # See ADR-082: traceability footer is rendered via pdf.py footer template
     render.PRINT = True
     FGp = {k2: dict(v) for k2, v in FG.items()}
     for f in FGp.values():
@@ -163,7 +163,7 @@ def trace_footer(F, D, stamp, sha):
     "Traceability footer"). Chromium footer templates cannot read the page's CSS variables."""
     t = D["tokens"]
     cap = ds.type_style(t, "caption")
-    px = float(cap["fontSize"].replace("rem", "")) * 16      # a footer template has no root size: rem converted at 16 px
+    px = float(cap["fontSize"].replace("rem", "")) * 16  # See ADR-082: PDF footer template has no root size so rem converts at 16 px
     style = "font-family:%s;font-size:%gpx;color:%s;max-width:62%%;margin:0 12mm;line-height:1.35" % (ds.family(t, "body").replace('"', "'"), px, ds.token_value(t, "fg-3"))
     text = "SongNodes · Data flow report · %s · songnodes %s · musicLibrary %s · findings.json %s · built %s by %s" % (
         stamp["date"], F["meta"]["songnodes_commit"][:7], F["meta"]["ml_snapshot"], sha[:12], stamp["text"], F["meta"]["builder"].split(" for ")[0])
@@ -180,18 +180,18 @@ def main():
     F = json.loads(raw)
     now = dt.datetime.now(MEL)
     stamp = {"iso": now.isoformat(timespec="seconds"), "text": now.strftime("%-d %b %Y, %H:%M ") + now.tzname(), "date": now.strftime("%-d %b %Y")}
-    H = HERE / "handover.json"                       # file swap: commits, PR URLs, artifact link (filled from command output)
+    H = HERE / "handover.json"
     if H.exists():
         F["handover"] = json.loads(H.read_text(encoding="utf-8"))
-    if (OUT / "gates.json").exists():                # last gate run, shown on the handover card
+    if (OUT / "gates.json").exists():
         G = json.loads((OUT / "gates.json").read_text(encoding="utf-8"))
         F["handover"]["gates"] = [{"name": "%s %s" % (k, v["name"]), "state": v["state"], "note": v["note"]} for k, v in sorted(G.items(), key=lambda kv: int(kv[0]))]
     D = ds.load()
     icons = icons_from_bundle(D["bundle_js"])
-    FG = figures.build_all(F, D, OUT)            # writes standalone SVGs, returns {id: figure}
+    FG = figures.build_all(F, D, OUT)
     F["figures"] = [{k: v for k, v in f.items() if k not in ("svg", "projected_svg", "table")} for f in FG.values()]
-    (OUT / "figures.json").write_text(json.dumps(F["figures"], indent=1, ensure_ascii=False), encoding="utf-8")   # figure registry
-    C = render.counts(F)                         # KPI band: computed, four tiles then "More figures" (11-data-display)
+    (OUT / "figures.json").write_text(json.dumps(F["figures"], indent=1, ensure_ascii=False), encoding="utf-8")
+    C = render.counts(F)
     F["meta"]["kpis"] = [{"figure": render.fmt(C[key]), "label": label, "status": st} for key, label, st in F["meta"]["kpi_spec"]]
     md.write_all(F, FG, OUT, stamp, sha)
     (OUT / "report").mkdir(exist_ok=True)

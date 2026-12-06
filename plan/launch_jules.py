@@ -15,10 +15,10 @@ REPO = "zvirb/songnodes"
 sys.path.insert(0, str(ROOT))
 from build_rs_prompts import WAVES  # noqa: E402
 
-# replaced by the restructure (plan/RESTRUCTURE.md, section 4); never send these
-RETIRED = {"WP2", "WP4", "WP5", "BE1", "FE1", "FE3", "FE4", "FE11", "FEW", "SEC6", "QA1", "QA2"}  # QA1, QA2 done in #155
-# sent only when named in --only, after the packages it depends on are merged
-HOLD = {"DS16", "U7"}  # U7: owner runs the Postgres migration before its PR is merged
+# See ADR-075: block retired restructure packages from dispatch
+RETIRED = {"WP2", "WP4", "WP5", "BE1", "FE1", "FE3", "FE4", "FE11", "FEW", "SEC6", "QA1", "QA2"}
+# See ADR-075: hold DS16 and U7 until explicitly named with --only
+HOLD = {"DS16", "U7"}
 
 
 def sh(*a):
@@ -72,7 +72,7 @@ def main():
                            shell=sys.platform == "win32")
         out = (r.stdout or "") + (r.stderr or "")
         print(out.strip())
-        # jules exits 0 even when a session fails to create (U5 on 26 Oct), so read its output too
+        # See ADR-075: inspect jules stdout/stderr because CLI can exit 0 on failed session creation
         if r.returncode or "failed to create" in out or "Session is created" not in out:
             failed.append(code)
             print(f"FAILED {code}: session not created")

@@ -10,11 +10,9 @@ from datetime import datetime
 import asyncpg
 import json
 from contextlib import asynccontextmanager
-# Configure logging first
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Import secrets manager for unified credential management
 try:
     sys.path.insert(0, '/app/common')
     from secrets_manager import get_database_url, validate_secrets
@@ -23,7 +21,7 @@ except ImportError as e:
     logger.error(f"❌ Failed to import secrets_manager: {e}")
     logger.warning("Falling back to environment variables")
 
-# Import comprehensive Pydantic models (copied from scrapers directory during Docker build)
+# See ADR-085: pydantic_models copied from scrapers in Docker build with local fallbacks
 try:
     from pydantic_models import (
         ArtistCreate, ArtistResponse, ArtistBase,
@@ -40,7 +38,6 @@ try:
 except ImportError as e:
     logger.error(f"❌ Failed to import Pydantic models: {e}")
     logger.warning("Falling back to basic models - validation will be limited")
-    # Define fallback models if import fails
     class ArtistBase(BaseModel):
         artist_name: str
         data_source: str = "unknown"
@@ -69,7 +66,7 @@ except ImportError as e:
     class HealthCheckResponse(BaseModel):
         status: str
         database_connected: bool
-        services_available: Dict[str, Any]  # Can contain bools, dicts, strings
+        services_available: Dict[str, Any]
         timestamp: datetime = Field(default_factory=datetime.utcnow)
     class ErrorResponse(BaseModel):
         error: str
@@ -96,7 +93,7 @@ class TracklistImportTrack(BaseModel):
 class TracklistImportRequest(BaseModel):
     """Request payload for importing a tracklist"""
     tracks: List[TracklistImportTrack]
-    dj_artist: Optional[str] = None  # When given, also records a silver set with ordered positions
+    dj_artist: Optional[str] = None
     name: Optional[str] = None
 
 
@@ -108,18 +105,15 @@ class TracklistImportResponse(BaseModel):
     total: int = 0
     details: List[Dict[str, Any]] = Field(default_factory=list)
     transitions_created: int = 0
-    replayed: bool = False  # Identical ordered list already imported; nothing was changed
+    replayed: bool = False
 
 
-# Database connection - use secrets_manager if available
 try:
     DATABASE_URL = get_database_url(async_driver=True, use_connection_pool=True)
-    # asyncpg doesn't accept SQLAlchemy-style DSN format (postgresql+asyncpg)
-    # Strip the driver suffix for direct asyncpg usage
+    # See ADR-085: strip SQLAlchemy asyncpg driver suffix for direct asyncpg
     DATABASE_URL = DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
 
-    # Kubernetes: Disable SSL for asyncpg if not already specified
-    # PostgreSQL in k8s cluster doesn't have SSL enabled by default
+    # See ADR-085: disable SSL for in-cluster Kubernetes Postgres unless configured
     if "sslmode=" not in DATABASE_URL:
         separator = "&" if "?" in DATABASE_URL else "?"
         DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=disable"
@@ -127,7 +121,6 @@ try:
     logger.info("✅ Using secrets_manager for database connection")
 except NameError:
     DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://musicdb_user:musicdb_secure_pass_2024@db-connection-pool:6432/musicdb")
-    # Ensure SSL is disabled for fallback URL too
     if "sslmode=" not in DATABASE_URL:
         separator = "&" if "?" in DATABASE_URL else "?"
         DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=disable"
@@ -140,20 +133,16 @@ async def lifespan(app: FastAPI):
     """Manage database connection pool lifecycle with 2025 best practices"""
     global db_pool
     try:
-        # 2025 best practices: proper timeouts, connection validation, and limits
         db_pool = await asyncpg.create_pool(
             DATABASE_URL,
             min_size=5,
-            max_size=15,  # Reduced from 20 to prevent overflow
-            command_timeout=30,  # 30 second query timeout
-            # NOTE: server_settings removed - causes ProtocolViolationError with PgBouncer
-            # Connection validation and health checks
+            max_size=15,
+            command_timeout=30,
+            # See ADR-085: omit server_settings for PgBouncer compatibility; recycle via max_queries and idle lifetime
             init=lambda conn: conn.set_type_codec('json', encoder=json.dumps, decoder=json.loads, schema='pg_catalog'),
-            max_queries=50000,  # Recycle connections after 50k queries
-            max_inactive_connection_lifetime=1800  # 30 minute max idle time
+            max_queries=50000,
+            max_inactive_connection_lifetime=1800
         )
-        # Note: asyncpg does not support pool_recycle and pool_pre_ping directly
-        # These are handled via max_queries and max_inactive_connection_lifetime above
         logger.info("Database connection pool created with enhanced 2025 configuration")
         yield
     finally:
@@ -168,8 +157,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware - configurable for security
-# Allow both localhost and 127.0.0.1 for local development
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:3006,http://127.0.0.1:3006').split(',')
 app.add_middleware(
     CORSMiddleware,
@@ -179,7 +166,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Import and include routers
 try:
     from routers import api_keys
     app.include_router(api_keys.router)
@@ -228,9 +214,6 @@ except Exception as e:
     logger.warning(f"Failed to load Pathfinder router: {str(e)}")
     logger.warning("Pathfinding endpoints will not be available")
 
-# =============================================================================
-# Container-Aware Memory Monitoring
-# =============================================================================
 
 def get_container_memory_usage() -> float:
     """
@@ -246,7 +229,7 @@ def get_container_memory_usage() -> float:
     from pathlib import Path
 
     try:
-        # Try cgroup v2 first (newer Docker versions)
+        # See ADR-085: cgroup v2/v1 container memory probe ignores >=1TB unlimited caps before host fallback
         memory_current = Path("/sys/fs/cgroup/memory.current")
         memory_max = Path("/sys/fs/cgroup/memory.max")
 
@@ -260,7 +243,6 @@ def get_container_memory_usage() -> float:
         pass
 
     try:
-        # Fall back to cgroup v1 (older Docker versions)
         usage_file = Path("/sys/fs/cgroup/memory/memory.usage_in_bytes")
         limit_file = Path("/sys/fs/cgroup/memory/memory.limit_in_bytes")
 
@@ -268,14 +250,11 @@ def get_container_memory_usage() -> float:
             current = int(usage_file.read_text().strip())
             limit = int(limit_file.read_text().strip())
 
-            # Sanity check: limit shouldn't be absurdly high
-            # (some systems report very large limits for "unlimited")
-            if limit < (1024 ** 4):  # Less than 1TB = reasonable limit
+            if limit < (1024 ** 4):
                 return (current / limit) * 100
     except (FileNotFoundError, ValueError, PermissionError):
         pass
 
-    # Not in container or cgroup unavailable, fall back to host memory
     import psutil
     return psutil.virtual_memory().percent
 
@@ -293,7 +272,6 @@ async def health_check():
     Raises 503 Service Unavailable if resource thresholds exceeded.
     """
     try:
-        # Check database pool usage
         if db_pool:
             try:
                 pool_size = db_pool.get_size()
@@ -306,12 +284,10 @@ async def health_check():
                         detail=f"Database pool exhausted: {pool_usage:.1%} usage (threshold: 80%)"
                     )
             except AttributeError:
-                # Pool doesn't have these methods, skip check
                 pool_usage = 0
         else:
             pool_usage = 0
 
-        # Check container memory (cgroup-aware)
         memory_percent = get_container_memory_usage()
         if memory_percent > 85:
             raise HTTPException(
@@ -319,14 +295,12 @@ async def health_check():
                 detail=f"Memory usage critical: {memory_percent:.1f}% (threshold: 85%)"
             )
 
-        # Check database connectivity
         db_connected = False
         if db_pool:
             async with db_pool.acquire() as conn:
                 result = await conn.fetchval("SELECT 1")
                 db_connected = (result == 1)
 
-        # All checks passed
         return HealthCheckResponse(
             status="healthy" if db_connected else "degraded",
             database_connected=db_connected,
@@ -348,7 +322,6 @@ async def health_check():
             }
         )
     except HTTPException:
-        # Re-raise 503 errors
         raise
     except Exception as e:
         logger.error(f"Health check failed: {e}")
@@ -363,9 +336,6 @@ async def health_check():
         )
 
 
-# =============================================================================
-# Dirty Artist Management - Data Quality
-# =============================================================================
 
 class DirtyArtistResponse(BaseModel):
     """Artist with formatting artifacts that needs cleaning"""
@@ -404,8 +374,6 @@ class RenameArtistRequest(BaseModel):
     """Request to rename an artist"""
     new_name: str
 
-# Artist and track writes (create/rename/merge/delete/assign, tracklist import) live in
-# routers/catalog_writes.py and operate on the silver tables.
 
 class TrackUpdateRequest(BaseModel):
     """Manual silver-catalog corrections; energy calibration is a later milestone."""
@@ -447,7 +415,7 @@ async def update_track_metadata(track_id: str, update_data: TrackUpdateRequest):
                 WHERE id = $1 RETURNING id, track_title, artist_name, bpm, key, genre, updated_at
             """, identifier, *updates.values())
             if row is not None:
-                # A manual correction is the strongest evidence; clearing a value withdraws it.
+                # See ADR-085: manual corrections are highest-priority evidence; clearing withdraws them
                 for field in ('bpm', 'key'):
                     if field in updates:
                         await conn.execute("DELETE FROM silver_track_metadata_evidence WHERE track_id = $1 AND field = $2 "
@@ -508,8 +476,6 @@ async def get_graph_nodes(limit: int = 500, min_weight: int = 1):
     """
     try:
         async with db_pool.acquire() as conn:
-            # Hybrid approach: Silver transitions + Gold-quality validation
-            # As Silver-to-Gold ETL progresses, more tracks will be available
             query = """
             SELECT DISTINCT t.id as track_id, t.track_title as title,
                    t.artist_name,
@@ -543,7 +509,7 @@ async def get_graph_nodes(limit: int = 500, min_weight: int = 1):
                     "track_id": f"song_{row['track_id']}",
                     "artist": artist,
                     "title": title,
-                    "year": year,  # Add year at top level for easy access
+                    "year": year,
                     "position": {"x": 0.0, "y": 0.0},
                     "metadata": {
                         "title": title,
@@ -551,8 +517,8 @@ async def get_graph_nodes(limit: int = 500, min_weight: int = 1):
                         "node_type": "song",
                         "category": None,
                         "genre": None,
-                        "release_year": year,  # Include in metadata too
-                        "year": year,  # Alias for consistency
+                        "release_year": year,
+                        "year": year,
                         "is_remix": is_remix,
                         "appearance_count": row['connection_count'],
                         "label": f"{artist} - {title}" if artist else title,
@@ -577,7 +543,6 @@ async def get_graph_edges(limit: int = 5000, min_weight: int = 1):
     """
     try:
         async with db_pool.acquire() as conn:
-            # Hybrid approach: Silver transitions + Gold-quality validation
             query = """
             SELECT tr.from_track_id, tr.to_track_id, tr.occurrence_count as weight,
                    tr.transition_quality_score as quality,
@@ -600,7 +565,7 @@ async def get_graph_edges(limit: int = 5000, min_weight: int = 1):
 
             edges = []
             for row in rows:
-                # Create IDs with song_ prefix to match node IDs
+                # See ADR-085: prefix edge IDs with song_ to match graph node IDs
                 source_id = f"song_{row['from_track_id']}"
                 target_id = f"song_{row['to_track_id']}"
                 edge_id = f"{source_id}__{target_id}"
@@ -625,11 +590,7 @@ async def get_graph_edges(limit: int = 5000, min_weight: int = 1):
         logger.error(f"Failed to fetch graph edges: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to fetch graph edges")
 
-# Scrape submission and job status live in routers/jobs.py (durable ingestion_jobs records).
 
-# =============================================================================
-# PIPELINE OBSERVABILITY ENDPOINTS - 2025 Data Pipeline Best Practices
-# =============================================================================
 
 class ScrapingRunSummary(BaseModel):
     """Scraping run summary model"""
@@ -665,7 +626,6 @@ class PipelineHealthData(BaseModel):
     avg_quality_score: Optional[float]
     total_critical_anomalies: Optional[int]
 
-# Queue management uses one JSON contract shared with the frontend.
 from routers.target_tracks import router as target_tracks_router
 app.include_router(target_tracks_router)
 
@@ -717,8 +677,7 @@ async def music_search(service: str, q: str, limit: int = 20):
         raise HTTPException(status_code=500, detail="Music search failed")
 
 
-# Writes register first so static paths (/artists/dirty, /tracks/missing-artist) win over the
-# parameterised read routes below.
+# See ADR-085: register write routers first so static paths win over parameterized read routes
 from routers.catalog_writes import router as catalog_writes_router
 app.include_router(catalog_writes_router)
 from routers.jobs import router as jobs_router
@@ -726,7 +685,6 @@ app.include_router(jobs_router)
 from routers.datalayer import router as datalayer_router
 app.include_router(datalayer_router)
 
-# Read contracts are separate from scraper submission validators.
 from routers.catalog_reads import router as catalog_reads_router
 from routers.library_search import register as register_library_search
 register_library_search(app)
@@ -744,7 +702,6 @@ router_registry.register_all(app)
 if __name__ == "__main__":
     import sys
 
-    # Validate secrets before starting service
     if not validate_secrets():
         logger.error("❌ Required secrets missing - exiting")
         sys.exit(1)

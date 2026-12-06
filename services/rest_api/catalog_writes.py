@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from common.datalayer import evidence, ingest, outbox
-from common.datalayer.errors import CatalogError  # noqa: F401  (re-exported for callers)
+from common.datalayer.errors import CatalogError  # noqa: F401
 from common.metadata.names import (PLACEHOLDER_ARTISTS, PLACEHOLDER_PREFIXES, clean_name, is_placeholder_artist,  # noqa: F401
                                    normalize)
 
@@ -161,8 +161,7 @@ async def merge_artist(conn, duplicate_id: UUID, target_name: str) -> Dict[str, 
                            duplicate_id, target_id, history)
         await outbox.append(conn, 'artist', duplicate_id, 'merged', {
             'name': duplicate['canonical_name'], 'survivor_name': target['canonical_name'], 'survivor_id': str(target_id)})
-        # Silver has no per-track artist junction, so there are no role conflicts to delete;
-        # report titles that now repeat under the surviving artist for manual review.
+        # See ADR-085: Silver has no artist junction table, so duplicate titles under survivor go to manual review
         repeated = await conn.fetchval("""
             SELECT count(*) FROM (SELECT 1 FROM silver_enriched_tracks WHERE artist_name = $1
                                   GROUP BY lower(track_title) HAVING count(*) > 1) d
@@ -183,7 +182,7 @@ async def delete_artist(conn, artist_id: UUID) -> Dict[str, Any]:
             'SELECT count(*) FROM silver_enriched_tracks WHERE artist_name = $1', artist['canonical_name'])
         sets = await conn.fetchval('SELECT count(*) FROM silver_enriched_playlists WHERE artist_id = $1', artist_id)
         if tracks or sets:
-            # Every silver track and set must keep a valid artist, so dependants cannot be detached.
+            # See ADR-085: every Silver track and set must retain a valid artist
             raise CatalogError(409, f"Artist '{artist['canonical_name']}' still has {tracks} track(s) and {sets} "
                                     'set(s). Rename or merge it instead.')
         await conn.execute('DELETE FROM silver_enriched_artists WHERE id = $1', artist_id)

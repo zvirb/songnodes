@@ -1,8 +1,4 @@
-/**
- * Shared design-system view for the Plan-mode TIDAL and Spotify tabs.
- * Service colours appear only on the Connect button (design-system rule);
- * everything else is neutral. Data logic stays in the managers.
- */
+// See ADR-090: keep service brand colours on Connect button only; rest stays neutral
 import React from 'react';
 import { Plug, RefreshCw, ListMusic, ExternalLink } from 'lucide-react';
 import { SN, StatusPill } from '../lib/songnodes';
@@ -14,7 +10,6 @@ export interface ServicePlaylistRow {
   name: string;
   description?: string;
   trackCount: number;
-  /** Seconds, when the service reports it. */
   duration?: number;
   url?: string;
   tags?: string[];
@@ -36,7 +31,6 @@ interface Props {
   onCreateFromSetlist?: () => void;
   onRefresh: () => void;
   playlists: ServicePlaylistRow[];
-  /** Extra form fields (e.g. Spotify's public toggle). */
   extraFields?: React.ReactNode;
 }
 

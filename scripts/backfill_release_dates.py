@@ -19,7 +19,6 @@ import asyncpg
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
-# Add parent directory to path for imports
 sys.path.insert(0, '/app/services/metadata-enrichment')
 sys.path.insert(0, '/app/common')
 
@@ -47,18 +46,14 @@ async def get_spotify_release_date(spotify_client: SpotifyClient, spotify_id: st
         if not release_date_str:
             return None
 
-        # Parse based on precision
         if release_date_precision == 'year':
-            # Just year: YYYY
             year = int(release_date_str)
             return date(year, 1, 1)
         elif release_date_precision == 'month':
-            # Year-month: YYYY-MM
             parts = release_date_str.split('-')
             year, month = int(parts[0]), int(parts[1])
             return date(year, month, 1)
         else:
-            # Full date: YYYY-MM-DD
             parts = release_date_str.split('-')
             year, month, day = int(parts[0]), int(parts[1]), int(parts[2])
             return date(year, month, day)
@@ -87,7 +82,6 @@ async def backfill_release_dates(
     print(f"Processing up to {limit} tracks in batches of {batch_size}")
     print()
 
-    # Database connection
     database_url = os.getenv(
         "DATABASE_URL",
         "postgresql+asyncpg://musicdb_user:musicdb_secure_pass_2024@db-connection-pool:6432/musicdb"
@@ -103,7 +97,6 @@ async def backfill_release_dates(
 
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
-    # Redis connection
     redis_host = os.getenv("REDIS_HOST", "redis")
     redis_port = int(os.getenv("REDIS_PORT", 6379))
     redis_password = os.getenv("REDIS_PASSWORD", "")
@@ -114,7 +107,6 @@ async def backfill_release_dates(
         max_connections=10
     )
 
-    # Initialize Spotify client
     spotify_client_id = os.getenv("SPOTIFY_CLIENT_ID")
     spotify_client_secret = os.getenv("SPOTIFY_CLIENT_SECRET")
 
@@ -132,7 +124,6 @@ async def backfill_release_dates(
     print("✅ Connections initialized")
     print()
 
-    # Fetch tracks needing backfill
     async with session_factory() as session:
         query = text("""
             SELECT id, title, spotify_id
@@ -153,7 +144,6 @@ async def backfill_release_dates(
         print("✅ All tracks already have release dates!")
         return
 
-    # Process in batches
     total_updated = 0
     total_failed = 0
 
@@ -170,11 +160,9 @@ async def backfill_release_dates(
         for track in batch:
             track_id, title, spotify_id = track
 
-            # Fetch release date from Spotify
             release_date = await get_spotify_release_date(spotify_client, spotify_id)
 
             if release_date:
-                # Update database
                 async with session_factory() as session:
                     update_query = text("""
                         UPDATE tracks
@@ -200,15 +188,12 @@ async def backfill_release_dates(
         print(f"  Batch result: {batch_updated} updated, {batch_failed} failed")
         print()
 
-        # Rate limiting delay between batches
         if i + batch_size < len(tracks):
             await asyncio.sleep(delay_between_batches)
 
-    # Cleanup
     await redis_client.close()
     await engine.dispose()
 
-    # Final summary
     print("=" * 60)
     print("Backfill Complete!")
     print("=" * 60)
@@ -218,7 +203,6 @@ async def backfill_release_dates(
     print(f"📈 Success rate: {total_updated / len(tracks) * 100:.1f}%")
     print()
 
-    # Show updated coverage
     async with session_factory() as session:
         stats_query = text("""
             SELECT

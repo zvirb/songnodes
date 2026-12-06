@@ -29,7 +29,6 @@ async def main():
         await conn.close()
         return
     try:
-        # --- BPM / key consensus with a genre-justified fold and near-agreement dissent
         t = await track(conn, 'consensus', genre=['House'])
         for field, value, source in (('bpm', 128, 'deezer'), ('bpm', 128.3, 'getsongbpm'), ('bpm', 64, 'tidal'),
                                      ('key', 'A minor', 'tidal'), ('key', '8A', 'getsongbpm'), ('key', '9A', 'deezer')):
@@ -44,14 +43,12 @@ async def main():
         conflicts = await conn.fetch('SELECT field FROM v_metadata_conflicts WHERE track_id = $1', t)
         assert [c['field'] for c in conflicts] == ['key'], conflicts
 
-        # --- a manual correction outranks provider agreement and clears the BPM review reasons
         await evidence.record(conn, t, 'bpm', 126, 'manual', method='rest_api_patch')
         out = await evidence.apply_consensus(conn, t)
         r = await row(conn, t)
         assert (out['bpm']['status'], int(r['bpm'])) == ('manual', 126), out
         assert r['metadata_review_reasons'] == ['key_near'], r['metadata_review_reasons']
 
-        # --- configured field resolution: ISRC priority, conflict review, then resolution clears it
         u = await track(conn, 'isrc')
         await evidence.record(conn, u, 'isrc', 'QM6MZ2651268', 'tidal')
         await evidence.record(conn, u, 'isrc', 'QM6MZ2651269', 'deezer')
@@ -64,23 +61,19 @@ async def main():
         r = await row(conn, u)
         assert not r['metadata_review'] and r['metadata_review_reasons'] == [], dict(r)
 
-        # --- a stronger existing value (manual) is not overwritten by a lower-priority source
         g = await track(conn, 'genre', genre=['Techno'])
         await evidence.record(conn, g, 'genre', ['Techno'], 'manual')
         await evidence.record(conn, g, 'genre', ['House'], 'discogs')
         res = await evidence.apply_field(conn, g, 'genre')
         assert res.action == 'keep_existing' and list((await row(conn, g))['genre']) == ['Techno'], res
-        # legacy value of unknown origin is replaced by evidence
         legacy = await track(conn, 'legacy-label', record_label='Old Label')
         await evidence.record(conn, legacy, 'record_label', 'Anjunabeats', 'discogs')
         await evidence.apply_field(conn, legacy, 'record_label')
         assert (await row(conn, legacy))['record_label'] == 'Anjunabeats'
-        # provider ids from confirmed matches
         await evidence.record(conn, legacy, 'tidal_id', '123456', 'tidal')
         await evidence.apply_field(conn, legacy, 'tidal_id')
         assert (await row(conn, legacy))['tidal_id'] == '123456'
 
-        # --- canonical energy: manual rating beats provider and legacy; the band comes from the contract
         e = await track(conn, 'energy', energy=Decimal('0.30'))
         readings = [energy.legacy_reading(0.3), energy.reading(9, '1-10', 'provider', 'provider-x'),
                     energy.reading(7.5, '1-10', 'manual_rating', 'library')]
@@ -91,7 +84,6 @@ async def main():
         out = await evidence.apply_energy(conn, e, [energy.legacy_reading(None)])
         assert out['value'] is None and (await row(conn, e))['energy_canonical'] is None, 'unknown stays unknown'
 
-        # --- Camelot repair: corrected / derived / unrecoverable / unchanged, idempotent, reversible
         wrong = await track(conn, 'camelot-wrong', {'camelot_key': '1A'}, key='A minor')
         derive = await track(conn, 'camelot-derive', key='C major')
         orphan = await track(conn, 'camelot-orphan', {'camelot_key': '5A'})
@@ -110,7 +102,6 @@ async def main():
         assert await evidence.revert_camelot(conn, wrong) and (await row(conn, wrong))['camelot_key'] == '1A'
         assert not await evidence.revert_camelot(conn, wrong), 'already reverted'
 
-        # --- projection sees canonical metadata through the outbox
         from common.datalayer import outbox
         consumer = f'test-{MARKER}'
         await outbox.skip_to_head(conn, consumer)

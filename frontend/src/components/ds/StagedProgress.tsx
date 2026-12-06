@@ -1,67 +1,39 @@
-/**
- * StagedProgress (design system 1.4.0, Feedback).
- *
- * A long or multi-step job as ordered steps with honest state, the running step's detail and
- * meter, elapsed time, an estimate only when known, and Cancel only where the job allows it.
- * 1.4.0: a step that sends no progress for `stallSeconds` is `stalled` (▲, status-warn), never
- * failed by elapsed time; its actions are Try again (resumes from that step) and Cancel.
- * Markup and behaviour: design-system/components/StagedProgress/README.md.
- */
 import React, { useState } from 'react';
 import { Info } from 'lucide-react';
 import { GLYPH, SN } from '../../lib/songnodes';
 
 export interface StagedProgressStep {
-  /** Step name, verb first: "Match plays to tracks". */
   name: string;
-  /** done ●, running ↻, waiting –, failed ✕, cancelled –, stalled ▲ (no progress for `stallSeconds`). */
   state: 'done' | 'running' | 'waiting' | 'failed' | 'cancelled' | 'stalled';
-  /** Current detail: "Matching 312 of 500 tracks", or the failure reason. */
   detail?: string;
-  /** Items done for the running step; shows a neutral meter when total is known too. */
   done?: number;
-  /** Total items for the running step. */
   total?: number;
-  /** Seconds the step took (done/failed). */
   seconds?: number;
-  /** Step-level actions after a failure or a stall ("Retry this step", "Skip MixesDB"). */
   actions?: React.ReactNode;
-  /** Seconds since this step last reported progress; a running step turns `stalled` at `stallSeconds`. */
   secondsSinceProgress?: number;
 }
 
 export interface StagedProgressProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
-  /** Thin part of the title: "Weekly build". */
   lead: string;
-  /** Bold part of the title: "Sat 24 Oct". */
   title: string;
-  /** Ordered steps. */
   steps: StagedProgressStep[];
-  /** Seconds since start; rendered as "Elapsed 4:18". */
   elapsedSeconds: number;
-  /** Seconds left, only when the job can estimate honestly ("About 3 min left"). */
   remainingSeconds?: number;
-  /** Cancels the job; omit when the job cannot be cancelled. */
   onCancel?: () => void;
-  /** Cancel button label, named for the job ("Cancel build"). Default "Cancel". */
   cancelLabel?: string;
-  /** The job runs on the server and survives navigation: shows the "You can leave this page" notice. */
   runsInBackground?: boolean;
-  /** Seconds without progress from the current step before it turns `stalled`. Default 60. */
   stallSeconds?: number;
-  /** Resumes from the stalled step (its "Try again"); done steps are kept. */
   onResume?: (stepIndex: number) => void;
 }
 
 type StepState = StagedProgressStep['state'];
 
-/** A running step that has sent nothing for `stallSeconds` is stalled; elapsed time alone never is. */
+// See ADR-088: stall step on progress silence only, never elapsed duration
 function effectiveState(s: StagedProgressStep, stallSeconds: number): StepState {
   if (s.state === 'running' && s.secondsSinceProgress != null && s.secondsSinceProgress >= stallSeconds) return 'stalled';
   return s.state;
 }
 
-/** Seconds shown in "No progress for N s": the measured gap when known, otherwise the threshold. */
 function stallFor(s: StagedProgressStep, stallSeconds: number): string {
   return SN.format.count(Math.floor(s.secondsSinceProgress ?? stallSeconds));
 }
@@ -78,7 +50,6 @@ function stateLabel(s: StagedProgressStep, state: StepState, stallSeconds: numbe
   }
 }
 
-/** What the live region says: step changes, failures, a stall once and completion, never count ticks. */
 function announcement(lead: string, steps: StagedProgressStep[], states: StepState[], prev: StepState[], stallSeconds: number): string {
   const failed = steps.find((_, i) => states[i] === 'failed');
   if (failed) return `Failed: ${failed.name}.${failed.detail ? ` ${failed.detail}` : ''}`;
@@ -110,7 +81,7 @@ export const StagedProgress = React.forwardRef<HTMLDivElement, StagedProgressPro
   const signature = steps.map((s, i) => `${s.name}:${states[i]}`).join('|');
   const [prev, setPrev] = useState({ signature, states });
   const [said, setSaid] = useState('');
-  // Announce only when a step changes state (derived during render, no effect needed).
+  // See ADR-088: announce step state transitions in render, not count ticks
   if (prev.signature !== signature) {
     setPrev({ signature, states });
     setSaid(announcement(lead, steps, states, prev.states, stallSeconds));
@@ -139,7 +110,7 @@ export const StagedProgress = React.forwardRef<HTMLDivElement, StagedProgressPro
           const state = states[i];
           const running = state === 'running';
           const isStalled = state === 'stalled';
-          // A stalled step keeps its meter where it stopped.
+          // See ADR-088: keep stalled step meter frozen at last reported count
           const meter = (running || isStalled) && s.done != null && s.total != null && s.total > 0;
           const pct = meter ? Math.min(100, (100 * (s.done ?? 0)) / (s.total ?? 1)) : 0;
           const fill: React.CSSProperties & { '--p': string } = { '--p': `${pct.toFixed(1)}%` };

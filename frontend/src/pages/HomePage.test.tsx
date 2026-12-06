@@ -1,6 +1,3 @@
-/**
- * Tests for HomePage.
- */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -36,7 +33,6 @@ describe('HomePage', () => {
     const newSourcesText = screen.getByText(/Target tracks, tracklist imports and AI setlists/i);
     expect(newSourcesText).toBeTruthy();
 
-    // Every card renders figure labels even before async data finishes loading
     expect(screen.getByText('nodes')).toBeTruthy();
     expect(screen.getAllByText('edges').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('longest set')).toBeTruthy();
@@ -129,7 +125,7 @@ describe('HomePage', () => {
       return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
 
-    // Force-refresh module-level library cache so it uses the mocked fetch
+    // See ADR-071: force-refresh module-level library cache to use mocked fetch
     await loadLibrary(true);
 
     render(
@@ -139,24 +135,20 @@ describe('HomePage', () => {
     );
 
     await waitFor(() => {
-      // Graph card updated with nodes, edges, and summary
       expect(screen.getByText(/8,903 connections/)).toBeTruthy();
       expect(screen.getByText('1,420')).toBeTruthy();
       expect(screen.getAllByText('8,903').length).toBeGreaterThanOrEqual(2);
       expect(screen.getByText(/1,420 tracks and 8,903 adjacency edges across 312 sets/i)).toBeTruthy();
 
-      // Library & Key & mood & Pathfinder
       expect(screen.getByText(/3 tracks/)).toBeTruthy();
       expect(screen.getByText('1 need an energy check')).toBeTruthy();
       expect(screen.getByText(/2 routeable tracks/)).toBeTruthy();
       expect(screen.getByText(/1 keys in use/)).toBeTruthy();
       expect(screen.getByText('tracks in 8A')).toBeTruthy();
 
-      // Set builder
       expect(screen.getByText(/1 saved sets/)).toBeTruthy();
       expect(screen.getByText('1 h 30 min')).toBeTruthy();
 
-      // Sources & Pipeline
       expect(screen.getByText(/2 target tracks/)).toBeTruthy();
       expect(screen.getByText(/1 active jobs/)).toBeTruthy();
     });

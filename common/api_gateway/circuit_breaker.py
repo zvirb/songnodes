@@ -25,7 +25,6 @@ from prometheus_client import Gauge, Counter
 
 logger = logging.getLogger(__name__)
 
-# Prometheus Metrics - Module-level definitions
 api_gateway_circuit_breaker_state = Gauge(
     'api_gateway_circuit_breaker_state',
     'Circuit breaker state (0=CLOSED, 1=HALF_OPEN, 2=OPEN)',
@@ -47,9 +46,9 @@ api_gateway_circuit_breaker_opens_total = Counter(
 
 class CircuitState(Enum):
     """Circuit breaker states following the standard state machine."""
-    CLOSED = "closed"        # Normal operation
-    OPEN = "open"           # Failing fast
-    HALF_OPEN = "half_open"  # Testing recovery
+    CLOSED = "closed"
+    OPEN = "open"
+    HALF_OPEN = "half_open"
 
 
 class CircuitBreakerOpenError(Exception):
@@ -109,8 +108,7 @@ class CircuitBreaker:
 
         self.lock = threading.Lock()
 
-        # Initialize Prometheus gauge for this provider
-        api_gateway_circuit_breaker_state.labels(provider=name).set(0)  # CLOSED
+        api_gateway_circuit_breaker_state.labels(provider=name).set(0)
 
         logger.info(
             f"CircuitBreaker '{name}' initialized: "
@@ -133,23 +131,19 @@ class CircuitBreaker:
             expected_exception: If function fails with expected exception
         """
         with self.lock:
-            # Check if we should transition from OPEN to HALF_OPEN
             if self.state == CircuitState.OPEN:
                 if datetime.utcnow() - self.last_failure_time > self.timeout:
                     self._transition_to(CircuitState.HALF_OPEN)
                 else:
-                    # Circuit still open - fail fast
                     raise CircuitBreakerOpenError(
                         f"CircuitBreaker '{self.name}' is OPEN "
                         f"(fails={self.failure_count}, "
                         f"retry in {(self.last_failure_time + self.timeout - datetime.utcnow()).total_seconds():.1f}s)"
                     )
 
-        # Execute the function
         try:
             result = func(*args, **kwargs)
 
-            # Success handling
             with self.lock:
                 if self.state == CircuitState.HALF_OPEN:
                     self.success_count += 1
@@ -162,7 +156,6 @@ class CircuitBreaker:
                         self._transition_to(CircuitState.CLOSED)
 
                 elif self.state == CircuitState.CLOSED:
-                    # Reset failure count on success in CLOSED state
                     if self.failure_count > 0:
                         self.failure_count = 0
                         logger.debug(f"CircuitBreaker '{self.name}': Failure count reset after success")
@@ -170,12 +163,10 @@ class CircuitBreaker:
             return result
 
         except self.expected_exception as e:
-            # Failure handling
             with self.lock:
                 self.failure_count += 1
                 self.last_failure_time = datetime.utcnow()
 
-                # Track failure in Prometheus
                 api_gateway_circuit_breaker_failures_total.labels(provider=self.name).inc()
 
                 logger.warning(
@@ -184,15 +175,13 @@ class CircuitBreaker:
                 )
 
                 if self.state == CircuitState.HALF_OPEN:
-                    # Failure in HALF_OPEN immediately opens circuit
                     self._transition_to(CircuitState.OPEN)
 
                 elif self.state == CircuitState.CLOSED:
-                    # Check if we've hit the failure threshold
                     if self.failure_count >= self.failure_threshold:
                         self._transition_to(CircuitState.OPEN)
 
-            raise  # Re-raise the exception
+            raise
 
     def protect(self, func: Callable) -> Callable:
         """
@@ -219,7 +208,6 @@ class CircuitBreaker:
         self.state = new_state
         self.last_state_change = datetime.utcnow()
 
-        # Update Prometheus gauge (0=CLOSED, 1=HALF_OPEN, 2=OPEN)
         state_value = {
             CircuitState.CLOSED: 0,
             CircuitState.HALF_OPEN: 1,
@@ -227,11 +215,9 @@ class CircuitBreaker:
         }[new_state]
         api_gateway_circuit_breaker_state.labels(provider=self.name).set(state_value)
 
-        # Track circuit breaker opens
         if new_state == CircuitState.OPEN:
             api_gateway_circuit_breaker_opens_total.labels(provider=self.name).inc()
 
-        # Reset counters on state transition
         if new_state == CircuitState.CLOSED:
             self.failure_count = 0
             self.success_count = 0

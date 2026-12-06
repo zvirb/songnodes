@@ -25,7 +25,6 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional
 import argparse
 
-# Add parent directories to path for imports
 script_dir = Path(__file__).parent
 project_root = script_dir.parent
 sys.path.insert(0, str(project_root))
@@ -34,7 +33,6 @@ sys.path.insert(0, str(script_dir))
 
 from common.secrets_manager import get_database_config, validate_secrets
 
-# Import track string parser for artist extraction
 try:
     from spiders.utils import parse_track_string
 except ImportError:
@@ -67,7 +65,6 @@ class ArtistNameBackfiller:
         self.dry_run = dry_run
         self.connection_pool: Optional[asyncpg.Pool] = None
 
-        # Statistics
         self.stats = {
             'total_records': 0,
             'already_have_artist': 0,
@@ -109,7 +106,6 @@ class ArtistNameBackfiller:
             await self.initialize()
 
         async with self.connection_pool.acquire() as conn:
-            # Count total records needing backfill
             total_count = await conn.fetchval("""
                 SELECT COUNT(*)
                 FROM raw_scrape_data
@@ -127,7 +123,6 @@ class ArtistNameBackfiller:
                 logger.info("✅ No records need backfilling!")
                 return
 
-            # Process in batches
             offset = 0
             batch_num = 0
 
@@ -140,16 +135,13 @@ class ArtistNameBackfiller:
                 await self._process_batch(conn, batch_size, offset)
                 offset += batch_size
 
-                # Progress report
                 progress_pct = min(100, (offset / total_count) * 100)
                 logger.info(f"Progress: {progress_pct:.1f}% ({offset}/{total_count})")
 
-        # Final statistics
         self._print_statistics()
 
     async def _process_batch(self, conn, batch_size: int, offset: int):
         """Process a single batch of records"""
-        # Fetch batch
         rows = await conn.fetch("""
             SELECT scrape_id, raw_data
             FROM raw_scrape_data
@@ -164,29 +156,24 @@ class ArtistNameBackfiller:
 
         logger.info(f"Fetched {len(rows)} records for processing")
 
-        # Process each record
         updates = []
         for row in rows:
             scrape_id = row['scrape_id']
             raw_data = row['raw_data']
 
-            # Parse if string
             if isinstance(raw_data, str):
                 raw_data = json.loads(raw_data)
 
-            # Check if artist_name already exists
             if raw_data.get('artist_name') and raw_data['artist_name'] not in ['', 'Unknown Artist']:
                 self.stats['already_have_artist'] += 1
                 continue
 
-            # Extract source_context
             source_context = raw_data.get('source_context', '')
             if not source_context:
                 self.stats['no_source_context'] += 1
                 logger.debug(f"Record {scrape_id} has no source_context, skipping")
                 continue
 
-            # Parse artist from source_context
             try:
                 parsed = parse_track_string(source_context)
 
@@ -194,9 +181,8 @@ class ArtistNameBackfiller:
                     artist_name = parsed['primary_artists'][0]
                     track_name = parsed['track_name']
 
-                    # Update raw_data
                     raw_data['artist_name'] = artist_name
-                    raw_data['track_name'] = track_name  # Also update normalized track name
+                    raw_data['track_name'] = track_name
 
                     updates.append({
                         'scrape_id': scrape_id,
@@ -216,12 +202,10 @@ class ArtistNameBackfiller:
                 self.stats['extraction_failed'] += 1
                 logger.warning(f"Error parsing '{source_context}': {e}")
 
-        # Apply updates to database
         if updates and not self.dry_run:
             await self._apply_updates(conn, updates)
         elif updates and self.dry_run:
             logger.info(f"[DRY RUN] Would update {len(updates)} records")
-            # Show sample
             for update in updates[:5]:
                 logger.info(
                     f"  [SAMPLE] {update['artist_name']} - {update['track_name']} "
@@ -236,7 +220,6 @@ class ArtistNameBackfiller:
         try:
             async with conn.transaction():
                 for update in updates:
-                    # Update raw_data JSONB field
                     await conn.execute("""
                         UPDATE raw_scrape_data
                         SET raw_data = $1
@@ -266,7 +249,6 @@ class ArtistNameBackfiller:
         else:
             logger.info(f"\n  ✓ Database records updated:   {self.stats['updated']}")
 
-        # Calculate success rate
         attempted = self.stats['extracted_successfully'] + self.stats['extraction_failed']
         if attempted > 0:
             success_rate = (self.stats['extracted_successfully'] / attempted) * 100
@@ -289,16 +271,13 @@ async def main():
 
     args = parser.parse_args()
 
-    # Determine dry-run mode
-    dry_run = not args.commit  # Default to dry-run unless --commit is specified
+    dry_run = not args.commit
 
-    # Validate secrets
     logger.info("Validating database credentials...")
     if not validate_secrets():
         logger.error("❌ Required secrets missing")
         sys.exit(1)
 
-    # Get database config
     if args.localhost:
         db_config = get_database_config(host_override="localhost", port_override=5433)
         logger.info("Connecting to localhost:5433 (host mode)")
@@ -306,7 +285,6 @@ async def main():
         db_config = get_database_config()
         logger.info("Connecting to postgres:5432 (container mode)")
 
-    # Run backfill
     backfiller = ArtistNameBackfiller(db_config, dry_run=dry_run)
 
     try:

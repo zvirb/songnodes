@@ -1,8 +1,3 @@
-/**
- * Universal Prometheus Metrics Module for Node.js Services
- * Can be dropped into any Express/Node.js service
- */
-
 const client = require('prom-client');
 
 class MetricsService {
@@ -10,24 +5,20 @@ class MetricsService {
     this.serviceName = serviceName;
     this.register = new client.Registry();
 
-    // Set default labels for all metrics
     this.register.setDefaultLabels({
       app: serviceName,
       environment: process.env.NODE_ENV || 'development'
     });
 
-    // Collect default metrics (CPU, memory, etc.)
     client.collectDefaultMetrics({
       register: this.register,
       prefix: `${serviceName.replace(/-/g, '_')}_`
     });
 
-    // Initialize custom metrics
     this.initializeMetrics(options);
   }
 
   initializeMetrics(options) {
-    // HTTP metrics
     this.httpDuration = new client.Histogram({
       name: 'http_request_duration_seconds',
       help: 'Duration of HTTP requests in seconds',
@@ -43,7 +34,6 @@ class MetricsService {
       registers: [this.register]
     });
 
-    // Business metrics
     this.businessOperations = new client.Counter({
       name: 'business_operations_total',
       help: 'Total number of business operations',
@@ -57,7 +47,6 @@ class MetricsService {
       registers: [this.register]
     });
 
-    // Database metrics
     this.dbQueryDuration = new client.Histogram({
       name: 'db_query_duration_seconds',
       help: 'Duration of database queries',
@@ -73,7 +62,6 @@ class MetricsService {
       registers: [this.register]
     });
 
-    // Cache metrics
     this.cacheHits = new client.Counter({
       name: 'cache_hits_total',
       help: 'Total number of cache hits',
@@ -88,7 +76,6 @@ class MetricsService {
       registers: [this.register]
     });
 
-    // Error metrics
     this.errors = new client.Counter({
       name: 'errors_total',
       help: 'Total number of errors',
@@ -97,28 +84,21 @@ class MetricsService {
     });
   }
 
-  // Express middleware for automatic HTTP metrics
   middleware() {
     return (req, res, next) => {
       const start = Date.now();
 
-      // Increment active connections
       this.activeConnections.inc();
 
-      // Capture the original end function
       const originalEnd = res.end;
 
       res.end = (...args) => {
-        // Call original end function
         originalEnd.apply(res, args);
 
-        // Calculate duration
         const duration = (Date.now() - start) / 1000;
 
-        // Get route path or URL
         const route = req.route ? req.route.path : req.path || req.url;
 
-        // Record metrics
         const labels = {
           method: req.method,
           route: route,
@@ -128,7 +108,6 @@ class MetricsService {
         this.httpDuration.observe(labels, duration);
         this.httpRequests.inc(labels);
 
-        // Decrement active connections
         this.activeConnections.dec();
       };
 
@@ -136,12 +115,10 @@ class MetricsService {
     };
   }
 
-  // Get metrics endpoint handler
   async getMetrics() {
     return this.register.metrics();
   }
 
-  // Express route handler
   metricsEndpoint() {
     return async (req, res) => {
       try {
@@ -154,17 +131,14 @@ class MetricsService {
     };
   }
 
-  // Record business operation
   recordOperation(operation, status = 'success') {
     this.businessOperations.inc({ operation, status });
   }
 
-  // Record database query
   recordDbQuery(operation, table, duration) {
     this.dbQueryDuration.observe({ operation, table }, duration);
   }
 
-  // Record cache activity
   recordCacheHit(cacheType = 'default') {
     this.cacheHits.inc({ cache_type: cacheType });
   }
@@ -173,19 +147,16 @@ class MetricsService {
     this.cacheMisses.inc({ cache_type: cacheType });
   }
 
-  // Record error
   recordError(type, severity = 'error') {
     this.errors.inc({ type, severity });
   }
 
-  // Update gauge metrics
   setDbConnections(active, idle) {
     this.dbConnections.set({ state: 'active' }, active);
     this.dbConnections.set({ state: 'idle' }, idle);
   }
 }
 
-// Factory function for easy integration
 function createMetrics(serviceName, options = {}) {
   return new MetricsService(serviceName, options);
 }

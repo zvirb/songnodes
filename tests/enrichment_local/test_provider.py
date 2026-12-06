@@ -18,10 +18,8 @@ def mock_pool():
     pool = MagicMock()
     conn = AsyncMock()
 
-    # Context manager setup for acquire()
     pool.acquire.return_value = AsyncContextManagerMock(conn)
 
-    # Mock data to return from conn.fetch and conn.fetchrow
     async def mock_fetch(query, *args):
         if "isrc i" in query:
             if args[0] == "USRC00000001":
@@ -41,7 +39,7 @@ def mock_pool():
         return None
 
     conn.fetch = mock_fetch
-    conn.fetchval = AsyncMock(return_value=None) # No canonical redirect
+    conn.fetchval = AsyncMock(return_value=None)
     conn.fetchrow = mock_fetchrow
 
     return pool
@@ -75,5 +73,4 @@ async def test_musicbrainz_local_provider_disabled():
     target = Track(title="Recording 1", artist="Artist 1", isrc="USRC00000001", duration_ms=300000)
     results = await provider.lookup(target)
 
-    # Should do nothing when disabled
     assert results is None

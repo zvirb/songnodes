@@ -16,7 +16,6 @@ from typing import List, Dict, Any
 import argparse
 import logging
 
-# Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
@@ -69,7 +68,6 @@ class DatabasePerformanceTester:
                 await conn.fetchval("SELECT 1")
             return time.time() - start
         
-        # Test concurrent connections
         tasks = [get_connection_time() for _ in range(self.pool_size * 2)]
         connection_times = await asyncio.gather(*tasks)
         
@@ -77,7 +75,7 @@ class DatabasePerformanceTester:
             'avg_connection_time': statistics.mean(connection_times),
             'max_connection_time': max(connection_times),
             'min_connection_time': min(connection_times),
-            'p95_connection_time': statistics.quantiles(connection_times, n=20)[18],  # 95th percentile
+            'p95_connection_time': statistics.quantiles(connection_times, n=20)[18],
             'total_connections_tested': len(connection_times)
         }
     
@@ -209,20 +207,16 @@ class DatabasePerformanceTester:
             start = time.time()
             
             async with self.pool.acquire() as conn:
-                # Simulate typical user operations
-                # 1. Search for tracks
                 search_start = time.time()
                 await conn.fetch("SELECT * FROM tracks WHERE genre = $1 LIMIT 10", 'Electronic')
                 operations.append(('search', time.time() - search_start))
                 
-                # 2. Get track details
                 detail_start = time.time()
                 tracks = await conn.fetch("SELECT id FROM tracks LIMIT 5")
                 if tracks:
                     await conn.fetchrow("SELECT * FROM tracks WHERE id = $1", tracks[0]['id'])
                 operations.append(('detail', time.time() - detail_start))
                 
-                # 3. Get artist information
                 artist_start = time.time()
                 await conn.fetch('''
                     SELECT a.*, COUNT(ta.track_id) as track_count
@@ -235,14 +229,12 @@ class DatabasePerformanceTester:
             
             return time.time() - start, operations
         
-        # Run concurrent user simulations
         tasks = [simulate_user_operations() for _ in range(concurrent_users)]
         results = await asyncio.gather(*tasks)
         
         total_times = [result[0] for result in results]
         all_operations = [op for result in results for op in result[1]]
         
-        # Analyze operation types
         operation_stats = {}
         for op_type, op_time in all_operations:
             if op_type not in operation_stats:
@@ -271,7 +263,6 @@ class DatabasePerformanceTester:
         logger.info("Testing index performance...")
         
         async with self.pool.acquire() as conn:
-            # Test various index-based queries
             index_tests = [
                 {
                     'name': 'normalized_title_lookup',
@@ -301,7 +292,6 @@ class DatabasePerformanceTester:
                 await conn.fetch(test['query'], *test['params'])
                 execution_time = time.time() - start
                 
-                # Get query execution plan
                 explain_query = f"EXPLAIN (ANALYZE, BUFFERS) {test['query']}"
                 plan = await conn.fetch(explain_query, *test['params'])
                 
@@ -337,22 +327,16 @@ class DatabasePerformanceTester:
         }
         
         try:
-            # Test 1: Connection Pool Performance
             results['connection_pool'] = await self.test_connection_pool()
             
-            # Test 2: Query Performance
             results['query_performance'] = await self.test_query_performance()
             
-            # Test 3: Bulk Insert Performance (critical for 20k+ tracks/hour)
             results['bulk_insert'] = await self.test_bulk_insert_performance()
             
-            # Test 4: Concurrent Operations
             results['concurrent_operations'] = await self.test_concurrent_operations()
             
-            # Test 5: Index Performance
             results['index_performance'] = await self.test_index_performance()
             
-            # Cleanup
             await self.cleanup_test_data()
             
         except Exception as e:
@@ -378,7 +362,6 @@ async def main():
         await tester.initialize()
         results = await tester.run_comprehensive_test()
         
-        # Print summary
         print("\n" + "="*60)
         print("DATABASE PERFORMANCE TEST RESULTS")
         print("="*60)
@@ -407,7 +390,6 @@ async def main():
         
         print(f"\nTotal test time: {results['total_test_time']:.1f} seconds")
         
-        # Save results if output file specified
         if args.output:
             with open(args.output, 'w') as f:
                 json.dump(results, f, indent=2, default=str)

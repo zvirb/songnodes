@@ -32,7 +32,7 @@ def fake_analyser(monkeypatch, seen):
 
 @pytest.fixture
 def client():
-    return TestClient(main.app)  # no `with`: the lifespan (database, RabbitMQ) is not started
+    return TestClient(main.app)  # See ADR-068: omit TestClient context manager so DB/RabbitMQ lifespan does not start
 
 
 def test_returns_aa1_result_and_deletes_the_clip(monkeypatch, client):

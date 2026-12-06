@@ -71,5 +71,5 @@ class DiscogsAdapter(BaseAPIAdapter):
             "master",
             params,
             fetch,
-            ttl_override=90 * 24 * 3600  # 90 days
+            ttl_override=90 * 24 * 3600
         )

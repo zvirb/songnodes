@@ -17,17 +17,14 @@ from pydantic import BaseModel
 from scrapy.crawler import CrawlerProcess
 from scrapy.utils.project import get_project_settings
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# FastAPI app
 app = FastAPI(title="Framework Scraper Service")
 
-# Spider registry
 AVAILABLE_SPIDERS = {
     'musicbrainz': 'spiders.musicbrainz_spider.MusicBrainzSpider',
     'beatport': 'spiders.beatport_spider.BeatportSpider',
@@ -36,7 +33,6 @@ AVAILABLE_SPIDERS = {
     'bbc_sounds_rave_forever': 'spiders.bbc_sounds_rave_forever_spider.BBCSoundsRaveForeverSpider'
 }
 
-# Active crawls tracking
 active_crawls: Dict[str, Dict] = {}
 
 
@@ -127,7 +123,6 @@ async def run_spider(
             "started_at": active_crawls[spider_name]['started_at']
         }
 
-    # Register crawl
     crawl_id = f"{spider_name}_{datetime.utcnow().timestamp()}"
     active_crawls[spider_name] = {
         "id": crawl_id,
@@ -137,7 +132,6 @@ async def run_spider(
         "errors": []
     }
 
-    # Start crawl in background
     background_tasks.add_task(
         execute_spider,
         spider_name,
@@ -173,14 +167,11 @@ async def execute_spider(spider_name: str, args: Dict, custom_settings: Dict):
     try:
         logger.info(f"Starting {spider_name} spider with args: {args}")
 
-        # Get Scrapy settings
         settings = get_project_settings()
 
-        # Apply custom settings
         for key, value in custom_settings.items():
             settings.set(key, value)
 
-        # Enable framework integration pipeline
         settings.set('ITEM_PIPELINES', {
             'pipelines.validation_pipeline.ValidationPipeline': 100,
             'pipelines.framework_integration_pipeline.FrameworkIntegrationPipeline': 150,
@@ -189,16 +180,12 @@ async def execute_spider(spider_name: str, args: Dict, custom_settings: Dict):
             'pipelines.persistence_pipeline.PersistencePipeline': 300,
         })
 
-        # Create crawler process
         process = CrawlerProcess(settings)
 
-        # Add spider to process
         process.crawl(spider_name, **args)
 
-        # Run crawler (blocking)
         process.start()
 
-        # Update status
         active_crawls[spider_name]['status'] = 'completed'
         logger.info(f"{spider_name} spider completed successfully")
 
@@ -208,8 +195,7 @@ async def execute_spider(spider_name: str, args: Dict, custom_settings: Dict):
         active_crawls[spider_name]['errors'].append(str(e))
 
     finally:
-        # Clean up after delay
-        await asyncio.sleep(300)  # Keep status for 5 minutes
+        await asyncio.sleep(300)
         if spider_name in active_crawls:
             del active_crawls[spider_name]
 

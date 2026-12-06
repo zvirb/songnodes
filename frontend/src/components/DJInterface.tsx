@@ -31,24 +31,17 @@ import {
 } from './ds';
 import './DJInterface.graph.css';
 
-/**
- * DJInterface - Main container implementing dual-mode interface
- * PLAN Mode: Full complexity for preparation and track selection
- * PLAY Mode: Cognitive offloading for live performance
- */
 
 interface DJInterfaceProps {
   initialMode?: DJMode;
 }
 
-// Optimized node validation function
 const isValidTrackNode = (node: any): boolean => {
   const hasTitle = node.title || node.metadata?.title || node.metadata?.label;
   const hasArtist = node.artist || node.metadata?.artist;
   return Boolean(hasTitle && hasArtist);
 };
 
-// Memoized track list item to prevent individual track re-renders
 const TrackListItem = React.memo<{
   track: Track;
   isNowPlaying: boolean;
@@ -110,14 +103,12 @@ interface QueueClearResult {
 }
 
 export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }) => {
-  // Detect if we're on a mobile device
   const isMobile = useIsMobile();
 
-  // Mode and right-panel tab live in the URL (?mode=play|plan, ?tab=…)
+  // See ADR-090: store mode and right-panel tab in URL query params
   const [searchParams, setSearchParams] = useSearchParams();
   const modeParam = searchParams.get('mode');
   const tabParam = searchParams.get('tab');
-  // A deep link to a Plan-only tab (e.g. /paths → ?tab=pathfinder) opens Plan mode
   const mode: DJMode = isMode(modeParam) ? modeParam : isRightTab(tabParam) ? 'plan' : initialMode;
   const rightPanelTab: RightTab = isRightTab(tabParam) ? tabParam : 'analysis';
 
@@ -133,51 +124,39 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
 
   const [nowPlaying, setNowPlaying] = useState<Track | null>(null);
 
-  // Track inspection modal state
   const [inspectedTrack, setInspectedTrack] = useState<Track | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Settings panel state
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // Graph filter panel state
   const [showGraphFilters, setShowGraphFilters] = useState(false);
 
-  // Context menu state for pathfinder
   const [contextMenuTrack, setContextMenuTrack] = useState<Track | null>(null);
   const [contextMenuPosition, setContextMenuPosition] = useState<{ x: number; y: number } | null>(null);
 
-  // Artist Attribution Manager state
   const [showArtistAttribution, setShowArtistAttribution] = useState(false);
 
-  // Tracklist Importer state
   const [showTracklistImporter, setShowTracklistImporter] = useState(false);
 
-  // Clear-queue confirmation
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [clearQueueError, setClearQueueError] = useState<string | null>(null);
 
-  // Manual trigger states
   const [triggerStates, setTriggerStates] = useState({
     targetSearch: { loading: false, lastTriggered: null as string | null },
     scraperTasks: { loading: false, lastTriggered: null as string | null },
     clearQueue: { loading: false, lastTriggered: null as string | null }
   });
 
-  // Library search state (PLAN mode)
   const [librarySearchQuery, setLibrarySearchQuery] = useState('');
 
-  // Get graph data from store with selective subscriptions to prevent unnecessary re-renders
   const graphData = useStore(state => state.graphData);
   const isLoading = useStore(state => state.isLoading);
   const error = useStore(state => state.error);
   const credentials = useStore(state => state.credentials);
   const view = useStore(state => state.view);
 
-  // Load data and credentials
   useDataLoader();
 
-  // Listen for openSettings event from child components (e.g., TidalPlaylistManager)
   useEffect(() => {
     const handleOpenSettings = () => {
       setIsSettingsOpen(true);
@@ -187,12 +166,10 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     return () => window.removeEventListener('openSettings', handleOpenSettings);
   }, []);
 
-  // Listen for openTrackDetails event from context menu
   useEffect(() => {
     const handleOpenTrackDetails = (event: CustomEvent) => {
       const { track, nodeId } = event.detail;
       if (track) {
-        // Transform node data to Track format if needed
         const trackData = transformNodeToTrack({ ...track, id: track.id || nodeId });
 
         setInspectedTrack(trackData);
@@ -204,15 +181,12 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     return () => window.removeEventListener('openTrackDetails', handleOpenTrackDetails as EventListener);
   }, []);
 
-  // Credentials are now loaded automatically via Zustand onRehydrateStorage
-  // No need to manually load on mount
+  // See ADR-090: credentials rehydrate via Zustand middleware on startup
 
-  // Memoize track nodes to prevent recalculation on every render
   const validNodes = useMemo(() => {
     if (!graphData?.nodes) return [];
 
-    // CRITICAL FIX: Deduplicate nodes by ID at the source
-    // Backend may return duplicate nodes in the graph data
+    // See ADR-090: deduplicate graph nodes by ID from backend payload
     const uniqueNodesMap = new Map<string, GraphNode>();
 
     graphData.nodes
@@ -226,12 +200,10 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     return Array.from(uniqueNodesMap.values());
   }, [graphData?.nodes]);
 
-  // Transform nodes to tracks with stable references
   const tracks = useMemo(() => {
     if (validNodes.length === 0) return [];
 
-    // CRITICAL FIX: Deduplicate tracks by ID to prevent React key warnings
-    // Backend may return duplicate nodes, so we use a Map to keep only the first occurrence
+    // See ADR-090: deduplicate converted tracks by ID for stable React keys
     const uniqueTracksMap = new Map<string, Track>();
 
     validNodes
@@ -242,21 +214,18 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
         }
       });
 
-    // Convert back to array and sort
     const transformedTracks = Array.from(uniqueTracksMap.values())
       .sort((a, b) => a.artist.localeCompare(b.artist) || a.name.localeCompare(b.name));
 
     return transformedTracks;
   }, [validNodes]);
 
-  // Filtered tracks for PLAN mode with scoring algorithm
   const filteredLibraryTracks = useMemo(() => {
     if (!librarySearchQuery.trim()) return tracks;
 
     const query = librarySearchQuery.toLowerCase().trim();
-    const searchTerms = query.split(/\s+/); // Support multi-term search
+    const searchTerms = query.split(/\s+/);
 
-    // Scoring function
     const calculateScore = (track: Track): number => {
       let score = 0;
       const name = track.name?.toLowerCase() || '';
@@ -266,24 +235,20 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
       const bpm = track.bpm?.toString() || '';
 
       searchTerms.forEach(term => {
-        // Exact phrase matches (highest priority)
         if (name === term) score += 1000;
         if (artist === term) score += 900;
 
-        // Word starts with term (high priority)
         const nameWords = name.split(/\s+/);
         const artistWords = artist.split(/\s+/);
         if (nameWords.some(word => word.startsWith(term))) score += 500;
         if (artistWords.some(word => word.startsWith(term))) score += 400;
 
-        // Contains exact term (medium priority)
         if (name.includes(term)) score += 300;
         if (artist.includes(term)) score += 250;
         if (genre.includes(term)) score += 200;
         if (key.includes(term)) score += 150;
         if (bpm.includes(term)) score += 150;
 
-        // Fuzzy match (1 char difference) - low priority
         const fuzzyMatch = (str: string, term: string): boolean => {
           if (Math.abs(str.length - term.length) > 1) return false;
           let diff = 0;
@@ -302,7 +267,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
       return score;
     };
 
-    // Filter and score tracks
     const scoredTracks = tracks
       .map(track => ({ track, score: calculateScore(track) }))
       .filter(({ score }) => score > 0)
@@ -312,18 +276,14 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     return scoredTracks;
   }, [tracks, librarySearchQuery]);
 
-  // Memoized event handlers to prevent child re-renders
   const handleTrackInspect = useCallback((track: Track) => {
-    // Trigger zoom-to-node navigation for the selected track
-    // Find the node ID corresponding to this track
     const nodeId = track.id || `track-${track.artist}-${track.title}`;
     view.navigateToNode(nodeId, {
       highlight: true,
-      openModal: false, // Never open modal - consistent behavior in both modes
+      openModal: false, // See ADR-090: track selection zooms graph without opening modal in either mode
       selectNode: true
     });
 
-    // Set as now playing in both PLAN and PLAY modes (consistent behavior)
     setNowPlaying(track);
   }, [view]);
 
@@ -349,7 +309,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
 
 
 
-  // Manual trigger functions
   const triggerTargetSearch = useCallback(async () => {
     setTriggerStates(prev => ({
       ...prev,
@@ -391,13 +350,12 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     }));
 
     try {
-      // Trigger orchestrator to process ALL active target tracks
       const response = await fetch('/api/v1/scrapers/target-tracks/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           force_rescrape: true,
-          limit: 100  // Process up to 100 tracks
+          limit: 100
         })
       });
 
@@ -420,7 +378,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     }
   }, []);
 
-  /** Runs after the person confirms in the ConfirmDialog. */
   const clearQueue = useCallback(async () => {
     setClearQueueError(null);
     setTriggerStates(prev => ({
@@ -470,7 +427,7 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
 
   const edgeCount = graphData?.edges?.length || 0;
 
-  // Loading and failure replace only the canvas; the panels keep their frame.
+  // See ADR-090: loading/error states swap only canvas while keeping panels framed
   const graphCanvas = isLoading ? (
     <div className="gx-state">
       <LoadingPanel
@@ -501,7 +458,7 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
 
   return (
     <div className="dj-interface gx">
-      {/* Page toolbar: the shell's AppHeader owns the wordmark and page title */}
+      {/* See ADR-090: AppHeader owns wordmark and page title */}
       <div className="gx-toolbar" role="toolbar" aria-label="Graph tools">
         <SegmentedControl<DJMode>
           label="Mode"
@@ -546,7 +503,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
         </div>
       </div>
 
-      {/* Main Content Area */}
       {mode === 'play' && (
         <div className="gx-main gx-main--play visualization-section">
           <section className="gx-panel gx-panel--canvas" aria-label="Track graph">
@@ -559,7 +515,7 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
               currentTrack={nowPlaying as any}
               allTracks={tracks as any}
               onTrackSelect={handleTrackInspect as any}
-              graphEdges={graphData?.edges || []} // Graph edges drive adjacency-based recommendations
+              graphEdges={graphData?.edges || []}
               config={{
                 maxRecommendations: 12,
                 showReasons: true,
@@ -572,7 +528,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
 
       {mode === 'plan' && (
         <div className="gx-main gx-main--plan">
-          {/* Library Browser */}
           <section className="gx-panel" aria-labelledby="gx-library-title">
             <div className="gx-panel__head">
               <h2 className="sn-title title-s" id="gx-library-title">Library</h2>
@@ -645,12 +600,10 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
             </div>
           </section>
 
-          {/* Central Area - Graph */}
           <section className="gx-panel gx-panel--canvas" aria-label="Track graph">
             {graphCanvas}
           </section>
 
-          {/* Right Panel with Tabs */}
           <section className="gx-panel" aria-label="Plan tools">
             <Tabs<RightTab>
               label="Plan tools"
@@ -713,7 +666,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
         </div>
       )}
 
-      {/* Track Details Modal */}
       <TrackDetailsModal
         track={inspectedTrack as any}
         isOpen={isModalOpen}
@@ -722,7 +674,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
         currentlyPlayingTrack={nowPlaying as any}
       />
 
-      {/* Track Context Menu for Pathfinder - Convert track to node format */}
       {contextMenuTrack && contextMenuPosition && (
         <ContextMenu
           x={contextMenuPosition.x}
@@ -742,26 +693,22 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
         />
       )}
 
-      {/* Settings Panel */}
       <SettingsPanel
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
 
-      {/* Graph Filter Panel */}
       <GraphFilterPanel
         isOpen={showGraphFilters}
         onClose={() => setShowGraphFilters(false)}
       />
 
-      {/* Artist Attribution Manager */}
       {showArtistAttribution && (
         <ArtistAttributionManager
           onClose={() => setShowArtistAttribution(false)}
         />
       )}
 
-      {/* Tracklist Importer */}
       {showTracklistImporter && (
         <TracklistImporter
           onClose={() => setShowTracklistImporter(false)}

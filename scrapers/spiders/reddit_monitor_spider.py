@@ -102,32 +102,29 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     name = 'reddit_monitor'
     allowed_domains = ['reddit.com']
 
-    # Respectful rate limiting for Reddit API
     custom_settings = {
-        'DOWNLOAD_DELAY': 1.0,  # 1 second between requests = 60 req/min
+        'DOWNLOAD_DELAY': 1.0,
         'RANDOMIZE_DOWNLOAD_DELAY': 0.2,
         'CONCURRENT_REQUESTS': 1,
         'CONCURRENT_REQUESTS_PER_DOMAIN': 1,
         'ROBOTSTXT_OBEY': True,
         'USER_AGENT': 'SongNodes/2.0 Music Discovery Bot (by /u/songnodes_bot)',
         'ITEM_PIPELINES': {
-            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,  # Raw data archive
-            'pipelines.validation_pipeline.ValidationPipeline': 100,  # Validation
-            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,  # Enrichment
-            'pipelines.persistence_pipeline.PersistencePipeline': 300,  # Modern async persistence
+            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,
+            'pipelines.validation_pipeline.ValidationPipeline': 100,
+            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,
+            'pipelines.persistence_pipeline.PersistencePipeline': 300,
         }
     }
 
-    # Target subreddits organized by purpose
     SUBREDDITS = {
         'id_requests': ['IdentifyThisTrack', 'NameThatSong', 'tipofmytongue'],
         'genre_specific': ['Techno', 'hardstyle', 'Trance', 'DnB', 'House', 'tech_house'],
         'tracklists': ['tracklists', 'EDM', 'electronicmusic'],
         'festivals': ['electricdaisycarnival', 'Tomorrowland', 'Ultra', 'festivals'],
-        'dj_community': ['Beatmatch', 'DJs']  # DJ community for track recommendations
+        'dj_community': ['Beatmatch', 'DJs']
     }
 
-    # Genre mapping for subreddit-specific tagging
     SUBREDDIT_GENRE_MAP = {
         'Techno': 'Techno',
         'hardstyle': 'Hardstyle',
@@ -141,7 +138,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         'EDM': 'Electronic Dance Music'
     }
 
-    # Keywords for classification
     ID_REQUEST_KEYWORDS = [
         'id', 'identify', 'what is this', 'track name', 'song name',
         'find this', 'anyone know', 'help me find', 'looking for'
@@ -168,17 +164,14 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         self.redis_prefix = 'scraped:reddit:posts'
         self.praw_client = None
 
-        # Filter subreddits if specified
         if subreddit_filter:
             filtered_subs = [s.strip() for s in subreddit_filter.split(',')]
             self.target_subreddits = filtered_subs
         else:
-            # Use all configured subreddits
             self.target_subreddits = []
             for category_subs in self.SUBREDDITS.values():
                 self.target_subreddits.extend(category_subs)
 
-        # Statistics tracking
         self.stats = {
             'posts_processed': 0,
             'track_ids_found': 0,
@@ -186,17 +179,15 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             'id_requests_found': 0
         }
 
-        # Initialize PRAW and Redis
         self.initialize_praw()
         self.initialize_redis()
 
-        # Generate start URLs (dummy URLs since we use PRAW for actual scraping)
-        self.start_urls = ['https://reddit.com']  # Placeholder for Scrapy
+        # See ADR-084: dummy start_urls satisfy Scrapy while sync PRAW executes crawl
+        self.start_urls = ['https://reddit.com']
 
     def initialize_praw(self):
         """Initialize PRAW (Python Reddit API Wrapper) client"""
         try:
-            # Load credentials from environment or database
             client_id = os.getenv('REDDIT_CLIENT_ID')
             client_secret = os.getenv('REDDIT_CLIENT_SECRET')
             user_agent = self.custom_settings.get('USER_AGENT')
@@ -210,11 +201,10 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 client_id=client_id,
                 client_secret=client_secret,
                 user_agent=user_agent,
-                check_for_async=False  # Using sync PRAW
+                check_for_async=False
             )
 
-            # Test authentication
-            self.praw_client.user.me()  # Will raise exception if auth fails
+            self.praw_client.user.me()
             self.logger.info(f"✓ PRAW authenticated successfully")
 
         except Exception as e:
@@ -252,7 +242,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
         for subreddit_name in self.target_subreddits:
             try:
-                # Yield a dummy request that triggers our PRAW processing
                 yield scrapy.Request(
                     url=f'https://reddit.com/r/{subreddit_name}',
                     callback=self.process_subreddit_via_praw,
@@ -273,7 +262,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             subreddit = self.praw_client.subreddit(subreddit_name)
             self.logger.info(f"🔍 Monitoring r/{subreddit_name} for new posts...")
 
-            # Fetch recent posts based on time filter
             if self.time_filter == 'hour':
                 posts = subreddit.new(limit=50)
             elif self.time_filter == 'day':
@@ -284,17 +272,14 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 posts = subreddit.hot(limit=100)
 
             for post in posts:
-                # Check if already processed
                 if self.is_post_processed(post.id):
                     continue
 
-                # Classify and process post
                 post_classification = self.classify_post(post)
 
                 if post_classification['relevant']:
                     yield from self.process_relevant_post(post, post_classification)
 
-                # Mark as processed
                 self.mark_post_processed(post.id)
                 self.stats['posts_processed'] += 1
 
@@ -326,7 +311,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             'confidence': 0.0
         }
 
-        # Check for track ID requests
         id_request_score = sum(1 for kw in self.ID_REQUEST_KEYWORDS if kw in combined_text)
         if id_request_score >= 2:
             classification['relevant'] = True
@@ -334,7 +318,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             classification['confidence'] = min(id_request_score / 5.0, 1.0)
             return classification
 
-        # Check for tracklist sharing
         tracklist_score = sum(1 for kw in self.TRACKLIST_KEYWORDS if kw in combined_text)
         if tracklist_score >= 1:
             classification['relevant'] = True
@@ -342,7 +325,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             classification['confidence'] = min(tracklist_score / 3.0, 1.0)
             return classification
 
-        # Check if post has media (SoundCloud, YouTube, Mixcloud links)
         media_platforms = ['soundcloud.com', 'youtube.com', 'youtu.be', 'mixcloud.com', 'spotify.com']
         if any(platform in combined_text for platform in media_platforms):
             classification['relevant'] = True
@@ -364,19 +346,15 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             f"(confidence: {classification['confidence']:.2f})"
         )
 
-        # Extract subreddit name for genre tagging
         subreddit_name = post.subreddit.display_name
 
         if post_type == 'track_id_request':
-            # Check comments for successful identifications
             yield from self.extract_track_ids_from_comments(post, subreddit_name)
 
         elif post_type == 'mix_share':
-            # Extract tracklist from post body and comments
             yield from self.extract_tracklist(post, subreddit_name)
 
         elif post_type == 'discussion':
-            # Extract any track mentions
             yield from self.extract_track_mentions(post, subreddit_name)
 
     def extract_track_ids_from_comments(self, post, subreddit_name):
@@ -385,13 +363,11 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         Pattern: User asks "What's this track?" -> Someone replies "Artist - Title"
         """
         try:
-            # Expand all comment trees
-            post.comments.replace_more(limit=3)  # Limit to avoid API abuse
+            post.comments.replace_more(limit=3)  # See ADR-084: cap comment tree expansion to avoid Reddit API abuse
 
-            for comment in post.comments.list()[:30]:  # Check top 30 comments
+            for comment in post.comments.list()[:30]:
                 comment_text = comment.body
 
-                # Look for "Artist - Title" pattern
                 tracks = self.parse_artist_title_format(comment_text)
 
                 if tracks:
@@ -415,10 +391,8 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         Uses NLP fallback for intelligent parsing.
         """
         try:
-            # Combine title and body for NLP processing
             text_content = f"{post.title}\n\n{post.selftext}"
 
-            # Try NLP extraction first
             if self.enable_nlp_fallback and len(text_content) > 100:
                 tracks = self.extract_via_nlp_sync(
                     html_or_text=text_content,
@@ -429,12 +403,10 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 if tracks and len(tracks) >= 3:
                     self.logger.info(f"✓ NLP extracted {len(tracks)} tracks from tracklist post")
 
-                    # Create setlist/playlist item
                     playlist_item = self.create_playlist_from_reddit(post, tracks, subreddit_name)
                     if playlist_item:
                         yield playlist_item
 
-                    # Yield individual tracks
                     for track_data in tracks:
                         yield self.create_track_item(
                             {
@@ -451,7 +423,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     self.stats['tracklists_found'] += 1
                     return
 
-            # Fallback to regex parsing
             tracks = self.parse_tracklist_format(text_content)
             if tracks:
                 self.logger.info(f"✓ Regex extracted {len(tracks)} tracks from tracklist")
@@ -493,19 +464,14 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         tracks = []
 
         patterns = [
-            # Strict r/House format: Artist - Title (must start with capital letter, no numbers before)
             r'(?:^|[\n\r])\s*([A-Z][A-Za-z0-9\s&\.\'\-]+?)\s*[-–—]\s*([A-Z][A-Za-z0-9\s\(\)\[\]\.\'\-]+?)(?:\s*\([^\)]*[Rr]emix[^\)]*\))?(?:\s|$)',
 
-            # With label prefix: [Label] Artist - Title
             r'\[([^\]]+)\]\s*([A-Z][A-Za-z0-9\s&\.\'\-]+?)\s*[-–—]\s*([A-Z][A-Za-z0-9\s\(\)\[\]\.\'\-]+)',
 
-            # "Title" by Artist (reversed order)
             r'"([^"]+)"\s+by\s+([A-Z][A-Za-z0-9\s&\.\'\-]+)',
 
-            # Artist: Title (colon separator)
             r'([A-Z][A-Za-z0-9\s&\.\'\-]+?):\s*([A-Z][A-Za-z0-9\s\(\)\[\]\.\'\-]+)',
 
-            # With ID prefix: ID - Artist - Title
             r'(?:ID|id)\s*[-–—]\s*([A-Z][A-Za-z0-9\s&\.\'\-]+?)\s*[-–—]\s*([A-Z][A-Za-z0-9\s\(\)\[\]\.\'\-]+)',
         ]
 
@@ -514,26 +480,19 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             for match in matches:
                 groups = match.groups()
 
-                # Handle different pattern formats
-                if len(groups) == 3:  # [Label] Artist - Title format
+                if len(groups) == 3:
                     label, artist, title = groups
                     metadata = {'label': label.strip()}
-                elif pattern.startswith(r'"'):  # "Title" by Artist format (reversed)
+                elif pattern.startswith(r'"'):
                     title, artist = groups
                     metadata = {}
-                else:  # Standard Artist - Title format
+                else:
                     artist, title = groups
                     metadata = {}
 
-                # Clean up artist and title
                 artist = artist.strip()
                 title = title.strip()
 
-                # Enhanced filtering for false positives
-                # Reject if:
-                # - Too short (likely not a real track)
-                # - Contains common non-music words
-                # - Looks like a timestamp or number
                 non_music_keywords = ['http', 'www', 'reddit', 'comment', 'post', 'link']
 
                 if (len(artist) > 2 and len(title) > 2 and
@@ -549,7 +508,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     track_dict.update(metadata)
                     tracks.append(track_dict)
 
-        # Remove duplicates while preserving order
         seen = set()
         unique_tracks = []
         for track in tracks:
@@ -575,7 +533,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if not line:
                 continue
 
-            # Pattern with timestamp: [00:00] Artist - Title
             timestamp_match = re.match(r'\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*(.+)', line)
             if timestamp_match:
                 timestamp, rest = timestamp_match.groups()
@@ -585,7 +542,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     tracks.append(track_info[0])
                 continue
 
-            # Pattern with number: 1. Artist - Title
             numbered_match = re.match(r'^\d+\.\s*(.+)', line)
             if numbered_match:
                 rest = numbered_match.group(1)
@@ -594,7 +550,6 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     tracks.append(track_info[0])
                 continue
 
-            # Plain format: Artist - Title
             track_info = self.parse_artist_title_format(line)
             if track_info:
                 tracks.append(track_info[0])
@@ -607,12 +562,10 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         title = track_info.get('title', 'Unknown Track')
         timestamp = track_info.get('timestamp')
 
-        # Map subreddit to genre
         genre = None
         if subreddit:
             genre = self.SUBREDDIT_GENRE_MAP.get(subreddit, None)
 
-        # Generate deterministic track_id
         track_id = generate_track_id(
             title=title,
             primary_artist=artist,
@@ -630,7 +583,7 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             start_time=timestamp,
             source_context=context,
             track_type='Reddit Discovery',
-            genre=genre,  # Add genre from subreddit mapping
+            genre=genre,
             external_urls=json.dumps({'reddit': source_url}),
             metadata=json.dumps({
                 'source': 'reddit',
@@ -648,12 +601,10 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     def create_playlist_from_reddit(self, post, tracks: List[Dict], subreddit_name: str = None) -> PlaylistItem:
         """Create PlaylistItem from Reddit post with tracklist"""
         try:
-            # Extract artist/event from title
             title_parts = post.title.split('@')
             dj_name = title_parts[0].strip() if len(title_parts) > 0 else 'Unknown DJ'
             event_name = title_parts[1].strip() if len(title_parts) > 1 else None
 
-            # Map subreddit to genre tags
             genre_tags = []
             if subreddit_name and subreddit_name in self.SUBREDDIT_GENRE_MAP:
                 genre_tags = [self.SUBREDDIT_GENRE_MAP[subreddit_name]]
@@ -669,7 +620,7 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 tracks=[f"{t.get('artist_name', 'Unknown')} - {t.get('track_name', 'Unknown')}" for t in tracks],
                 total_tracks=len(tracks),
                 description=post.selftext[:500] if post.selftext else None,
-                genre_tags=genre_tags,  # Add genre tags from subreddit
+                genre_tags=genre_tags,
                 data_source=self.name,
                 scrape_timestamp=datetime.utcnow(),
                 created_at=datetime.utcnow()
@@ -704,7 +655,7 @@ class RedditMonitorSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             return
 
         key = f"{self.redis_prefix}:{post_id}"
-        ttl = 30 * 86400  # 30 days
+        ttl = 30 * 86400
 
         try:
             self.redis_client.setex(key, ttl, datetime.utcnow().isoformat())

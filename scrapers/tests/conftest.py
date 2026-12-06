@@ -43,15 +43,12 @@ def mock_connection_pool():
     mock_pool = AsyncMock()
     mock_conn = AsyncMock()
 
-    # Configure connection acquisition
     mock_pool.acquire.return_value.__aenter__.return_value = mock_conn
     mock_pool.acquire.return_value.__aexit__.return_value = None
 
-    # Configure transaction
     mock_conn.transaction.return_value.__aenter__.return_value = None
     mock_conn.transaction.return_value.__aexit__.return_value = None
 
-    # Configure common methods
     mock_conn.execute = AsyncMock()
     mock_conn.executemany = AsyncMock()
     mock_conn.fetch = AsyncMock(return_value=[])
@@ -78,7 +75,7 @@ def sample_track_item() -> Dict[str, Any]:
     item['track_name'] = 'Strobe'
     item['artist_name'] = 'Deadmau5'
     item['normalized_title'] = 'strobe'
-    item['duration_ms'] = 636000  # 10:36
+    item['duration_ms'] = 636000
     item['bpm'] = 128
     item['musical_key'] = 'A Minor'
     item['energy'] = 0.85
@@ -166,7 +163,6 @@ def mock_persistence_pipeline(mock_db_config, mock_connection_pool):
     pipeline = PersistencePipeline(mock_db_config)
     mock_pool, mock_conn = mock_connection_pool
 
-    # Set up the mocked pool
     pipeline.connection_pool = mock_pool
     pipeline._pool_ready.set()
 
@@ -181,7 +177,6 @@ def mock_asyncio_loop():
     mock_loop.call_soon_threadsafe = Mock()
     mock_loop.stop = Mock()
 
-    # Mock all_tasks
     async def mock_gather(*args, **kwargs):
         return [asyncio.CancelledError() for _ in args]
 
@@ -204,7 +199,6 @@ async def async_mock_tasks():
 
     yield tasks
 
-    # Cleanup
     for task in tasks:
         if not task.done():
             task.cancel()
@@ -290,15 +284,11 @@ def reset_processed_items(request):
     Automatically reset processed items tracking between tests.
     This prevents cross-test contamination.
     """
-    # Only apply to integration tests
     if 'integration' in request.keywords:
         from scrapers.pipelines.persistence_pipeline import PersistencePipeline
 
-        # This will run after each test
         yield
 
-        # Reset logic would go here if needed
-        # For now, each test creates its own pipeline instance
     else:
         yield
 
@@ -317,7 +307,6 @@ def mock_secrets_manager():
         yield mock_get_config
 
 
-# Custom markers
 def pytest_configure(config):
     """Register custom markers"""
     config.addinivalue_line(
@@ -334,14 +323,10 @@ def pytest_configure(config):
     )
 
 
-# Test database setup/teardown (if needed for real integration tests)
 @pytest.fixture(scope="session")
 def database_setup():
     """
     Setup test database for integration tests.
     Only used when running against real database.
     """
-    # This would create test database schema
-    # For now, we use mocks, so this is a placeholder
     yield
-    # Teardown logic here

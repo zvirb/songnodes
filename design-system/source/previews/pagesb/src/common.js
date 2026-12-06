@@ -1,8 +1,6 @@
-/* ---- page kit (inlined into each page preview by pagesb/build.py): shell, menus, segmented control, tooltip, toast, page header ---- */
 var S = window.SongNodes, I = S.icon, F = S.format, H = S.html;
-var NOW = new Date("2026-10-24T21:30:00+11:00"); /* fixed "now" for the previews: Sat 24 Oct 2026, 21:30 AEDT */
+var NOW = new Date("2026-10-24T21:30:00+11:00"); /* See ADR-091: fixed preview clock for deterministic screenshots */
 function $(id) { return document.getElementById(id); }
-/* APG menu keyboard model (from OverflowMenu) */
 function snVisible(list) { return Array.prototype.filter.call(list, function (el) { return el.offsetParent !== null || el.getClientRects().length > 0; }); }
 function snMenuKeys(menu, close) {
   var buf = "", timer = 0;
@@ -39,7 +37,6 @@ function snMenu(btn, menu, onSelect) {
   return { open: open, close: close };
 }
 function snSay(msg) { var l = $("sn-live"); if (l) { l.textContent = ""; setTimeout(function () { l.textContent = msg; }, 30); } }
-/** items: {h} | {sep} | {id,icon,label,kbd,reason,danger,checked,cls} */
 function snMenuHtml(id, labelledby, items, cls) {
   var h = '<div class="sn-overflow-menu__menu' + (cls ? " " + cls : "") + '" role="menu" id="' + id + '" aria-labelledby="' + labelledby + '" hidden>', open = false, n = 0;
   items.forEach(function (it) {
@@ -58,14 +55,12 @@ function snMenuButton(id, label, items, opts) {
   opts = opts || {};
   return '<div class="sn-overflow-menu"><button class="sn-btn sn-btn--icon' + (opts.quiet === false ? "" : " sn-btn--quiet") + (opts.sm ? " sn-btn--sm" : "") + '" type="button" id="' + id + '-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '" aria-label="' + S.esc(label) + '">' + I(opts.icon || "ellipsis") + "</button>" + snMenuHtml(id, id + "-btn", items, opts.cls) + "</div>";
 }
-/** wire every menu button inside root (call after rendering) */
 function snMenusIn(root, onSelect) {
   root.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
     if (b._wired) return; b._wired = true;
     snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onSelect) onSelect(it, b); else snSay(it.querySelector(".sn-overflow-menu__text").textContent + " chosen"); });
   });
 }
-/* APG radio group (from SegmentedControl) */
 function snSeg(group, onChange) {
   function radios() { return Array.prototype.slice.call(group.querySelectorAll('[role="radio"]')); }
   function pick(r, focus) {
@@ -88,7 +83,6 @@ function snSegHtml(label, opts, value, cls) {
     return '<button type="button" role="radio" data-value="' + o.value + '" aria-checked="' + (o.value === value) + '">' + (o.icon ? I(o.icon, { size: 16 }) : "") + S.esc(o.label) + "</button>";
   }).join("") + "</div>";
 }
-/* modal drawer (from NavDrawer) */
 function snDrawer(drawer, openers) {
   var panel = drawer.querySelector(".sn-nav-drawer__panel"), scrim = drawer.querySelector(".sn-nav-drawer__scrim"), last = null;
   var outside = Array.prototype.slice.call(document.querySelectorAll("[data-drawer-inert]"));
@@ -127,7 +121,6 @@ function snDrawerHtml(id, current, counts) {
   });
   return h + '</nav><div class="sn-nav-drawer__foot"><a class="sn-nav-drawer__item" href="#preferences">' + I("sliders-horizontal", { size: 20 }) + '<span class="sn-nav-drawer__label">Preferences</span></a></div></div></div>';
 }
-/** App shell: header into #sh-head, drawer into #sh-drawer. o = {mod, title, stamp, stampVerb, conn:[state, words]} */
 function snShell(o) {
   var m = S.module(o.mod) || { label: o.lead || "SongNodes" }, st = new Date(o.stamp || "2026-10-24T06:00:00+11:00");
   $("sh-head").innerHTML = '<header class="sn-app-header"><div class="sn-app-header__bar">' +
@@ -142,7 +135,6 @@ function snShell(o) {
   $("sh-drawer").innerHTML = snDrawerHtml("nav", o.mod, o.counts);
   snDrawer($("nav"), [$("sh-open")]);
 }
-/** PageHeader (fixed order: band, title, desc, meta; secondary → More actions → primary) */
 function snPageHeader(id, o) {
   var m = S.module(o.mod), st = o.stamp ? new Date(o.stamp) : null;
   var menu = (o.secondary || []).map(function (b) { return { id: b[0], icon: b[1], label: b[2], cls: "sn-page-header__narrow-only" }; }).concat(o.menu || []);
@@ -158,7 +150,6 @@ function snPageHeader(id, o) {
     (o.primary ? '<button class="sn-btn sn-btn--primary" type="button" data-act="' + o.primary[0] + '">' + I(o.primary[1]) + S.esc(o.primary[2]) + "</button>" : "") +
     "</div></div></header>";
 }
-/* tooltip: 500 ms in, 0 out, hover + focus, Esc, hoverable (from Tooltip) */
 function snTips(root) {
   var tip = document.createElement("div"); tip.className = "sn-tooltip"; tip.id = "sn-tip"; tip.setAttribute("role", "tooltip"); tip.hidden = true; document.body.appendChild(tip);
   var timer = null, owner = null;
@@ -179,7 +170,6 @@ function snTips(root) {
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && (owner || timer)) hide(); });
   return { hide: hide, now: function (el) { clearTimeout(timer); show(el); } };
 }
-/* toast: one visible, Undo action, 8 s with an action (pauses on hover/focus) */
 function snToast(html, action, onAction) {
   var region = $("sn-toasts"); if (!region) return;
   region.innerHTML = '<div class="sn-toast"><span class="sn-toast__icon">' + I("circle-check") + '</span><span class="sn-toast__text">' + html + "</span>" +
@@ -194,7 +184,6 @@ function snToast(html, action, onAction) {
   t.addEventListener("click", function (e) { if (e.target.closest("[data-toast-close]")) gone(); if (e.target.closest("[data-toast-act]")) { gone(); if (onAction) onAction(); } });
   run();
 }
-/** track cell markup. x = {a, t, mix, label, dur, flag, flagInfo, now} */
 function snTrack(x) {
   var meta = [];
   if (x.mix) meta.push('<span class="sn-track-cell__mix">' + S.esc(x.mix) + "</span>");

@@ -29,7 +29,6 @@ try:
     from .utils import parse_track_string
     from ..track_id_generator import generate_track_id, generate_track_id_from_parsed
 except ImportError:
-    # Fallback for standalone execution
     import sys
     import os
     sys.path.append(os.path.dirname(os.path.dirname(__file__)))
@@ -54,33 +53,30 @@ class MixesdbSpider(scrapy.Spider):
     randomize_download_delay = 0.3
 
     custom_settings = {
-        'DOWNLOAD_DELAY': 15.0,  # 15 seconds between requests - balanced for performance and politeness
-        'RANDOMIZE_DOWNLOAD_DELAY': 0.3,  # Range: 10.5-19.5 seconds
+        'DOWNLOAD_DELAY': 15.0,
+        'RANDOMIZE_DOWNLOAD_DELAY': 0.3,
         'CONCURRENT_REQUESTS': 1,
         'CONCURRENT_REQUESTS_PER_DOMAIN': 1,
         'AUTOTHROTTLE_ENABLED': True,
-        'AUTOTHROTTLE_START_DELAY': 15,  # Match DOWNLOAD_DELAY
-        'AUTOTHROTTLE_MAX_DELAY': 60,  # Up to 1 minute if needed
+        'AUTOTHROTTLE_START_DELAY': 15,
+        'AUTOTHROTTLE_MAX_DELAY': 60,
         'AUTOTHROTTLE_TARGET_CONCURRENCY': 0.2,
         'RETRY_TIMES': 3,
-        'DOWNLOAD_TIMEOUT': 30,  # 30 second timeout per request
-        # Pipeline chain: Use modern async pipeline (2025 best practices)
+        'DOWNLOAD_TIMEOUT': 30,
         'ITEM_PIPELINES': {
-            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,  # Raw data archive
-            'pipelines.validation_pipeline.ValidationPipeline': 100,  # Validation
-            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,  # Enrichment
-            'pipelines.api_enrichment_pipeline.APIEnrichmentPipeline': 250,  # API enrichment (Spotify, MusicBrainz, Last.fm)
-            'pipelines.persistence_pipeline.PersistencePipeline': 300,  # Modern async persistence
+            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,
+            'pipelines.validation_pipeline.ValidationPipeline': 100,
+            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,
+            'pipelines.api_enrichment_pipeline.APIEnrichmentPipeline': 250,
+            'pipelines.persistence_pipeline.PersistencePipeline': 300,
         }
     }
 
     def __init__(self, search_artists=None, start_urls=None, search_query=None, *args, **kwargs):
         force_run_arg = kwargs.pop('force_run', None)
         super().__init__(*args, **kwargs)
-        # Use Scrapy's built-in logger instead of reassigning
-        # self.logger is already provided by Scrapy Spider base class
+        # See ADR-084: keep Scrapy built-in self.logger instead of reassigning
 
-        # Target artists for contemporary electronic music (2023-2025)
         self.target_artists = search_artists or self.load_target_artists()
         self.redis_client = None
         self.redis_prefix = os.getenv('SCRAPER_STATE_PREFIX_MIXESDB', 'scraped:setlists:mixesdb')
@@ -97,22 +93,16 @@ class MixesdbSpider(scrapy.Spider):
         self.initialize_state_store()
         self.apply_robots_policy()
 
-        # Support for custom start URLs (from orchestrator)
         if start_urls:
-            # Parse comma-separated URLs if provided as string
-            # BUT: Only split on comma if we detect multiple URLs (contains "http" after a comma)
+            # See ADR-084: split start_urls on comma only before http so single URLs with commas stay intact
             if isinstance(start_urls, str):
-                # Check if it's truly multiple URLs or just one URL with commas in it
                 if ', http' in start_urls or ',http' in start_urls:
-                    # Multiple URLs separated by commas
                     self.start_urls = [url.strip() for url in start_urls.split(',')]
                 else:
-                    # Single URL that may contain commas (e.g., city names)
                     self.start_urls = [start_urls.strip()]
             else:
                 self.start_urls = start_urls
             self.logger.info(f"Using provided start_urls: {self.start_urls}")
-        # Support for search query (from orchestrator)
         elif search_query:
             self.force_run = True
             from urllib.parse import quote
@@ -126,7 +116,6 @@ class MixesdbSpider(scrapy.Spider):
                     artist_candidate = parts[0]
 
             urls = []
-            # MediaWiki search API: direct full-text search against MixesDB search index
             if artist_candidate and track_candidate:
                 srsearch = f'"{artist_candidate}" "{track_candidate}"'
                 urls.append(f"https://www.mixesdb.com/w/api.php?action=query&list=search&srsearch={quote(srsearch)}&format=json&srlimit=10")
@@ -245,22 +234,18 @@ class MixesdbSpider(scrapy.Spider):
         search_urls = []
         base_url = "https://www.mixesdb.com/db/index.php"
 
-        # Get improved searches from strategy module
         from .improved_search_strategies import get_mixesdb_searches
         search_items = get_mixesdb_searches()
 
         for item in search_items:
             search_urls.append(item['url'])
 
-        # Also search for our specific target artists
         rotation_batch = self._select_artist_batch()
 
         for artist in rotation_batch:
-            # Search for artist mixes
             search_query = quote(artist)
             search_urls.append(f"{base_url}?title=Special%3ASearch&search={search_query}")
 
-        # Add year-specific categories for contemporary content
         search_urls.extend([
             'https://www.mixesdb.com/db/index.php/Category:2023',
             'https://www.mixesdb.com/db/index.php/Category:2024',
@@ -270,7 +255,6 @@ class MixesdbSpider(scrapy.Spider):
             'https://www.mixesdb.com/db/index.php/Special:RecentChanges',
         ])
 
-        # Remove duplicates
         search_urls = list(dict.fromkeys(search_urls))
 
         total_urls = len(search_urls)
@@ -342,7 +326,7 @@ class MixesdbSpider(scrapy.Spider):
 
     def parse(self, response):
         """Parse MixesDB pages with enhanced data extraction"""
-        # Check if response is text (guard against brotli decompression failures)
+        # See ADR-084: guard against brotli decompression failures on non-text responses
         try:
             _ = response.text
         except Exception as e:
@@ -350,29 +334,23 @@ class MixesdbSpider(scrapy.Spider):
             self.logger.warning(f"Content-Encoding: {response.headers.get('Content-Encoding', b'none').decode()}")
             return
 
-        # Handle MediaWiki API search results
         if 'api.php' in response.url:
             yield from self.parse_api_search_results(response)
             return
 
-        # Handle search results
         if 'Special:Search' in response.url or 'search=' in response.url:
             yield from self.parse_search_results(response)
             return
 
-        # Handle category pages
         if 'Category:' in response.url:
             yield from self.parse_category_page(response)
             return
 
-        # Handle recent changes
         if 'RecentChanges' in response.url:
             yield from self.parse_recent_changes(response)
             return
 
-        # Default: Handle individual mix pages (including direct URLs from start_urls)
-        # This handles direct playlist URLs like /w/2015-03-28_-_Martin_Garrix_@_...
-        # Only on-site MixesDB article pages qualify; outside hosts and wiki namespaces do not.
+        # See ADR-084: restrict parsing to on-site MixesDB article pages outside utility namespaces
         if self.is_mix_url(response.url):
             yield from self.parse_mix_page(response)
             return
@@ -418,8 +396,7 @@ class MixesdbSpider(scrapy.Spider):
         self.logger.info(f"🔍 parse_search_results: Found {len(mix_links)} links from CSS selectors")
         self.logger.info(f"🔍 First 3 links: {mix_links[:3]}")
 
-        # Limit to 5 results per search to prevent timeouts
-        # With 15s delay, 5 results = ~75s + processing time
+        # See ADR-084: cap to 5 results per listing page to prevent timeouts at 15s delay
         max_results = int(os.getenv('MIXESDB_MAX_RESULTS_PER_SEARCH', '5'))
 
         requests_yielded = 0
@@ -451,7 +428,6 @@ class MixesdbSpider(scrapy.Spider):
         """Parse category pages for mix links using LLM"""
         mix_links = []
 
-        # Try LLM extraction first
         try:
             import sys
             import os
@@ -463,16 +439,14 @@ class MixesdbSpider(scrapy.Spider):
 
             if llm_links:
                 self.logger.info(f"LLM extraction found {len(llm_links)} mix links")
-                mix_links = llm_links[:10]  # Reduced limit to prevent timeouts
+                mix_links = llm_links[:10]
 
         except Exception as e:
             self.logger.warning(f"LLM extraction failed for MixesDB: {e}, falling back to CSS")
 
-        # Fallback to traditional CSS selectors
         if not mix_links:
             mix_links = response.css('li.gallerybox div.gallerytext a::attr(href), ul#catSubList a::attr(href), #mw-pages a::attr(href), div.mw-category a::attr(href), li a::attr(href)').getall()
 
-        # Limit to 5 results per category page to prevent timeouts
         max_results = int(os.getenv('MIXESDB_MAX_RESULTS_PER_CATEGORY', '5'))
 
         valid_links = []
@@ -499,7 +473,6 @@ class MixesdbSpider(scrapy.Spider):
         """Parse recent changes for new mix links"""
         recent_links = response.css('ul.special li a::attr(href)').getall()
 
-        # Limit to 5 results from recent changes
         max_results = int(os.getenv('MIXESDB_MAX_RESULTS_PER_RECENT', '5'))
 
         for link in recent_links[:max_results]:
@@ -523,7 +496,6 @@ class MixesdbSpider(scrapy.Spider):
             bool(response.xpath('//h2[contains(., "Tracklist")]')) and bool(response.xpath('//ol//li'))
         )
 
-    # MediaWiki namespaces on MixesDB that never hold a mix tracklist.
     NON_MIX_NAMESPACES = frozenset({
         'special', 'category', 'user', 'talk', 'file', 'image', 'media', 'template',
         'help', 'mediawiki', 'mixesdb', 'project', 'module', 'portal', 'explorer',
@@ -561,31 +533,25 @@ class MixesdbSpider(scrapy.Spider):
     def parse_mix_page(self, response):
         """Parse individual mix page with CSS selector-based extraction"""
         try:
-            # DEBUG: Entry point logging
             self.logger.info(f"🔍 [DEBUG] parse_mix_page ENTRY for URL: {response.url}")
             self.logger.info(f"🔍 [DEBUG] Response status: {response.status}, encoding: {response.encoding}")
 
-            # Store response for debugging
             self.last_response = response
 
-            # Only on-site MixesDB article pages are mix pages (callbacks can be reached
-            # directly from start URLs or redirects, so check here as well as in parse()).
+            # See ADR-084: re-check MixesDB article URL invariant on direct callbacks and redirects
             if not self.is_mix_url(response.url):
                 self.logger.info(f"Skipped {response.url}: not an on-site MixesDB mix page")
                 return
 
-            # Extract comprehensive setlist metadata
             self.logger.info(f"🔍 [DEBUG] Calling extract_enhanced_setlist_data...")
             setlist_data = self.extract_enhanced_setlist_data(response)
             self.logger.info(f"🔍 [DEBUG] Setlist data extracted: {bool(setlist_data)}")
 
-            # Extract tracks with full metadata using CSS selectors
             self.logger.info(f"🔍 [DEBUG] Calling extract_enhanced_tracks...")
             tracks_data = self.extract_enhanced_tracks(response, setlist_data)
             self.logger.info(f"🔍 [DEBUG] Tracks data returned: {len(tracks_data) if tracks_data else 0} tracks")
 
-            # A page with no parsed tracks is not a complete playlist: yield nothing
-            # (no setlist, artist, playlist or track items) and log it as skipped.
+            # See ADR-084: skip pages with zero parsed tracks without yielding partial items
             if not tracks_data:
                 self.logger.info(f"Skipped {response.url}: 0 tracks parsed, no playlist yielded")
                 return
@@ -593,16 +559,14 @@ class MixesdbSpider(scrapy.Spider):
             if setlist_data:
                 yield EnhancedSetlistItem(**setlist_data)
 
-            # Extract artist information (playlist-level DJ)
-            # NOTE: This may be "VA" or other generic names - validation will handle it
-            # If validation drops it, that's fine - the playlist will still have tracks
+            # See ADR-084: let downstream validation filter generic DJ names without dropping tracks
             artist_data = self.extract_artist_data(response)
             if artist_data:
                 yield EnhancedArtistItem(**artist_data)
 
             self.logger.info(f"✅ CSS extraction: {len(tracks_data)} tracks found from {response.url}")
 
-            # CRITICAL: Create and yield playlist item FIRST, before processing tracks
+            # See ADR-084: yield playlist item first before tracks
             if setlist_data and tracks_data:
                 track_names = [track_info['track']['track_name'] for track_info in tracks_data if track_info.get('track', {}).get('track_name')]
                 playlist_item = self.create_playlist_item_from_setlist(setlist_data, response.url, track_names)
@@ -611,19 +575,17 @@ class MixesdbSpider(scrapy.Spider):
                     yield playlist_item
 
             for track_info in tracks_data:
-                # Yield EnhancedTrackItem with source_url set from response.url
                 yield EnhancedTrackItem(**track_info['track'])
 
-                # Yield relationships (for Silver layer)
                 for relationship in track_info['relationships']:
                     yield EnhancedTrackArtistItem(**relationship)
 
-                # Yield setlist-track relationship (ONLY source for Bronze layer tracks)
+                # See ADR-084: SetlistTrackItem is sole Bronze track source and requires source_url
                 if setlist_data:
                     yield EnhancedSetlistTrackItem(
                         setlist_name=setlist_data['setlist_name'],
                         track_name=track_info['track']['track_name'],
-                        artist_name=track_info['track'].get('artist_name', ''),  # CRITICAL: Required for persistence pipeline lookup
+                        artist_name=track_info['track'].get('artist_name', ''),
                         track_order=track_info['track_order'],
                         start_time=track_info['track'].get('start_time'),
                         source_url=response.url,
@@ -631,7 +593,6 @@ class MixesdbSpider(scrapy.Spider):
                         scrape_timestamp=datetime.utcnow()
                     )
 
-            # Generate track adjacency relationships within THIS mix only
             self.logger.info(f"🔍 Adjacency check: setlist_data={bool(setlist_data)}, tracks_data_len={len(tracks_data)}")
             if setlist_data and len(tracks_data) > 1:
                 self.logger.info(f"✅ Calling generate_track_adjacencies() for {len(tracks_data)} tracks")
@@ -686,32 +647,26 @@ class MixesdbSpider(scrapy.Spider):
     def extract_enhanced_setlist_data(self, response):
         """Extract comprehensive setlist metadata"""
         try:
-            # Parse title for DJ, event, and date information
             page_title = response.css('h1#firstHeading span.mw-page-title-main::text').get()
             if not page_title:
                 return None
 
-            # Parse title format: "YYYY-MM-DD - Artist Name - Event/Show Name"
             title_match = re.match(r'(\d{4}-\d{2}-\d{2})\s*-\s*(.*?)\s*-\s*(.*)', page_title)
 
             if title_match:
                 set_date_str, dj_name, event_name = title_match.groups()
                 set_date = datetime.strptime(set_date_str, '%Y-%m-%d').date()
             else:
-                # Fallback parsing
                 dj_name = page_title.strip()
                 event_name = None
                 set_date = None
 
-            # Extract additional metadata
             venue_info = self.extract_venue_info(response)
             duration = self.extract_duration(response)
             genre_tags = self.extract_genre_tags(response)
 
-            # Extract quality and format information
             audio_quality = self.extract_audio_quality(response)
 
-            # Count tracks
             track_elements = response.css('ol.tracklist li, div.tracklist-section ul li')
             total_tracks = len(track_elements)
 
@@ -751,14 +706,12 @@ class MixesdbSpider(scrapy.Spider):
         if not page_title:
             return None
 
-        # Parse artist name from title
         title_match = re.match(r'\d{4}-\d{2}-\d{2}\s*-\s*(.*?)\s*-\s*.*', page_title)
         artist_name = title_match.group(1).strip() if title_match else page_title.strip()
 
         if not artist_name:
             return None
 
-        # Extract additional artist information
         genre_preferences = self.extract_genre_tags(response)
 
         return {
@@ -794,18 +747,17 @@ class MixesdbSpider(scrapy.Spider):
                 event_name=setlist_data.get('event_name'),
                 event_date=setlist_data.get('set_date'),
                 venue_name=setlist_data.get('venue_name'),
-                tracks=track_names,  # List of track names
+                tracks=track_names,
                 total_tracks=track_count,
                 description=setlist_data.get('description'),
                 genre_tags=setlist_data.get('genre_tags'),
-                duration_minutes=None,  # Could be calculated from track durations if available
+                duration_minutes=None,
                 bpm_range=setlist_data.get('bpm_range'),
                 data_source=self.name,
                 scrape_timestamp=datetime.utcnow(),
                 created_at=datetime.utcnow(),
-                # Validation fields for silent failure detection
                 tracklist_count=track_count,
-                scrape_error=None,  # No error for successful scrapes
+                scrape_error=None,
                 last_scrape_attempt=datetime.utcnow(),
                 parsing_version="mixesdb_v1.1_xpath_fixed"
             )
@@ -822,15 +774,7 @@ class MixesdbSpider(scrapy.Spider):
         self.logger.info(f"🔍 [DEBUG] extract_enhanced_tracks ENTRY")
         tracks_data = []
 
-        # MixesDB structure: <h2>Tracklist</h2> followed by <div class="mw-parser-output"><ol><li>...</li></ol></div>
-        # Find the tracklist <ol> that comes after the "Tracklist" heading
-        #
-        # IMPORTANT: This uses a cascading fallback pattern to handle different HTML structures
-        # across the domain. When updating XPath selectors in the future, ALWAYS ADD NEW PATTERNS
-        # AS ADDITIONAL FALLBACKS instead of replacing existing ones. Different pages on the same
-        # domain may use different HTML structures (e.g., older vs newer MediaWiki versions).
-        # Removing working patterns can silently break scraping for subsets of pages.
-        # Multi-block tracklist extraction: collect all <ol> elements between Tracklist header and next section header
+        # See ADR-084: append new XPath selectors as cascading fallbacks across MediaWiki versions
         from bs4 import BeautifulSoup
         from scrapy import Selector
         soup = BeautifulSoup(response.text, 'html.parser')
@@ -868,7 +812,6 @@ class MixesdbSpider(scrapy.Spider):
             self.logger.warning(f"🔍 [DEBUG] No Tracklist heading found on page!")
 
         if not track_elements:
-            # Fallback: CSS selector based extraction
             track_elements = response.css('ol li, ul.tracklist li, div.tracklist-section ul li, div.list-track')
             self.logger.info(f"🔍 [DEBUG] CSS fallback pattern (includes div.list-track): {len(track_elements)} elements")
 
@@ -877,16 +820,13 @@ class MixesdbSpider(scrapy.Spider):
 
         for i, track_el in enumerate(track_elements):
             try:
-                # Get raw track string
                 track_text_parts = track_el.css('::text').getall()
                 track_string = " ".join([t.strip() for t in track_text_parts if t.strip()])
 
                 if not track_string:
                     continue
 
-                # FRAMEWORK SECTION 2.2: Extract Label and Catalog Number FIRST
-                # Pattern: \[([^\]]+?)\s+-\s+([^\]]+?)\]
-                # Format: "Artist - Track [Label - CatNum]"
+                # See ADR-084: extract Label - CatNum brackets before artist/title parsing
                 label_pattern = r'\[([^\]]+?)\s+-\s+([^\]]+?)\]'
                 label_match = re.search(label_pattern, track_string)
 
@@ -896,16 +836,12 @@ class MixesdbSpider(scrapy.Spider):
                 if label_match:
                     label_name = label_match.group(1).strip()
                     catalog_number = label_match.group(2).strip()
-                    # Remove label/catalog from track string before parsing
                     track_string = track_string[:label_match.start()].strip()
                     self.logger.debug(f"Extracted label: {label_name}, catalog: {catalog_number}")
 
-                # Parse track information
                 parsed_track = parse_track_string(track_string)
 
-                # Unidentified tracks must keep their slot to maintain continuous positions without gaps.
-                # If parse_track_string fails or it's identified as an ID, we keep the raw string
-                # as the title and use 'Unknown Artist'.
+                # See ADR-084: preserve unidentified track slots with Unknown Artist to avoid position gaps
                 if parsed_track is None or parsed_track['track_name'].lower() in ['id', '?', 'unknown', 'id - id'] or not parsed_track['primary_artists']:
                     parsed_track = {
                         'track_name': track_string,
@@ -914,34 +850,26 @@ class MixesdbSpider(scrapy.Spider):
                         'is_mashup': False
                     }
 
-                # Extract timing information
                 start_time = self.extract_start_time_from_string(track_string)
 
-                # Extract BPM if available
                 bpm = self.extract_bpm_from_string(track_string)
 
-                # Extract key information
                 musical_key = self.extract_key_from_string(track_string)
 
-                # Determine genre from context
                 genre = self.infer_genre_from_context(response, parsed_track)
 
-                # Extract primary artist list BEFORE using it
                 primary_artists = parsed_track.get('primary_artists', [])
 
-                # Generate deterministic track_id for cross-source deduplication
                 track_id = generate_track_id_from_parsed(parsed_track)
 
-                # Build comprehensive track data (with label/catalog for Discogs linking)
                 is_remix = parsed_track.get('is_remix', False)
-                # ValidationPipeline (100) runs before EnrichmentPipeline (200), so a remix
-                # must already carry its type here; enrichment may refine it later.
+                # See ADR-084: set remix_type before ValidationPipeline runs ahead of EnrichmentPipeline
                 remix_type = (parsed_track.get('remix_type') or 'unknown') if is_remix else None
 
                 track_item = {
-                    'track_id': track_id,  # Deterministic ID for matching across sources
+                    'track_id': track_id,
                     'track_name': parsed_track['track_name'],
-                    'artist_name': primary_artists[0] if primary_artists else 'Unknown Artist',  # CRITICAL: Use 'Unknown Artist' to match persistence pipeline default
+                    'artist_name': primary_artists[0] if primary_artists else 'Unknown Artist',  # See ADR-084: default Unknown Artist matches persistence pipeline expectation
                     'normalized_title': parsed_track['track_name'].lower().strip(),
                     'is_remix': is_remix,
                     'is_mashup': parsed_track.get('is_mashup', False),
@@ -949,8 +877,8 @@ class MixesdbSpider(scrapy.Spider):
                     'bpm': bpm,
                     'musical_key': musical_key,
                     'genre': genre,
-                    'record_label': label_name,  # For Discogs linking
-                    'catalog_number': catalog_number,  # For Discogs linking
+                    'record_label': label_name,
+                    'catalog_number': catalog_number,
                     'start_time': start_time,
                     'track_type': 'Mix',
                     'source_context': track_string,
@@ -973,10 +901,8 @@ class MixesdbSpider(scrapy.Spider):
 
                 self.logger.debug(f"Generated track_id {track_id} for: {primary_artists[0] if primary_artists else 'Unknown'} - {parsed_track['track_name']}")
 
-                # Build artist relationships
                 relationships = []
 
-                # Primary artists
                 for j, artist in enumerate(primary_artists):
                     relationships.append({
                         'track_name': parsed_track['track_name'],
@@ -988,7 +914,6 @@ class MixesdbSpider(scrapy.Spider):
                         'created_at': datetime.utcnow()
                     })
 
-                # Featured artists
                 for j, artist in enumerate(parsed_track.get('featured_artists', [])):
                     relationships.append({
                         'track_name': parsed_track['track_name'],
@@ -1000,7 +925,6 @@ class MixesdbSpider(scrapy.Spider):
                         'created_at': datetime.utcnow()
                     })
 
-                # Remixer artists
                 for j, artist in enumerate(parsed_track.get('remixer_artists', [])):
                     relationships.append({
                         'track_name': parsed_track['track_name'],
@@ -1031,7 +955,6 @@ class MixesdbSpider(scrapy.Spider):
         if venue_text:
             return {'name': venue_text.strip(), 'location': None}
 
-        # Try to extract from event name
         page_title = response.css('h1#firstHeading span.mw-page-title-main::text').get()
         if page_title:
             venue_match = re.search(r'@\s*(.*?)(?:,|\s*\||$)', page_title)
@@ -1056,7 +979,6 @@ class MixesdbSpider(scrapy.Spider):
 
     def extract_genre_tags(self, response):
         """Extract genre tags from page"""
-        # Look for genre categories or tags
         genre_links = response.css('div.mw-normal-catlinks a::text').getall()
         genres = []
 
@@ -1170,27 +1092,23 @@ class MixesdbSpider(scrapy.Spider):
         setlist_name = setlist_data.get('setlist_name', 'Unknown Mix')
         setlist_id = setlist_data.get('setlist_id', f"mix_{hash(setlist_name)}")
 
-        # Sort tracks by their order to ensure proper adjacency
         sorted_tracks = sorted(tracks_data, key=lambda x: x.get('track_order', 0))
 
         adjacency_count = 0
         for i in range(len(sorted_tracks)):
-            for j in range(i + 1, min(i + 4, len(sorted_tracks))):  # Within 3 positions
+            for j in range(i + 1, min(i + 4, len(sorted_tracks))):
                 track_1 = sorted_tracks[i]
                 track_2 = sorted_tracks[j]
 
-                # Calculate distance between tracks
                 distance = abs(track_1.get('track_order', 0) - track_2.get('track_order', 0))
 
-                # Determine transition type based on distance
                 if distance == 1:
                     transition_type = "sequential"
                 elif distance <= 3:
                     transition_type = "close_proximity"
                 else:
-                    continue  # Skip if too far apart
+                    continue
 
-                # Create adjacency item
                 adjacency_item = EnhancedTrackAdjacencyItem(
                     track_1_name=track_1['track']['track_name'],
                     track_1_id=track_1['track'].get('track_id'),
@@ -1217,10 +1135,8 @@ class MixesdbSpider(scrapy.Spider):
 
     def infer_genre_from_context(self, response, parsed_track):
         """Infer genre from page context and track characteristics"""
-        # Get page title and content for context
         page_title = response.css('h1#firstHeading span.mw-page-title-main::text').get() or ""
 
-        # Genre inference rules
         if any(word in page_title.lower() for word in ['essential mix', 'radio 1']):
             return 'Electronic'
         elif 'progressive' in page_title.lower():
@@ -1230,7 +1146,6 @@ class MixesdbSpider(scrapy.Spider):
         elif 'trance' in page_title.lower():
             return 'Trance'
 
-        # Infer from track characteristics
         track_name = parsed_track.get('track_name', '').lower()
         if any(word in track_name for word in ['remix', 'edit', 'mix']):
             return 'Electronic'

@@ -28,7 +28,6 @@ class EnrichmentMonitor:
     """
 
     def __init__(self):
-        # Per-source enrichment metrics
         self.enrichment_requests = Counter(
             'enrichment_requests_total',
             'Total enrichment requests per source',
@@ -48,7 +47,6 @@ class EnrichmentMonitor:
             ['source', 'error_type']
         )
 
-        # Circuit breaker metrics
         self.circuit_breaker_state = Gauge(
             'circuit_breaker_state',
             'Circuit breaker state (0=closed, 1=half_open, 2=open)',
@@ -67,7 +65,6 @@ class EnrichmentMonitor:
             ['source']
         )
 
-        # Queue metrics
         self.queue_depth = Gauge(
             'enrichment_queue_depth',
             'Current enrichment queue depth',
@@ -79,7 +76,6 @@ class EnrichmentMonitor:
             'Tracks processed per minute'
         )
 
-        # API rate limit metrics
         self.api_rate_limit_remaining = Gauge(
             'enrichment_api_rate_limit_remaining',
             'Remaining API calls before rate limit',
@@ -92,14 +88,12 @@ class EnrichmentMonitor:
             ['source']
         )
 
-        # Cache metrics
         self.cache_operations = Counter(
             'enrichment_cache_operations_total',
             'Cache operations',
             ['operation', 'status']
         )
 
-        # Track processing performance
         self.tracks_in_progress = Gauge(
             'enrichment_tracks_in_progress',
             'Number of tracks currently being enriched'
@@ -111,21 +105,18 @@ class EnrichmentMonitor:
             buckets=[1, 5, 10, 20, 50, 100]
         )
 
-        # Source availability
         self.source_health = Gauge(
             'enrichment_source_health',
             'Source health status (0=down, 1=degraded, 2=healthy)',
             ['source']
         )
 
-        # Metadata quality metrics
         self.metadata_fields_populated = Counter(
             'enrichment_metadata_fields_populated_total',
             'Metadata fields successfully populated',
             ['field']
         )
 
-        # Info metric for service version
         self.service_info = Info(
             'enrichment_service',
             'Enrichment service information'
@@ -136,7 +127,6 @@ class EnrichmentMonitor:
             'sources': 'spotify,musicbrainz,discogs,beatport,lastfm,acousticbrainz,getsongbpm,sonoteller'
         })
 
-        # Track recent processing times for rate calculation
         self._recent_completions = deque(maxlen=100)
 
     def record_enrichment_request(self, source: str, status: str):
@@ -192,11 +182,10 @@ class EnrichmentMonitor:
             return
 
         current_time = time.time()
-        # Count completions in last minute
         recent = [t for t in self._recent_completions if current_time - t <= 60]
 
         if recent:
-            rate = len(recent)  # Tracks per minute
+            rate = len(recent)
             self.queue_processing_rate.set(rate)
 
     def update_api_rate_limit(self, source: str, remaining: int, reset_timestamp: Optional[int] = None):
@@ -250,7 +239,6 @@ class EnrichmentMonitor:
         }
 
 
-# Global monitor instance
 _monitor: Optional[EnrichmentMonitor] = None
 
 

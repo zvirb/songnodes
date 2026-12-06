@@ -11,9 +11,6 @@ import {
   DEFAULT_CONFIG
 } from '../types';
 
-/**
- * Check if a URL points to an external third-party domain or external provider/CDN.
- */
 function isExternalUrl(targetUrl: string): boolean {
   if (targetUrl.startsWith('/') && !targetUrl.startsWith('//')) {
     return false;
@@ -34,9 +31,7 @@ function isExternalUrl(targetUrl: string): boolean {
   }
 }
 
-/**
- * Strip sensitive auth/cookie/token headers when sending requests to third-party domains or CDNs.
- */
+// See ADR-057: strip sensitive auth headers on third-party/CDN requests
 function stripSensitiveHeaders(targetUrl: string, headers: Record<string, string>): Record<string, string> {
   if (!isExternalUrl(targetUrl)) {
     return headers;
@@ -51,9 +46,7 @@ function stripSensitiveHeaders(targetUrl: string, headers: Record<string, string
   return sanitized;
 }
 
-/**
- * Sanitize error messages to mask raw stack traces, file paths, and environment variable leaks.
- */
+// See ADR-057: sanitize error messages before surfacing to UI
 function sanitizeErrorMessage(error: unknown): string {
   if (!error) return 'An unexpected error occurred';
   if (error instanceof Error && error.name === 'AbortError') {
@@ -62,10 +55,8 @@ function sanitizeErrorMessage(error: unknown): string {
 
   let raw = typeof error === 'string' ? error : (error instanceof Error ? error.message : String(error));
 
-  // Mask sensitive credentials or tokens
   raw = raw.replace(/(api[_-]?key|token|secret|password|auth|bearer)\s*[:=]\s*\S+/gi, '$1=[REDACTED]');
 
-  // Strip source paths and stack traces
   raw = raw.replace(/(\/|\w:\\)[^\s:]+:\d+:\d+/g, '[source]');
   raw = raw.replace(/at\s+.*:\d+:\d+/g, '');
   raw = raw.replace(/VITE_[A-Z0-9_]+/g, '[ENV_VAR]');
@@ -82,7 +73,6 @@ function sanitizeErrorMessage(error: unknown): string {
   return raw.trim() || 'An error occurred';
 }
 
-// Base API configuration
 class ApiClient {
   private baseUrl: string;
   private timeout: number;
@@ -93,12 +83,10 @@ class ApiClient {
     this.timeout = timeout;
   }
 
-  // Generate unique request ID
   private getRequestId(): string {
     return `req_${Date.now()}_${++this.requestId}`;
   }
 
-  // Create AbortController with timeout
   private createAbortController(timeoutMs?: number): AbortController {
     const controller = new AbortController();
     const timeout = timeoutMs || this.timeout;
@@ -110,7 +98,6 @@ class ApiClient {
     return controller;
   }
 
-  // Generic fetch wrapper with error handling
   private async request<T>(
     endpoint: string,
     options: RequestInit = {},
@@ -166,12 +153,11 @@ class ApiClient {
     }
   }
 
-  // GET request
   async get<T>(endpoint: string, params?: Record<string, any>, timeoutMs?: number): Promise<ApiResponse<T>> {
     let fullUrl: string;
     let queryString = '';
 
-    // Handle params manually to avoid URL constructor issues with relative baseUrl
+    // See ADR-057: serialize query params manually because URL constructor rejects relative baseUrl
     if (params) {
       const searchParams = new URLSearchParams();
       Object.entries(params).forEach(([key, value]) => {
@@ -186,16 +172,13 @@ class ApiClient {
       queryString = searchParams.toString();
     }
 
-    // Construct full URL manually
     if (this.baseUrl.startsWith('http')) {
-      // Absolute base URL
       const url = new URL(endpoint, this.baseUrl);
       if (queryString) {
         url.search = queryString;
       }
       fullUrl = url.pathname + (queryString ? '?' + queryString : '');
     } else {
-      // Relative base URL (like '/api')
       fullUrl = endpoint + (queryString ? '?' + queryString : '');
     }
 
@@ -204,7 +187,6 @@ class ApiClient {
     }, timeoutMs);
   }
 
-  // POST request
   async post<T>(endpoint: string, data?: any, timeoutMs?: number): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'POST',
@@ -212,7 +194,6 @@ class ApiClient {
     }, timeoutMs);
   }
 
-  // PUT request
   async put<T>(endpoint: string, data?: any, timeoutMs?: number): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'PUT',
@@ -220,7 +201,6 @@ class ApiClient {
     }, timeoutMs);
   }
 
-  // DELETE request
   async delete<T>(endpoint: string, timeoutMs?: number): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, {
       method: 'DELETE',
@@ -228,17 +208,13 @@ class ApiClient {
   }
 }
 
-// Create API client instances
-// For containerized deployment, use proxy through API Gateway
-const apiClient = new ApiClient('/api'); // API Gateway for main services
-const graphApiClient = new ApiClient('/api'); // Proxied through API Gateway
+// See ADR-057: route API clients through relative /api proxy for containerized deployments
+const apiClient = new ApiClient('/api');
+const graphApiClient = new ApiClient('/api');
 
-// Graph data API
 export const graphApi = {
-  // Get full graph data
   async getGraphData(filters?: SearchFilters): Promise<GraphApiResponse> {
     try {
-      // Load one consistent snapshot from the current silver catalog schema.
       const response = await graphApiClient.get<{nodes: any[], edges: any[]}>('/graph/data');
 
       if (response.status === 'error') {
@@ -256,26 +232,20 @@ export const graphApi = {
         };
       }
 
-      // Transform data to expected format
       const nodes = (response.data.nodes || []).map(graphNodeFromApi);
 
-      // Create a set of loaded node IDs for efficient filtering
       const nodeIds = new Set(nodes.map(n => n.id));
 
-      // Filter edges to only include those connecting loaded nodes
-      // The API returns edges with source/target fields
       const edges = (response.data.edges || [])
         .filter((edge: any) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
         .map((edge: any) => ({
           id: edge.id,
-          source: edge.source,  // Note: API returns 'source' not 'source_id'
-          target: edge.target,  // Note: API returns 'target' not 'target_id'
+          source: edge.source, // See ADR-057: graph API edges use source/target keys (not source_id/target_id)
+          target: edge.target,
           weight: edge.weight || 1,
           type: edge.edge_type as any || edge.type || 'adjacency',
         }));
 
-      // Debug: Edge filtering info (disabled - too verbose)
-      // console.log(`Filtered ${edges.length} edges from ${response.data.edges?.length || 0} total for ${nodes.length} nodes`);
 
       const graphData: GraphData = sanitizeObject({ nodes, edges });
 
@@ -308,7 +278,6 @@ export const graphApi = {
     }
   },
 
-  // Get graph data for specific tracks
   async getTrackGraph(trackIds: string[], maxDepth: number = 2): Promise<GraphApiResponse> {
     const response = await graphApiClient.post<GraphData>('/graph/tracks', {
       trackIds,
@@ -325,7 +294,6 @@ export const graphApi = {
     };
   },
 
-  // Get neighborhood around specific node
   async getNodeNeighborhood(nodeId: string, radius: number = 1): Promise<GraphApiResponse> {
     const response = await graphApiClient.get<GraphData>(`/graph/neighborhood/${nodeId}`, {
       radius,
@@ -341,12 +309,10 @@ export const graphApi = {
     };
   },
 
-  // Update node positions (for layout persistence)
   async updateNodePositions(positions: Array<{ id: string; x: number; y: number }>): Promise<ApiResponse<boolean>> {
     return graphApiClient.post<boolean>('/graph/positions', { positions });
   },
 
-  // Get graph statistics
   async getGraphStats(): Promise<ApiResponse<{
     nodeCount: number;
     edgeCount: number;
@@ -358,14 +324,8 @@ export const graphApi = {
   },
 };
 
-// Search API
 export const searchApi = {
-  // Search tracks
-  // NOTE: This endpoint doesn't exist on the backend yet, so this will fall back to
-  // local Fuse.js search in TrackSearch.tsx component. This is intentional because:
-  // 1. Local search only searches loaded graph nodes (required for camera centering)
-  // 2. Backend would search entire DB (~31k tracks) vs loaded nodes (~5k)
-  // 3. Camera centering requires the track to exist in the loaded graph data
+  // See ADR-057: searchTracks intentionally falls back to local Fuse.js over loaded graph nodes
   async searchTracks(query: string, filters?: SearchFilters): Promise<TrackSearchResponse> {
 
     const response = await apiClient.post<Array<{
@@ -394,17 +354,14 @@ export const searchApi = {
     };
   },
 
-  // Get search suggestions
   async getSearchSuggestions(query: string): Promise<ApiResponse<string[]>> {
     return apiClient.get('/v1/search/suggestions', { query });
   },
 
-  // Get popular searches
   async getPopularSearches(): Promise<ApiResponse<string[]>> {
     return apiClient.get('/v1/search/popular');
   },
 
-  // Get filters metadata (available genres, key ranges, etc.)
   async getFilterMetadata(): Promise<ApiResponse<{
     genres: string[];
     keyRanges: string[];
@@ -416,14 +373,11 @@ export const searchApi = {
   },
 };
 
-// Track API
 export const trackApi = {
-  // Get track details
   async getTrackDetails(trackId: string): Promise<ApiResponse<Track>> {
     return apiClient.get(`/v1/tracks/${trackId}`);
   },
 
-  // Get track relationships
   async getTrackRelationships(trackId: string): Promise<ApiResponse<{
     similar: Track[];
     collaborations: Track[];
@@ -434,7 +388,6 @@ export const trackApi = {
     return apiClient.get(`/v1/tracks/${trackId}/relationships`);
   },
 
-  // Batch get multiple tracks
   async getTracks(trackIds: string[]): Promise<ApiResponse<Track[]>> {
     return apiClient.post('/v1/tracks/batch', { trackIds });
   },
@@ -444,9 +397,7 @@ export const trackApi = {
   },
 };
 
-// Pathfinding API
 export const pathfindingApi = {
-  // Find path between tracks
   async findPath(
     startTrackId: string,
     endTrackId: string,
@@ -469,7 +420,6 @@ export const pathfindingApi = {
     });
   },
 
-  // Validate waypoints reachability
   async validateWaypoints(
     startTrackId: string,
     endTrackId: string,
@@ -487,7 +437,6 @@ export const pathfindingApi = {
     });
   },
 
-  // Get path alternatives
   async getPathAlternatives(
     startTrackId: string,
     endTrackId: string,
@@ -507,9 +456,7 @@ export const pathfindingApi = {
   },
 };
 
-// Setlist API
 export const setlistApi = {
-  // Save setlist
   async saveSetlist(setlist: {
     name: string;
     tracks: Array<{ trackId: string; position: number }>;
@@ -519,7 +466,6 @@ export const setlistApi = {
     return apiClient.post('/v1/setlists', setlist);
   },
 
-  // Get saved setlists
   async getSetlists(): Promise<ApiResponse<Array<{
     id: string;
     name: string;
@@ -531,7 +477,6 @@ export const setlistApi = {
     return apiClient.get('/v1/setlists');
   },
 
-  // Get setlist details
   async getSetlist(setlistId: string): Promise<ApiResponse<{
     id: string;
     name: string;
@@ -546,20 +491,16 @@ export const setlistApi = {
     return apiClient.get(`/v1/setlists/${setlistId}`);
   },
 
-  // Delete setlist
   async deleteSetlist(setlistId: string): Promise<ApiResponse<boolean>> {
     return apiClient.delete(`/v1/setlists/${setlistId}`);
   },
 
-  // Export setlist to various formats
   async exportSetlist(setlistId: string, format: 'json' | 'csv' | 'txt' | 'm3u'): Promise<ApiResponse<string>> {
     return apiClient.get(`/v1/setlists/${setlistId}/export`, { format });
   },
 };
 
-// Health check API
 export const healthApi = {
-  // Check API health
   async checkHealth(): Promise<ApiResponse<{
     status: 'healthy' | 'degraded' | 'unhealthy';
     version: string;
@@ -569,7 +510,6 @@ export const healthApi = {
     return apiClient.get('/health');
   },
 
-  // Get system metrics
   async getMetrics(): Promise<ApiResponse<{
     requests: number;
     errors: number;
@@ -581,7 +521,6 @@ export const healthApi = {
   },
 };
 
-// Create simple HTTP client for target tracks API
 const createTargetTracksClient = () => {
   const baseURL = `${API_BASE_URL || ''}/api/v1`;
 
@@ -632,7 +571,6 @@ const createTargetTracksClient = () => {
   };
 };
 
-// Combined API object for easy importing
 export const api = {
   graph: graphApi,
   search: searchApi,
@@ -640,8 +578,7 @@ export const api = {
   pathfinding: pathfindingApi,
   setlist: setlistApi,
   health: healthApi,
-  ...createTargetTracksClient(), // Add HTTP methods directly to api object
+  ...createTargetTracksClient(),
 };
 
-// Export individual APIs as well
 export default api;

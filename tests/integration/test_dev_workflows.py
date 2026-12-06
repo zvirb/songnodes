@@ -45,9 +45,8 @@ class DevelopmentWorkflows(unittest.TestCase):
         cls.nodes = [f'song_{value}' for value in cls.ids]
         cls.targets = set()
         cls.marker = str(uuid4())
-        # Register cleanup before inserting, so a setup error cannot strand rows.
         started = started_at(sql)
-        cls.addClassCleanup(lambda: remove_orphans(sql, started))   # registered first, so it runs last (live worker projects asynchronously)
+        cls.addClassCleanup(lambda: remove_orphans(sql, started))  # See ADR-059: register remove_orphans before inserts so LIFO cleanup runs it last
         cls.addClassCleanup(cls.cleanup)
         a, b, c, unknown = cls.ids
         sql(f"""BEGIN;

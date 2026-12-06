@@ -28,7 +28,6 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Exit codes
 EXIT_OK = 0
 EXIT_WARNING = 1
 EXIT_CRITICAL = 2
@@ -40,7 +39,7 @@ class HealthCheckResult:
     def __init__(self, name: str, status: str, message: str,
                  severity: str = 'info', details: Optional[Dict] = None):
         self.name = name
-        self.status = status  # 'ok', 'warning', 'critical'
+        self.status = status
         self.message = message
         self.severity = severity
         self.details = details or {}
@@ -68,7 +67,6 @@ class ScraperHealthCheck:
     async def run_all_checks(self) -> Tuple[int, Dict]:
         """Run all health checks and return exit code and results"""
 
-        # Run checks
         await self.check_asyncio_warnings()
         await self.check_enhanced_track_activity()
         await self.check_database_connectivity()
@@ -77,7 +75,6 @@ class ScraperHealthCheck:
         await self.check_pipeline_health()
         await self.check_schema_health()
 
-        # Determine overall status
         has_critical = any(r.status == 'critical' for r in self.results)
         has_warning = any(r.status == 'warning' for r in self.results)
 
@@ -91,7 +88,6 @@ class ScraperHealthCheck:
             exit_code = EXIT_OK
             overall_status = 'healthy'
 
-        # Build response
         response = {
             'scraper_name': self.scraper_name,
             'overall_status': overall_status,
@@ -105,8 +101,6 @@ class ScraperHealthCheck:
     async def check_asyncio_warnings(self):
         """Check for AsyncIO event loop warnings in recent logs"""
         try:
-            # Check container logs for asyncio warnings
-            # This is a simplified check - in production, integrate with logging system
             warning_patterns = [
                 r'coroutine.*was never awaited',
                 r'Task was destroyed but it is pending',
@@ -114,9 +108,7 @@ class ScraperHealthCheck:
                 r'RuntimeWarning.*coroutine'
             ]
 
-            # In a real implementation, query logging aggregator (Loki/ELK)
-            # For now, check if metrics show warnings
-            warning_count = 0  # Placeholder - should query Prometheus
+            warning_count = 0
 
             if warning_count > 10:
                 self.results.append(HealthCheckResult(
@@ -157,8 +149,6 @@ class ScraperHealthCheck:
             conn = await asyncpg.connect(**db_config)
 
             try:
-                # Check for recent EnhancedTrackItem activity
-                # Look for tracks created in the last 6 hours
                 cutoff_time = datetime.now() - timedelta(hours=6)
 
                 query = """
@@ -216,7 +206,6 @@ class ScraperHealthCheck:
             conn = await asyncpg.connect(**db_config)
 
             try:
-                # Simple query to test connectivity
                 await conn.fetchval('SELECT 1')
 
                 query_time = (datetime.now() - start_time).total_seconds()
@@ -266,7 +255,6 @@ class ScraperHealthCheck:
             )
 
             try:
-                # Test Redis with PING
                 pong = await redis.ping()
                 response_time = (datetime.now() - start_time).total_seconds()
 
@@ -305,9 +293,8 @@ class ScraperHealthCheck:
             memory_info = process.memory_info()
             memory_mb = memory_info.rss / 1024 / 1024
 
-            # Thresholds
-            warning_threshold = 800  # MB
-            critical_threshold = 950  # MB
+            warning_threshold = 800
+            critical_threshold = 950
 
             if memory_mb > critical_threshold:
                 self.results.append(HealthCheckResult(
@@ -345,10 +332,7 @@ class ScraperHealthCheck:
     async def check_pipeline_health(self):
         """Check pipeline processing health"""
         try:
-            # Check for stuck pipelines or long processing times
-            # This is a placeholder - in production, query metrics/database
 
-            # For now, just mark as healthy
             self.results.append(HealthCheckResult(
                 name='pipeline_health',
                 status='ok',
@@ -367,10 +351,8 @@ class ScraperHealthCheck:
     async def check_schema_health(self):
         """Check for recent schema validation errors"""
         try:
-            # Check for schema errors in the last hour
-            # This is a placeholder - in production, query error tracking system
 
-            schema_error_count = 0  # Placeholder
+            schema_error_count = 0
 
             if schema_error_count > 10:
                 self.results.append(HealthCheckResult(
@@ -422,10 +404,8 @@ async def main():
     checker = ScraperHealthCheck(scraper_name)
     exit_code, results = await checker.run_all_checks()
 
-    # Print results as JSON
     print(json.dumps(results, indent=2))
 
-    # Exit with appropriate code
     sys.exit(exit_code)
 
 

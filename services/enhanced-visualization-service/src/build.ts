@@ -1,9 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Enhanced Visualization Service Build Script
- * Optimized production build with static asset processing
- */
 
 import { existsSync, mkdirSync, cpSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -19,13 +15,11 @@ async function build() {
   console.log('🚀 Starting Enhanced Visualization Service build...');
   
   try {
-    // Ensure dist directory exists
     if (!existsSync(distDir)) {
       mkdirSync(distDir, { recursive: true });
       console.log('✅ Created dist directory');
     }
     
-    // Copy public assets if they exist
     if (existsSync(publicDir)) {
       const assetsDir = resolve(distDir, 'public');
       cpSync(publicDir, assetsDir, { recursive: true });
@@ -41,7 +35,6 @@ async function build() {
   }
 }
 
-// Run build if this script is executed directly
 if (process.argv[1] === __filename) {
   build();
 }

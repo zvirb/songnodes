@@ -4,7 +4,6 @@ import type { Page } from '@playwright/test';
 import { test, expect, openRoute } from './fixtures';
 import { useLibraryFixture } from './libraryApi';
 
-// Discover route declarations so newly registered pages cannot silently escape this audit.
 const src = new URL('../../src/', import.meta.url);
 const DS_VERSION = readFileSync(new URL('styles/design-system/VERSION', src), 'utf8').trim();
 const features = new URL('features/', src);
@@ -21,7 +20,6 @@ const routes = [...paths].map((path) => path === '*' ? '/__audit_not_found__' : 
 async function prepare(page: Page, theme: string) {
   await page.addInitScript((value) => localStorage.setItem('sn-theme', value), theme);
   await useLibraryFixture(page);
-  // Explicit anonymous-session fixture; no real account or provider credentials are used.
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: false, user: null }),
   }));
@@ -49,8 +47,7 @@ for (const theme of ['dark', 'light', 'booth']) {
       test.setTimeout(180000);
       await prepare(page, theme);
       if (route.startsWith('/callback/') || route === '/oauth/callback') {
-        // Hold only the callback's three-second redirect during this content audit.
-        // React and axe must keep their normal timers. Real redirects are tested below.
+        // See ADR-073: hold only callback redirect timer so React and axe keep normal timers
         await page.addInitScript(() => {
           const schedule = window.setTimeout.bind(window);
           window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>

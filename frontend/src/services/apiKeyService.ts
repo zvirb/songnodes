@@ -1,18 +1,9 @@
-/**
- * @file API Key Service
- * @description This service handles all interactions with the backend and local storage for API key management,
- * including Anthropic (Claude), OpenAI, and Google (Gemini) keys.
- */
 
 import { APIKey, APIKeyRequirement, AIProvider, AIKeyConfig, AIKeyValidationResult } from '../types';
 import { API_BASE_URL } from '../lib/apiBase';
 
 const STORAGE_KEY_AI_CONFIG = 'songnodes_ai_key_config';
 
-/**
- * Fetches the list of required API keys from the backend.
- * @returns {Promise<APIKeyRequirement[]>} A promise that resolves to the list of key requirements.
- */
 export const fetchRequirements = async (): Promise<APIKeyRequirement[]> => {
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/requirements`);
   if (!response.ok) {
@@ -21,10 +12,6 @@ export const fetchRequirements = async (): Promise<APIKeyRequirement[]> => {
   return response.json();
 };
 
-/**
- * Fetches all existing API keys from the backend.
- * @returns {Promise<APIKey[]>} A promise that resolves to the list of existing keys.
- */
 export const fetchExistingKeys = async (): Promise<APIKey[]> => {
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys`);
   if (!response.ok) {
@@ -33,13 +20,6 @@ export const fetchExistingKeys = async (): Promise<APIKey[]> => {
   return response.json();
 };
 
-/**
- * Saves a new or updated API key to the backend.
- * @param {string} serviceName - The name of the service the key belongs to.
- * @param {string} keyName - The name of the key.
- * @param {string} keyValue - The value of the key.
- * @returns {Promise<APIKey>} A promise that resolves to the saved API key.
- */
 export const saveKey = async (serviceName: string, keyName: string, keyValue: string): Promise<APIKey> => {
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys`, {
     method: 'POST',
@@ -57,12 +37,6 @@ export const saveKey = async (serviceName: string, keyName: string, keyValue: st
   return response.json();
 };
 
-/**
- * Tests the validity of a specific API key via backend test endpoint.
- * @param {string} serviceName - The name of the service.
- * @param {string} keyName - The name of the key to test.
- * @returns {Promise<any>} A promise that resolves to the test result.
- */
 export const testKey = async (serviceName: string, keyName: string): Promise<any> => {
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/test`, {
     method: 'POST',
@@ -79,12 +53,6 @@ export const testKey = async (serviceName: string, keyName: string): Promise<any
   return response.json();
 };
 
-/**
- * Deletes a specific API key on the backend.
- * @param {string} serviceName - The name of the service.
- * @param {string} keyName - The name of the key to delete.
- * @returns {Promise<void>} A promise that resolves when the key is deleted.
- */
 export const deleteKey = async (serviceName: string, keyName: string): Promise<void> => {
   const response = await fetch(`${API_BASE_URL}/api/v1/api-keys/${serviceName}/${keyName}`, {
     method: 'DELETE',
@@ -95,14 +63,7 @@ export const deleteKey = async (serviceName: string, keyName: string): Promise<v
   }
 };
 
-/* ------------------------------------------------------------------ */
-/* AI Provider API Key Helpers & Local Storage Management             */
-/* ------------------------------------------------------------------ */
 
-/**
- * Format verification for AI Provider keys.
- * Lightweight pre-flight check without making external network calls or exposing keys.
- */
 export const validateKeyFormat = (provider: AIProvider, key: string): { valid: boolean; message?: string } => {
   const trimmed = key.trim();
   if (!trimmed) {
@@ -142,9 +103,6 @@ export const validateKeyFormat = (provider: AIProvider, key: string): { valid: b
   }
 };
 
-/**
- * Helper to produce a masked representation of a key ("sk-…3f9a").
- */
 export const getMaskedKey = (key?: string): string | null => {
   if (!key) return null;
   const trimmed = key.trim();
@@ -154,11 +112,7 @@ export const getMaskedKey = (key?: string): string | null => {
   return `${prefix}…${suffix}`;
 };
 
-/**
- * AI provider keys live on the server only, under the service and key names the
- * AI proxy reads (services/rest_api/routers/ai_proxy.py). The browser keeps the
- * server's masked value for display, never the key itself.
- */
+// See ADR-056: AI keys stay server-side matching ai_proxy.py service/key names; browser stores masked values only
 export const AI_KEY_SERVICE: Record<AIProvider, string> = {
   claude: 'anthropic',
   openai: 'openai',
@@ -177,10 +131,7 @@ const defaultAIKeyConfig = (): AIKeyConfig => ({
   geminiStatus: 'unconfigured',
 });
 
-/**
- * One-off clean-up: earlier builds kept raw AI keys in localStorage. Drop them;
- * the masked value comes back from the server on the next save.
- */
+// See ADR-056: purge legacy raw AI keys from localStorage on read
 const purgeRawAIKeys = (config: AIKeyConfig): AIKeyConfig => {
   const cleaned: AIKeyConfig = { ...config };
   for (const provider of AI_PROVIDERS) {
@@ -196,9 +147,6 @@ const purgeRawAIKeys = (config: AIKeyConfig): AIKeyConfig => {
   return cleaned;
 };
 
-/**
- * Retrieves the AI Key configuration from local storage.
- */
 export const getAIKeyConfig = (): AIKeyConfig => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_AI_CONFIG);
@@ -215,9 +163,6 @@ export const getAIKeyConfig = (): AIKeyConfig => {
   return defaultAIKeyConfig();
 };
 
-/**
- * Persists the AI Key configuration to local storage.
- */
 export const saveAIKeyConfig = (config: AIKeyConfig): void => {
   try {
     localStorage.setItem(STORAGE_KEY_AI_CONFIG, JSON.stringify(config));
@@ -226,10 +171,6 @@ export const saveAIKeyConfig = (config: AIKeyConfig): void => {
   }
 };
 
-/**
- * Saves an AI key for a provider on the server. Throws when the server save
- * fails; only the server's masked value is kept locally.
- */
 export const saveAIKey = async (provider: AIProvider, key: string): Promise<AIKeyConfig> => {
   const formatCheck = validateKeyFormat(provider, key);
   if (!formatCheck.valid) {
@@ -247,9 +188,6 @@ export const saveAIKey = async (provider: AIProvider, key: string): Promise<AIKe
   return updated;
 };
 
-/**
- * Clears an AI key for a provider on the server and locally.
- */
 export const clearAIKey = async (provider: AIProvider): Promise<AIKeyConfig> => {
   await deleteKey(AI_KEY_SERVICE[provider], AI_KEY_NAME);
 
@@ -260,10 +198,7 @@ export const clearAIKey = async (provider: AIProvider): Promise<AIKeyConfig> => 
   return updated;
 };
 
-/**
- * Tests the provider key stored on the server. A key passed in is only
- * format-checked; the server always tests the key it holds.
- */
+// See ADR-056: validateAIKey format-checks locally but always tests the server-stored key
 export const validateAIKey = async (provider: AIProvider, key?: string): Promise<AIKeyValidationResult> => {
   const testedAt = new Date().toISOString();
   const config = getAIKeyConfig();
@@ -299,16 +234,10 @@ export const validateAIKey = async (provider: AIProvider, key?: string): Promise
   }
 };
 
-/**
- * Gets preferred AI provider.
- */
 export const getPreferredAIProvider = (): AIProvider => {
   return getAIKeyConfig().preferredProvider || 'claude';
 };
 
-/**
- * Sets preferred AI provider.
- */
 export const setPreferredAIProvider = (provider: AIProvider): AIKeyConfig => {
   const current = getAIKeyConfig();
   const updated: AIKeyConfig = {

@@ -88,7 +88,6 @@ class LastFmClient(BaseAPIClient):
         try:
             data = response.json()
 
-            # Check for API errors
             if 'error' in data:
                 error_code = data.get('error')
                 error_msg = data.get('message', 'Unknown error')
@@ -133,7 +132,7 @@ class LastFmClient(BaseAPIClient):
                 'format': 'json'
             },
             cache_key=cache_key if use_cache else None,
-            cache_ttl=604800,  # 7 days
+            cache_ttl=604800,
         )
 
         return response.get('track')
@@ -172,16 +171,14 @@ class LastFmClient(BaseAPIClient):
                 'format': 'json'
             },
             cache_key=cache_key if use_cache else None,
-            cache_ttl=604800,  # 7 days
+            cache_ttl=604800,
         )
 
-        # Extract tag names from response
         tags = response.get('toptags', {}).get('tag', [])
 
         if not tags:
             return []
 
-        # Tags are sorted by count (popularity)
         tag_names = [
             tag['name']
             for tag in tags
@@ -224,7 +221,7 @@ class LastFmClient(BaseAPIClient):
                 'format': 'json'
             },
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days
+            cache_ttl=2592000,
         )
 
         return response.get('artist')
@@ -261,7 +258,7 @@ class LastFmClient(BaseAPIClient):
                 'format': 'json'
             },
             cache_key=cache_key if use_cache else None,
-            cache_ttl=2592000,  # 30 days
+            cache_ttl=2592000,
         )
 
         similar = response.get('similarartists', {}).get('artist', [])

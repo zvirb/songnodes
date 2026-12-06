@@ -96,7 +96,6 @@ def fake_server():
     p = multiprocessing.Process(target=run_fake_server)
     p.start()
 
-    # Wait for server to be up
     for _ in range(20):
         try:
             requests.get("http://localhost:8080/")

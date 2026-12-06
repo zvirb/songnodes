@@ -30,7 +30,6 @@ function getDismissedIds(): string[] {
       if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {
-    // Storage unavailable or corrupted
   }
   return [];
 }
@@ -39,7 +38,6 @@ function saveDismissedIds(ids: string[]): void {
   try {
     localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids));
   } catch (e) {
-    // Storage unavailable
   }
 }
 
@@ -57,7 +55,6 @@ export function useTargetSuggestions(): UseTargetSuggestions {
     setLoading(true);
     setError(null);
     try {
-      // The API endpoint for suggestions. If it doesn't exist yet, it might return 404.
       const res = await fetch('/api/v1/target-tracks/suggestions');
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}: ${res.statusText}`);
@@ -72,11 +69,7 @@ export function useTargetSuggestions(): UseTargetSuggestions {
     }
   }, [dismissedIds]);
 
-  // Initial load
   useEffect(() => {
-    // We only want to fetch after dismissedIds are loaded, but since we set them sync in effect,
-    // we can just depend on dismissedIds. However, to avoid double fetching, we can use a ref.
-    // Given the simplicity, we'll just let the consumer call refresh() or we auto-fetch.
     let mounted = true;
 
     const fetchSuggestions = async () => {
@@ -105,10 +98,9 @@ export function useTargetSuggestions(): UseTargetSuggestions {
     return () => {
       mounted = false;
     };
-  }, []); // Only fetch once on mount
+  }, []);
 
   const promoteSuggestion = async (suggestion: TargetSuggestion) => {
-    // POST to /api/v1/target-tracks
     await api.post('/target-tracks', {
       title: suggestion.title,
       artist: suggestion.artist,
@@ -117,7 +109,6 @@ export function useTargetSuggestions(): UseTargetSuggestions {
       is_active: true
     });
 
-    // Remove from local state
     setSuggestions(prev => prev.filter(s => s.id !== suggestion.id));
   };
 

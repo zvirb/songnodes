@@ -1,48 +1,33 @@
-/**
- * DJ-specific type definitions
- * Based on The DJ's Co-Pilot principles and Camelot Wheel system
- */
-
-// Camelot Wheel key notation (1A-12A for minor, 1B-12B for major)
 export type CamelotKey =
   | '1A' | '2A' | '3A' | '4A' | '5A' | '6A'
   | '7A' | '8A' | '9A' | '10A' | '11A' | '12A'
   | '1B' | '2B' | '3B' | '4B' | '5B' | '6B'
   | '7B' | '8B' | '9B' | '10B' | '11B' | '12B';
 
-// Harmonic compatibility levels
 export type HarmonicCompatibility = 'perfect' | 'compatible' | 'possible' | 'clash';
 
-// Energy levels (Mixed In Key scale)
 export type EnergyLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
-// Track play status
 export type TrackStatus = 'unplayed' | 'playing' | 'played' | 'queued';
 
-// DJ modes (PLAN vs PLAY)
-// PLAN mode: Full-featured preparation interface for track selection and setlist building
-// PLAY mode: Simplified performance interface with cognitive offloading for live sets
 export type DJMode = 'plan' | 'play';
 
-// Share the catalog track contract across graph and DJ components.
 import type { Track } from './index';
 export type { Track, CuePoint } from './index';
 
-// Mix transition information
 export interface MixTransition {
   fromTrack: Track;
   toTrack: Track;
   compatibility: HarmonicCompatibility;
   energyFlow: 'up' | 'down' | 'maintain';
   bpmDifference: number;
-  recommendedMixPoint?: number; // in seconds
+  recommendedMixPoint?: number;
   transitionType: 'blend' | 'cut' | 'effect' | 'echo';
 }
 
-// Recommendation engine output
 export interface TrackRecommendation {
   track: Track;
-  score: number; // 0-100
+  score: number;
   reasons: RecommendationReason[];
   compatibility: {
     harmonic: HarmonicCompatibility;
@@ -51,19 +36,17 @@ export interface TrackRecommendation {
   };
 }
 
-// Why a track was recommended
 export interface RecommendationReason {
   type: 'harmonic' | 'energy' | 'bpm' | 'genre' | 'history' | 'tag';
   description: string;
-  weight: number; // How much this factored into the score
+  weight: number;
 }
 
-// Filter criteria for intelligent browsing
 export interface DJFilterCriteria {
   bpmRange?: {
     min: number;
     max: number;
-    tolerance?: number; // ± tolerance for pitch adjustment
+    tolerance?: number;
   };
   keyCompatibility?: {
     currentKey: CamelotKey;
@@ -81,7 +64,6 @@ export interface DJFilterCriteria {
   genre?: string[];
 }
 
-// Performance session tracking
 export interface DJSession {
   id: string;
   startTime: Date;
@@ -92,17 +74,15 @@ export interface DJSession {
   notes?: string;
 }
 
-// Track played in a session
 export interface PlayedTrack {
   track: Track;
   playedAt: Date;
-  mixInTime?: number; // When started mixing in
-  mixOutTime?: number; // When started mixing out
+  mixInTime?: number;
+  mixOutTime?: number;
   crowdResponse?: 'negative' | 'neutral' | 'positive' | 'peak';
   transitionQuality?: 'poor' | 'good' | 'excellent';
 }
 
-// UI State for DJ Interface
 export interface DJInterfaceState {
   mode: DJMode;
   nowPlaying: Track | null;
@@ -114,24 +94,22 @@ export interface DJInterfaceState {
   copilotEnabled: boolean;
 }
 
-// Intelligent Browser configuration
 export interface IntelligentBrowserConfig {
-  maxRecommendations: number; // Hick's Law: typically 10-20
+  maxRecommendations: number;
   sortBy: 'score' | 'bpm' | 'energy' | 'key';
   groupBy?: 'none' | 'compatibility' | 'energy';
   showReasons: boolean;
   autoUpdate: boolean;
-  updateInterval: number; // milliseconds
+  updateInterval: number;
 }
 
-// Visual theme for dark environments
 export interface DJVisualTheme {
   primaryColor: string;
-  successColor: string; // Green for compatible
-  warningColor: string; // Yellow for caution
-  dangerColor: string; // Red for clash
+  successColor: string;
+  warningColor: string;
+  dangerColor: string;
   backgroundColor: string;
   textColor: string;
-  minFontSize: number; // Minimum 18px for clubs
-  contrastRatio: number; // Minimum 7:1
+  minFontSize: number;
+  contrastRatio: number;
 }

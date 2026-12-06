@@ -1,9 +1,3 @@
-/**
- * Run monitor (Module M5)
- *
- * Tracks scrape and pipeline run metrics, rolling average resolve yield, and health conditions.
- * Detects yield drops where a run's yield falls to less than half the previous 4 runs' average.
- */
 import { useMemo } from 'react';
 import type { ScrapeRun } from './usePipelineTelemetry';
 
@@ -22,10 +16,6 @@ export interface WorstCondition {
   linkHref: string;
 }
 
-/**
- * Calculates resolve yield metrics and checks whether the latest completed run's yield
- * fell to less than half of the previous 4 completed runs' average.
- */
 export function calculateYieldMetrics(runs: ScrapeRun[]): YieldMetrics {
   const completed = runs.filter((r) => r.state === 'done' || r.state === 'found_nothing' || r.state === 'failed');
   if (completed.length === 0) {
@@ -61,10 +51,7 @@ export function calculateYieldMetrics(runs: ScrapeRun[]): YieldMetrics {
   };
 }
 
-/**
- * Evaluates the worst current condition to feature in the top Banner of MonitoringPage.
- * Follows severity budget: at most one Banner (bad before warn).
- */
+// See ADR-051: enforce single-banner severity budget (bad before warn)
 export function getWorstCondition({
   runs,
   errorCount,
@@ -76,7 +63,6 @@ export function getWorstCondition({
   yieldMetrics: YieldMetrics;
   stalledDetail?: string | null;
 }): WorstCondition | null {
-  // 1. Critical errors: stalled pipeline stages or high dead-letter count
   if (stalledDetail) {
     return {
       status: 'bad',
@@ -101,7 +87,6 @@ export function getWorstCondition({
     };
   }
 
-  // 2. Yield drop alert (warn): resolve yield fell to less than half the previous 4 runs
   if (yieldMetrics.isYieldAlert && yieldMetrics.alertRun) {
     const run = yieldMetrics.alertRun;
     const name = run.query || run.source || 'Latest run';
@@ -117,9 +102,6 @@ export function getWorstCondition({
   return null;
 }
 
-/**
- * Hook providing Run Monitor telemetry and worst-condition alerts.
- */
 export function useRunMonitor(
   runs: ScrapeRun[],
   errorCount = 0,

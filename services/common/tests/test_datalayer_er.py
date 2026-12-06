@@ -67,10 +67,10 @@ class Evaluation(unittest.TestCase):
         (t('A', 'Opus', None, 540000), t('A', 'Opus', None, 540300), True),
         (t('A', 'Opus (Original Mix)', None, 540000), t('A', 'Opus', None, 540100), True),
         (t('A', 'Wake Me Up', None, 247000), t('A', 'Wake Me Up (feat. Aloe Blacc)', None, 247200), True),
-        (t('A', 'Phoebus Apollo', None, 400000), t('A', 'Phoebus Apolo', None, 400100), True),    # typo -> review, not auto
+        (t('A', 'Phoebus Apollo', None, 400000), t('A', 'Phoebus Apolo', None, 400100), True),
         (t('A', 'Opus', None, 540000), t('A', 'Opus (Eric Prydz Remix)', None, 540000), False),
         (t('A', 'Strobe (Radio Edit)', None, 200000), t('A', 'Strobe (Extended Mix)', None, 200000), False),
-        (t('A', 'Song', 'USAAA0000001', 200000), t('A', 'Song', 'USAAA0000002', 200000), False),  # two recordings of one title
+        (t('A', 'Song', 'USAAA0000001', 200000), t('A', 'Song', 'USAAA0000002', 200000), False),
         (t('A', 'Opus', None, 540000), t('A', 'Call on Me', None, 540000), False),
         (t('A', 'Song', None, 200000), t('A', 'Song', None, 300000), False),
     ]
@@ -83,7 +83,7 @@ class Evaluation(unittest.TestCase):
         self.assertEqual(report['false_merges'], [])
 
     def test_a_false_merge_is_reported_and_blocks_the_precision_gate(self):
-        bad = self.PAIRS + [(t('A', 'Intro', None, 100000), t('A', 'Intro', None, 100200), False)]   # same text, different songs
+        bad = self.PAIRS + [(t('A', 'Intro', None, 100000), t('A', 'Intro', None, 100200), False)]
         report = er.evaluate(bad)
         self.assertEqual((report['auto_fp'], report['auto_precision']), (1, 0.8))
         self.assertEqual(report['false_merges'][0]['a'], 'Intro')

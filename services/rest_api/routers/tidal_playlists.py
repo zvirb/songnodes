@@ -14,9 +14,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/tidal", tags=["Tidal Playlists"])
 
-# ===========================================
-# Request/Response Models
-# ===========================================
 
 class CreatePlaylistRequest(BaseModel):
     """Request to create a new Tidal playlist"""
@@ -59,9 +56,6 @@ class TrackResponse(BaseModel):
     available: bool
     url: Optional[str]
 
-# ===========================================
-# Playlist Management Endpoints
-# ===========================================
 
 @router.post("/playlists/create", response_model=PlaylistResponse)
 async def create_playlist(
@@ -74,24 +68,19 @@ async def create_playlist(
     Requires: Bearer token in Authorization header
     """
     try:
-        # Extract access token from Authorization header
         if not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Invalid authorization header format")
 
         access_token = authorization.replace("Bearer ", "")
 
         logger.info(f"Creating Tidal playlist: {request.name}")
-        # Note: parent_folder_id is ignored because Tidal API v2 POST /v2/playlists does not accept a folderId
+        # See ADR-085: Tidal v2 POST /v2/playlists does not accept folderId so parent_folder_id is ignored
 
         client = TidalUserApi(access_token=access_token)
-        # Using a new client object per request
 
         try:
             playlist_id = await client.create_playlist(request.name, request.description)
 
-            # Since create_playlist in v2 might only return ID (or a subset of properties in the response,
-            # but we just grabbed ID to stay minimal), we'll return a stubbed/partial response
-            # that satisfies the frontend, as we only definitively have the ID and Name.
             return PlaylistResponse(
                 id=str(playlist_id),
                 name=request.name,
@@ -131,7 +120,6 @@ async def list_playlists(
         logger.info(f"Fetching playlists")
 
         client = TidalUserApi(access_token=access_token)
-        # Using a new client object per request
 
         try:
             playlists_data = await client.list_playlists(limit=limit, offset=offset)
@@ -179,7 +167,6 @@ async def add_tracks_to_playlist(
         logger.info(f"Adding {len(request.track_ids)} tracks to playlist {playlist_id}")
 
         client = TidalUserApi(access_token=access_token)
-        # Using a new client object per request
 
         try:
             await client.add_tracks_in_order(playlist_id, request.track_ids, request.allow_duplicates)
@@ -212,7 +199,6 @@ async def search_track(
         logger.info(f"Searching for track: {request.title} {request.artist} (ISRC: {request.isrc})")
 
         client = TidalUserApi(access_token=access_token)
-        # Using a new client object per request
 
         try:
             track = await client.search_track(request.artist, request.title, request.isrc)
@@ -230,7 +216,7 @@ async def search_track(
                     url=track.get("url")
                 )
 
-            return None  # No tracks found
+            return None
 
         finally:
             await client.close()
@@ -272,9 +258,6 @@ async def check_track_availability(
         raise HTTPException(status_code=500, detail="Availability check failed")
 
 
-# ===========================================
-# Send a whole set to TIDAL (TX1)
-# ===========================================
 
 class SendSetTrack(BaseModel):
     """One set track, in play order"""

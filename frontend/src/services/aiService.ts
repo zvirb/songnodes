@@ -1,9 +1,3 @@
-/**
- * @file AI Reasoning Service
- * @description Analyzes track compatibility and generates dynamic DJ mixing notes
- * through the server AI proxy (Claude, OpenAI, Gemini).
- * Gated by API keys saved on the server via apiKeyService.
- */
 
 import { fetchExistingKeys } from './apiKeyService';
 import { aiProxyComplete } from './aiProxyClient';
@@ -61,9 +55,6 @@ export interface AIPromptHistoryItem {
 
 const HISTORY_STORAGE_KEY = 'songnodes_ai_prompt_history';
 
-/**
- * Service name aliases mapped to standard AIProvider keys
- */
 const PROVIDER_SERVICE_MAP: Record<string, AIProvider> = {
   claude: 'claude',
   anthropic: 'claude',
@@ -82,27 +73,21 @@ export interface AvailabilityResult {
   reason?: string;
 }
 
-/**
- * Gatekeeping check: verifies if any valid AI API key is configured on the server.
- */
 export const checkAIAvailability = async (): Promise<AvailabilityResult> => {
   const configuredProviders: Set<AIProvider> = new Set();
 
-  // Check backend configured keys via apiKeyService
   try {
     const existingKeys: APIKey[] = await fetchExistingKeys();
     existingKeys.forEach((k) => {
       const normalizedService = k.service_name.toLowerCase();
       const provider = PROVIDER_SERVICE_MAP[normalizedService];
       if (provider) {
-        // Must be non-empty and not explicitly marked invalid
         if (k.masked_value && k.masked_value.trim() !== '' && k.is_valid !== false) {
           configuredProviders.add(provider);
         }
       }
     });
   } catch {
-    // Backend unreachable: no provider can be used through the proxy
   }
 
   const providers = Array.from(configuredProviders);
@@ -121,14 +106,10 @@ export const checkAIAvailability = async (): Promise<AvailabilityResult> => {
   };
 };
 
-/**
- * Formats track summary into a clean string representation.
- */
 const formatTrackInfo = (t: TrackSummary): string => {
   const title = t.title || t.name;
-  // No title recorded: say so rather than invent one.
+  // See ADR-056: preserve missing title/artist honestly instead of inventing placeholders
   const named = title ? `"${title}"` : 'A track with no title recorded';
-  // No artist recorded: leave the "by" clause out rather than invent a name.
   const byArtist = t.artist ? ` by ${t.artist}` : '';
   const bpm = t.bpm ? `${t.bpm} BPM` : 'BPM unknown';
   const key = t.camelotKey || t.camelot_key || 'Key unknown';
@@ -138,9 +119,6 @@ const formatTrackInfo = (t: TrackSummary): string => {
   return `${named}${byArtist} [${bpm}, Camelot ${key}, ${energy}${genre ? `, ${genre}` : ''}]`;
 };
 
-/**
- * Generates structured prompt for transition recommendations.
- */
 export const buildTransitionPrompt = (source: TrackSummary, target: TrackSummary, customInstructions?: string): string => {
   const sourceStr = formatTrackInfo(source);
   const targetStr = formatTrackInfo(target);
@@ -160,10 +138,7 @@ Please provide your analysis structured under the following 4 section headings:
 Keep the tone concise, punchy, and actionable for live DJ performance.`;
 };
 
-/**
- * Transition notes go through the server AI proxy (POST /api/v1/ai/complete);
- * the provider key is read on the server and never reaches the browser.
- */
+// See ADR-056: route transition notes through server AI proxy so keys never reach browser
 const executeClaude = async (prompt: string): Promise<string> => {
   const res = await aiProxyComplete({
     provider: 'claude',
@@ -193,9 +168,6 @@ const executeGemini = async (prompt: string): Promise<string> => {
   return res.text || 'No response text received from Gemini.';
 };
 
-/**
- * Rule-based analytical fallback for mixing guidance when the AI proxy call fails
- */
 const generateAlgorithmicNotes = (source: TrackSummary, target: TrackSummary, provider: AIProvider): string => {
   const sBpm = Number(source.bpm) || 120;
   const tBpm = Number(target.bpm) || 120;
@@ -226,9 +198,6 @@ ${bpmDiff <= 3 ? 'Smooth tempo drift across a 16-bar intro/outro transition.' : 
 - Recommended transition duration: 16 to 32 bars depending on track structure and breakdown placement.`;
 };
 
-/**
- * Parses raw markdown response into structured TransitionAnalysis object.
- */
 export const parseTransitionAnalysis = (rawText: string): TransitionAnalysis => {
   const lines = rawText.split('\n');
   let currentSection = '';
@@ -268,15 +237,11 @@ export const parseTransitionAnalysis = (rawText: string): TransitionAnalysis => 
   };
 };
 
-/**
- * Generate transition notes for given source and target tracks.
- */
 export const generateTransitionNotes = async (
   params: TransitionParams
 ): Promise<AITransitionResponse> => {
   const timestamp = new Date().toISOString();
 
-  // 1. Availability check
   const availability = await checkAIAvailability();
   if (!availability.available) {
     const unauthResponse: AITransitionResponse = {
@@ -297,7 +262,6 @@ export const generateTransitionNotes = async (
     return unauthResponse;
   }
 
-  // 2. Select Provider
   const provider = params.provider && availability.configuredProviders.includes(params.provider)
     ? params.provider
     : availability.defaultProvider || availability.configuredProviders[0] || 'claude';
@@ -339,7 +303,6 @@ export const generateTransitionNotes = async (
     return successResponse;
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
-    // Fallback to algorithmic guidance if external API call fails (CORS, network, etc.)
     const fallbackText = generateAlgorithmicNotes(params.sourceTrack, params.targetTrack, provider);
     const fallbackAnalysis = parseTransitionAnalysis(fallbackText);
 
@@ -367,9 +330,6 @@ export const generateTransitionNotes = async (
   }
 };
 
-/**
- * Local prompt history functions
- */
 export const getPromptHistory = (): AIPromptHistoryItem[] => {
   try {
     const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
@@ -383,10 +343,9 @@ export const getPromptHistory = (): AIPromptHistoryItem[] => {
 const saveHistoryItem = (item: AIPromptHistoryItem): void => {
   try {
     const current = getPromptHistory();
-    const updated = [item, ...current].slice(0, 30); // Keep last 30 queries
+    const updated = [item, ...current].slice(0, 30);
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
   } catch {
-    // Ignore storage errors
   }
 };
 
@@ -394,6 +353,5 @@ export const clearPromptHistory = (): void => {
   try {
     localStorage.removeItem(HISTORY_STORAGE_KEY);
   } catch {
-    // Ignore
   }
 };

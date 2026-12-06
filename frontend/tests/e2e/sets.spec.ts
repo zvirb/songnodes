@@ -1,12 +1,10 @@
 import { test, expect, openRoute } from './fixtures';
 
-/** Set builder: build from the library file, save, reopen after reload, delete through ConfirmDialog. */
 
 test.beforeEach(async ({ page, withLibraryApi }) => {
   await openRoute(page, '/sets');
 });
 
-/** The header's primary Build set button (the empty wave has its own call to action). */
 const buildSet = (page: import('@playwright/test').Page) =>
   page.locator('.sn-btn--primary').filter({ hasText: 'Build set' }).click();
 
@@ -39,7 +37,7 @@ test('a saved set is listed, survives a reload and can be deleted after confirmi
   await expect(dialog).toContainText(`Delete “${name}”?`);
   await dialog.getByRole('button', { name: 'Delete set' }).click();
 
-  // <q> supplies the quotation marks through CSS, so they are not in the text
+  // See ADR-073: <q> quotation marks come from CSS and are absent from textContent
   await expect(page.getByText(`Deleted ${name}. Its tracks stay in the library.`)).toBeVisible();
   await expect(aside.getByText('No saved sets yet')).toBeVisible();
 });
@@ -51,7 +49,7 @@ test('cancelling the delete keeps the set', async ({ page }) => {
   const name = (await aside.locator('.sn-set-card__name').first().textContent())!.trim();
 
   await aside.getByRole('button', { name: `Delete ${name}…` }).click();
-  // ConfirmDialog opens with focus on Cancel (the safe choice)
+  // See ADR-073: ConfirmDialog defaults focus to Cancel as the safe action
   await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('alertdialog')).toBeHidden();

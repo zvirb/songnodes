@@ -23,7 +23,6 @@ import aio_pika
 from aio_pika import IncomingMessage
 from aio_pika.abc import AbstractIncomingMessage
 
-# Import enrichment components
 from worker_bootstrap import WorkerBootstrap
 from main import EnrichmentTask, EnrichmentResult, EnrichmentStatus
 
@@ -51,7 +50,6 @@ class EnrichmentQueueConsumer:
         self.prefetch_count = prefetch_count
         self.bootstrap = bootstrap
 
-        # Build RabbitMQ URL
         if rabbitmq_url:
             self.rabbitmq_url = rabbitmq_url
         else:
@@ -68,7 +66,6 @@ class EnrichmentQueueConsumer:
         self.queue = None
         self.consumer_tag = None
 
-        # Statistics
         self.stats = {
             'messages_processed': 0,
             'messages_succeeded': 0,
@@ -80,7 +77,6 @@ class EnrichmentQueueConsumer:
     async def connect(self):
         """Establish connection to RabbitMQ with reconnection support"""
         try:
-            # Use connect_robust for automatic reconnection
             self.connection = await aio_pika.connect_robust(
                 self.rabbitmq_url,
                 timeout=30
@@ -88,11 +84,9 @@ class EnrichmentQueueConsumer:
 
             self.channel = await self.connection.channel()
 
-            # Set QoS (Blueprint Section 3.4: Rate Limiting)
-            # prefetch_count=1 ensures fair dispatch across workers
+            # See ADR-087: prefetch_count=1 ensures fair worker dispatch
             await self.channel.set_qos(prefetch_count=self.prefetch_count)
 
-            # Declare queue (passive=False creates if not exists)
             self.queue = await self.channel.declare_queue(
                 self.queue_name,
                 durable=True,
@@ -114,23 +108,19 @@ class EnrichmentQueueConsumer:
         """
         async with message.process():
             try:
-                # Parse message body
                 task_data = json.loads(message.body.decode())
 
                 logger.info(f"Processing enrichment task: {task_data.get('track_id', 'unknown')}")
 
-                # Extract task parameters
                 track_id = task_data.get('track_id')
                 artist_name = task_data.get('artist')
                 track_title = task_data.get('title')
                 priority = task_data.get('priority', 5)
                 retry_count = task_data.get('retry_count', 0)
 
-                # Validate required fields
                 if not all([track_id, artist_name, track_title]):
                     raise ValueError(f"Missing required fields: track_id={track_id}, artist={artist_name}, title={track_title}")
 
-                # Create EnrichmentTask object
                 enrichment_task = EnrichmentTask(
                     track_id=track_id,
                     artist_name=artist_name,
@@ -143,7 +133,6 @@ class EnrichmentQueueConsumer:
                     correlation_id=task_data.get('correlation_id', 'queue-consumer')
                 )
 
-                # Execute enrichment using bootstrap pipeline
                 if self.bootstrap and self.bootstrap.enrichment_pipeline:
                     result: EnrichmentResult = await self.bootstrap.enrichment_pipeline.enrich_track(enrichment_task)
 
@@ -161,16 +150,14 @@ class EnrichmentQueueConsumer:
                             sources=len(result.sources_used)
                         )
                     else:
-                        # Failed enrichment
                         self.stats['messages_failed'] += 1
                         logger.warning(f"⚠ Enrichment failed: {artist_name} - {track_title}", errors=result.errors)
 
-                        # Requeue with exponential backoff (Blueprint Section 6.1)
                         if retry_count < 3:
                             await self._requeue_with_backoff(task_data, retry_count)
                         else:
                             logger.error(f"❌ Max retries exceeded for: {artist_name} - {track_title}")
-                            # Message will go to DLQ via x-dead-letter-exchange
+                            # See ADR-087: rejected and malformed messages route to x-dead-letter-exchange via manual ack
                             raise Exception(f"Max retries exceeded (retry_count={retry_count})")
                 else:
                     logger.error("No enrichment pipeline available - cannot process task")
@@ -178,17 +165,14 @@ class EnrichmentQueueConsumer:
 
                 self.stats['messages_processed'] += 1
 
-                # Message will be auto-acknowledged on successful exit from context manager
 
             except json.JSONDecodeError as e:
                 logger.error(f"Invalid JSON in message: {e}")
                 self.stats['messages_failed'] += 1
-                # Don't requeue - bad message format
 
             except Exception as e:
                 logger.error(f"Error processing message: {e}")
                 self.stats['messages_failed'] += 1
-                # Let message go to DLQ (will be rejected and sent to x-dead-letter-exchange)
                 raise
 
     async def _requeue_with_backoff(self, task_data: Dict, retry_count: int):
@@ -196,19 +180,16 @@ class EnrichmentQueueConsumer:
         Requeue failed message with exponential backoff.
         Blueprint Section 6.1: Exponential Backoff
         """
-        # Calculate backoff delay (2^retry_count seconds)
         backoff_seconds = 2 ** retry_count
 
-        # Update retry count
         task_data['retry_count'] = retry_count + 1
         task_data['retry_scheduled_at'] = datetime.utcnow().isoformat()
 
-        # Publish to queue with delay (using x-message-ttl)
         await self.channel.default_exchange.publish(
             aio_pika.Message(
                 body=json.dumps(task_data).encode(),
                 delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-                expiration=str(backoff_seconds * 1000),  # Convert to milliseconds
+                expiration=str(backoff_seconds * 1000),
                 headers={'x-retry-count': retry_count + 1}
             ),
             routing_key=self.queue_name
@@ -225,10 +206,9 @@ class EnrichmentQueueConsumer:
         logger.info(f"🚀 Starting consumer for queue: {self.queue_name}")
 
         try:
-            # Start consuming with concurrent processing
             await self.queue.consume(
                 self.process_message,
-                no_ack=False  # Manual acknowledgment for reliability
+                no_ack=False
             )
 
             logger.info("✓ Consumer started successfully")
@@ -245,7 +225,6 @@ class EnrichmentQueueConsumer:
         if self.consumer_tag:
             await self.queue.cancel(self.consumer_tag)
 
-        # Log statistics
         duration = (datetime.utcnow() - self.stats['start_time']).total_seconds()
         logger.info("\n" + "="*60)
         logger.info("Consumer Statistics")
@@ -269,7 +248,6 @@ async def main():
     """Main entry point for enrichment worker"""
     import signal
 
-    # Initialize worker bootstrap (API clients, database, Redis)
     logger.info("🚀 Initializing enrichment worker")
     try:
         bootstrap = await WorkerBootstrap.create()
@@ -278,7 +256,6 @@ async def main():
         logger.error(f"❌ Failed to initialize worker bootstrap: {e}")
         raise
 
-    # Create consumer
     consumer = EnrichmentQueueConsumer(
         queue_name=os.getenv('QUEUE_NAME', 'metadata_enrichment_queue'),
         prefetch_count=int(os.getenv('PREFETCH_COUNT', 1)),
@@ -286,11 +263,9 @@ async def main():
     )
 
     try:
-        # Connect and start consuming
         await consumer.connect()
         await consumer.start_consuming()
 
-        # Wait indefinitely (until SIGTERM/SIGINT)
         await asyncio.Event().wait()
 
     except KeyboardInterrupt:
@@ -302,7 +277,6 @@ async def main():
         await consumer.stop_consuming()
         await consumer.close()
 
-        # Close bootstrap connections
         if bootstrap:
             await bootstrap.close()
             logger.info("✓ Bootstrap connections closed")

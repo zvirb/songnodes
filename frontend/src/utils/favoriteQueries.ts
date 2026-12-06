@@ -37,7 +37,6 @@ export function getFavorites<T>(namespace: string): FavoriteItem<T>[] {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    // Basic schema guard
     return parsed.filter(
       (item): item is FavoriteItem<T> =>
         typeof item === 'object' &&
@@ -58,7 +57,6 @@ export function saveFavorite<T>(
 ): FavoriteItem<T> {
   const existing = getFavorites<T>(namespace);
 
-  // Prevent duplicate by label
   const duplicateIndex = existing.findIndex((fav) => fav.label === item.label);
 
   const newItem: FavoriteItem<T> = {
@@ -70,12 +68,9 @@ export function saveFavorite<T>(
 
   let updated: FavoriteItem<T>[];
   if (duplicateIndex !== -1) {
-    // If a duplicate label exists, we could either update it or ignore.
-    // The prompt mentions "duplicate prevention". Let's assume updating payload/createdAt or just preventing.
-    // We will update it. Or if it's strictly "prevent", maybe we return existing?
-    // Let's replace the existing one to update its payload.
+    // See ADR-081: duplicate label upserts payload while preserving existing id
     updated = [...existing];
-    updated[duplicateIndex] = { ...newItem, id: existing[duplicateIndex].id }; // keep old ID? Or use new ID? Let's keep old ID
+    updated[duplicateIndex] = { ...newItem, id: existing[duplicateIndex].id };
     newItem.id = existing[duplicateIndex].id;
   } else {
     updated = [...existing, newItem];
@@ -85,7 +80,6 @@ export function saveFavorite<T>(
     try {
       localStorage.setItem(getStorageKey(namespace), JSON.stringify(updated));
     } catch {
-      // Gracefully handle storage errors
     }
   }
 
@@ -100,7 +94,6 @@ export function removeFavorite(namespace: string, id: string): void {
     try {
       localStorage.setItem(getStorageKey(namespace), JSON.stringify(updated));
     } catch {
-      // Gracefully handle storage errors
     }
   }
 }

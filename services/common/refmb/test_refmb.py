@@ -11,10 +11,8 @@ def test_settings_parsing():
     assert settings.enabled is True
     assert settings.get_password() == "secret123"
 
-    # Check that password is not in repr
     assert "secret123" not in repr(settings)
 
-    # File override
     with open("temp_pwd.txt", "w") as f:
         f.write("file_secret\n")
 
@@ -57,11 +55,9 @@ def test_ddl_matches_inventory():
                 table_name = row['table'].replace("musicbrainz.", "")
                 cols = row['columns_in_order'].split()
 
-                # Find the create table block
                 match = re.search(rf"CREATE TABLE ref_mb\.{table_name} \((.*?)\);", ddl_content, re.DOTALL)
                 assert match, f"Table {table_name} not found in DDL"
 
-                # Extract columns from DDL block
                 ddl_cols = [line.strip().split()[0] for line in match.group(1).split(',\n') if line.strip()]
                 assert cols == ddl_cols, f"Columns for {table_name} mismatch. Expected {cols}, found {ddl_cols}"
 
@@ -87,7 +83,6 @@ def test_no_other_migrations_create_ref_mb():
             ["grep", "-rn", "CREATE SCHEMA.*ref_mb", "sql/migrations"],
             stderr=subprocess.STDOUT
         ).decode()
-        # Ensure only the NO-OP or comment files mention it, or no output
         assert False, f"Found CREATE SCHEMA ref_mb outside allowed places: {output}"
     except subprocess.CalledProcessError:
-        pass # grep returns 1 if no match found, which is what we want
+        pass

@@ -45,7 +45,6 @@ from uuid import UUID, uuid4
 from datetime import datetime, date
 import argparse
 
-# Add common directory to path for secrets manager
 sys.path.insert(0, '/app/common')
 try:
     from secrets_manager import get_database_config
@@ -53,7 +52,6 @@ try:
 except ImportError:
     SECRETS_AVAILABLE = False
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -92,17 +90,15 @@ class BronzeToSilverETL:
             'skipped_invalid': 0
         }
 
-        # Track created IDs to link relationships
-        self.bronze_to_silver_track_map: Dict[UUID, UUID] = {}  # bronze_id → silver_id
-        self.bronze_to_silver_playlist_map: Dict[UUID, UUID] = {}  # bronze_id → silver_id
+        self.bronze_to_silver_track_map: Dict[UUID, UUID] = {}
+        self.bronze_to_silver_playlist_map: Dict[UUID, UUID] = {}
 
-        # Track name-based lookup for transitions (when IDs not available)
-        self.track_name_to_silver_id: Dict[str, UUID] = {}  # "artist|||title" → silver_id
+        self.track_name_to_silver_id: Dict[str, UUID] = {}
 
     @staticmethod
     async def _setup_codecs(conn):
         """Setup codecs for JSONB automatic decoding"""
-        # Tell asyncpg to decode JSONB as JSON (Python dicts/lists)
+        # See ADR-077: register asyncpg JSONB codec so raw_json arrives decoded
         await conn.set_type_codec(
             'jsonb',
             encoder=json.dumps,
@@ -130,14 +126,12 @@ class BronzeToSilverETL:
         elif isinstance(data, list):
             return [BronzeToSilverETL._parse_nested_json(item) for item in data]
         elif isinstance(data, str):
-            # Try parsing as JSON if it looks like JSON
             if (data.startswith('{') and data.endswith('}')) or (data.startswith('[') and data.endswith(']')):
                 try:
                     parsed = json.loads(data)
-                    # Recursively parse the result
                     return BronzeToSilverETL._parse_nested_json(parsed)
                 except (json.JSONDecodeError, ValueError):
-                    return data  # Not valid JSON, return as-is
+                    return data
             return data
         else:
             return data
@@ -159,7 +153,6 @@ class BronzeToSilverETL:
 
         logger.info(f"Attempting to connect to PostgreSQL at {db_config['host']}:{db_config['port']}")
 
-        # Retry logic with exponential backoff
         for attempt in range(1, max_retries + 1):
             try:
                 self.pool = await asyncpg.create_pool(
@@ -167,15 +160,15 @@ class BronzeToSilverETL:
                     min_size=2,
                     max_size=10,
                     command_timeout=60,
-                    timeout=30,  # Connection timeout
-                    init=self._setup_codecs  # Setup JSONB codec
+                    timeout=30,
+                    init=self._setup_codecs
                 )
                 logger.info(f"✅ Database connection pool initialized on attempt {attempt}/{max_retries}")
                 return
 
             except Exception as e:
                 if attempt < max_retries:
-                    delay = initial_delay * (2 ** (attempt - 1))  # Exponential backoff
+                    delay = initial_delay * (2 ** (attempt - 1))
                     logger.warning(
                         f"❌ Connection attempt {attempt}/{max_retries} failed: {e}. "
                         f"Retrying in {delay:.1f}s..."
@@ -212,17 +205,14 @@ class BronzeToSilverETL:
 
         score = 0.0
 
-        # Required fields: 40% of score
         for field in required_fields:
             if record.get(field) and str(record.get(field)).strip():
                 score += 0.2
 
-        # High value optional fields: 40% of score
         for field in optional_high_value:
             if record.get(field) and str(record.get(field)).strip():
                 score += 0.1
 
-        # Medium value optional fields: 20% of score
         for field in optional_medium_value:
             if field in record and record[field] is not None:
                 score += 0.067
@@ -244,14 +234,11 @@ class BronzeToSilverETL:
             bronze_id = bronze_track['id']
             raw_json = bronze_track['raw_json']
 
-            # raw_json should already be a dict (via JSONB codec)
             if not isinstance(raw_json, dict):
                 logger.error(f"Bronze track {bronze_id}: raw_json is not a dict: {type(raw_json)}")
                 self.stats['errors'] += 1
                 return None
 
-            # Extract and validate required fields from raw_json
-            # Support multiple field name variations from different scrapers
             artist_name = (
                 raw_json.get('artist_name') or
                 raw_json.get('artist') or
@@ -272,10 +259,8 @@ class BronzeToSilverETL:
                 self.stats['skipped_invalid'] += 1
                 return None
 
-            # Calculate data quality score
             quality_score = self.calculate_data_quality_score(raw_json)
 
-            # Prepare enrichment metadata (preserve source lineage)
             enrichment_metadata = {
                 'bronze_source': bronze_track.get('source', 'unknown'),
                 'source_url': bronze_track.get('source_url'),
@@ -284,7 +269,6 @@ class BronzeToSilverETL:
                 'original_payload_keys': list(raw_json.keys())
             }
 
-            # Extract optional enriched fields from raw_json
             spotify_id = raw_json.get('spotify_id') or raw_json.get('spotify', {}).get('id')
             isrc = raw_json.get('isrc')
             duration_ms = raw_json.get('duration_ms') or raw_json.get('duration')
@@ -296,7 +280,6 @@ class BronzeToSilverETL:
             danceability = raw_json.get('danceability')
             release_date_str = raw_json.get('release_date')
 
-            # Parse release_date if present
             release_date = None
             if release_date_str:
                 try:
@@ -307,7 +290,6 @@ class BronzeToSilverETL:
                 except (ValueError, AttributeError):
                     logger.debug(f"Could not parse release_date: {release_date_str}")
 
-            # Create silver enriched track
             silver_track_id = await conn.fetchval("""
                 INSERT INTO silver_enriched_tracks (
                     bronze_id,
@@ -357,9 +339,7 @@ class BronzeToSilverETL:
                 datetime.now()
             )
 
-            # Track the mapping for later lookups
             self.bronze_to_silver_track_map[bronze_id] = silver_track_id
-            # Also create name-based lookup for transition creation
             track_key = f"{artist_name.lower()}|||{track_title.lower()}"
             self.track_name_to_silver_id[track_key] = silver_track_id
 
@@ -400,7 +380,6 @@ class BronzeToSilverETL:
                 self.stats['errors'] += 1
                 return None
 
-            # Extract playlist metadata
             playlist_name = (
                 raw_json.get('playlist_name') or
                 raw_json.get('name') or
@@ -421,7 +400,6 @@ class BronzeToSilverETL:
                 ''
             ).strip()
 
-            # Parse event_date
             event_date = bronze_playlist.get('event_date')
             if not event_date and raw_json.get('event_date'):
                 try:
@@ -431,11 +409,9 @@ class BronzeToSilverETL:
                 except (ValueError, AttributeError):
                     logger.debug(f"Could not parse event_date: {raw_json.get('event_date')}")
 
-            # Calculate data quality
             quality_score = self.calculate_data_quality_score(raw_json)
             validation_status = 'valid' if quality_score >= 0.7 else 'warning' if quality_score >= 0.4 else 'needs_review'
 
-            # Prepare enrichment metadata
             enrichment_metadata = {
                 'bronze_source': bronze_playlist.get('source', 'unknown'),
                 'source_url': bronze_playlist.get('source_url'),
@@ -443,11 +419,9 @@ class BronzeToSilverETL:
                 'scraped_at': bronze_playlist.get('scraped_at', datetime.now()).isoformat() if isinstance(bronze_playlist.get('scraped_at'), datetime) else str(bronze_playlist.get('scraped_at'))
             }
 
-            # Extract tracks array from raw_json
             tracks_array = raw_json.get('tracks', [])
             track_count = len(tracks_array) if isinstance(tracks_array, list) else raw_json.get('track_count', 0)
 
-            # Create silver enriched playlist
             silver_playlist_id = await conn.fetchval("""
                 INSERT INTO silver_enriched_playlists (
                     bronze_id,
@@ -479,12 +453,10 @@ class BronzeToSilverETL:
                 json.dumps(enrichment_metadata)
             )
 
-            # Track the mapping
             self.bronze_to_silver_playlist_map[bronze_id] = silver_playlist_id
             self.stats['playlists_created'] += 1
             self.stats['bronze_playlists_processed'] += 1
 
-            # Process tracks array (if present)
             if isinstance(tracks_array, list) and len(tracks_array) > 0:
                 await self._process_playlist_tracks(conn, silver_playlist_id, tracks_array, bronze_id)
 
@@ -523,7 +495,6 @@ class BronzeToSilverETL:
                     logger.debug(f"Skipping non-dict track at position {idx} in playlist {bronze_playlist_id}")
                     continue
 
-                # Extract track info
                 artist = (
                     track_data.get('artist_name') or
                     track_data.get('artist') or
@@ -541,15 +512,12 @@ class BronzeToSilverETL:
                     logger.debug(f"Skipping track at position {idx}: missing artist or title")
                     continue
 
-                # Position from track_data or array index
                 position = track_data.get('position', idx + 1)
 
-                # Look up or create silver track ID
                 track_key = f"{artist.lower()}|||{title.lower()}"
                 silver_track_id = self.track_name_to_silver_id.get(track_key)
 
                 if not silver_track_id:
-                    # Track not yet in silver layer - try to find by name
                     silver_track_id = await conn.fetchval("""
                         SELECT id FROM silver_enriched_tracks
                         WHERE LOWER(artist_name) = $1 AND LOWER(track_title) = $2
@@ -557,7 +525,6 @@ class BronzeToSilverETL:
                     """, artist.lower(), title.lower())
 
                 if not silver_track_id:
-                    # Create silver track on-the-fly from playlist track data
                     logger.debug(f"Creating silver track on-the-fly: {artist} - {title}")
                     silver_track_id = await conn.fetchval("""
                         INSERT INTO silver_enriched_tracks (
@@ -578,7 +545,6 @@ class BronzeToSilverETL:
                     self.track_name_to_silver_id[track_key] = silver_track_id
                     self.stats['tracks_created'] += 1
 
-                # Create playlist-track junction entry
                 await conn.execute("""
                     INSERT INTO silver_playlist_tracks (
                         playlist_id,
@@ -589,14 +555,13 @@ class BronzeToSilverETL:
                 """, silver_playlist_id, silver_track_id, position)
                 self.stats['playlist_tracks_created'] += 1
 
-                # Create track transition (edge) from previous track to current track
                 if previous_silver_track_id and previous_silver_track_id != silver_track_id:
                     await self._create_track_transition(
                         conn,
                         previous_silver_track_id,
                         silver_track_id,
                         silver_playlist_id,
-                        position - 1  # Previous position
+                        position - 1
                     )
 
                 previous_silver_track_id = silver_track_id
@@ -624,12 +589,11 @@ class BronzeToSilverETL:
             position: Position in playlist where transition occurs
         """
         try:
-            # Filter out self-loops
+            # See ADR-077: skip self-loop track transitions
             if from_track_id == to_track_id:
                 logger.debug(f"Skipping self-loop transition: {from_track_id} → {to_track_id}")
                 return
 
-            # Create or update transition
             await conn.execute("""
                 INSERT INTO silver_track_transitions (
                     from_track_id,
@@ -678,7 +642,6 @@ class BronzeToSilverETL:
             logger.info("⚠️ DRY RUN MODE - No database writes will occur")
 
         async with self.pool.acquire() as conn:
-            # Phase 1: Process bronze_scraped_tracks
             logger.info("Phase 1: Processing bronze_scraped_tracks...")
             tracks_query = """
                 SELECT id, source, source_url, source_track_id, scraper_version,
@@ -695,13 +658,11 @@ class BronzeToSilverETL:
             bronze_tracks = await conn.fetch(tracks_query)
             logger.info(f"Found {len(bronze_tracks)} bronze track records")
 
-            # Process bronze tracks
             for bronze_track in bronze_tracks:
                 await self.process_bronze_track(conn, dict(bronze_track))
 
             logger.info(f"✅ Processed {self.stats['bronze_tracks_processed']} bronze tracks → {self.stats['tracks_created']} silver tracks")
 
-            # Phase 2: Process bronze_scraped_playlists
             logger.info("Phase 2: Processing bronze_scraped_playlists...")
             playlists_query = """
                 SELECT id, source, source_url, source_playlist_id, scraper_version,
@@ -718,7 +679,6 @@ class BronzeToSilverETL:
             bronze_playlists = await conn.fetch(playlists_query)
             logger.info(f"Found {len(bronze_playlists)} bronze playlist records")
 
-            # Process bronze playlists (includes track transitions derivation)
             for bronze_playlist in bronze_playlists:
                 await self.process_bronze_playlist(conn, dict(bronze_playlist))
 
@@ -751,7 +711,6 @@ async def main_async(args):
         await etl.connect()
         stats = await etl.run(limit=args.limit)
 
-        # Return exit code based on errors
         if stats['errors'] > 0:
             logger.warning(f"ETL completed with {stats['errors']} errors")
             return 1

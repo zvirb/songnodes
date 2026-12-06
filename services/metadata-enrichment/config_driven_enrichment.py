@@ -23,7 +23,6 @@ from config_loader import EnrichmentConfigLoader
 
 logger = structlog.get_logger(__name__)
 
-# Prometheus metrics for provider usage
 provider_field_usage = Counter(
     'enrichment_provider_field_usage_total',
     'Provider usage per metadata field',
@@ -58,7 +57,6 @@ class ConfigDrivenEnricher:
         self.config_loader = config_loader
         self.api_clients = api_clients
 
-        # Field extractor mapping (provider name + field -> method)
         self.field_extractors = self._build_field_extractors()
 
     def _build_field_extractors(self) -> Dict[Tuple[str, str], callable]:
@@ -70,7 +68,6 @@ class ConfigDrivenEnricher:
         """
         extractors = {}
 
-        # Spotify extractors
         if 'spotify' in self.api_clients:
             client = self.api_clients['spotify']
             extractors.update({
@@ -83,7 +80,6 @@ class ConfigDrivenEnricher:
                 ('spotify', 'track_title'): lambda data: data.get('name'),
             })
 
-        # MusicBrainz extractors
         if 'musicbrainz' in self.api_clients:
             extractors.update({
                 ('musicbrainz', 'musicbrainz_id'): lambda data: data.get('id'),
@@ -94,7 +90,6 @@ class ConfigDrivenEnricher:
                 ('musicbrainz', 'duration_ms'): lambda data: data.get('length'),
             })
 
-        # Beatport extractors
         if 'beatport' in self.api_clients:
             extractors.update({
                 ('beatport', 'beatport_id'): lambda data: data.get('id'),
@@ -104,7 +99,6 @@ class ConfigDrivenEnricher:
                 ('beatport', 'release_date'): lambda data: data.get('publish_date'),
             })
 
-        # AcousticBrainz extractors
         if 'acousticbrainz' in self.api_clients:
             extractors.update({
                 ('acousticbrainz', 'bpm'): lambda data: data.get('rhythm', {}).get('bpm'),
@@ -113,13 +107,11 @@ class ConfigDrivenEnricher:
                 ('acousticbrainz', 'danceability'): lambda data: data.get('highlevel', {}).get('danceability', {}).get('probability'),
             })
 
-        # Last.fm extractors
         if 'lastfm' in self.api_clients:
             extractors.update({
                 ('lastfm', 'genre'): lambda data: self._extract_lastfm_genre(data),
             })
 
-        # Discogs extractors
         if 'discogs' in self.api_clients:
             extractors.update({
                 ('discogs', 'discogs_id'): lambda data: data.get('id'),
@@ -144,13 +136,11 @@ class ConfigDrivenEnricher:
         Returns:
             Dictionary with enriched metadata and provenance tracking
         """
-        # Reload config if stale (hot-reload support)
         await self.config_loader.reload_if_stale()
 
         enriched_metadata = {}
-        provenance = {}  # Track which provider supplied which field
+        provenance = {}
 
-        # Get all configured fields
         configured_fields = self.config_loader.get_all_configured_fields()
 
         logger.info(
@@ -160,14 +150,12 @@ class ConfigDrivenEnricher:
         )
 
         for field_name in configured_fields:
-            # Get waterfall priorities for this field
             priorities = self.config_loader.get_providers_for_field(field_name)
 
             if not priorities:
                 logger.debug(f"No providers configured for field: {field_name}")
                 continue
 
-            # Try each provider in priority order
             for priority_idx, (provider_name, min_confidence) in enumerate(priorities, start=1):
                 try:
                     value, confidence = await self._extract_field_from_provider(
@@ -177,7 +165,6 @@ class ConfigDrivenEnricher:
                         existing_data=existing_data
                     )
 
-                    # Track waterfall position usage
                     provider_waterfall_position.labels(
                         provider=provider_name,
                         field=field_name,
@@ -185,7 +172,6 @@ class ConfigDrivenEnricher:
                     ).inc()
 
                     if value is not None and confidence >= min_confidence:
-                        # Success! Accept this value
                         enriched_metadata[field_name] = value
                         provenance[field_name] = {
                             'provider': provider_name,
@@ -194,7 +180,6 @@ class ConfigDrivenEnricher:
                             'timestamp': datetime.utcnow().isoformat()
                         }
 
-                        # Track successful provider usage
                         provider_field_usage.labels(
                             provider=provider_name,
                             field=field_name,
@@ -205,23 +190,19 @@ class ConfigDrivenEnricher:
                             f"✓ {field_name} enriched from {provider_name}",
                             confidence=confidence,
                             priority=priority_idx,
-                            value=str(value)[:50]  # Truncate for logging
+                            value=str(value)[:50]
                         )
 
-                        # Stop waterfall - we have a good value
                         break
 
                     elif value is not None:
-                        # Value exists but confidence too low
                         logger.debug(
                             f"⚠ {field_name} from {provider_name} has low confidence",
                             confidence=confidence,
                             min_required=min_confidence,
                             priority=priority_idx
                         )
-                        # Continue to next provider
 
-                    # Track failed provider usage
                     provider_field_usage.labels(
                         provider=provider_name,
                         field=field_name,
@@ -234,26 +215,23 @@ class ConfigDrivenEnricher:
                         error=str(e),
                         priority=priority_idx
                     )
-                    # Continue to next provider
                     provider_field_usage.labels(
                         provider=provider_name,
                         field=field_name,
                         success='error'
                     ).inc()
 
-            # Log if waterfall exhausted without success
             if field_name not in enriched_metadata:
                 logger.info(
                     f"✗ {field_name} waterfall exhausted - no acceptable value found",
                     providers_tried=len(priorities)
                 )
 
-        # Add provenance to metadata
         enriched_metadata['_provenance'] = provenance
 
         logger.info(
             "Configuration-driven enrichment completed",
-            fields_enriched=len(enriched_metadata) - 1,  # -1 for _provenance
+            fields_enriched=len(enriched_metadata) - 1,
             total_fields=len(configured_fields),
             success_rate=f"{(len(enriched_metadata) - 1) / len(configured_fields) * 100:.1f}%"
         )
@@ -285,18 +263,15 @@ class ConfigDrivenEnricher:
             logger.warning(f"Provider {provider_name} not available (no client)")
             return None, 0.0
 
-        # Check if we already have data from this provider
         provider_data = None
         if existing_data and provider_name in existing_data:
             provider_data = existing_data[provider_name]
         else:
-            # Fetch data from provider
             provider_data = await self._fetch_from_provider(provider_name, client, task)
 
         if not provider_data:
             return None, 0.0
 
-        # Extract field using configured extractor
         extractor_key = (provider_name, field_name)
         extractor = self.field_extractors.get(extractor_key)
 
@@ -307,7 +282,6 @@ class ConfigDrivenEnricher:
         try:
             value = extractor(provider_data)
 
-            # Calculate confidence (simplified - could be more sophisticated)
             confidence = self._calculate_field_confidence(
                 provider_name,
                 field_name,
@@ -343,7 +317,6 @@ class ConfigDrivenEnricher:
         """
         try:
             if provider_name == 'spotify':
-                # Try ID-based lookup first
                 if task.existing_spotify_id:
                     return await client.get_track_by_id(task.existing_spotify_id)
                 elif task.existing_isrc:
@@ -402,10 +375,9 @@ class ConfigDrivenEnricher:
         if value is None:
             return 0.0
 
-        # Base confidence by provider (could be loaded from config)
         provider_base_confidence = {
             'spotify': 0.95,
-            'beatport': 0.98,  # Beatport is very accurate for EDM
+            'beatport': 0.98,
             'musicbrainz': 0.90,
             'acousticbrainz': 0.75,
             'lastfm': 0.70,
@@ -414,21 +386,15 @@ class ConfigDrivenEnricher:
 
         base = provider_base_confidence.get(provider_name, 0.60)
 
-        # Adjust based on match quality indicators
         if provider_name == 'spotify' and provider_data.get('external_ids', {}).get('isrc'):
-            # ISRC match = very high confidence
             base = min(1.0, base + 0.05)
 
-        # Could add more sophisticated confidence calculation here
-        # - Fuzzy match score
-        # - Data completeness
-        # - Historical provider accuracy
 
         return round(base, 2)
 
     def _extract_spotify_genre(self, data: Dict) -> Optional[str]:
         """Extract genre from Spotify data"""
-        # Spotify doesn't provide genre at track level, but at artist level
+        # See ADR-087: Spotify exposes genres at artist level rather than track level
         artists = data.get('artists', [])
         if artists and 'genres' in artists[0]:
             genres = artists[0]['genres']
@@ -439,6 +405,5 @@ class ConfigDrivenEnricher:
         """Extract genre from Last.fm tags"""
         tags = data.get('toptags', {}).get('tag', [])
         if tags:
-            # Return the most popular tag as genre
             return tags[0].get('name') if isinstance(tags, list) else tags.get('name')
         return None

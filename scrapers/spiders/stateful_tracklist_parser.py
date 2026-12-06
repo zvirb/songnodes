@@ -75,18 +75,16 @@ class StatefulTracklistParser:
     Maintains context across lines to correctly group primary tracks with their components.
     """
 
-    # Component indicators (w/, +, vs. at start of line)
     COMPONENT_PATTERNS = [
-        r'^\s*w/\s+',           # "w/ Artist - Track"
-        r'^\s*\+\s+',           # "+ Artist - Track"
-        r'^\s*vs\.?\s+',        # "vs. Artist - Track"
-        r'^\s*with\s+',         # "with Artist - Track"
+        r'^\s*w/\s+',
+        r'^\s*\+\s+',
+        r'^\s*vs\.?\s+',
+        r'^\s*with\s+',
     ]
 
-    # Primary track indicators (timestamp, track number)
     PRIMARY_PATTERNS = [
-        r'^\s*\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*(.+)',  # [0:00] or 0:00 timestamp
-        r'^\s*(\d{1,3})\.?\s+(.+)',                       # 1. or 1 track number
+        r'^\s*\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*(.+)',
+        r'^\s*(\d{1,3})\.?\s+(.+)',
     ]
 
     def __init__(self):
@@ -109,18 +107,14 @@ class StatefulTracklistParser:
             if not line:
                 continue
 
-            # Check if this is a component track
             if self._is_component_line(line):
                 self._add_component(line)
-            # Check if this is a primary track
             elif self._is_primary_track_line(line):
                 self._add_primary_track(line)
             else:
-                # Ambiguous line - try to parse as primary track if no current entry exists
                 if self.current_entry is None:
                     self._add_primary_track(line, timestamp=None)
 
-        # Push final entry
         if self.current_entry and self.current_entry.primary_track:
             self.entries.append(self.current_entry.to_dict())
 
@@ -142,39 +136,32 @@ class StatefulTracklistParser:
 
     def _extract_timestamp_and_track(self, line: str) -> tuple:
         """Extract timestamp/number and remaining track string"""
-        # Try timestamp patterns first
         for pattern in self.PRIMARY_PATTERNS:
             match = re.match(pattern, line)
             if match:
-                indicator = match.group(1)  # Timestamp or track number
+                indicator = match.group(1)
                 track_string = match.group(2).strip()
                 return indicator, track_string
 
-        # No indicator found
         return None, line
 
     def _add_primary_track(self, line: str, timestamp: Optional[str] = None):
         """Add a new primary track entry"""
-        # Push previous entry if it exists
         if self.current_entry and self.current_entry.primary_track:
             self.entries.append(self.current_entry.to_dict())
 
-        # Extract timestamp and track string
         if timestamp is None:
             timestamp, track_string = self._extract_timestamp_and_track(line)
         else:
             track_string = line
 
-        # Parse track string
         parsed = parse_track_string(track_string)
 
-        # Skip if parsing failed (e.g., "ID - ID")
         if parsed is None:
             logger.debug(f"Skipped unidentified track: {track_string}")
             self.current_entry = None
             return
 
-        # Create new entry
         self.position_counter += 1
         self.current_entry = TrackEntry(
             position=self.position_counter,
@@ -190,14 +177,12 @@ class StatefulTracklistParser:
             logger.warning(f"Component track without primary track: {line}")
             return
 
-        # Remove component indicator
         component_type = None
         clean_line = line
 
         for pattern in self.COMPONENT_PATTERNS:
             match = re.match(pattern, line, re.IGNORECASE)
             if match:
-                # Determine component type from indicator
                 indicator = match.group(0).strip().lower()
                 if 'w/' in indicator or 'with' in indicator:
                     component_type = 'mashup_component'
@@ -209,14 +194,12 @@ class StatefulTracklistParser:
                 clean_line = line[match.end():].strip()
                 break
 
-        # Parse component track
         parsed = parse_track_string(clean_line)
 
         if parsed is None:
             logger.debug(f"Skipped unidentified component: {clean_line}")
             return
 
-        # Detect component subtype from track name (Acappella, Instrumental, etc.)
         track_name_lower = parsed['track_name'].lower()
         if 'acappella' in track_name_lower or 'acapella' in track_name_lower:
             component_subtype = 'acappella'
@@ -227,7 +210,6 @@ class StatefulTracklistParser:
         else:
             component_subtype = component_type or 'component'
 
-        # Add to current entry
         component_data = {
             "type": component_subtype,
             "track": parsed
@@ -263,7 +245,6 @@ def parse_tracklist_with_state(lines: List[str]) -> List[Dict]:
     return parser.parse_tracklist(lines)
 
 
-# Test cases
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG)
 
@@ -271,7 +252,6 @@ if __name__ == "__main__":
     print("STATEFUL TRACKLIST PARSER TESTS")
     print("=" * 70)
 
-    # Test 1: Simple tracklist with components
     test_lines_1 = [
         "1. [0:00] Anyma & Adam Sellouk ft. Carly Gibert - Consciousness",
         "   w/ Dave & Central Cee - Sprinter (Acappella)",
@@ -292,7 +272,6 @@ if __name__ == "__main__":
             for comp in entry['components']:
                 print(f"    └─ ({comp['type']}) {comp['track']['track_name']}")
 
-    # Test 2: Tracklist without components
     test_lines_2 = [
         "[0:00] Artist 1 - Track 1",
         "[3:00] Artist 2 - Track 2",
@@ -307,7 +286,6 @@ if __name__ == "__main__":
     for entry in entries_2:
         print(f"  {entry['timestamp']}: {entry['primary_track']['track_name']}")
 
-    # Test 3: Mixed format
     test_lines_3 = [
         "1. Deadmau5 - Strobe",
         "   vs. Kaskade - 4 AM",

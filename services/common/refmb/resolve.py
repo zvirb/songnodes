@@ -29,7 +29,7 @@ from .settings import read_dump_id
 
 _UUID = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
 
-# isrc.isrc is char(12). A text parameter does not use the index; ::bpchar does.
+# See ADR-083: cast ISRC parameter to bpchar so char(12) index is used
 ISRC_SQL = """
 SELECT r.id, r.gid::text AS mbid, r.name AS title, ac.name AS artist, r.length AS duration_ms
 FROM ref_mb.isrc i
@@ -38,8 +38,7 @@ JOIN ref_mb.artist_credit ac ON ac.id = r.artist_credit
 WHERE i.isrc = $1::bpchar
 """
 
-# sn_cmd_lookup is CREATE INDEX ... ON canonical_musicbrainz_data (combined_lookup).
-# The key is combined_lookup() in Python (unidecode), not an expression over recording.
+# See ADR-083: sn_cmd_lookup indexes Python combined_lookup values rather than SQL expression
 CANONICAL_SQL = """
 /* sn_cmd_lookup: canonical_musicbrainz_data (combined_lookup) */
 SELECT NULL::int AS id, recording_mbid::text AS mbid, recording_name AS title,
@@ -50,8 +49,7 @@ ORDER BY score DESC
 LIMIT 5
 """
 
-# sn_ac_trgm is the only trigram index: artist_credit (lower(ref_mb.musicbrainz_unaccent(name))).
-# artist_id below is artist_credit.id. The % operator uses pg_trgm.similarity_threshold.
+# See ADR-083: sn_ac_trgm trigram index targets unaccented lowercase artist_credit names
 FUZZY_ARTIST_SQL = """
 /* sn_ac_trgm: artist_credit (lower(ref_mb.musicbrainz_unaccent(name))) */
 SELECT ac.id AS artist_id,
@@ -74,7 +72,7 @@ ORDER BY lower(ref_mb.musicbrainz_unaccent(r.name)) <-> lower(ref_mb.musicbrainz
 LIMIT 20
 """
 
-# Compare uuid to uuid. Casting the column to text seq-scans and exceeds the 2 s statement timeout.
+# See ADR-083: compare uuid = uuid because text cast seq-scans past 2s statement timeout
 GID_REDIRECT_SQL = """
 /* recording_gid_redirect_pkey */
 SELECT g.gid::text AS old_gid, r.id, r.gid::text AS mbid, r.name AS title, ac.name AS artist, r.length AS duration_ms
@@ -113,8 +111,7 @@ WHERE t.recording = $1
 LIMIT 40
 """
 
-# CC0 genre vocabulary via l_genre_release_group (entity0 = genre, entity1 = release group).
-# recording_tag is non-commercial and is not queried. The link table may be absent.
+# See ADR-083: query CC0 l_genre_release_group only; recording_tag is non-commercial
 GENRE_SQL = """
 SELECT DISTINCT g.name
 FROM ref_mb.track t
@@ -245,7 +242,7 @@ def _uuid_list(mbids: Sequence[Any]) -> list:
 class MusicBrainzResolver:
     def __init__(self, conn: Any, dump_version: Optional[str] = None):
         self.conn = conn
-        # None means resolve it from load_manifest or MB_LOCAL_DUMP_ID on the first match.
+        # See ADR-083: resolve dump_id lazily from load_manifest or MB_LOCAL_DUMP_ID
         self._dump_override = dump_version
         self._dump_cached: Optional[str] = None
         self._dump_resolved = False
@@ -394,7 +391,7 @@ class MusicBrainzResolver:
         rows = await self._decorate(await self._fetch(CANONICAL_SQL, key))
         if not rows:
             return None
-        # The dump is already one preferred row per lookup; disagreeing MBIDs stay in review.
+        # See ADR-083: conflicting preferred MBIDs and fuzzy matches always require review
         unique = []
         seen = set()
         for row in rows:
@@ -425,7 +422,6 @@ class MusicBrainzResolver:
         decorated = await self._decorate([recording])
         if not decorated:
             return None
-        # Always review. confidence_bucket() also forces this for method 'fuzzy'.
         return await self._finish('fuzzy', 'review', decorated[0], decorated, variant='artist_trgm',
                                   artist_sim=artist_sim, title_sim=title_sim)
 
@@ -459,8 +455,7 @@ class MusicBrainzResolver:
         rows = await self._fetch(GID_REDIRECT_SQL, ids)
         if not rows:
             rows = await self._fetch(RECORDING_BY_GID_SQL, mbid)
-            # A current gid is not a new match; only a redirect (or a gid that canonicalises
-            # to a different recording) is this tier.
+            # See ADR-083: redirect tier requires canonical gid change away from current gid
             decorated = await self._decorate(rows)
             if not decorated or decorated[0].canonical == mbid:
                 return None

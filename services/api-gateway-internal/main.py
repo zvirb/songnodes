@@ -25,7 +25,6 @@ from pydantic import BaseModel, Field
 import redis
 from prometheus_client import make_asgi_app
 
-# OpenTelemetry imports
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -35,7 +34,7 @@ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.requests import RequestsInstrumentor
 from opentelemetry.trace import Status, StatusCode
 
-# Add parent directory to path for imports
+# See ADR-046: add services parent to sys.path for common imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common.secrets_manager import get_redis_config, get_api_keys
 from common.api_gateway import CacheManager, RateLimiter, CircuitBreaker
@@ -44,14 +43,10 @@ from adapters import (
     SpotifyAdapter,
     MusicBrainzAdapter,
     LastFMAdapter,
-    # BeatportAdapter,      # TODO: Refactor to use unified clients
-    # DiscogsAdapter,       # TODO: Refactor to use unified clients
-    # AcousticBrainzAdapter # TODO: Refactor to use unified clients
 )
 
 logger = structlog.get_logger(__name__)
 
-# Global instances
 redis_client: Optional[redis.Redis] = None
 cache_manager: Optional[CacheManager] = None
 rate_limiter: Optional[RateLimiter] = None
@@ -64,36 +59,28 @@ def initialize_tracing():
     """Initialize OpenTelemetry tracing with Tempo backend."""
     global tracer
 
-    # Get Tempo endpoint from environment
     tempo_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://tempo:4317")
 
-    # Create resource identifying this service
     resource = Resource.create({
         "service.name": "api-gateway-internal",
         "service.version": "1.0.0",
         "deployment.environment": os.getenv("ENVIRONMENT", "production")
     })
 
-    # Create tracer provider
     tracer_provider = TracerProvider(resource=resource)
 
-    # Configure OTLP exporter (gRPC to Tempo)
     otlp_exporter = OTLPSpanExporter(
         endpoint=tempo_endpoint,
-        insecure=True  # Use insecure for internal network
+        insecure=True  # See ADR-046: internal Tempo gRPC uses plaintext
     )
 
-    # Add batch span processor for efficient export
     span_processor = BatchSpanProcessor(otlp_exporter)
     tracer_provider.add_span_processor(span_processor)
 
-    # Set global tracer provider
     trace.set_tracer_provider(tracer_provider)
 
-    # Get tracer for this module
     tracer = trace.get_tracer(__name__)
 
-    # Auto-instrument FastAPI and requests
     RequestsInstrumentor().instrument()
 
     logger.info(
@@ -119,7 +106,6 @@ async def warm_cache():
     with tracer.start_as_current_span("cache_warming") as span:
         warmed_count = 0
 
-        # Popular artists to warm cache with
         popular_queries = [
             {"artist": "Deadmau5", "title": "Strobe"},
             {"artist": "Daft Punk", "title": "One More Time"},
@@ -132,7 +118,6 @@ async def warm_cache():
 
         logger.info("Starting cache warming", query_count=len(popular_queries))
 
-        # Warm Spotify cache if available
         if "spotify" in adapters:
             spotify = adapters["spotify"]
             for query in popular_queries:
@@ -174,10 +159,8 @@ async def lifespan(app: FastAPI):
 
     logger.info("Initializing API Gateway with unified common/api_gateway library")
 
-    # Initialize OpenTelemetry tracing
     tracer = initialize_tracing()
 
-    # Initialize Redis
     redis_config = get_redis_config()
     redis_client = redis.Redis(
         host=redis_config["host"],
@@ -186,32 +169,25 @@ async def lifespan(app: FastAPI):
         decode_responses=True
     )
 
-    # Test Redis connection
     redis_client.ping()
     logger.info("✅ Redis connection established")
 
-    # Initialize unified components from common/api_gateway
     cache_manager = CacheManager(redis_client)
     rate_limiter = RateLimiter()
 
-    # Configure provider-specific rate limits
-    rate_limiter.configure_provider("spotify", rate=10.0, capacity=10)  # 10 req/sec
-    rate_limiter.configure_provider("musicbrainz", rate=1.0, capacity=1)  # 1 req/sec (strict)
-    rate_limiter.configure_provider("lastfm", rate=5.0, capacity=5)  # 5 req/sec
+    rate_limiter.configure_provider("spotify", rate=10.0, capacity=10)
+    rate_limiter.configure_provider("musicbrainz", rate=1.0, capacity=1)  # See ADR-046: MusicBrainz enforces a strict 1 req/s limit
+    rate_limiter.configure_provider("lastfm", rate=5.0, capacity=5)
 
     logger.info("✅ Initialized CacheManager and RateLimiter from common.api_gateway")
 
-    # Create circuit breakers for each provider
     circuit_breakers["spotify"] = CircuitBreaker(name="spotify", failure_threshold=5, timeout=60)
     circuit_breakers["musicbrainz"] = CircuitBreaker(name="musicbrainz", failure_threshold=5, timeout=60)
     circuit_breakers["lastfm"] = CircuitBreaker(name="lastfm", failure_threshold=5, timeout=60)
     logger.info("✅ Created circuit breakers for all providers")
 
-    # Load API keys
     api_keys = get_api_keys()
 
-    # Initialize unified adapters with shared components
-    # Spotify
     if api_keys.get("spotify_client_id"):
         adapters["spotify"] = SpotifyAdapter(
             client_id=api_keys["spotify_client_id"],
@@ -222,7 +198,6 @@ async def lifespan(app: FastAPI):
         )
         logger.info("✅ Spotify adapter initialized with unified client")
 
-    # MusicBrainz
     adapters["musicbrainz"] = MusicBrainzAdapter(
         user_agent=os.getenv("MUSICBRAINZ_USER_AGENT", "SongNodes/1.0 (https://songnodes.com)"),
         cache_manager=cache_manager,
@@ -231,7 +206,6 @@ async def lifespan(app: FastAPI):
     )
     logger.info("✅ MusicBrainz adapter initialized with unified client")
 
-    # Last.fm
     if api_keys.get("lastfm_api_key"):
         adapters["lastfm"] = LastFMAdapter(
             api_key=api_keys["lastfm_api_key"],
@@ -248,23 +222,20 @@ async def lifespan(app: FastAPI):
         implementation="common/api_gateway"
     )
 
-    # Warm cache with popular queries
     try:
         await warm_cache()
     except Exception as e:
         logger.error("Cache warming failed", error=str(e))
-        # Don't fail startup if cache warming fails
+        # See ADR-046: cache warming failures must not block service startup
 
     yield
 
-    # Cleanup
     logger.info("Shutting down API Gateway")
 
     if redis_client:
         redis_client.close()
 
 
-# Create FastAPI app
 app = FastAPI(
     title="API Integration Gateway",
     description="Centralized gateway for external API interactions with distributed tracing",
@@ -272,16 +243,12 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Auto-instrument FastAPI with OpenTelemetry
-# This will create spans for all HTTP requests automatically
 FastAPIInstrumentor.instrument_app(app)
 
-# Mount Prometheus metrics
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
 
 
-# Request/Response models
 class SearchQuery(BaseModel):
     """Search query parameters."""
     artist: str = Field(..., description="Artist name")
@@ -294,7 +261,6 @@ class TrackQuery(BaseModel):
     track_id: str = Field(..., description="Track ID")
 
 
-# Dependency to get adapter
 def get_adapter(provider: str):
     """Get adapter for provider."""
     if provider not in adapters:
@@ -309,10 +275,8 @@ def get_adapter(provider: str):
 async def health_check():
     """Health check endpoint."""
     try:
-        # Check Redis
         redis_client.ping()
 
-        # Get circuit breaker states from unified clients
         breaker_states = {}
         for provider_name, adapter in adapters.items():
             if hasattr(adapter, 'client') and hasattr(adapter.client, 'circuit_breaker'):
@@ -349,9 +313,7 @@ async def unified_search(
     """
     adapter = get_adapter(provider)
 
-    # Create custom span for this search operation
     with tracer.start_as_current_span("api_search") as span:
-        # Add contextual attributes to span
         span.set_attribute("provider", provider)
         span.set_attribute("artist", query.artist)
         span.set_attribute("title", query.title)
@@ -359,7 +321,6 @@ async def unified_search(
         span.set_attribute("priority", priority)
 
         try:
-            # Route to appropriate adapter method
             if provider == "spotify":
                 results = await adapter.search_track(
                     artist=query.artist,
@@ -367,7 +328,6 @@ async def unified_search(
                     limit=query.limit
                 )
             elif provider == "musicbrainz":
-                # MusicBrainz uses different search pattern
                 results = []
             elif provider == "lastfm":
                 results = await adapter.get_track_info(
@@ -390,7 +350,6 @@ async def unified_search(
                     detail=f"Search not supported for provider: {provider}"
                 )
 
-            # Set span status to OK and add result count
             span.set_status(Status(StatusCode.OK))
             span.set_attribute("result_count", len(results) if isinstance(results, list) else 1)
 
@@ -401,7 +360,6 @@ async def unified_search(
             }
 
         except Exception as e:
-            # Set span status to ERROR
             span.set_status(Status(StatusCode.ERROR, str(e)))
             span.record_exception(e)
 

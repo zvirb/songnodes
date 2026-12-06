@@ -93,7 +93,6 @@ def test_no_mock_data_left_in_codebase():
 
     for s in strings_to_check:
         for d in directories:
-            # We skip tests directories to avoid matching our own test file or other tests
             try:
                 result = subprocess.run(
                     ["grep", "-r", s, d],
@@ -101,10 +100,7 @@ def test_no_mock_data_left_in_codebase():
                 )
                 output = result.stdout
 
-                # Filter out our test file if we ran it from root and somehow included tests
-                # But grep is only running on services/...
 
-                # It should find nothing
                 assert not output.strip(), f"Found '{s}' in {d}:\n{output}"
             except FileNotFoundError:
                 pass

@@ -19,7 +19,7 @@ FINISHED = datetime(2026, 11, 2, 3, 9, tzinfo=timezone.utc)
 def target(track_id, last_searched=None, **search):
     row = {'track_id': track_id, 'title': 'Strobe', 'artist': 'Deadmau5', 'priority': 'high',
            'last_searched': last_searched, 'playlists_found': 3, 'completion_percentage': 0}
-    # The LEFT JOIN LATERAL aggregate always yields one row: zero counts and nulls when no job matched.
+    # See ADR-066: mirror LEFT JOIN LATERAL contract (zero counts and nulls when unmatched)
     for name in target_tracks.SEARCH_JOB_COLUMNS:
         row[f'search_{name}'] = search.get(name, None if name in ('finished_at', 'last_error') else 0)
     return row

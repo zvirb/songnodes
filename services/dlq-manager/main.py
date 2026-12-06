@@ -31,22 +31,17 @@ from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTEN
 import sys
 from pathlib import Path
 
-# Add common module to path
+# See ADR-041: add services/ parent to sys.path for sibling common imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from common.secrets_manager import get_rabbitmq_config
 from rabbitmq_setup import RabbitMQSetup
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PROMETHEUS METRICS
-# ============================================================================
 
 dlq_messages_total = Gauge(
     'dlq_messages_total',
@@ -69,12 +64,8 @@ dlq_replay_total = Counter(
 dlq_message_age = Histogram(
     'dlq_message_age_seconds',
     'Age of messages in DLQ',
-    buckets=[60, 300, 900, 3600, 86400, 604800]  # 1m, 5m, 15m, 1h, 1d, 7d
+    buckets=[60, 300, 900, 3600, 86400, 604800]
 )
-
-# ============================================================================
-# PYDANTIC MODELS
-# ============================================================================
 
 class DLQMessage(BaseModel):
     """DLQ message representation"""
@@ -123,10 +114,6 @@ class ErrorGroup(BaseModel):
     first_seen: datetime
     last_seen: datetime
 
-
-# ============================================================================
-# DLQ MANAGER
-# ============================================================================
 
 class DLQManager:
     """Manages DLQ operations"""
@@ -187,26 +174,22 @@ class DLQManager:
         messages = []
 
         try:
-            # Use basic_get to peek at messages without consuming
+            # See ADR-041: peek DLQ messages via basic_get(auto_ack=False) and requeue via basic_nack
             for i in range(offset + limit):
                 method, properties, body = self.channel.basic_get(queue=queue, auto_ack=False)
 
                 if not method:
-                    break  # No more messages
+                    break
 
-                # Skip offset messages
                 if i < offset:
                     self.channel.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
                     continue
 
-                # Parse message
                 try:
                     payload = json.loads(body)
 
-                    # Extract headers
                     headers = properties.headers or {}
 
-                    # Create DLQ message
                     dlq_msg = DLQMessage(
                         message_id=properties.message_id or str(uuid.uuid4()),
                         correlation_id=properties.correlation_id,
@@ -223,7 +206,6 @@ class DLQManager:
 
                     messages.append(dlq_msg)
 
-                    # Re-queue message (non-destructive)
                     self.channel.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
 
                 except Exception as e:
@@ -242,33 +224,26 @@ class DLQManager:
             raise HTTPException(status_code=503, detail="Not connected to RabbitMQ")
 
         try:
-            # Get queue stats
             queue_stats = self.setup.get_queue_stats()
 
-            # Get sample messages for analysis
             messages = self.get_messages(limit=1000)
 
-            # Analyze error types
             by_error_type = {}
             by_service = {}
             oldest_age = None
             newest_age = None
 
             for msg in messages:
-                # Count by error type
                 by_error_type[msg.error_type] = by_error_type.get(msg.error_type, 0) + 1
 
-                # Count by service
                 by_service[msg.source_service] = by_service.get(msg.source_service, 0) + 1
 
-                # Track age
                 age = (datetime.utcnow() - msg.timestamp).total_seconds()
                 if oldest_age is None or age > oldest_age:
                     oldest_age = age
                 if newest_age is None or age < newest_age:
                     newest_age = age
 
-            # Update Prometheus metrics
             for queue, count in queue_stats.items():
                 dlq_messages_total.labels(queue=queue).set(count)
 
@@ -302,7 +277,6 @@ class DLQManager:
             raise HTTPException(status_code=503, detail="Not connected to RabbitMQ")
 
         try:
-            # Find message by ID
             found = False
 
             while True:
@@ -314,7 +288,6 @@ class DLQManager:
                 if properties.message_id == message_id:
                     found = True
 
-                    # Publish to retry queue
                     self.channel.basic_publish(
                         exchange='',
                         routing_key='enrichment.dlq.retry',
@@ -331,14 +304,12 @@ class DLQManager:
                         )
                     )
 
-                    # Acknowledge (remove from DLQ)
                     self.channel.basic_ack(delivery_tag=method.delivery_tag)
 
                     dlq_replay_total.labels(status='success').inc()
                     logger.info(f"✓ Replayed message {message_id}")
                     break
                 else:
-                    # Not the message we're looking for - re-queue
                     self.channel.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
 
             if not found:
@@ -408,13 +379,11 @@ class DLQManager:
                 if properties.message_id == message_id:
                     found = True
 
-                    # Acknowledge (remove from queue)
                     self.channel.basic_ack(delivery_tag=method.delivery_tag)
 
                     logger.warning(f"⚠ Deleted message {message_id} from DLQ")
                     break
                 else:
-                    # Not the message we're looking for - re-queue
                     self.channel.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
 
             if not found:
@@ -438,7 +407,6 @@ class DLQManager:
         try:
             messages = self.get_messages(limit=1000)
 
-            # Group by error type
             groups = {}
 
             for msg in messages:
@@ -453,17 +421,14 @@ class DLQManager:
                 group = groups[msg.error_type]
                 group['count'] += 1
 
-                # Keep first 5 message IDs as samples
                 if len(group['sample_messages']) < 5:
                     group['sample_messages'].append(msg.message_id)
 
-                # Update timestamps
                 if msg.timestamp < group['first_seen']:
                     group['first_seen'] = msg.timestamp
                 if msg.timestamp > group['last_seen']:
                     group['last_seen'] = msg.timestamp
 
-            # Convert to list
             error_groups = [
                 ErrorGroup(
                     error_type=error_type,
@@ -475,7 +440,6 @@ class DLQManager:
                 for error_type, data in groups.items()
             ]
 
-            # Sort by count (most common first)
             error_groups.sort(key=lambda x: x.count, reverse=True)
 
             return error_groups
@@ -496,11 +460,6 @@ class DLQManager:
             logger.warning(f"Error closing RabbitMQ connection: {e}")
 
 
-# ============================================================================
-# FASTAPI APPLICATION
-# ============================================================================
-
-# Global DLQ manager instance
 dlq_manager: Optional[DLQManager] = None
 
 
@@ -509,17 +468,14 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     global dlq_manager
 
-    # Startup
     logger.info("Starting DLQ Manager service...")
 
-    # Initialize RabbitMQ setup
     setup = RabbitMQSetup()
     if setup.connect():
         setup.setup_dlq_infrastructure()
         setup.verify_setup()
         setup.close()
 
-    # Initialize DLQ manager
     dlq_manager = DLQManager()
     if not dlq_manager.connect():
         logger.error("Failed to connect DLQ Manager to RabbitMQ")
@@ -528,7 +484,6 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Shutdown
     logger.info("Shutting down DLQ Manager service...")
     if dlq_manager:
         dlq_manager.close()
@@ -541,10 +496,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-
-# ============================================================================
-# API ENDPOINTS
-# ============================================================================
 
 @app.get("/health", status_code=status.HTTP_200_OK)
 async def health_check():

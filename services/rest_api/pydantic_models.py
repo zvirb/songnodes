@@ -17,9 +17,6 @@ from uuid import UUID
 import re
 
 
-# ============================================================================
-# ENUMS FOR CONTROLLED VOCABULARIES
-# ============================================================================
 
 class DataSource(str, Enum):
     """Valid data sources for tracking origin"""
@@ -73,22 +70,11 @@ class RemixType(str, Enum):
     REWORK = "rework"
     BOOTLEG = "bootleg"
     MASHUP = "mashup"
-    UNKNOWN = "unknown"  # For remixes where type cannot be determined
+    UNKNOWN = "unknown"
 
 
-# ============================================================================
-# NOTES ON VALIDATORS
-# ============================================================================
-# All validators have been updated to Pydantic V2 syntax:
-# - @validator → @field_validator with @classmethod
-# - @root_validator → @model_validator(mode='after')
-# - values parameter → info.data for field_validator
-# - cls parameter → self for model_validator
 
 
-# ============================================================================
-# ARTIST MODELS
-# ============================================================================
 
 class ArtistBase(BaseModel):
     """Base artist model with core fields"""
@@ -96,7 +82,6 @@ class ArtistBase(BaseModel):
     normalized_name: Optional[str] = None
     aliases: Optional[List[str]] = None
 
-    # External platform IDs
     spotify_id: Optional[str] = None
     apple_music_id: Optional[str] = None
     youtube_channel_id: Optional[str] = None
@@ -104,7 +89,6 @@ class ArtistBase(BaseModel):
     discogs_id: Optional[str] = None
     musicbrainz_id: Optional[str] = None
 
-    # Metadata
     genre_preferences: Optional[List[str]] = None
     country: Optional[str] = None
     is_verified: Optional[bool] = False
@@ -112,11 +96,9 @@ class ArtistBase(BaseModel):
     monthly_listeners: Optional[conint(ge=0)] = None
     popularity_score: Optional[confloat(ge=0, le=100)] = None
 
-    # System fields
     data_source: DataSource
     scrape_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Validators
     @field_validator('country')
     @classmethod
     def validate_country_code(cls, v):
@@ -147,12 +129,10 @@ class ArtistBase(BaseModel):
         """Prevent generic placeholder artist names (2025 best practices)"""
         normalized = v.lower().strip()
 
-        # Exact matches
         generic_names = ['various artists', 'unknown artist', 'various', 'unknown', 'va']
         if normalized in generic_names:
             raise ValueError(f'Generic artist name "{v}" not allowed - must have specific artist attribution')
 
-        # Prefix matches (catch "VA @...", "Unknown Artist, ...", etc.)
         generic_prefixes = ['va @', 'various artists @', 'unknown artist,', 'unknown artist @']
         if any(normalized.startswith(prefix) for prefix in generic_prefixes):
             raise ValueError(f'Generic artist name prefix "{v}" not allowed - must have specific artist attribution')
@@ -169,25 +149,21 @@ class ArtistCreate(ArtistBase):
 
 class ArtistResponse(ArtistBase):
     """Artist response model with database ID"""
-    artist_id: str  # Changed from int to str to support UUID
+    artist_id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
-# ============================================================================
-# TRACK MODELS
-# ============================================================================
 
 class TrackBase(BaseModel):
     """Base track model with core fields and audio features"""
-    track_id: Optional[str] = None  # Deterministic cross-source ID
+    track_id: Optional[str] = None
     track_name: constr(min_length=1, max_length=500)
     normalized_title: Optional[str] = None
     duration_ms: Optional[conint(ge=0)] = None
 
-    # External platform IDs
     isrc: Optional[str] = None
     spotify_id: Optional[str] = None
     apple_music_id: Optional[str] = None
@@ -195,7 +171,6 @@ class TrackBase(BaseModel):
     soundcloud_id: Optional[str] = None
     musicbrainz_id: Optional[str] = None
 
-    # Audio features (Spotify-style, 0.0-1.0 range)
     bpm: Optional[confloat(ge=60, le=200)] = None
     musical_key: Optional[str] = None
     energy: Optional[confloat(ge=0, le=1)] = None
@@ -207,13 +182,11 @@ class TrackBase(BaseModel):
     speechiness: Optional[confloat(ge=0, le=1)] = None
     loudness: Optional[float] = None
 
-    # Music metadata
     release_date: Optional[date] = None
     genre: Optional[str] = None
     subgenre: Optional[str] = None
     record_label: Optional[str] = None
 
-    # Track characteristics
     is_remix: bool = False
     is_mashup: bool = False
     is_live: bool = False
@@ -221,26 +194,21 @@ class TrackBase(BaseModel):
     is_instrumental: bool = False
     is_explicit: bool = False
 
-    # Remix/version info
     remix_type: Optional[RemixType] = None
     original_artist: Optional[str] = None
     remixer: Optional[str] = None
     mashup_components: Optional[List[str]] = None
 
-    # Popularity
     popularity_score: Optional[confloat(ge=0, le=100)] = None
     play_count: Optional[conint(ge=0)] = None
 
-    # Context
     track_type: Optional[str] = None
     source_context: Optional[str] = None
     position_in_source: Optional[conint(ge=0)] = None
 
-    # System fields
     data_source: DataSource
     scrape_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Validators
     @field_validator('track_id')
     @classmethod
     def validate_track_id_format(cls, v):
@@ -303,17 +271,14 @@ class TrackCreate(TrackBase):
 
 class TrackResponse(TrackBase):
     """Track response model with database ID"""
-    song_id: str  # Changed from int to str to support UUID
-    primary_artist_id: Optional[str] = None  # Changed from int to str to support UUID
+    song_id: str
+    primary_artist_id: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
-# ============================================================================
-# TRACK-ARTIST RELATIONSHIP MODELS
-# ============================================================================
 
 class TrackArtistRelationship(BaseModel):
     """Track-artist relationship with role and contribution details"""
@@ -322,21 +287,17 @@ class TrackArtistRelationship(BaseModel):
     artist_name: constr(min_length=1, max_length=255)
     artist_id: Optional[str] = None
 
-    # Relationship details
     artist_role: ArtistRole
     position: conint(ge=0) = 0
     contribution_type: Optional[str] = None
     contribution_percentage: Optional[confloat(ge=0, le=100)] = None
 
-    # Credit info
     credit_name: Optional[str] = None
     is_alias: bool = False
 
-    # System fields
     data_source: DataSource
     scrape_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Validators
     @field_validator('track_id')
     @classmethod
     def validate_track_id_format(cls, v):
@@ -355,9 +316,6 @@ class TrackArtistRelationship(BaseModel):
         return v
 
 
-# ============================================================================
-# SETLIST/PLAYLIST MODELS
-# ============================================================================
 
 class SetlistBase(BaseModel):
     """Base setlist/playlist model"""
@@ -365,37 +323,31 @@ class SetlistBase(BaseModel):
     normalized_name: Optional[str] = None
     description: Optional[str] = None
 
-    # Artist/DJ info
     dj_artist_name: constr(min_length=1, max_length=255)
     dj_artist_id: Optional[str] = None
     supporting_artists: Optional[List[str]] = None
 
-    # Event details
     event_name: Optional[str] = None
     event_type: Optional[EventType] = None
     venue_name: Optional[str] = None
     venue_location: Optional[str] = None
     venue_capacity: Optional[conint(ge=0)] = None
 
-    # Temporal info
     set_date: Optional[date] = None
     set_start_time: Optional[datetime] = None
     set_end_time: Optional[datetime] = None
     duration_minutes: Optional[conint(ge=0)] = None
 
-    # Metadata
     genre_tags: Optional[List[str]] = None
     mood_tags: Optional[List[str]] = None
     bpm_range: Optional[Dict[str, float]] = None
     total_tracks: Optional[conint(ge=0)] = None
 
-    # External platform IDs
     spotify_playlist_id: Optional[str] = None
     soundcloud_playlist_id: Optional[str] = None
     mixcloud_id: Optional[str] = None
     youtube_playlist_id: Optional[str] = None
 
-    # System fields
     data_source: DataSource
     scrape_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -433,16 +385,13 @@ class SetlistCreate(SetlistBase):
 
 class SetlistResponse(SetlistBase):
     """Setlist response model with database ID"""
-    playlist_id: UUID  # Database uses UUID, not int
+    playlist_id: UUID
     created_at: datetime
     updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
 
-# ============================================================================
-# TRACK ADJACENCY MODELS
-# ============================================================================
 
 class TrackAdjacency(BaseModel):
     """Track adjacency for graph relationships"""
@@ -462,11 +411,9 @@ class TrackAdjacency(BaseModel):
     transition_type: Optional[str] = None
     occurrence_count: conint(ge=1) = 1
 
-    # System fields
     data_source: DataSource
     scrape_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Validators
     @field_validator('track_1_id', 'track_2_id')
     @classmethod
     def validate_track_id_format(cls, v):
@@ -483,9 +430,6 @@ class TrackAdjacency(BaseModel):
         return self
 
 
-# ============================================================================
-# TRACK SOURCES MODEL (Multi-Platform Aggregation)
-# ============================================================================
 
 class TrackSource(BaseModel):
     """Track source record for multi-platform tracking"""
@@ -497,7 +441,6 @@ class TrackSource(BaseModel):
     discovered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     last_seen_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Metadata from source
     play_count: Optional[conint(ge=0)] = None
     popularity_score: Optional[confloat(ge=0, le=100)] = None
     chart_position: Optional[conint(ge=1)] = None
@@ -506,16 +449,13 @@ class TrackSource(BaseModel):
     model_config = ConfigDict()
 
 
-# ============================================================================
-# UTILITY MODELS
-# ============================================================================
 
 class HealthCheckResponse(BaseModel):
     """Health check response"""
     status: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     database_connected: bool
-    services_available: Dict[str, Any]  # Changed from Dict[str, bool] to support nested structures and error messages
+    services_available: Dict[str, Any]
 
     model_config = ConfigDict()
 

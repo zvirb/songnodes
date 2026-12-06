@@ -1,6 +1,6 @@
 import type { Slot } from '../musicLibrary/setBuilder';
 
-/** Swap two neighbours' tracks and locks; targets stay with the position (artifact up/down). */
+// See ADR-035: swap tracks and locks while keeping slot targets anchored to position
 export function reorderTracks(slots: Slot[], i: number, dir: -1 | 1): Slot[] {
   const j = i + dir;
   if (j < 0 || j >= slots.length) return slots;

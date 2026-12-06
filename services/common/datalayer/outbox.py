@@ -62,7 +62,7 @@ async def rebase_after_restore(conn) -> int:
     async with conn.transaction():
         await conn.execute('LOCK TABLE outbox_consumers IN EXCLUSIVE MODE')
         if not await conn.fetchval(f'SELECT EXISTS (SELECT 1 FROM outbox_consumers WHERE last_txid >= {NEXT_TXID})'):
-            return 0  # another worker rebased first
+            return 0  # See ADR-083: skip rebase when another worker rebased first
         rebased = await conn.execute("""
             UPDATE outbox_consumers c SET last_txid = 0, updated_at = NOW(), last_id = LEAST(c.last_id, COALESCE(
                 (SELECT min(e.id) - 1 FROM outbox_events e WHERE (e.txid, e.id) > (c.last_txid, c.last_id)), c.last_id))
@@ -90,7 +90,8 @@ async def consume(conn, consumer: str, handler: Callable[[Any, Any], Awaitable[N
                     await advance(conn, consumer, event)
                 stats['processed'] += 1
                 break
-            except Exception as error:  # noqa: BLE001 - any handler failure is retried then dead-lettered
+            # See ADR-083: catch all handler failures to drive retry and dead-letter policy
+            except Exception as error:  # noqa: BLE001
                 if attempt < max_attempts:
                     continue
                 async with conn.transaction():

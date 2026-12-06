@@ -35,7 +35,6 @@ class TrackContext:
     position_in_set: int
     total_tracks: int
 
-    # Surrounding tracks
     prev_track_artist: Optional[str] = None
     prev_track_title: Optional[str] = None
     prev_track_label: Optional[str] = None
@@ -44,7 +43,6 @@ class TrackContext:
     next_track_title: Optional[str] = None
     next_track_label: Optional[str] = None
 
-    # DJ metadata
     dj_label: Optional[str] = None
     dj_signature_artists: List[str] = field(default_factory=list)
 
@@ -53,11 +51,10 @@ class TrackContext:
 class ArtistProbability:
     """A probabilistic artist match based on splink analysis"""
     artist_name: str
-    probability: float  # 0.0 - 1.0 from splink
-    confidence: float  # Model confidence
-    evidence: List[str]  # Human-readable evidence
+    probability: float
+    confidence: float
+    evidence: List[str]
 
-    # Supporting data
     occurrence_count: int
     label_support: Optional[str] = None
     context_strength: float = 0.0
@@ -74,7 +71,7 @@ class CoOccurrenceAnalyzer:
     def __init__(
         self,
         min_occurrences: int = 2,
-        min_probability: float = 0.70,  # Higher threshold with splink
+        min_probability: float = 0.70,
         context_window: int = 2
     ):
         self.min_occurrences = min_occurrences
@@ -107,14 +104,12 @@ class CoOccurrenceAnalyzer:
             )
             return []
 
-        # Extract features from contexts
         features_df = self._extract_features(track_title, contexts)
 
         if features_df.empty:
             logger.debug("No features extracted from contexts")
             return []
 
-        # Use splink for probabilistic matching
         try:
             probabilities = await self._run_splink_matching(
                 features_df,
@@ -122,13 +117,11 @@ class CoOccurrenceAnalyzer:
             )
         except Exception as e:
             logger.error("splink matching failed", error=str(e))
-            # Fallback to manual calculation
             probabilities = self._fallback_manual_calculation(
                 features_df,
                 contexts
             )
 
-        # Filter by minimum probability
         high_probability = [
             p for p in probabilities
             if p.probability >= self.min_probability
@@ -167,7 +160,6 @@ class CoOccurrenceAnalyzer:
         records = []
 
         for ctx in contexts:
-            # Extract candidate artists from context
             candidates = set()
 
             if ctx.prev_track_artist and ctx.prev_track_artist.lower() not in ['unknown', 'id', '']:
@@ -179,7 +171,6 @@ class CoOccurrenceAnalyzer:
             if ctx.dj_signature_artists:
                 candidates.update(ctx.dj_signature_artists)
 
-            # Create record for each candidate
             for candidate in candidates:
                 position_ratio = ctx.position_in_set / max(ctx.total_tracks, 1)
 
@@ -189,7 +180,6 @@ class CoOccurrenceAnalyzer:
                     'dj_name': ctx.dj_name,
                     'set_name': ctx.set_name,
 
-                    # Binary features for splink
                     'dj_is_candidate': int(ctx.dj_name == candidate),
                     'artist_played_before': int(ctx.prev_track_artist == candidate),
                     'artist_played_after': int(ctx.next_track_artist == candidate),
@@ -207,10 +197,8 @@ class CoOccurrenceAnalyzer:
                          ctx.next_track_label == ctx.dj_label)
                     ),
 
-                    # Continuous features
                     'position_in_set': position_ratio,
 
-                    # Metadata
                     'prev_track_label': ctx.prev_track_label,
                     'next_track_label': ctx.next_track_label,
                     'dj_label': ctx.dj_label,
@@ -238,7 +226,6 @@ class CoOccurrenceAnalyzer:
             logger.warning("splink not available, falling back to manual calculation")
             raise ImportError("splink library not installed")
 
-        # Filter candidates if provided
         if candidate_artists:
             features_df = features_df[
                 features_df['candidate_artist'].isin(candidate_artists)
@@ -251,7 +238,6 @@ class CoOccurrenceAnalyzer:
         if "unique_id" not in features_df:
             features_df["unique_id"] = range(len(features_df))
 
-        # Define splink settings
         settings = SettingsCreator(
             link_type="dedupe_only",
             blocking_rules_to_generate_predictions=[
@@ -267,29 +253,24 @@ class CoOccurrenceAnalyzer:
             ],
         )
 
-        # Splink 5 requires inputs to be registered with its database API.
+        # See ADR-087: Splink 5 requires registering inputs with its database API before EM
         db_api = DuckDBAPI()
         linker = Linker(
             db_api.register(features_df, dataset_display_name="candidate_artists"),
             settings,
         )
 
-        # Estimate parameters using Expectation-Maximization
         try:
             linker.training.estimate_u_using_random_sampling(max_pairs=1e6)
 
-            # Estimate m probabilities
             linker.training.estimate_parameters_using_expectation_maximisation(
                 block_on("candidate_artist")
             )
         except Exception as e:
             logger.warning("EM parameter estimation failed", error=str(e))
-            # Continue with default parameters
 
-        # Predict matches
         df_predictions = linker.inference.predict().as_pandas_dataframe()
 
-        # Convert to ArtistProbability objects
         probabilities = self._convert_splink_results(
             df_predictions,
             features_df
@@ -307,11 +288,9 @@ class CoOccurrenceAnalyzer:
         """
         probabilities = []
 
-        # Group by candidate artist
         artist_groups = features_df.groupby('candidate_artist')
 
         for artist, group in artist_groups:
-            # Get splink match probability (if available)
             artist_predictions = predictions_df[
                 (predictions_df['candidate_artist_l'] == artist) |
                 (predictions_df['candidate_artist_r'] == artist)
@@ -330,23 +309,18 @@ class CoOccurrenceAnalyzer:
                 else:
                     match_probability = self._estimate_probability_from_features(group)
             else:
-                # No splink prediction, use feature-based estimate
                 match_probability = self._estimate_probability_from_features(group)
 
-            # Calculate confidence
             confidence = min(len(group) / (self.min_occurrences * 2), 1.0)
 
-            # Extract evidence
             evidence = self._extract_evidence(group)
 
-            # Label support
             label_counter = Counter(
                 group['prev_track_label'].dropna().tolist() +
                 group['next_track_label'].dropna().tolist()
             )
             label_support = label_counter.most_common(1)[0][0] if label_counter else None
 
-            # Context strength
             context_strength = len(group) / len(features_df)
 
             probabilities.append(ArtistProbability(
@@ -379,7 +353,6 @@ class CoOccurrenceAnalyzer:
             'dj_label_owner': group_df['dj_label_owner'].mean()
         }
 
-        # Weighted combination
         probability = (
             features['dj_is_candidate'] * 0.15 +
             features['artist_played_before'] * 0.25 +
@@ -399,7 +372,6 @@ class CoOccurrenceAnalyzer:
         """
         evidence = []
 
-        # Count feature occurrences
         if group_df['artist_played_before'].sum() > 0:
             count = int(group_df['artist_played_before'].sum())
             evidence.append(f"Played after this artist in {count} set(s)")
@@ -416,7 +388,6 @@ class CoOccurrenceAnalyzer:
         if group_df['dj_is_candidate'].sum() > 0:
             evidence.append(f"Played by the artist themselves")
 
-        # Label consistency
         label_counter = Counter(
             group_df['prev_track_label'].dropna().tolist() +
             group_df['next_track_label'].dropna().tolist()
@@ -426,7 +397,7 @@ class CoOccurrenceAnalyzer:
             if count >= 2:
                 evidence.append(f"Surrounded by {top_label} releases ({count} times)")
 
-        return evidence[:5]  # Top 5
+        return evidence[:5]
 
     def _fallback_manual_calculation(
         self,
@@ -470,9 +441,6 @@ class CoOccurrenceAnalyzer:
         return probabilities
 
 
-# ============================================================================
-# SONGSTATS API INTEGRATION
-# ============================================================================
 
 async def get_track_contexts_from_songstats(
     songstats_client,
@@ -500,7 +468,6 @@ async def get_track_contexts_from_songstats(
         logger.warning("Songstats client not available")
         return []
 
-    # Get DJ supports from Songstats
     dj_supports = await songstats_client.get_dj_supports_for_track(
         track_title=track_title,
         artist_name=artist_name,
@@ -518,13 +485,11 @@ async def get_track_contexts_from_songstats(
     contexts = []
 
     for support in dj_supports:
-        # Get surrounding tracks (if API supports it)
         surrounding = await songstats_client.get_surrounding_tracks(
             support,
             context_window=2
         )
 
-        # Extract prev/next track info
         prev_track = surrounding.get('before', [None])[0] if surrounding.get('before') else None
         next_track = surrounding.get('after', [None])[0] if surrounding.get('after') else None
 
@@ -553,9 +518,6 @@ async def get_track_contexts_from_songstats(
     return contexts
 
 
-# ============================================================================
-# BATCH PROCESSING
-# ============================================================================
 
 async def enrich_tracks_with_probabilistic_matching(
     db_session_factory,
@@ -581,15 +543,14 @@ async def enrich_tracks_with_probabilistic_matching(
         'artists_updated': 0,
         'failed': 0,
         'by_confidence': {
-            'high': 0,  # >0.85
-            'medium': 0,  # 0.70-0.85
-            'low': 0  # <0.70 (rejected)
+            'high': 0,
+            'medium': 0,
+            'low': 0
         }
     }
 
     analyzer = CoOccurrenceAnalyzer(min_probability=min_confidence)
 
-    # Get tracks with unknown artists
     async with db_session_factory() as session:
         from sqlalchemy import select, and_, or_
         from common.models import Track
@@ -615,7 +576,6 @@ async def enrich_tracks_with_probabilistic_matching(
         stats['processed'] += 1
 
         try:
-            # Get contexts from Songstats
             contexts = await get_track_contexts_from_songstats(
                 songstats_client=songstats_client,
                 track_title=track.title,
@@ -628,7 +588,6 @@ async def enrich_tracks_with_probabilistic_matching(
                 stats['failed'] += 1
                 continue
 
-            # Analyze contexts
             probabilities = await analyzer.analyze_track_context(
                 track_title=track.title,
                 contexts=contexts
@@ -638,10 +597,8 @@ async def enrich_tracks_with_probabilistic_matching(
                 stats['failed'] += 1
                 continue
 
-            # Get best match
             best_match = probabilities[0]
 
-            # Categorize by confidence
             if best_match.probability >= 0.85:
                 stats['by_confidence']['high'] += 1
             elif best_match.probability >= 0.70:
@@ -651,7 +608,6 @@ async def enrich_tracks_with_probabilistic_matching(
                 stats['failed'] += 1
                 continue
 
-            # Update track
             async with db_session_factory() as session:
                 track.artist_name = best_match.artist_name
                 track.metadata = track.metadata or {}

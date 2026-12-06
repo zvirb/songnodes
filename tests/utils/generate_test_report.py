@@ -34,13 +34,10 @@ class TestReportGenerator:
             "recommendations": self._generate_recommendations()
         }
         
-        # Generate HTML report
         self._generate_html_report(report_data)
         
-        # Generate JSON report
         self._generate_json_report(report_data)
         
-        # Generate executive summary
         self._generate_executive_summary(report_data)
         
         print(f"✓ Comprehensive test report generated: {self.reports_dir}/test-report.html")
@@ -73,7 +70,6 @@ class TestReportGenerator:
             tree = ET.parse(xml_path)
             root = tree.getroot()
             
-            # Parse testsuite attributes
             total_tests = int(root.get("tests", 0))
             failures = int(root.get("failures", 0))
             errors = int(root.get("errors", 0))
@@ -82,7 +78,6 @@ class TestReportGenerator:
             
             success_rate = ((total_tests - failures - errors) / total_tests * 100) if total_tests > 0 else 0
             
-            # Parse individual test cases
             test_cases = []
             for testcase in root.findall(".//testcase"):
                 case_data = {
@@ -129,10 +124,8 @@ class TestReportGenerator:
             tree = ET.parse(coverage_xml)
             root = tree.getroot()
             
-            # Get overall coverage
             overall_coverage = float(root.get("line-rate", 0)) * 100
             
-            # Parse package coverage
             packages = []
             for package in root.findall(".//package"):
                 package_data = {
@@ -162,12 +155,10 @@ class TestReportGenerator:
         if not perf_report.exists():
             return {"status": "not_run"}
         
-        # Try to extract basic metrics from Locust HTML report
         try:
             with open(perf_report, 'r') as f:
                 content = f.read()
             
-            # Simple parsing for key metrics (this could be improved with proper HTML parsing)
             metrics = {
                 "status": "completed",
                 "avg_response_time": "N/A",
@@ -186,7 +177,6 @@ class TestReportGenerator:
         """Parse security scan results."""
         security_results = {}
         
-        # Parse Bandit results
         bandit_file = self.reports_dir / "security-bandit.json"
         if bandit_file.exists():
             try:
@@ -203,7 +193,6 @@ class TestReportGenerator:
             except Exception as e:
                 security_results["bandit"] = {"status": "error", "error": str(e)}
         
-        # Parse Safety results
         safety_file = self.reports_dir / "security-safety.json"
         if safety_file.exists():
             try:
@@ -223,21 +212,19 @@ class TestReportGenerator:
         """Parse code quality metrics."""
         quality_results = {}
         
-        # Parse Flake8 results
         flake8_file = self.reports_dir / "flake8-report.txt"
         if flake8_file.exists():
             try:
                 with open(flake8_file, 'r') as f:
                     flake8_content = f.read()
                 
-                # Count violations
                 lines = flake8_content.strip().split('\n')
                 violations = [line for line in lines if line.strip() and not line.startswith('#')]
                 
                 quality_results["flake8"] = {
                     "status": "completed",
                     "total_violations": len(violations),
-                    "violations": violations[:10]  # First 10 violations
+                    "violations": violations[:10]
                 }
             except Exception as e:
                 quality_results["flake8"] = {"status": "error", "error": str(e)}
@@ -248,10 +235,8 @@ class TestReportGenerator:
         """Generate recommendations based on test results."""
         recommendations = []
         
-        # Check coverage
         coverage_xml = self.reports_dir / "coverage.xml"
         if coverage_xml.exists():
-            # Parse coverage to make recommendations
             recommendations.append({
                 "category": "coverage",
                 "priority": "high",
@@ -259,7 +244,6 @@ class TestReportGenerator:
                 "description": "Ensure test coverage meets the 90% target for all critical components."
             })
         
-        # Performance recommendations
         recommendations.append({
             "category": "performance",
             "priority": "medium",
@@ -267,7 +251,6 @@ class TestReportGenerator:
             "description": "Monitor and optimize API endpoints to maintain <100ms response times."
         })
         
-        # Security recommendations
         recommendations.append({
             "category": "security",
             "priority": "high",
@@ -378,7 +361,6 @@ class TestReportGenerator:
 </html>
         """
         
-        # Calculate summary metrics
         unit_tests = report_data.get("unit_tests", {})
         integration_tests = report_data.get("integration_tests", {})
         coverage = report_data.get("coverage", {})
@@ -388,7 +370,6 @@ class TestReportGenerator:
         success_rate = (total_passed / total_tests * 100) if total_tests > 0 else 0
         coverage_percentage = coverage.get("overall_coverage", 0)
         
-        # Format HTML sections
         test_results_html = self._format_test_results_html(report_data)
         coverage_html = self._format_coverage_html(coverage)
         performance_html = self._format_performance_html(report_data.get("performance_tests", {}))
@@ -396,7 +377,6 @@ class TestReportGenerator:
         quality_html = self._format_quality_html(report_data.get("quality", {}))
         recommendations_html = self._format_recommendations_html(report_data.get("recommendations", []))
         
-        # Fill template
         html_content = html_template.format(
             generated_at=report_data["generated_at"],
             project=report_data["project"],
@@ -414,7 +394,6 @@ class TestReportGenerator:
             recommendations_html=recommendations_html
         )
         
-        # Write HTML file
         with open(self.reports_dir / "test-report.html", 'w') as f:
             f.write(html_content)
     
@@ -582,7 +561,6 @@ def main():
     generator = TestReportGenerator()
     report_data = generator.generate_comprehensive_report()
     
-    # Print summary to console
     print("\n" + "="*60)
     print("TEST REPORT SUMMARY")
     print("="*60)

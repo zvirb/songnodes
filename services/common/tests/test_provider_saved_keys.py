@@ -6,7 +6,6 @@ from unittest.mock import patch, MagicMock
 from common.providers.registry import build_providers
 from common.providers.saved_keys import load, load_sync, normalise_dsn
 
-# A dummy mock class for the DB connection
 class MockConnection:
     def __init__(self, fetch_responses):
         self.fetch_responses = fetch_responses
@@ -24,7 +23,6 @@ class TestProviderSavedKeys(unittest.TestCase):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
 
-        # We need to simulate DB fetch for the keys.
         responses = {
             ('discogs', 'token'): 'saved_discogs',
             ('lastfm', 'api_key'): 'CHANGE_ME_LASTFM',
@@ -38,17 +36,14 @@ class TestProviderSavedKeys(unittest.TestCase):
 
         mock_connect.side_effect = dummy_connect
 
-        # Run inside an event loop to mimic what would happen when async context runs load_sync,
-        # but load_sync spans its own isolated event loop via ThreadPoolExecutor.
         async def main():
             return load_sync('dummy_dsn', 'dummy_secret')
 
         result = loop.run_until_complete(main())
         loop.close()
 
-        # Check what got extracted
         self.assertEqual(result.get('DISCOGS_TOKEN'), 'saved_discogs')
-        self.assertNotIn('LASTFM_API_KEY', result) # It was CHANGE_ME_LASTFM
+        self.assertNotIn('LASTFM_API_KEY', result)
         self.assertEqual(result.get('GETSONGBPM_API_KEY'), 'saved_getsongbpm')
         self.assertEqual(result.get('TIDAL_CLIENT_ID'), 'saved_tidal_id')
         self.assertEqual(result.get('TIDAL_CLIENT_SECRET'), 'saved_tidal_sec')
@@ -63,9 +58,7 @@ class TestProviderSavedKeys(unittest.TestCase):
             }
             saved = {
                 'DISCOGS_TOKEN': 'saved_discogs',
-                # LASTFM_API_KEY is not in saved, so it should fallback to env
             }
-            # Provide both so it doesn't query DB
             providers = build_providers(env=env, saved=saved)
 
             self.assertEqual(len(providers), 2)
@@ -73,14 +66,12 @@ class TestProviderSavedKeys(unittest.TestCase):
             self.assertIn('discogs', names)
             self.assertIn('lastfm', names)
 
-            # Check properties on created providers
             discogs_p = next(p for p in providers if p.name == 'discogs')
             self.assertEqual(discogs_p.token, 'saved_discogs')
 
             lastfm_p = next(p for p in providers if p.name == 'lastfm')
             self.assertEqual(lastfm_p.api_key, 'env_lastfm')
 
-            # Verify that logging has correct origin details and no sensitive keys
             logged_line = cm.output[0]
             self.assertIn("providers built", logged_line)
             self.assertIn("discogs from saved", logged_line)
@@ -89,7 +80,6 @@ class TestProviderSavedKeys(unittest.TestCase):
             self.assertNotIn("env_lastfm", logged_line)
 
     def test_explicit_env_skips_db(self):
-        # We explicitly pass env, we should skip calling load_sync inside build_providers.
         with patch('common.providers.registry.load_sync') as mock_load_sync:
             providers = build_providers(env={'ENRICHMENT_PROVIDERS': 'none'})
             self.assertEqual(len(providers), 0)
@@ -106,9 +96,8 @@ class TestProviderSavedKeys(unittest.TestCase):
             'ENRICHMENT_PROVIDERS': 'lastfm',
             'LASTFM_API_KEY': 'env_lastfm'
         }
-        # Not providing 'env', so it forces loading from env internally, using 'env' variable as actual os.environ mock.
         with patch('common.providers.registry.os.environ', env):
-            providers = build_providers(env=None) # this triggers DB fetch
+            providers = build_providers(env=None)
             self.assertEqual(len(providers), 1)
             self.assertEqual(providers[0].name, 'lastfm')
             self.assertEqual(providers[0].api_key, 'env_lastfm')

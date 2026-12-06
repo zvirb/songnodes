@@ -23,7 +23,7 @@ from items import (
     PlaylistItem,
 )
 
-# The module name starts with a digit, so it cannot be imported with an import statement.
+# See ADR-031: import spiders.1001tracklists_spider via import_module due to leading digit
 OneThousandOneTracklistsSpider = import_module("spiders.1001tracklists_spider").OneThousandOneTracklistsSpider
 
 TRACKLIST_URL = 'https://www.1001tracklists.com/tracklist/test.html'
@@ -163,7 +163,7 @@ class Test1001TracklistsSpider:
         assert track2['is_remix'] is True
 
         track3 = track_items[2]
-        # parse_track_string keeps the artist in a mashup's title ("Artist 4 - Track A vs. Track B")
+        # See ADR-032: parse_track_string retains artist prefix on mashup titles
         assert track3['track_name'].endswith('Track A vs. Track B')
         assert track3['start_time'] == 390
         assert track3['is_mashup'] is True
@@ -244,7 +244,6 @@ class Test1001TracklistsSpider:
         spider_module = importlib.import_module('scrapers.spiders.1001tracklists_spider')
         OneThousandOneTracklistsSpider = spider_module.OneThousandOneTracklistsSpider
         spider = OneThousandOneTracklistsSpider(search_query='Deadmau5 Strobe')
-        # Check that we haven't overridden start in an incompatible way
         import inspect
         assert not hasattr(OneThousandOneTracklistsSpider, 'start') or inspect.isasyncgenfunction(OneThousandOneTracklistsSpider.start)
 
@@ -255,7 +254,7 @@ class Test1001TracklistsSpider:
         assert req.callback == spider.parse_search_results
         assert req.meta.get('playwright') is True
         assert req.meta.get('search_query') == 'Deadmau5 Strobe'
-        # scrapy-playwright ignores 'playwright_page_coroutines'; the form is submitted by a callable PageMethod.
+        # See ADR-033: scrapy-playwright ignores playwright_page_coroutines; use callable PageMethod
         assert 'playwright_page_coroutines' not in req.meta
         submit = [m.method for m in req.meta['playwright_page_methods'] if callable(m.method)]
         assert len(submit) == 1

@@ -1,12 +1,4 @@
-/**
- * Graph layout from the design system (design-system/components/GraphStyles, "Layout: rings around one track",
- * DR-034): tracks sit on rings around one anchor track a regular distance apart, so names can be read and links
- * followed. Link strength is drawn as line weight, never as distance.
- *
- * Spacing comes from the graph tokens (graph-ring-first, graph-ring-step, graph-ring-aspect, graph-seat-gap) and
- * the seating is the bundle's reference implementation (SN.ringLayout, SN.seatBox). Nothing here picks its own
- * distances: a change to spacing is a change to the design system.
- */
+// See ADR-065: ring layout delegates spacing and seating to design-system tokens and SN.ringLayout
 import { SN } from './songnodes';
 import type { GraphEdgeBand, GraphSeat } from '../styles/design-system/index';
 
@@ -16,10 +8,6 @@ const tokenNumber = (name: string): number | undefined => {
   return Number.isFinite(value) ? value : undefined;
 };
 
-/**
- * Ring spacing read from the tokens. A token that cannot be read is left undefined, so SN.ringLayout uses its own
- * defaults, which are the same spec values (58 / 40 / 1.7 / 30).
- */
 export function ringSpacing(read: (name: string) => number | undefined = tokenNumber) {
   return {
     first: read('graph-ring-first'),
@@ -29,7 +17,6 @@ export function ringSpacing(read: (name: string) => number | undefined = tokenNu
   };
 }
 
-/** GraphStyles, Nodes, Size: radius = clamp(4, 4 + 20 × √(links ÷ most links), 24) px. */
 export const NODE_RADIUS = { min: 4, span: 20, max: 24 } as const;
 
 export function nodeRadius(links: number, mostLinks: number): number {
@@ -39,11 +26,8 @@ export function nodeRadius(links: number, mostLinks: number): number {
 
 export interface SeatTrack {
   id: string;
-  /** Width of the track's label at 100% in CSS px (GraphStyles, Seat box). */
   labelWidth?: number;
-  /** The seat the track holds now; kept while the anchor stays the same. */
   seat?: GraphSeat;
-  /** Optional Camelot/musical key for harmonic compatibility ordering during anchor transitions. */
   key?: string | null;
 }
 
@@ -71,21 +55,13 @@ export interface SeatTransition {
 }
 
 export interface SeatTracksOptions {
-  /** Anchor-preserving transition from a prior anchor and its seated positions. */
   transition?: SeatTransition | null;
-  /** Pack disconnected components into circular islands instead of outer spirals. */
   packIslands?: boolean;
-  /** Minimum connected component size when packing islands (default 1; pass 3 for connected core). */
   minComponentSize?: number;
-  /** Gap between packed circular islands in world px. */
   islandGap?: number;
 }
 
-/**
- * The anchor (GraphStyles, Layout): now playing, else the selected track (the first one picked, so adding to a
- * selection keeps it), else the whole-library anchor already in use, so a live update re-seats nobody. Null means
- * none of these is in the graph: SN.ringLayout then takes the track with the most links.
- */
+// See ADR-065: anchor priority preserves kept whole-library anchor across live updates
 export function pickAnchor(
   ids: Set<string>, nowPlayingId: string | null, selectedIds: Iterable<string>, kept: string | null,
 ): string | null {
@@ -94,10 +70,6 @@ export function pickAnchor(
   return kept && ids.has(kept) ? kept : null;
 }
 
-/**
- * Seat every track on the rings around `anchorId` (default: now playing); with no anchor, SN.ringLayout takes the
- * track with the most links (whole-library view). Every track gets a seat. Same input, same seats.
- */
 export function seatTracks(
   tracks: SeatTrack[], links: SeatLink[], nowPlayingId: string | null = null, spacing = ringSpacing(),
   anchorId: string | null = nowPlayingId, options?: SeatTracksOptions,
@@ -169,11 +141,7 @@ const compatScore = (keyA?: string | null, keyB?: string | null): number => {
   return COMPAT_RANK[SN.compat(keyA, keyB).level] ?? 1;
 };
 
-/**
- * Anchor-preserving deterministic polar layout (GX5): when navigating from `fromAnchor` (A) to `toAnchor` (B)
- * along v = B - A, B sits at (0, 0), A is pinned on Ring 1 along exact -v, mutual neighbours preserve their
- * half-plane relative to A <-> B, and newly revealed neighbours of B fan into open angular gaps on +v.
- */
+// See ADR-065: anchor-preserving GX5 polar transition layout invariants
 export function seatAnchorTransition(
   tracks: SeatTrack[],
   links: SeatLink[],
@@ -326,7 +294,6 @@ export function seatAnchorTransition(
     return false;
   };
 
-  // 1. Seat B at (0, 0) and pin A on Ring 1 along exact -v.
   put(toAnchor, 0, 0, 0);
   const ellNorm = Math.hypot(vx / (FIRST * ASP), vy / FIRST);
   const pinX = +(-vx / ellNorm).toFixed(1);
@@ -336,7 +303,6 @@ export function seatAnchorTransition(
   const thetaV = Math.atan2(vy, vx / ASP);
   const bKey = trackById[toAnchor].key;
 
-  // 2. Mutual neighbours shared by A and B: keep half-plane relative to A <-> B.
   const mutual = tracks
     .map((t) => t.id)
     .filter((id) => id !== fromAnchor && id !== toAnchor && adj[fromAnchor].has(id) && adj[toAnchor].has(id))
@@ -362,7 +328,6 @@ export function seatAnchorTransition(
     }
   }
 
-  // 3. Newly revealed direct neighbours of B: fan into open angular gaps on +v ordered by weight & Camelot compat.
   const revealed = tracks
     .map((t) => t.id)
     .filter((id) => id !== fromAnchor && id !== toAnchor && adj[toAnchor].has(id) && !seats[id])
@@ -402,7 +367,6 @@ export function seatAnchorTransition(
     }
   }
 
-  // 4. Seat remaining 2+ hop and disconnected tracks deterministically without overlaps.
   const byLinks = tracks.map((t) => t.id).sort((a, b) => (degree[b] - degree[a]) || (rank[a] - rank[b]));
   let lp = 0;
   let outer = 0;
@@ -438,12 +402,10 @@ export function seatAnchorTransition(
   return { seats, radius, anchor: toAnchor };
 }
 
-/** GraphStyles, Links: the four strength bands, Weak to Very strong (graph-edge-w-1…4, graph-edge-op-1…4). */
 export const EDGE_BANDS = { width: [1, 2, 3.5, 6], alpha: [0.35, 0.55, 0.8, 1] } as const;
 
 export interface EdgeBandStyle { width: number; alpha: number }
 
-/** Width and opacity of each band from the tokens (index 0 = band 1); a token that cannot be read takes the spec value. */
 export function edgeBandStyles(read: (name: string) => number | undefined = tokenNumber): EdgeBandStyle[] {
   return [1, 2, 3, 4].map((band, i) => ({
     width: read(`graph-edge-w-${band}`) ?? EDGE_BANDS.width[i],
@@ -451,45 +413,28 @@ export function edgeBandStyles(read: (name: string) => number | undefined = toke
   }));
 }
 
-/**
- * Strength band 1–4 of a link (DR-035, SN.edgeBand). SN.edgeBand takes a 0–1 strength; transition links carry an
- * occurrence count (1, 2, 3 …), so a library whose weights go above 1 is scaled by its strongest link first.
- * The band never changes where a track sits.
- */
+// See ADR-065: scale occurrence-count weights by strongest link before SN.edgeBand
 export function edgeBandOf(weight: number, mostWeight: number): 1 | 2 | 3 | 4 {
   const w = Math.max(0, Number(weight) || 0);
   return SN.edgeBand(mostWeight > 1 ? w / mostWeight : w);
 }
 
 export interface EdgeVisibilityOptions {
-  /** Now playing: its links are always shown. */
   anchor?: string | null;
-  /** Hovered or selected tracks: their links are always shown and marked `focus`. */
   focus?: Iterable<string>;
-  /** Cut points the weekly run fitted (GraphStyles, Links). Left out, they are fitted to these links. */
   cuts?: [number, number, number];
-  /** Minimum-strength filter: links in a lower band are hidden whatever else applies. 1 (default) hides nothing. */
   minStrength?: GraphEdgeBand;
 }
 
 export interface VisibleEdge<L> { link: L; band: GraphEdgeBand; show: boolean; focus: boolean }
 
 export interface EdgeVisibilityResult<L> {
-  /** Every link with its band and whether to draw it, weakest first (draw order). */
   edges: Array<VisibleEdge<L>>;
-  /** The cut points used. */
   cuts: [number, number, number];
-  /** How the cuts were found: quartiles (200 links or more) or the defaults. */
   method: 'quartiles' | 'default' | 'given';
-  /** Quartiles and natural breaks agree within 0.10 (null when not fitted). False is flagged on the Monitoring page. */
   agree: boolean | null;
 }
 
-/**
- * Band and visibility of every link (GraphStyles, Links; DR-035): SN.fitEdgeCuts fits the cut points by quartiles,
- * cross-checked by natural breaks, and SN.edgeVisibility shows Weak links only where they help. Occurrence counts
- * (weights above 1) are scaled by the strongest link first, as edgeBandOf does. Nothing changes where a track sits.
- */
 export function computeEdgeVisibility<L extends SeatLink>(links: L[], opts: EdgeVisibilityOptions = {}): EdgeVisibilityResult<L> {
   const weightOf = (l: SeatLink) => (Number.isFinite(l.weight) ? Math.max(0, l.weight) : 0);
   const most = links.reduce((m, l) => Math.max(m, weightOf(l)), 0);
@@ -508,30 +453,20 @@ export function computeEdgeVisibility<L extends SeatLink>(links: L[], opts: Edge
   };
 }
 
-/** GraphStyles, Refresh: re-seating moves over duration-slow; this is its spec value. */
 export const SEAT_MORPH_MS = 320;
-/** GX5 polar glide timing (180–250ms ease-out). */
 export const POLAR_GLIDE_MS = 200;
 export const POLAR_GLIDE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-/** How long a re-seat takes, from the duration-slow token; a token that cannot be read takes the spec value. */
 export function seatMorphMs(read: (name: string) => number | undefined = tokenNumber): number {
   const value = read('duration-slow');
   return value != null && value >= 0 ? value : SEAT_MORPH_MS;
 }
 
-/** How long a polar glide takes (180–250ms), from token or default 200ms. */
 export function polarGlideMs(read: (name: string) => number | undefined = tokenNumber): number {
   const value = read('graph-polar-glide-ms');
   return value != null && value >= 0 ? value : POLAR_GLIDE_MS;
 }
 
-/**
- * Seats part way through a re-seat (GraphStyles, Refresh: "Changing the anchor re-seats everything, moving over
- * duration-slow"). `t` is the eased progress 0 to 1 (cssEase of the motion token). Each track moves in a straight line
- * from its old seat to its new one and takes its new ring; a track with no old seat starts at its new seat; a track
- * with no new seat is left out. At t = 1 the result is `to`. With reduced motion the caller passes t = 1 (they jump).
- */
 export function interpolateSeats(
   from: Record<string, GraphSeat>, to: Record<string, GraphSeat>, t: number,
 ): Record<string, GraphSeat> {
@@ -546,10 +481,7 @@ export function interpolateSeats(
   return out;
 }
 
-/**
- * Shortest-arc polar (r, theta) interpolation (GX5): orbiting tracks glide smoothly around the centre along
- * shortest angular arc instead of cutting straight chords. Origin transitions move purely radially.
- */
+// See ADR-065: shortest-arc polar interpolation keeps orbiting tracks off interior chords
 export function interpolateSeatsPolar(
   fromSeats: Record<string, GraphSeat>,
   toSeats: Record<string, GraphSeat>,
@@ -602,10 +534,6 @@ export interface ConnectedCoreResult<T extends { id: string }, L extends SeatLin
   excludedCount: number;
 }
 
-/**
- * Filter a graph to connected components of at least `minComponentSize` tracks (default 3, GX5), dropping
- * singletons and isolated pairs while preserving deterministic component ordering (largest first, then input order).
- */
 export function filterConnectedCore<T extends { id: string }, L extends SeatLink>(
   tracks: T[],
   links: L[],
@@ -668,10 +596,6 @@ export interface IslandPackOptions {
   islandGap?: number;
 }
 
-/**
- * Pack disconnected components into compact, non-overlapping circular islands (GX5) instead of an outer
- * Archimedean spiral. Each island is locally ring-seated around its own anchor, then discs are packed tightly.
- */
 export function packComponentIslands(
   tracks: SeatTrack[],
   links: SeatLink[],
@@ -830,16 +754,11 @@ export function packComponentIslands(
   };
 }
 
-/** GraphControls, Spec: zoom runs from 25% to 400%. */
 export const ZOOM_LIMITS = { min: 0.25, max: 4 } as const;
 
 export interface FitTransform { x: number; y: number; k: number }
 
-/**
- * The camera that fits every track in the canvas ("Fit the whole graph in view", GraphControls). Points are seat
- * centres with their radius; `pad` is kept clear on every side. x/y are offsets from the canvas centre, because
- * the PIXI stage is already centred (stage = centre + offset).
- */
+// See ADR-065: fitTransform returns offsets from canvas centre for pre-centred PIXI stage
 export function fitTransform(
   points: Array<{ x: number; y: number; r?: number }>,
   viewport: { width: number; height: number },
@@ -859,13 +778,8 @@ export function fitTransform(
   return { x: -((minX + maxX) / 2) * k, y: -((minY + maxY) / 2) * k, k };
 }
 
-/** One coordinate of a cubic Bézier from (0, 0) to (1, 1) with control values a and b, at parameter s. */
 const bezierAt = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
 
-/**
- * An easing function from a CSS `cubic-bezier(x1, y1, x2, y2)` token value (for example ease-standard), for d3
- * transitions. Anything else falls back to linear.
- */
 export function cssEase(value: string): (t: number) => number {
   const m = /cubic-bezier\(([^)]+)\)/.exec(value);
   const p = m ? m[1].split(',').map(Number) : [];

@@ -1,14 +1,9 @@
-/**
- * Route Setup for Enhanced Visualization Service
- */
 
 import { FastifyInstance } from 'fastify';
 import { logger } from '../utils/logger.js';
 
 export function setupRoutes(fastify: FastifyInstance): void {
-  // API v1 routes
   fastify.register(async function (fastify) {
-    // Graph data endpoint
     fastify.get('/graph', async (request, reply) => {
       try {
         const graphData = await fastify.db.getGraphData();
@@ -19,7 +14,6 @@ export function setupRoutes(fastify: FastifyInstance): void {
       }
     });
 
-    // Viewport-based nodes
     fastify.get('/viewport/nodes', async (request, reply) => {
       const query = request.query as any;
       const { x = 0, y = 0, width = 1920, height = 1080 } = query;
@@ -38,7 +32,6 @@ export function setupRoutes(fastify: FastifyInstance): void {
       }
     });
 
-    // Update node position
     fastify.post('/nodes/:id/position', async (request, reply) => {
       const { id } = request.params as any;
       const { x, y } = request.body as any;
@@ -46,7 +39,6 @@ export function setupRoutes(fastify: FastifyInstance): void {
       try {
         await fastify.db.updateNodePosition(id, x, y);
         
-        // Broadcast update via WebSocket
         fastify.websocket.broadcast({
           type: 'node:position:update',
           nodeId: id,
@@ -62,22 +54,18 @@ export function setupRoutes(fastify: FastifyInstance): void {
 
   }, { prefix: '/api/v1' });
 
-  // WebSocket endpoint with authentication
   fastify.register(async function (fastify) {
     fastify.get('/ws', { websocket: true }, (connection, request) => {
       const connectionId = `ws_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       
-      // Extract authentication token from request
       const extracted = fastify.websocket.authService?.extractTokenFromRequest(
         typeof request.url === 'string' ? request.url : '',
         request.headers as Record<string, string>
       );
       const token = extracted ?? undefined;
       
-      // Add connection with authentication
       fastify.websocket.addConnection(connectionId, connection, token);
       
-      // Note: All message handling is done by WebSocketService including authentication
     });
   });
 

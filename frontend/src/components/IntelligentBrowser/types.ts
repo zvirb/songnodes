@@ -1,7 +1,3 @@
-/**
- * TypeScript interfaces for IntelligentBrowser component
- * Provides comprehensive type definitions for track recommendations and browser state
- */
 
 export interface Track {
   id: string;

@@ -69,7 +69,7 @@ describe('AI Setlists Dedupe', () => {
      }];
 
      const res = dedupe(setlists, [], [], catalogTracks);
-     expect(res.tracksExisting).toBe(1); // Art1 - Tit1
-     expect(res.tracksNew).toBe(1);      // Art2 - Tit2
+     expect(res.tracksExisting).toBe(1);
+     expect(res.tracksNew).toBe(1);
   });
 });

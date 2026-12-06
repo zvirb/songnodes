@@ -19,7 +19,6 @@ import psycopg2
 import psycopg2.extras
 from psycopg2 import sql
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -32,10 +31,10 @@ class SetlistGraphGenerator:
     def __init__(self):
         self.db_params = {
             'host': os.getenv('POSTGRES_HOST', 'localhost'),
-            'port': int(os.getenv('POSTGRES_PORT', 5433)),  # Match docker-compose port
+            'port': int(os.getenv('POSTGRES_PORT', 5433)),
             'database': os.getenv('POSTGRES_DB', 'musicdb'),
-            'user': os.getenv('POSTGRES_USER', 'musicdb_user'),  # Match docker-compose user
-            'password': (os.getenv('POSTGRES_PASSWORD') or os.getenv('DATABASE_PASSWORD')),  # Match docker-compose
+            'user': os.getenv('POSTGRES_USER', 'musicdb_user'),
+            'password': (os.getenv('POSTGRES_PASSWORD') or os.getenv('DATABASE_PASSWORD')),
         }
         self.connection = None
         self.cursor = None
@@ -67,8 +66,7 @@ class SetlistGraphGenerator:
           - seed_specs: list of objects { title: str, artists: [str, ...] }
         Seed match modes (env SEED_MATCH_MODE): exact | ilike (default ilike)
         """
-        # For now, get all playlists to test the visualization
-        if True:  # Temporarily bypass filters to get all playlists
+        if True:
             query = """
                 SELECT p.playlist_id as id, p.source as source_id, '{}'::jsonb as metadata,
                        p.created_at, COALESCE(a.name, 'Unknown DJ') as performer_name
@@ -83,7 +81,6 @@ class SetlistGraphGenerator:
             return setlists
 
         if seed_specs:
-            # Build a dynamic OR of (title match AND artist match) groups
             mode = os.getenv('SEED_MATCH_MODE', 'ilike').lower()
             clauses = []
             params: List[str] = []
@@ -115,7 +112,6 @@ class SetlistGraphGenerator:
                 clauses.append(group)
 
             if not clauses:
-                # Fall back to no filtering if specs were empty after normalization
                 query = """
                     SELECT p.playlist_id as id, p.source as source_id, '{}'::jsonb as metadata,
                            p.created_at, COALESCE(a.name, 'Unknown DJ') as performer_name
@@ -206,15 +202,12 @@ class SetlistGraphGenerator:
             current_track = track_sequences[i]
             next_track = track_sequences[i + 1]
 
-            # Create adjacency relationship
             source_id = str(current_track['track_id'])
             target_id = str(next_track['track_id'])
 
-            # Skip self-loops
             if source_id == target_id:
                 continue
 
-            # Create relationship metadata with setlist context
             metadata = {
                 'relationship_type': 'setlist_adjacent',
                 'source_position': current_track['position'],
@@ -238,27 +231,23 @@ class SetlistGraphGenerator:
         nodes = []
 
         for track in track_sequences:
-            # Skip tracks without valid artists
             primary_artist = track.get('primary_artist')
             if not primary_artist or primary_artist.strip() == '':
                 continue
 
-            # Generate unique node ID based on track
             node_id = str(track['track_id'])
 
-            # Determine node type (could be enhanced with remix/mashup detection from title)
             node_type = 'track'
             if 'remix' in track['track_title'].lower():
                 node_type = 'remix'
             elif 'mashup' in track['track_title'].lower():
                 node_type = 'mashup'
 
-            # Create node
             node = {
                 'id': node_id,
                 'label': track['track_title'][:30] + ('...' if len(track['track_title']) > 30 else ''),
                 'type': node_type,
-                'title': track['track_title'],  # Full title
+                'title': track['track_title'],
                 'artist': primary_artist,
                 'metadata': {
                     'track_id': str(track['track_id']),
@@ -278,11 +267,10 @@ class SetlistGraphGenerator:
     def create_graph_edges(self, adjacencies: List[Tuple[str, str, Dict[str, Any]]]) -> List[Dict[str, Any]]:
         """Create graph edges for adjacency relationships with frequency tracking"""
         edges = []
-        edge_frequency = {}  # Track frequency and metadata for each adjacency
+        edge_frequency = {}
 
-        # Process all adjacencies and aggregate frequency data
         for source_id, target_id, metadata in adjacencies:
-            # Create bidirectional edge key (treat A->B same as B->A for stronger connections)
+            # See ADR-077: aggregate bidirectional edge keys (A-B == B-A) for transition strength
             edge_key = tuple(sorted([source_id, target_id]))
 
             if edge_key not in edge_frequency:
@@ -308,23 +296,17 @@ class SetlistGraphGenerator:
             freq_data['source_titles'].add(metadata['source_title'])
             freq_data['target_titles'].add(metadata['target_title'])
 
-        # Create edges with comprehensive frequency information
         for edge_key, freq_data in edge_frequency.items():
             source_id, target_id = edge_key
 
-            # Calculate edge strength metrics
             frequency = freq_data['count']
             performer_diversity = len(freq_data['performers'])
 
-            # Edge weight represents frequency - higher frequency = stronger connection
-            # Also consider performer diversity (same song pair across different DJs = stronger)
             base_weight = frequency
-            diversity_bonus = performer_diversity * 0.5  # Bonus for appearing across different performers
+            diversity_bonus = performer_diversity * 0.5
             final_weight = base_weight + diversity_bonus
 
-            # Calculate visual distance (inverse of weight for graph layout)
-            # Higher frequency = shorter distance in visualization
-            visual_distance = max(10, 100 - (frequency * 10))  # Minimum distance of 10, decreases with frequency
+            visual_distance = max(10, 100 - (frequency * 10))
 
             edge = {
                 'id': f"edge_{source_id}_{target_id}",
@@ -350,7 +332,6 @@ class SetlistGraphGenerator:
 
             edges.append(edge)
 
-        # Sort edges by frequency (strongest connections first)
         edges.sort(key=lambda e: e['metadata']['adjacency_frequency'], reverse=True)
 
         logger.info(f"Created {len(edges)} edges with frequency tracking")
@@ -361,20 +342,20 @@ class SetlistGraphGenerator:
     def categorize_edge_strength(self, frequency: int, performer_diversity: int) -> str:
         """Categorize edge strength based on frequency and performer diversity"""
         if frequency >= 5 and performer_diversity >= 3:
-            return "very_strong"  # Popular across many DJs
+            return "very_strong"
         elif frequency >= 3 and performer_diversity >= 2:
-            return "strong"       # Common across multiple DJs
+            return "strong"
         elif frequency >= 2:
-            return "moderate"     # Appears multiple times
+            return "moderate"
         else:
-            return "weak"         # Single occurrence
+            return "weak"
 
     def save_nodes_to_db(self, nodes: List[Dict[str, Any]]):
         """Save graph nodes to database"""
         if not nodes:
             return 0
 
-        # First, ensure visualization nodes table exists (separate from canonical scrape tables)
+        # See ADR-077: write graph nodes/edges into visualization tables separate from canonical scrape tables
         create_nodes_table_query = """
         CREATE TABLE IF NOT EXISTS musicdb.viz_nodes (
             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -392,7 +373,6 @@ class SetlistGraphGenerator:
         inserted_count = 0
         for node in nodes:
             try:
-                # Insert or update node
                 query = """
                 INSERT INTO musicdb.viz_nodes (track_id, x_position, y_position, metadata)
                 VALUES (%s, %s, %s, %s)
@@ -401,7 +381,6 @@ class SetlistGraphGenerator:
                     updated_at = CURRENT_TIMESTAMP
                 """
 
-                # Generate random positions for visualization
                 import random
                 x_pos = random.uniform(-500, 500)
                 y_pos = random.uniform(-500, 500)
@@ -425,7 +404,6 @@ class SetlistGraphGenerator:
         if not edges:
             return 0
 
-        # First, ensure visualization edges table exists
         create_edges_table_query = """
         CREATE TABLE IF NOT EXISTS musicdb.viz_edges (
             id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -444,7 +422,6 @@ class SetlistGraphGenerator:
         inserted_count = 0
         for edge in edges:
             try:
-                # Get node UUIDs from track IDs
                 source_uuid = self.get_node_uuid_from_track_id(edge['source'])
                 target_uuid = self.get_node_uuid_from_track_id(edge['target'])
 
@@ -452,7 +429,6 @@ class SetlistGraphGenerator:
                     logger.warning(f"Could not find nodes for edge {edge['id']}")
                     continue
 
-                # Insert or update edge
                 query = """
                 INSERT INTO musicdb.viz_edges (source_id, target_id, weight, edge_type, metadata)
                 VALUES (%s, %s, %s, %s, %s)
@@ -486,12 +462,10 @@ class SetlistGraphGenerator:
 
     def export_graph_data_json(self, nodes: List[Dict[str, Any]], edges: List[Dict[str, Any]], output_file: str):
         """Export graph data to JSON file for frontend"""
-        # Add visual properties for D3.js
         import random
 
         processed_nodes = []
         for i, node in enumerate(nodes):
-            # Create circular layout for better visualization
             angle = (i / len(nodes)) * 2 * 3.14159
             radius = min(400, len(nodes) * 3)
 
@@ -525,10 +499,10 @@ class SetlistGraphGenerator:
     def get_node_color(self, node_type: str) -> str:
         """Get color for node type"""
         color_map = {
-            'track': '#96CEB4',      # Green
-            'remix': '#FFEAA7',      # Yellow
-            'mashup': '#FF6B6B',     # Red
-            'default': '#95A5A6'     # Gray
+            'track': '#96CEB4',
+            'remix': '#FFEAA7',
+            'mashup': '#FF6B6B',
+            'default': '#95A5A6'
         }
         return color_map.get(node_type, color_map['default'])
 
@@ -537,7 +511,6 @@ class SetlistGraphGenerator:
         try:
             self.connect_db()
 
-            # Get electronic music setlists
             setlists = self.get_electronic_setlists(seed_terms, seed_specs)
 
             all_nodes = []
@@ -546,22 +519,18 @@ class SetlistGraphGenerator:
             for setlist in setlists:
                 logger.info(f"Processing setlist: {setlist['source_id']} by {setlist['performer_name']}")
 
-                # Get track sequences for this setlist
                 track_sequences = self.get_setlist_track_sequences(setlist['id'])
 
                 if len(track_sequences) < 2:
                     logger.info(f"Skipping setlist {setlist['source_id']} - insufficient tracks")
                     continue
 
-                # Generate nodes for tracks
                 nodes = self.create_graph_nodes(track_sequences)
                 all_nodes.extend(nodes)
 
-                # Generate adjacency relationships with setlist context
                 adjacencies = self.generate_adjacency_relationships(track_sequences, setlist)
                 all_adjacencies.extend(adjacencies)
 
-            # Remove duplicate nodes (same track appearing in multiple setlists)
             unique_nodes = {}
             for node in all_nodes:
                 track_id = node['metadata']['track_id']
@@ -570,16 +539,13 @@ class SetlistGraphGenerator:
 
             final_nodes = list(unique_nodes.values())
 
-            # Create edges from adjacencies
             edges = self.create_graph_edges(all_adjacencies)
 
             logger.info(f"Generated graph: {len(final_nodes)} nodes, {len(edges)} edges")
 
-            # Save to database
             self.save_nodes_to_db(final_nodes)
             self.save_edges_to_db(edges)
 
-            # Export to JSON for frontend
             import math
             output_file = "/mnt/7ac3bfed-9d8e-4829-b134-b5e98ff7c013/programming/songnodes/frontend/public/live-performance-data.json"
             self.export_graph_data_json(final_nodes, edges, output_file)
@@ -595,10 +561,6 @@ class SetlistGraphGenerator:
 def main():
     """Main entry point"""
     generator = SetlistGraphGenerator()
-    # Accept seeds from environment:
-    # - SEED_SPECS: JSON array of {"title": str, "artists": [str, ...]}
-    # - SEED_TRACKS: comma-separated titles (legacy)
-    # - SEED_MATCH_MODE: exact | ilike
     seed_env = os.getenv('SEED_TRACKS')
     seed_terms = [s.strip() for s in seed_env.split(',')] if seed_env else None
     seed_specs_json = os.getenv('SEED_SPECS')

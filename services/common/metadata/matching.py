@@ -20,7 +20,7 @@ VERSION_WORDS = (
     'instrumental', 'dub mix', 'dub', 'vip mix', 'vip', 'remix', 'edit', 'bootleg', 'mashup', 'live', 'acoustic',
     'remastered', 'remaster', 'rework', 'version')
 
-# Performance Optimization: Pre-compile regex patterns at module level to avoid repeated compilation inside loops
+# See ADR-083: pre-compile regexes and memoize candidate matching normalizers
 BRACKETS = re.compile(r'[\(\[\{]([^\)\]\}]*)[\)\]\}]')
 DASH_SUFFIX = re.compile(r'\s[-–—]\s([^-–—]+)$')
 FEAT = re.compile(r'\s*[\(\[]?\b(?:feat\.?|featuring|ft\.?)\s+([^\)\]]+)[\)\]]?', re.IGNORECASE)
@@ -30,7 +30,6 @@ ISRC_PATTERN = re.compile(r'^[A-Z]{2}[A-Z0-9]{3}\d{7}$')
 ARTIST_SPLIT = re.compile(r'\s*(?:,|&|\band\b|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bvs\.?\b|;)\s*', re.IGNORECASE)
 
 
-# Performance Optimization: Memoize text normalization to avoid redundant string normalization operations
 @lru_cache(maxsize=4096)
 def normalize_text(value: Optional[str]) -> str:
     """NFKC + casefold; keep every Unicode letter/digit (no ASCII folding); collapse everything else to spaces."""
@@ -41,7 +40,7 @@ def normalize_text(value: Optional[str]) -> str:
 @dataclass(frozen=True)
 class ParsedTitle:
     base: str
-    versions: Tuple[str, ...]     # normalised version phrases; 'original mix' counts as no version
+    versions: Tuple[str, ...]  # See ADR-083: treat original mix as absent version phrase
     featured: Tuple[str, ...]
 
 
@@ -50,7 +49,6 @@ def is_version(phrase: str) -> bool:
     return any(word in text.split() or word in text for word in VERSION_WORDS)
 
 
-# Performance Optimization: Memoize title parsing to prevent redundant parsing during candidate comparisons
 @lru_cache(maxsize=2048)
 def parse_title(title: Optional[str]) -> ParsedTitle:
     text = title or ''
@@ -78,7 +76,6 @@ def similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, a, b).ratio() if a and b else 0.0
 
 
-# Performance Optimization: Memoize artist key calculation
 @lru_cache(maxsize=2048)
 def artist_key(value: Optional[str]) -> str:
     parts = ARTIST_SPLIT.split(value or '')
@@ -91,12 +88,12 @@ class Track:
     artist: str
     isrc: Optional[str] = None
     duration_ms: Optional[int] = None
-    ref: Optional[str] = None      # provider id of a candidate
+    ref: Optional[str] = None
 
 
 @dataclass(frozen=True)
 class Decision:
-    outcome: str                    # match | review | reject
+    outcome: str
     score: float
     reasons: Tuple[str, ...] = field(default_factory=tuple)
     candidate: Optional[Track] = None
@@ -104,7 +101,6 @@ class Decision:
     artist_score: float = 0.0
 
 
-# Performance Optimization: Memoize ISRC normalization using pre-compiled regexes
 @lru_cache(maxsize=2048)
 def normalize_isrc(value: Optional[str]) -> Optional[str]:
     text = ISRC_CLEAN.sub('', value or '').upper()

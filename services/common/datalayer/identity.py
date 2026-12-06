@@ -12,7 +12,6 @@ from uuid import UUID
 from . import outbox
 from .errors import CatalogError
 
-# Columns the survivor may inherit from the duplicate when it has no value of its own.
 FILLABLE = ('spotify_id', 'isrc', 'release_date', 'duration_ms', 'bpm', 'key', 'genre', 'energy', 'valence',
             'danceability', 'camelot_key', 'record_label', 'mix_name', 'tidal_id', 'deezer_id', 'apple_music_id',
             'beatport_id', 'musicbrainz_id', 'energy_canonical', 'energy_source', 'energy_calibrated',
@@ -50,7 +49,6 @@ async def merge_tracks(conn, survivor_id: UUID, duplicate_id: UUID, reason: Opti
         survivor = await conn.fetchrow('SELECT to_jsonb(t) AS j FROM silver_enriched_tracks t WHERE id = $1', survivor_id)
         survivor = row_json(survivor)
 
-        # 1. Survivor inherits values it lacks; remember what it held before.
         filled = {c: survivor.get(c) for c in FILLABLE if survivor.get(c) is None and duplicate.get(c) is not None}
         if filled:
             assignments = ', '.join(f'{c} = d.{c}' for c in filled)
@@ -66,7 +64,6 @@ async def merge_tracks(conn, survivor_id: UUID, duplicate_id: UUID, reason: Opti
                 updated_at = NOW()
             FROM silver_enriched_tracks d WHERE s.id = $1 AND d.id = $2""", survivor_id, duplicate_id)
 
-        # 2. Ordered set membership moves to the survivor.
         member_rows = [json.loads(r['j']) if isinstance(r['j'], str) else r['j'] for r in await conn.fetch(
             'SELECT to_jsonb(m) AS j FROM silver_playlist_tracks m WHERE track_id = $1', duplicate_id)]
         inserted_members = [dict(r) for r in await conn.fetch("""
@@ -75,7 +72,6 @@ async def merge_tracks(conn, survivor_id: UUID, duplicate_id: UUID, reason: Opti
             ON CONFLICT DO NOTHING RETURNING playlist_id, position""", survivor_id, duplicate_id)]
         await conn.execute('DELETE FROM silver_playlist_tracks WHERE track_id = $1', duplicate_id)
 
-        # 3. Evidence follows the survivor.
         evidence_rows = [json.loads(r['j']) if isinstance(r['j'], str) else r['j'] for r in await conn.fetch(
             'SELECT to_jsonb(e) AS j FROM silver_track_metadata_evidence e WHERE track_id = $1', duplicate_id)]
         moved_evidence = [r['id'] for r in await conn.fetch("""
@@ -87,7 +83,6 @@ async def merge_tracks(conn, survivor_id: UUID, duplicate_id: UUID, reason: Opti
             FROM silver_track_metadata_evidence WHERE track_id = $2
             ON CONFLICT DO NOTHING RETURNING id""", survivor_id, duplicate_id)]
 
-        # 4. Transition edges: re-point, sum counts, drop self-loops.
         duplicate_edges = [json.loads(r['j']) if isinstance(r['j'], str) else r['j'] for r in await conn.fetch(
             'SELECT to_jsonb(x) AS j FROM silver_track_transitions x WHERE from_track_id = $1 OR to_track_id = $1', duplicate_id)]
         edges_before: Dict[str, Optional[dict]] = {}
@@ -118,7 +113,6 @@ async def merge_tracks(conn, survivor_id: UUID, duplicate_id: UUID, reason: Opti
                 json.dumps(edge['playlist_occurrences']), edge['avg_bpm_difference'], edge['avg_key_compatibility'],
                 edge['avg_energy_difference'], edge['transition_quality_score'])
 
-        # 5. Redirects: the duplicate resolves to the survivor; anything that pointed at it is flattened.
         flattened = [str(r['old_id']) for r in await conn.fetch(
             "SELECT old_id FROM entity_redirects WHERE entity_type = 'track' AND new_id = $1", duplicate_id)]
         snapshot = {'duplicate': duplicate, 'survivor_filled': {c: None for c in filled},
@@ -136,7 +130,6 @@ async def merge_tracks(conn, survivor_id: UUID, duplicate_id: UUID, reason: Opti
         await conn.execute("INSERT INTO entity_redirects (entity_type, old_id, new_id, history_id) "
                            "VALUES ('track', $1, $2, $3)", duplicate_id, survivor_id, history)
 
-        # 6. Delete the duplicate (cascades remaining edges/evidence) and announce the merge.
         await conn.execute('DELETE FROM silver_enriched_tracks WHERE id = $1', duplicate_id)
         await outbox.append(conn, 'track', duplicate_id, 'merged', {'survivor_id': str(survivor_id)})
         await outbox.append(conn, 'track', survivor_id, 'updated', {'merged_from': str(duplicate_id)})

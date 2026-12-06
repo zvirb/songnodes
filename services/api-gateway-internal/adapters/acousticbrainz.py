@@ -27,7 +27,7 @@ class AcousticBrainzAdapter(BaseAPIAdapter):
             "features",
             params,
             fetch,
-            ttl_override=90 * 24 * 3600  # 90 days (stable)
+            ttl_override=90 * 24 * 3600
         )
 
     async def get_high_level_features(
@@ -47,5 +47,5 @@ class AcousticBrainzAdapter(BaseAPIAdapter):
             "features",
             params,
             fetch,
-            ttl_override=90 * 24 * 3600  # 90 days (stable)
+            ttl_override=90 * 24 * 3600
         )

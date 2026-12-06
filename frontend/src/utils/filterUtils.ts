@@ -1,20 +1,10 @@
-/**
- * @file Filter Panel Utilities
- * @description Contains constants and helper functions for the FilterPanel component.
- */
 
-/**
- * A list of common genres in electronic and dance music, used for populating filter options.
- */
 export const COMMON_GENRES = [
   'House', 'Techno', 'Trance', 'Dubstep', 'Drum & Bass', 'Breakbeat',
   'Ambient', 'Progressive', 'Deep House', 'Tech House', 'Minimal', 'Hardstyle',
   'Psytrance', 'Big Room', 'Future Bass', 'Trap', 'Electro', 'Acid'
 ];
 
-/**
- * A map of Camelot keys to their musical key names.
- */
 export const CAMELOT_WHEEL_MUSICAL_MAP: { [key: string]: string } = {
   '1B': 'C major', '2B': 'G major', '3B': 'D major', '4B': 'A major',
   '5B': 'E major', '6B': 'B major', '7B': 'F# major', '8B': 'Db major',

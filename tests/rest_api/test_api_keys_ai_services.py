@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 import routers.api_keys as api_keys  # noqa: E402
 from routers.api_keys import APIKeyCreate  # noqa: E402
 
-# Built from parts so secret scanners do not mistake the test value for a real key.
+# See ADR-066: assemble dummy key from parts to avoid secret-scanner false positives
 KEY = "-".join(["placeholder", "test", "value", "0000"])
 
 

@@ -24,12 +24,12 @@ class DJProfile:
     dj_id: str
     dj_name: str
     total_tracks: int
-    top_artists: List[Tuple[str, int]]  # (artist_name, count)
-    top_labels: List[Tuple[str, int]]  # (label_name, count)
-    top_genres: List[Tuple[str, int]]  # (genre, count)
+    top_artists: List[Tuple[str, int]]
+    top_labels: List[Tuple[str, int]]
+    top_genres: List[Tuple[str, int]]
     avg_bpm: Optional[float]
-    bpm_range: Optional[Tuple[float, float]]  # (min, max)
-    key_distribution: Dict[str, int]  # Camelot key -> count
+    bpm_range: Optional[Tuple[float, float]]
+    key_distribution: Dict[str, int]
     updated_at: datetime
 
 
@@ -38,12 +38,12 @@ class SetlistContext:
     """Musical context surrounding a track in a setlist"""
     position: int
     total_tracks: int
-    prev_track: Optional[Dict]  # Previous track metadata
-    next_track: Optional[Dict]  # Next track metadata
-    normalized_position: float  # 0.0 to 1.0
+    prev_track: Optional[Dict]
+    next_track: Optional[Dict]
+    normalized_position: float
     is_opening: bool
     is_closing: bool
-    is_peak_time: bool  # Roughly middle 60% of set
+    is_peak_time: bool
 
 
 class DJProfiler:
@@ -68,7 +68,6 @@ class DJProfiler:
             DJProfile object with all computed statistics
         """
         async with self.db_session_factory() as session:
-            # Get all successfully attributed tracks from this DJ's sets
             query = text("""
                 WITH dj_tracks AS (
                     SELECT DISTINCT
@@ -109,7 +108,6 @@ class DJProfiler:
                 logger.warning("No attributed tracks found for DJ", dj_name=dj_name)
                 return None
 
-            # Compute statistics
             artist_counter = Counter()
             label_counter = Counter()
             genre_counter = Counter()
@@ -128,12 +126,11 @@ class DJProfiler:
                 if track.bpm:
                     bpms.append(float(track.bpm))
 
-            # Calculate BPM statistics
             avg_bpm = sum(bpms) / len(bpms) if bpms else None
             bpm_range = (min(bpms), max(bpms)) if bpms else None
 
             profile = DJProfile(
-                dj_id=None,  # Could lookup DJ ID if we have a DJs table
+                dj_id=None,
                 dj_name=dj_name,
                 total_tracks=len(tracks),
                 top_artists=artist_counter.most_common(20),
@@ -171,7 +168,6 @@ class DJProfiler:
             SetlistContext with surrounding track metadata
         """
         async with self.db_session_factory() as session:
-            # Get total tracks in setlist
             count_query = text("""
                 SELECT COUNT(*) as total
                 FROM playlist_tracks
@@ -183,7 +179,6 @@ class DJProfiler:
             if not total_tracks:
                 return None
 
-            # Get previous track (if exists)
             prev_track = None
             if track_position > 1:
                 prev_query = text("""
@@ -216,7 +211,6 @@ class DJProfiler:
                         'label': prev_row.label
                     }
 
-            # Get next track (if exists)
             next_track = None
             if track_position < total_tracks:
                 next_query = text("""
@@ -249,7 +243,6 @@ class DJProfiler:
                         'label': next_row.label
                     }
 
-            # Calculate position metadata
             normalized_position = (track_position - 1) / (total_tracks - 1) if total_tracks > 1 else 0.5
             is_opening = normalized_position < 0.2
             is_closing = normalized_position > 0.8
@@ -294,16 +287,13 @@ class DJProfiler:
             Affinity score (0.0 = never played, 1.0 = most frequently played)
         """
         if not profile.top_artists:
-            return 0.5  # No data, neutral prior
+            return 0.5
 
-        # Find artist in top artists
         for rank, (artist, count) in enumerate(profile.top_artists):
             if artist.lower() == artist_candidate.lower():
-                # Normalize by top artist count for relative scoring
                 top_count = profile.top_artists[0][1]
                 relative_frequency = count / top_count
 
-                # Rank-based bonus (top 5 artists get boosted)
                 rank_bonus = max(0, (5 - rank) * 0.05)
 
                 score = min(1.0, relative_frequency + rank_bonus)
@@ -319,8 +309,7 @@ class DJProfiler:
 
                 return score
 
-        # Artist not in profile
-        return 0.1  # Low but non-zero (could still be valid)
+        return 0.1
 
     def check_contextual_coherence(
         self,
@@ -347,7 +336,6 @@ class DJProfiler:
             'overall_coherence': 0.5
         }
 
-        # Genre coherence
         candidate_genre = candidate_metadata.get('genre')
         if candidate_genre:
             prev_match = context.prev_track and context.prev_track.get('genre') == candidate_genre
@@ -360,7 +348,6 @@ class DJProfiler:
             else:
                 scores['genre_coherence'] = 0.3
 
-        # BPM coherence (Section III: typical DJs keep within 5% range)
         candidate_bpm = candidate_metadata.get('bpm')
         if candidate_bpm:
             bpm_diffs = []
@@ -375,10 +362,8 @@ class DJProfiler:
 
             if bpm_diffs:
                 avg_diff = sum(bpm_diffs) / len(bpm_diffs)
-                # Score: 1.0 if within 5 BPM, decreases linearly to 0.0 at 20+ BPM difference
                 scores['bpm_coherence'] = max(0.0, 1.0 - (avg_diff / 20.0))
 
-        # Key coherence (Camelot wheel compatibility)
         candidate_key = candidate_metadata.get('key')
         if candidate_key:
             compatible_count = 0
@@ -397,20 +382,18 @@ class DJProfiler:
             if total_checks > 0:
                 scores['key_coherence'] = compatible_count / total_checks
 
-        # Label coherence
         candidate_label = candidate_metadata.get('label')
         if candidate_label:
             prev_match = context.prev_track and context.prev_track.get('label') == candidate_label
             next_match = context.next_track and context.next_track.get('label') == candidate_label
 
             if prev_match and next_match:
-                scores['label_coherence'] = 0.9  # Same label is strong signal but not perfect
+                scores['label_coherence'] = 0.9
             elif prev_match or next_match:
                 scores['label_coherence'] = 0.7
             else:
                 scores['label_coherence'] = 0.4
 
-        # Overall coherence (weighted average)
         scores['overall_coherence'] = (
             scores['genre_coherence'] * 0.3 +
             scores['bpm_coherence'] * 0.3 +
@@ -444,12 +427,9 @@ class DJProfiler:
         Returns:
             True if keys are compatible for mixing
         """
-        # Simplified check - full implementation would use Camelot wheel mapping
-        # For now, exact match or similar patterns
         if key1 == key2:
             return True
 
-        # Extract Camelot notation if present (e.g., "8A")
         import re
         camelot_pattern = re.compile(r'(\d+)([AB])')
 
@@ -460,15 +440,12 @@ class DJProfiler:
             num1, letter1 = int(match1.group(1)), match1.group(2)
             num2, letter2 = int(match2.group(1)), match2.group(2)
 
-            # Same number, different letter (relative major/minor)
             if num1 == num2 and letter1 != letter2:
                 return True
 
-            # Adjacent numbers, same letter
             if letter1 == letter2 and abs(num1 - num2) == 1:
                 return True
 
-            # Handle wraparound (12A -> 1A)
             if letter1 == letter2 and (
                 (num1 == 12 and num2 == 1) or (num1 == 1 and num2 == 12)
             ):

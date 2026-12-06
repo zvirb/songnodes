@@ -5,15 +5,7 @@ import { useLibraryFixture } from './libraryApi';
 
 const stylePath = fileURLToPath(new URL('./visual.css', import.meta.url));
 
-/**
- * Visual baselines (docs/sdlc/SDLC.md gate V3) in dark and light, at desktop and
- * phone width. Baselines come only from the Linux Playwright image (scripts/e2e-docker.sh);
- * this spec runs in the chromium project only. Relative times and build stamps are hidden
- * by visual.css (masks would paint over the open NavDrawer).
- * The crate is taller than SwiftShader's 8192px maximum texture, where a full-page
- * capture wraps, so the library is captured at viewport height. Other long pages
- * use the same viewport fallback when they exceed that capture limit.
- */
+// See ADR-073: Linux baselines, visual.css stamp hiding, and 8192px SwiftShader viewport fallback
 const PAGES: [string, string, boolean][] = [
   ['home', '/', true],
   ['library', '/library', false],
@@ -22,11 +14,7 @@ const PAGES: [string, string, boolean][] = [
   ['pipeline', '/pipeline', true],
   ['not-found', '/no-such-page', true],
 ];
-/**
- * The pipeline page shows live jobs, workers, outbox consumers and target tracks, which differ
- * between a laptop with history and CI's fresh database. Its requests are answered with an empty
- * pipeline so every machine captures the same page (the empty state of each section).
- */
+// See ADR-073: stub empty pipeline endpoints so local and CI captures match
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 async function stubEmptyPipeline(page: Page) {
   await page.route((url) => url.pathname === '/api/v1/jobs', (route) => route.fulfill(json([])));
@@ -37,10 +25,7 @@ async function stubEmptyPipeline(page: Page) {
     (route) => route.fulfill(json({ starts_on: null, ends_on: null, updated_at: null })));
 }
 
-/**
- * The library counts "heard this week" back from the time it loads, so the clock is fixed just after the
- * fixture's last play (tests/e2e/data/library.fixture.json, 24 Oct 2026) and the counts stay the same every day.
- */
+// See ADR-073: pin clock after fixture last play so heard-this-week counts stay deterministic
 const FIXED_NOW = new Date('2026-10-25T12:00:00+11:00');
 
 const WIDTHS: [string, number, number][] = [['desktop', 1440, 900], ['phone', 390, 844]];
@@ -50,7 +35,7 @@ for (const theme of ['dark', 'light'] as const) {
     for (const [name, route, fullPage] of PAGES) {
       test(`${name} ${theme} ${wName}`, async ({ page }) => {
         await page.addInitScript((t) => {
-          try { localStorage.setItem('sn-theme', t); } catch { /* storage blocked */ }
+          try { localStorage.setItem('sn-theme', t); } catch {}
         }, theme);
         await page.clock.setFixedTime(FIXED_NOW);
         await page.setViewportSize({ width, height });
@@ -70,7 +55,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     test(`nav drawer ${theme} ${wName}`, async ({ page }) => {
       await page.addInitScript((t) => {
-        try { localStorage.setItem('sn-theme', t); } catch { /* storage blocked */ }
+        try { localStorage.setItem('sn-theme', t); } catch {}
       }, theme);
       await page.clock.setFixedTime(FIXED_NOW);
       await page.setViewportSize({ width, height });

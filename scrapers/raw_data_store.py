@@ -25,14 +25,12 @@ class RawDataStore:
         self.transformer_url = transformer_url
         self.http_client = None
 
-        # Create storage directory
         os.makedirs(storage_path, exist_ok=True)
         os.makedirs(f"{storage_path}/playlists", exist_ok=True)
         os.makedirs(f"{storage_path}/failed", exist_ok=True)
 
     async def initialize_db(self):
         """Initialize database connection and create raw data table if needed"""
-        # Initialize HTTP client for transformer notifications
         if not self.http_client:
             self.http_client = httpx.AsyncClient(timeout=30.0)
 
@@ -47,7 +45,6 @@ class RawDataStore:
                 max_size=5
             )
 
-            # Create raw data table if it doesn't exist
             async with self.connection_pool.acquire() as conn:
                 await conn.execute("""
                     CREATE TABLE IF NOT EXISTS raw_scrape_data (
@@ -62,7 +59,6 @@ class RawDataStore:
                     )
                 """)
 
-                # Create index for unprocessed items
                 await conn.execute("""
                     CREATE INDEX IF NOT EXISTS idx_raw_scrape_unprocessed
                     ON raw_scrape_data(processed, scraped_at)
@@ -77,12 +73,10 @@ class RawDataStore:
     async def store_playlist(self, playlist_data: Dict[str, Any], source: str = "1001tracklists") -> str:
         """Store raw playlist data and return storage ID"""
         try:
-            # Generate unique ID for this scrape
             playlist_id = playlist_data.get('id', '')
             timestamp = datetime.now().isoformat()
             scrape_id = hashlib.md5(f"{playlist_id}_{timestamp}".encode()).hexdigest()
 
-            # Store to file system
             filename = f"{self.storage_path}/playlists/{source}_{scrape_id}.json"
             with open(filename, 'w') as f:
                 json.dump({
@@ -92,7 +86,6 @@ class RawDataStore:
                     'playlist': playlist_data
                 }, f, indent=2)
 
-            # Also store to database if available
             if self.connection_pool:
                 async with self.connection_pool.acquire() as conn:
                     result = await conn.fetchrow("""
@@ -101,7 +94,6 @@ class RawDataStore:
                         RETURNING scrape_id
                     """, source, 'playlist', json.dumps(playlist_data))
 
-                    # Trigger transformation asynchronously
                     if result:
                         asyncio.create_task(self._trigger_transformation(str(result['scrape_id']), source))
 
@@ -161,7 +153,6 @@ class RawDataStore:
         """Retrieve unprocessed playlist data from storage"""
         unprocessed = []
 
-        # First try database
         if self.connection_pool:
             try:
                 async with self.connection_pool.acquire() as conn:
@@ -184,7 +175,6 @@ class RawDataStore:
             except Exception as e:
                 logger.error(f"Failed to retrieve from database: {e}")
 
-        # Also check filesystem
         playlist_dir = f"{self.storage_path}/playlists"
         for filename in os.listdir(playlist_dir)[:limit - len(unprocessed)]:
             if filename.endswith('.json'):
@@ -243,7 +233,6 @@ class RawDataStore:
             except Exception as e:
                 logger.error(f"Failed to get statistics: {e}")
 
-        # Count filesystem files
         playlist_files = len(os.listdir(f"{self.storage_path}/playlists"))
         failed_files = len(os.listdir(f"{self.storage_path}/failed"))
 

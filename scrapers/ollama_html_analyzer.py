@@ -48,7 +48,6 @@ class OllamaHTMLAnalyzer:
         """
         soup = BeautifulSoup(html_content, 'html.parser')
 
-        # Strategy 1: Look for links with music-related keywords in href
         music_link_patterns = [
             '/tracklist/', '/setlist/', '/mix/', '/playlist/',
             '/dj/', '/artist/', '/track/', '/song/'
@@ -57,13 +56,10 @@ class OllamaHTMLAnalyzer:
         potential_selectors = []
         found_elements = []
 
-        # Find all links and analyze their patterns
         for pattern in music_link_patterns:
             links = soup.find_all('a', href=lambda x: x and pattern in x.lower())
             if links:
-                # Analyze parent structure to find common selector
-                for link in links[:5]:  # Sample first 5
-                    # Get parent classes
+                for link in links[:5]:
                     parent = link.parent
                     if parent and parent.get('class'):
                         parent_class = '.'.join(parent.get('class'))
@@ -77,7 +73,6 @@ class OllamaHTMLAnalyzer:
                                 'example_text': link.get_text(strip=True)[:100]
                             })
 
-        # Strategy 2: Analyze text content for music-related patterns
         text_patterns = {
             'dj_sets': r'(?i)(dj\s+set|live\s+set|mix\s+by|mixed\s+by)',
             'tracklist': r'(?i)(tracklist|setlist|playlist)',
@@ -88,12 +83,11 @@ class OllamaHTMLAnalyzer:
         content_areas = []
         for name, pattern in text_patterns.items():
             elements = soup.find_all(text=re.compile(pattern))
-            for elem in elements[:3]:  # Sample first 3
+            for elem in elements[:3]:
                 parent = elem.parent
                 if parent and parent.name == 'a':
                     href = parent.get('href', '')
                     if href:
-                        # Find a selector for this element
                         classes = parent.get('class', [])
                         id_attr = parent.get('id', '')
 
@@ -102,7 +96,6 @@ class OllamaHTMLAnalyzer:
                         elif id_attr:
                             selector = f"a#{id_attr}"
                         else:
-                            # Try parent's selector
                             grandparent = parent.parent
                             if grandparent and grandparent.get('class'):
                                 gp_class = '.'.join(grandparent.get('class'))
@@ -117,12 +110,9 @@ class OllamaHTMLAnalyzer:
                             'example_text': elem.strip()[:100]
                         })
 
-        # Strategy 3: Use NLP to identify semantic patterns
-        # Send sample to NLP processor for entity extraction
-        sample_text = soup.get_text()[:5000]  # First 5KB of text
+        sample_text = soup.get_text()[:5000]
         nlp_insights = self._analyze_with_nlp(sample_text)
 
-        # Combine all findings
         result = {
             'success': len(potential_selectors) > 0 or len(content_areas) > 0,
             'potential_selectors': potential_selectors,
@@ -165,7 +155,6 @@ class OllamaHTMLAnalyzer:
         """
         recommendations = []
 
-        # Prioritize selectors that found tracklist links
         for elem in found_elements:
             if '/tracklist/' in elem.get('pattern', ''):
                 recommendations.append({
@@ -175,7 +164,6 @@ class OllamaHTMLAnalyzer:
                     'example': elem.get('example_text', '')
                 })
 
-        # Add content-based selectors
         for area in content_areas:
             if area['type'] in ['tracklist', 'dj_sets']:
                 recommendations.append({
@@ -185,7 +173,6 @@ class OllamaHTMLAnalyzer:
                     'example': area.get('example_text', '')
                 })
 
-        # If no specific patterns found, suggest generic selectors
         if not recommendations:
             recommendations.extend([
                 {
@@ -202,7 +189,7 @@ class OllamaHTMLAnalyzer:
                 }
             ])
 
-        return recommendations[:5]  # Return top 5 recommendations
+        return recommendations[:5]
 
     def test_selector(self, html_content: str, selector: str) -> Dict[str, Any]:
         """Test if a selector returns valid results."""
@@ -235,7 +222,6 @@ class OllamaHTMLAnalyzer:
         """
         analysis = self.analyze_html_for_tracklists(html_sample)
 
-        # Map spider types to selector requirements
         spider_configs = {
             '1001tracklists': {
                 'tracklist_link': 'a[href*="/tracklist/"]',
@@ -255,38 +241,31 @@ class OllamaHTMLAnalyzer:
             }
         }
 
-        # Get base config for spider
         base_config = spider_configs.get(spider_name, {})
 
-        # Override with detected selectors
         found_improvements = False
         if analysis['success'] and analysis['recommended_selectors']:
             for recommendation in analysis['recommended_selectors']:
                 selector_type = recommendation['type']
                 if selector_type in base_config:
-                    # Test if the new selector works
                     test_result = self.test_selector(html_sample, recommendation['selector'])
                     if test_result['success']:
                         base_config[selector_type] = recommendation['selector']
                         found_improvements = True
                         logger.info(f"Updated {selector_type} selector to: {recommendation['selector']}")
 
-        # If traditional methods failed, try Ollama for semantic analysis
         if not found_improvements:
             logger.info(f"Traditional analysis found limited improvements for {spider_name}, trying Ollama...")
             ollama_result = self.analyze_html_with_ollama(html_sample, f"{spider_name} content")
 
             if ollama_result['success'] and ollama_result['selectors']:
-                # Test Ollama-suggested selectors
                 for selector_info in ollama_result['selectors']:
                     selector = selector_info['selector']
                     test_result = self.test_selector(html_sample, selector)
 
                     if test_result['success'] and test_result['count'] > 0:
-                        # Try to map to appropriate selector type
                         explanation = selector_info['explanation'].lower()
 
-                        # Map based on selector patterns and explanation
                         if 'href' in selector or 'link' in explanation:
                             base_config['tracklist_link'] = selector
                             found_improvements = True
@@ -300,7 +279,6 @@ class OllamaHTMLAnalyzer:
                             found_improvements = True
                             logger.info(f"Ollama found track selector: {selector}")
                         else:
-                            # If we can't categorize it, use it as tracklist_link (most important)
                             base_config['tracklist_link'] = selector
                             found_improvements = True
                             logger.info(f"Ollama found general selector: {selector}")
@@ -311,16 +289,13 @@ class OllamaHTMLAnalyzer:
         """
         Use Ollama for semantic HTML analysis when traditional methods fail.
         """
-        # Simplify HTML for analysis
         soup = BeautifulSoup(html_content, 'html.parser')
 
-        # Remove scripts and style elements
         for script in soup(["script", "style", "noscript"]):
             script.decompose()
 
-        # Get a much smaller, focused sample of the HTML
-        text_content = soup.get_text()[:500]   # Reduced from 2000 to 500 chars
-        html_structure = str(soup)[:800]       # Reduced from 1500 to 800 chars of HTML
+        text_content = soup.get_text()[:500]
+        html_structure = str(soup)[:800]
 
         prompt = f"""Find CSS selectors for {target_content_type} in this HTML:
 
@@ -350,14 +325,11 @@ Return 2-3 CSS selectors for music links, one per line:"""
                 result = response.json()
                 analysis_text = result.get('response', '')
 
-                # Parse the response to extract selectors
                 selectors = []
                 lines = analysis_text.split('\n')
                 for line in lines:
                     line = line.strip()
-                    # Look for CSS selector patterns
                     if '[' in line and ']' in line:
-                        # Extract attribute selectors like a[href*="/mix/"]
                         import re
                         matches = re.findall(r'[a-z]+\[[^\]]+\]', line)
                         for match in matches:
@@ -367,7 +339,6 @@ Return 2-3 CSS selectors for music links, one per line:"""
                                 'source': 'ollama_semantic'
                             })
                     elif line.startswith('.') or line.startswith('#') or (line.startswith(('a ', 'div ', 'span ')) and ' ' in line):
-                        # Extract class/id selectors or element selectors
                         selector = line.split()[0] if ' ' in line else line
                         if selector and len(selector) > 1:
                             selectors.append({
@@ -393,7 +364,6 @@ Return 2-3 CSS selectors for music links, one per line:"""
             return {'success': False, 'error': str(e)}
 
 
-# Integration function for scrapers
 def get_adaptive_selectors(spider_name: str, response_text: str) -> Dict[str, str]:
     """
     Main function to be called by scrapers when they need to adapt selectors.

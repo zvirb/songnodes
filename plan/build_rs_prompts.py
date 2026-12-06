@@ -41,9 +41,8 @@ def brief(code, title, deps, job, context, owned, do, done, checks):
     return "\n".join(out)
 
 
-P = []  # (code, slug, title, deps, job, context, owned, do, done, checks)
+P = []
 
-# ---------------- wave 1: recover, guard, foundations ----------------
 P.append(("R1", "restore_track_bridge", "Restore the unified track data bridge", [],
   "Bring back the FE1 track bridge files that a later merge deleted, so pages can share one track hook again.",
   "FE1 (PR #91, commit 541ee5e) added frontend/src/hooks/useUnifiedTracks.ts, frontend/src/services/trackSyncAdapter.ts, "
@@ -184,7 +183,6 @@ P.append(("SB1", "set_exporters", "Set exporters: M3U8, Rekordbox XML and a TIDA
   "`npx vitest run src/features/setBuilder` passes; the PR shows one golden output per format.",
   FE_CHECKS))
 
-# ---------------- wave 2: wire the pages, next layer ----------------
 P.append(("P1", "paths_page", "Route /paths to the route finder page", ["G2", "R1", "R2"],
   "Make /paths open the restored route finder page, using the shared track hook.",
   "After R2 the page is back in features/pathfinder with a local useUnifiedTracks.ts; after R1 the shared hook is at frontend/src/hooks/useUnifiedTracks.ts; after G2 a feature registers its route in its own route.tsx.",
@@ -271,7 +269,6 @@ P.append(("SEC6A", "ai_proxy_route", "AI proxy route on the REST API", ["G3"],
   "TestClient call with a fake key returns normalised text; the key never appears in output.",
   PY_CHECKS + " Never print or commit a real key."))
 
-# ---------------- wave 3 ----------------
 P.append(("S3", "search_ui_errors", "Music search UI: show the real error", ["S2"],
   "Make the music search box show the API's error message instead of a generic one or an empty result.",
   "frontend/src/components/MusicServiceSearch.tsx calls /api/v1/music-search/{service}; after S2 errors carry detail.code and detail.message.",
@@ -327,7 +324,7 @@ P.append(("SEC6B", "ai_proxy_client", "AI proxy: frontend client and migration n
   "Unit test with a mocked fetch covers success, 429 and timeout.",
   FE_CHECKS))
 
-# L1-L4 were superseded by PR #158 (WP5 merged whole). They are now one-job repairs of that code (plan/RESTRUCTURE.md 1.1).
+# See ADR-075: L1-L4 are one-job repairs of PR #158 code
 P.append(("L1", "importer_evidence_fields", "Library importer: write only allowed evidence fields", [],
   "Make the library importer record evidence only under field names the evidence table accepts.",
   "PR #158's services/library/importer/import_library.py (around line 50) records evidence for 'label' and 'release_year'. "
@@ -405,7 +402,6 @@ P.append(("SB4", "saved_sets_per_set_api", "Set builder: save and delete sets th
   "With QA7's fixture, `bash scripts/e2e-docker.sh sets` passes: a saved set survives a reload and can be deleted.",
   FE_CHECKS))
 
-# ---------------- wave 5: input & search intelligence primitives ----------------
 P.append(("UX1", "search_history_storage", "Search history: recent queries storage", [],
   "Add a pure, typed utility to record and retrieve recent searches per context in localStorage.",
   "Search inputs in LibraryPage, Pathfinder, MusicServiceSearch and QuickSearch currently have no shared recent query memory. The design system SearchField component anticipates recent query suggestions.",
@@ -452,7 +448,6 @@ P.append(("UX4", "ds_autocomplete_search_field", "Design system: AutocompleteSea
   "`npx vitest run src/components/ds/AutocompleteSearchField.test.tsx` passes.",
   FE_CHECKS))
 
-# ---------------- wave 6: contextual autocomplete across pages ----------------
 P.append(("UX5", "crate_filter_autocomplete", "Crate FilterRail: search autocompletion and recent queries", ["UX4"],
   "Integrate AutocompleteSearchField into CrateFilterRail with live vocabulary from the loaded crate tracks.",
   "frontend/src/features/musicLibrary/components/CrateFilterRail.tsx renders a standard input for search. It already extracts unique tags and sources from loaded tracks, but provides no autocompletion while typing.",
@@ -502,7 +497,6 @@ P.append(("UX8", "quick_search_palette", "QuickSearch dialog: recent commands an
   "Press Cmd/Ctrl+K: recent items appear; typing 'set' selects /sets route.",
   FE_CHECKS))
 
-# ---------------- wave 7: target track intelligence & auto-suggestions ----------------
 P.append(("TG1", "target_suggestions_endpoint", "Target tracks: suggestions endpoint based on crate and graph gaps", ["G3"],
   "Add GET /api/v1/target-tracks/suggestions to the REST API, returning prioritized candidates for discovery and scraping.",
   "services/rest_api/routers/target_tracks.py only lists and creates target tracks. When the target queue is empty, background scrapers have zero work. Silver library tracks with high rotation or missing graph adjacencies are prime candidates.",
@@ -553,7 +547,6 @@ P.append(("TG4", "library_crate_discovery_banner", "Library: crate target-enrich
   "Open /library with un-targeted tracks: banner appears; clicking action targets them and updates coverage.",
   FE_CHECKS))
 
-# ---------------- wave 8: workflow velocity & dj transitions ----------------
 P.append(("FL1", "keyboard_power_nav", "Keyboard navigation: table row selection and quick actions", ["UX4"],
   "Add keyboard navigation (J/K row navigation, Space preview, T add to target) for the crate table.",
   "Professional DJs use keyboard shortcuts for rapid library curation without reaching for the mouse.",
@@ -608,8 +601,7 @@ WAVES = {
     "1": ["QA5", "G1", "G2", "G3", "R1", "R2", "R3", "C1", "C2", "S1", "E2", "SB1"],
     "2": ["QA4", "QA6", "P1", "P2", "P3", "FE9", "S2", "E1", "SB2", "SEC6A", "L1", "L2", "L3", "QA7"],
     "3": ["QA3", "S3", "L4", "L5", "L6", "SB4", "E3", "SB3", "SEC5", "SEC6B"],
-    # runtime upgrades (plan/build_upgrade_prompts.py): send "up" after wave 1b is merged and verified; "up-legacy" after "up" is merged.
-    # U7 (Postgres 18) is held: send only with --only. L1-L4 are now repairs of the PR #158 code (waves 2 and 3). U8 (Actions pins) is in wave 4 because waves 1-3 edit workflows.
+    # See ADR-075: U7 Postgres 18 stays held for --only; U8 runs in wave 4 after workflow edits
     "up": ["U1", "U2", "U3", "U4", "U5"],
     "up-legacy": ["U6", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24", "U25", "U26", "U27", "U28", "U29"],
     "4": ["U8", "DS1", "DS2A", "DS2B", "DS3", "DS4", "DS5", "DS6", "DS7", "DS8", "DS9", "DS10", "DS11", "DS12", "DS13", "DS14", "DS15", "DS17"],

@@ -13,12 +13,9 @@ import {
 import { GraphData, GraphNode, GraphEdge, DEFAULT_CONFIG } from '../types';
 import { debounce } from '../utils/graphHelpers';
 
-// Extended node type for D3 simulation
 export interface SimulationNode extends GraphNode, SimulationNodeDatum {
-  // D3 adds x, y, vx, vy properties
 }
 
-// Extended edge type for D3 simulation
 export interface SimulationLink extends Omit<GraphEdge, 'source' | 'target'>, SimulationLinkDatum<SimulationNode> {
   source: SimulationNode;
   target: SimulationNode;
@@ -74,8 +71,8 @@ const DEFAULT_OPTIONS: GraphLayoutOptions = {
   linkStrength: 1,
   collisionRadius: 10,
   alphaTarget: 0,
-  alphaDecay: 0.0228,   // Standard D3 decay rate for quality layouts
-  velocityDecay: 0.4,   // Moderate friction for stability (D3 best practice)
+  alphaDecay: 0.0228,
+  velocityDecay: 0.4,
   enableCollision: true,
   enableCentering: true,
   enableRadial: false,
@@ -91,7 +88,6 @@ export function useGraphLayout(
 ): UseGraphLayoutReturn {
   const mergedOptions = useMemo(() => ({ ...DEFAULT_OPTIONS, ...options }), [options]);
 
-  // Refs for simulation and data
   const simulationRef = useRef<Simulation<SimulationNode, SimulationLink> | null>(null);
   const nodesRef = useRef<SimulationNode[]>([]);
   const linksRef = useRef<SimulationLink[]>([]);
@@ -102,12 +98,9 @@ export function useGraphLayout(
     temperature: 0,
   });
 
-  // Convert graph data to simulation format
   const convertGraphData = useCallback((data: GraphData): { nodes: SimulationNode[]; links: SimulationLink[] } => {
-    // Convert nodes
     const simulationNodes: SimulationNode[] = data.nodes.map(node => ({
       ...node,
-      // Preserve existing positions if available
       x: node.x ?? undefined,
       y: node.y ?? undefined,
       vx: node.vx ?? 0,
@@ -116,13 +109,11 @@ export function useGraphLayout(
       fy: node.fy ?? null,
     }));
 
-    // Create node lookup map
     const nodeMap = new Map<string, SimulationNode>();
     simulationNodes.forEach(node => {
       nodeMap.set(node.id, node);
     });
 
-    // Convert edges to links
     const simulationLinks: SimulationLink[] = data.edges
       .map(edge => {
         const source = nodeMap.get(edge.source);
@@ -144,34 +135,28 @@ export function useGraphLayout(
     return { nodes: simulationNodes, links: simulationLinks };
   }, []);
 
-  // Debounced tick callback to improve performance
   const debouncedTick = useMemo(
     () => debounce((nodes: SimulationNode[], links: SimulationLink[]) => {
       onTick?.(nodes, links);
-    }, 16), // ~60fps
+    }, 16),
     [onTick]
   );
 
-  // Initialize or update simulation
   const updateSimulation = useCallback(() => {
     const { nodes, links } = convertGraphData(graphData);
 
-    // Update refs
     nodesRef.current = nodes;
     linksRef.current = links;
 
-    // Stop existing simulation
     if (simulationRef.current) {
       simulationRef.current.stop();
     }
 
-    // Create new simulation
     const simulation = forceSimulation<SimulationNode>(nodes)
       .alphaTarget(mergedOptions.alphaTarget || 0)
       .alphaDecay(mergedOptions.alphaDecay || 0.0228)
       .velocityDecay(mergedOptions.velocityDecay || 0.4);
 
-    // Add forces
     if (mergedOptions.enableCentering) {
       simulation.force('center', forceCenter(mergedOptions.width / 2, mergedOptions.height / 2)
         .strength(mergedOptions.centerForce || 1));
@@ -198,7 +183,6 @@ export function useGraphLayout(
         .strength(0.1));
     }
 
-    // Set up event handlers
     simulation.on('tick', () => {
       stateRef.current = {
         isRunning: simulation.alpha() > simulation.alphaMin(),
@@ -224,11 +208,9 @@ export function useGraphLayout(
 
     simulationRef.current = simulation;
 
-    // Start simulation if animate is enabled
     if (mergedOptions.animate) {
       simulation.restart();
     } else {
-      // Run simulation to completion without animation
       for (let i = 0; i < 300 && simulation.alpha() > simulation.alphaMin(); i++) {
         simulation.tick();
       }
@@ -237,7 +219,6 @@ export function useGraphLayout(
     }
   }, [graphData, mergedOptions, debouncedTick, onEnd, convertGraphData]);
 
-  // Initialize simulation on mount and when dependencies change
   useEffect(() => {
     updateSimulation();
 
@@ -248,7 +229,6 @@ export function useGraphLayout(
     };
   }, [updateSimulation]);
 
-  // Control functions
   const start = useCallback(() => {
     if (simulationRef.current) {
       simulationRef.current.restart();
@@ -275,7 +255,6 @@ export function useGraphLayout(
   }, []);
 
   const updateOptions = useCallback((newOptions: Partial<GraphLayoutOptions>) => {
-    // This will trigger updateSimulation through the options dependency
     Object.assign(mergedOptions, newOptions);
     updateSimulation();
   }, [updateSimulation, mergedOptions]);
@@ -325,7 +304,6 @@ export function useGraphLayout(
   const centerGraph = useCallback(() => {
     if (nodesRef.current.length === 0) return;
 
-    // Calculate current bounds
     const positions = nodesRef.current
       .filter(node => typeof node.x === 'number' && typeof node.y === 'number')
       .map(node => ({ x: node.x!, y: node.y! }));
@@ -346,7 +324,6 @@ export function useGraphLayout(
     const offsetX = targetCenterX - currentCenterX;
     const offsetY = targetCenterY - currentCenterY;
 
-    // Apply offset to all nodes
     nodesRef.current.forEach(node => {
       if (typeof node.x === 'number') node.x += offsetX;
       if (typeof node.y === 'number') node.y += offsetY;

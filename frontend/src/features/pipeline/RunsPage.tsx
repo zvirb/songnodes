@@ -157,7 +157,6 @@ export const RunsPage: React.FC<RunsPageProps> = ({ onBack }) => {
           </p>
         </header>
 
-        {/* Filter chips */}
         <div style={{ display: 'flex', gap: 'var(--space-2)', margin: 'var(--space-4) 0', flexWrap: 'wrap' }}>
           {[
             { id: 'all', label: `All runs (${scrapeRuns.length})` },
@@ -177,7 +176,6 @@ export const RunsPage: React.FC<RunsPageProps> = ({ onBack }) => {
           ))}
         </div>
 
-        {/* Selected job StagedProgress inspector */}
         {selectedRun && (
           <div style={{ margin: 'var(--space-4) 0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
@@ -198,7 +196,6 @@ export const RunsPage: React.FC<RunsPageProps> = ({ onBack }) => {
           </div>
         )}
 
-        {/* Runs DataTable */}
         <DataTable<ScrapeRun>
           rows={filteredRuns}
           columns={columns}

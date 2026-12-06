@@ -70,7 +70,7 @@ describe('usePipelineTelemetry mappers', () => {
     expect(byId.bronze.state).toBe('warning');
     expect(byId.bronze.detail).toContain('found nothing');
     expect(byId.silver.state).toBe('done');
-    // updated_at is when the consumer last handled an event, not its last 15 s poll.
+    // See ADR-051: outbox consumer updated_at reflects last handled event, not poll time
     expect(byId.silver.detail).toMatch(/^Up to date, last change handled /);
     expect(byId.gold.state).toBe('failed');
     expect(byId.gold.detail).toContain('Stalled');
@@ -107,7 +107,7 @@ describe('usePipelineTelemetry mappers', () => {
 
 describe('usePipelineTelemetry hook', () => {
   beforeEach(() => {
-    // Only mock the ones we need so it doesn't infinite loop on startPolling
+    // See ADR-051: avoid over-mocking timers/hooks that would infinite-loop startPolling
     vi.clearAllMocks();
   });
 
@@ -127,7 +127,6 @@ describe('usePipelineTelemetry hook', () => {
     expect(result.current.isLoading).toBe(true);
     expect(result.current.source).toBe('unavailable');
 
-    // Wait for the async effect to settle
     await vi.waitFor(() => {
       if (result.current.isLoading) throw new Error("still loading");
     }, { timeout: 1000 });

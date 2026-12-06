@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MiniAudioPreview, previewAudioManager } from './MiniAudioPreview';
 
-/** Minimal stand-in for HTMLAudioElement (jsdom does not implement media playback). */
 class FakeAudio {
   static instances: FakeAudio[] = [];
   static failAll = false;

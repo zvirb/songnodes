@@ -8,7 +8,6 @@ const logger = require('../utils/logger');
 
 const router = express.Router();
 
-// Validation rules
 const registerValidation = [
   body('email')
     .isEmail()
@@ -43,14 +42,11 @@ const loginValidation = [
     .withMessage('Password is required')
 ];
 
-// Apply rate limiting and IP blocking to all auth routes
 router.use(blockSuspiciousIPs);
 router.use(authLimiter);
 
-// Register endpoint
 router.post('/register', registerValidation, async (req, res) => {
   try {
-    // Check validation errors
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({
@@ -61,7 +57,6 @@ router.post('/register', registerValidation, async (req, res) => {
 
     const { email, password, name } = req.body;
 
-    // Check if user already exists
     const existingUser = await UserModel.findByEmail(email);
     if (existingUser) {
       return res.status(409).json({
@@ -70,15 +65,13 @@ router.post('/register', registerValidation, async (req, res) => {
       });
     }
 
-    // Hash password with Argon2 (more secure than bcrypt)
     const hashedPassword = await argon2.hash(password, {
       type: argon2.argon2id,
-      memoryCost: 2 ** 16, // 64 MB
+      memoryCost: 2 ** 16,
       timeCost: 3,
       parallelism: 1,
     });
 
-    // Create user
     const userData = {
       email,
       password: hashedPassword,
@@ -92,13 +85,10 @@ router.post('/register', registerValidation, async (req, res) => {
 
     const user = await UserModel.create(userData);
 
-    // Generate tokens
     const { accessToken, refreshToken } = authMiddleware.generateTokenPair(user);
 
-    // Create session
     await authMiddleware.createSession(user, refreshToken);
 
-    // Log registration
     logger.info(`User registered: ${email} from ${req.ip}`);
 
     res.status(201).json({
@@ -126,10 +116,8 @@ router.post('/register', registerValidation, async (req, res) => {
   }
 });
 
-// Login endpoint
 router.post('/login', loginValidation, async (req, res) => {
   try {
-    // Check validation errors
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({
@@ -140,7 +128,6 @@ router.post('/login', loginValidation, async (req, res) => {
 
     const { email, password, rememberMe } = req.body;
 
-    // Find user
     const user = await UserModel.findByEmail(email);
     if (!user) {
       return res.status(401).json({
@@ -149,7 +136,6 @@ router.post('/login', loginValidation, async (req, res) => {
       });
     }
 
-    // Check if account is active
     if (!user.isActive) {
       return res.status(401).json({
         error: 'Account Disabled',
@@ -157,10 +143,8 @@ router.post('/login', loginValidation, async (req, res) => {
       });
     }
 
-    // Verify password
     const isValidPassword = await argon2.verify(user.password, password);
     if (!isValidPassword) {
-      // Log failed login attempt
       logger.warn(`Failed login attempt for ${email} from ${req.ip}`);
       
       await UserModel.incrementFailedLogins(user.id);
@@ -171,9 +155,8 @@ router.post('/login', loginValidation, async (req, res) => {
       });
     }
 
-    // Check for account lockout
     if (user.failedLoginAttempts >= 5) {
-      const lockoutExpiry = new Date(user.lastFailedLogin.getTime() + 30 * 60 * 1000); // 30 minutes
+      const lockoutExpiry = new Date(user.lastFailedLogin.getTime() + 30 * 60 * 1000);
       if (new Date() < lockoutExpiry) {
         return res.status(423).json({
           error: 'Account Locked',
@@ -183,20 +166,15 @@ router.post('/login', loginValidation, async (req, res) => {
       }
     }
 
-    // Reset failed login attempts on successful login
     await UserModel.resetFailedLogins(user.id);
 
-    // Update last login
     await UserModel.updateLastLogin(user.id);
 
-    // Generate tokens
     const tokenExpiry = rememberMe ? '30d' : (process.env.JWT_EXPIRY || '15m');
     const { accessToken, refreshToken } = authMiddleware.generateTokenPair(user);
 
-    // Create session
     await authMiddleware.createSession(user, refreshToken);
 
-    // Log successful login
     logger.info(`User logged in: ${email} from ${req.ip}`);
 
     res.json({
@@ -226,7 +204,6 @@ router.post('/login', loginValidation, async (req, res) => {
   }
 });
 
-// Refresh token endpoint
 router.post('/refresh', async (req, res) => {
   try {
     const { refreshToken } = req.body;
@@ -238,10 +215,8 @@ router.post('/refresh', async (req, res) => {
       });
     }
 
-    // Verify refresh token
     const decoded = await authMiddleware.verifyRefreshToken(refreshToken);
 
-    // Get user data
     const user = await UserModel.findById(decoded.id);
     if (!user || !user.isActive) {
       return res.status(401).json({
@@ -250,10 +225,8 @@ router.post('/refresh', async (req, res) => {
       });
     }
 
-    // Generate new tokens
     const { accessToken, refreshToken: newRefreshToken } = authMiddleware.generateTokenPair(user);
 
-    // Update session
     await authMiddleware.createSession(user, newRefreshToken);
 
     res.json({
@@ -274,15 +247,12 @@ router.post('/refresh', async (req, res) => {
   }
 });
 
-// Logout endpoint
 router.post('/logout', authMiddleware.verifyToken, async (req, res) => {
   try {
     const token = req.headers.authorization.substring(7);
 
-    // Blacklist the current token
     await authMiddleware.blacklistToken(token);
 
-    // Delete user session
     await authMiddleware.deleteSession(req.user.id);
 
     logger.info(`User logged out: ${req.user.email}`);
@@ -300,7 +270,6 @@ router.post('/logout', authMiddleware.verifyToken, async (req, res) => {
   }
 });
 
-// Get current user profile
 router.get('/profile', authMiddleware.verifyToken, async (req, res) => {
   try {
     const user = await UserModel.findById(req.user.id);
@@ -334,7 +303,6 @@ router.get('/profile', authMiddleware.verifyToken, async (req, res) => {
   }
 });
 
-// Change password
 router.put('/change-password', 
   authMiddleware.verifyToken,
   [
@@ -358,7 +326,6 @@ router.put('/change-password',
       const { currentPassword, newPassword } = req.body;
       const user = await UserModel.findById(req.user.id);
 
-      // Verify current password
       const isValidPassword = await argon2.verify(user.password, currentPassword);
       if (!isValidPassword) {
         return res.status(401).json({
@@ -367,7 +334,6 @@ router.put('/change-password',
         });
       }
 
-      // Hash new password
       const hashedPassword = await argon2.hash(newPassword, {
         type: argon2.argon2id,
         memoryCost: 2 ** 16,
@@ -375,7 +341,6 @@ router.put('/change-password',
         parallelism: 1,
       });
 
-      // Update password
       await UserModel.updatePassword(req.user.id, hashedPassword);
 
       logger.info(`Password changed for user: ${req.user.email}`);
@@ -394,7 +359,6 @@ router.put('/change-password',
   }
 );
 
-// Verify token endpoint (for other services)
 router.get('/verify', authMiddleware.verifyToken, (req, res) => {
   res.json({
     valid: true,

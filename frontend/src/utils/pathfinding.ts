@@ -10,10 +10,7 @@ import {
 import { getHarmonicCompatibility, keyToCamelot } from './harmonic';
 import { hasValidArtist } from './dataLoaderUtils';
 
-/**
- * Binary min-heap priority queue implementation for Dijkstra's algorithm.
- * Replaces O(N) array splice/shift with O(log N) bubble-up and sift-down operations.
- */
+// See ADR-081: binary min-heap replaces O(N) shift/splice in Dijkstra
 export class PriorityQueue<T> {
   private heap: Array<{ item: T; priority: number }> = [];
 
@@ -63,9 +60,6 @@ export class PriorityQueue<T> {
   }
 }
 
-/**
- * Calculate edge weight with DJ-specific constraints
- */
 function calculateDJEdgeWeight(
   sourceTrack: Track,
   targetTrack: Track,
@@ -92,7 +86,6 @@ function calculateDJEdgeWeight(
     },
   };
 
-  // Harmonic compatibility
   if (constraints.harmonicCompatibility.enabled && sourceTrack.camelotKey && targetTrack.camelotKey) {
     const sourceCamelot = keyToCamelot(sourceTrack.camelotKey);
     const targetCamelot = keyToCamelot(targetTrack.camelotKey);
@@ -101,13 +94,11 @@ function calculateDJEdgeWeight(
       edgeWeight.harmonic = getHarmonicCompatibility(sourceCamelot, targetCamelot);
 
       if (constraints.harmonicCompatibility.strictMode && edgeWeight.harmonic < 0.5) {
-        // Penalize non-compatible keys heavily in strict mode
         edgeWeight.totalWeight *= 10;
       }
     }
   }
 
-  // BPM compatibility
   if (constraints.bpmCompatibility.enabled && sourceTrack.bpm && targetTrack.bpm) {
     const bpmDiff = Math.abs(sourceTrack.bpm - targetTrack.bpm);
 
@@ -118,10 +109,9 @@ function calculateDJEdgeWeight(
         (constraints.bpmCompatibility.maxChange - constraints.bpmCompatibility.preferredChange);
     } else {
       edgeWeight.bpmCompatibility = 0;
-      edgeWeight.totalWeight *= 5; // Heavy penalty for exceeding max BPM change
+      edgeWeight.totalWeight *= 5;
     }
 
-    // Consider acceleration/deceleration preferences
     const isAcceleration = targetTrack.bpm > sourceTrack.bpm;
     if (isAcceleration && !constraints.bpmCompatibility.allowAcceleration) {
       edgeWeight.bpmCompatibility *= 0.5;
@@ -130,7 +120,6 @@ function calculateDJEdgeWeight(
     }
   }
 
-  // Energy flow compatibility
   if (constraints.energyFlow.enabled && sourceTrack.energy && targetTrack.energy) {
     const energyDiff = targetTrack.energy - sourceTrack.energy;
     const absEnergyDiff = Math.abs(energyDiff);
@@ -144,28 +133,24 @@ function calculateDJEdgeWeight(
       edgeWeight.energyFlow = 0.1;
     }
 
-    // Apply energy flow type preferences
     switch (constraints.energyFlow.flowType) {
       case 'ascending':
-        if (energyDiff < 0) edgeWeight.energyFlow *= 0.3; // Penalize energy drops
+        if (energyDiff < 0) edgeWeight.energyFlow *= 0.3;
         break;
       case 'descending':
-        if (energyDiff > 0) edgeWeight.energyFlow *= 0.3; // Penalize energy increases
+        if (energyDiff > 0) edgeWeight.energyFlow *= 0.3;
         break;
       case 'plateau':
-        if (Math.abs(energyDiff) > 0.1) edgeWeight.energyFlow *= 0.5; // Prefer stable energy
+        if (Math.abs(energyDiff) > 0.1) edgeWeight.energyFlow *= 0.5;
         break;
       case 'wave':
-        // Allow both increases and decreases, no penalty
         break;
       case 'any':
       default:
-        // No specific energy flow preference
         break;
     }
   }
 
-  // Genre compatibility
   if (constraints.genreCompatibility.enabled && sourceTrack.genre && targetTrack.genre) {
     if (sourceTrack.genre === targetTrack.genre) {
       edgeWeight.genreCompatibility = 1.0;
@@ -173,21 +158,19 @@ function calculateDJEdgeWeight(
       const compatibility = constraints.genreCompatibility.genreTransitionMatrix[sourceTrack.genre]?.[targetTrack.genre];
       edgeWeight.genreCompatibility = compatibility || 0.5;
     } else {
-      edgeWeight.genreCompatibility = 0.7; // Default moderate compatibility
+      edgeWeight.genreCompatibility = 0.7;
     }
 
     if (constraints.genreCompatibility.strictMode && edgeWeight.genreCompatibility < 0.7) {
-      edgeWeight.totalWeight *= 3; // Penalty for genre switches in strict mode
+      edgeWeight.totalWeight *= 3;
     }
   }
 
-  // Time compatibility (track duration considerations)
   if (constraints.timing.enabled && sourceTrack.duration && targetTrack.duration) {
     const durationDiff = Math.abs(sourceTrack.duration - targetTrack.duration);
     const avgDuration = (sourceTrack.duration + targetTrack.duration) / 2;
     const durationDiffPercent = durationDiff / avgDuration;
 
-    // Prefer tracks with similar durations for mixing
     if (durationDiffPercent <= 0.3) {
       edgeWeight.timeCompatibility = 1.0;
     } else if (durationDiffPercent <= 0.6) {
@@ -196,7 +179,6 @@ function calculateDJEdgeWeight(
       edgeWeight.timeCompatibility = 0.4;
     }
 
-    // Apply duration constraints
     if (constraints.timing.minTrackDuration && targetTrack.duration < constraints.timing.minTrackDuration) {
       edgeWeight.timeCompatibility *= 0.5;
     }
@@ -205,7 +187,6 @@ function calculateDJEdgeWeight(
     }
   }
 
-  // Calculate weighted total
   const weightedScore =
     (edgeWeight.harmonic * edgeWeight.factors.harmonicWeight) +
     (edgeWeight.bpmCompatibility * edgeWeight.factors.bpmWeight) +
@@ -216,15 +197,11 @@ function calculateDJEdgeWeight(
   const totalFactorWeight = Object.values(edgeWeight.factors).reduce((sum, w) => sum + w, 0);
   const normalizedScore = totalFactorWeight > 0 ? weightedScore / totalFactorWeight : 0.5;
 
-  // Apply score to edge weight (lower weight = better path)
   edgeWeight.totalWeight = baseWeight * (2.0 - normalizedScore);
 
   return edgeWeight;
 }
 
-/**
- * Dijkstra's algorithm implementation for DJ pathfinding
- */
 export async function findDJPath(
   graphData: GraphData,
   options: PathOptions,
@@ -234,11 +211,10 @@ export async function findDJPath(
   const startTime = Date.now();
 
   try {
-    // Index nodes by ID to eliminate O(|E| * |V|) linear searches during edge building and traversal
+    // See ADR-081: index nodes by ID for O(1) lookups during edge build and traversal
     const nodeMap = new Map<string, GraphNode>();
     graphData.nodes.forEach(node => nodeMap.set(node.id, node));
 
-    // Validate inputs with O(1) lookups
     const startNode = nodeMap.get(options.startTrackId);
     const endNode = nodeMap.get(options.endTrackId);
 
@@ -264,13 +240,10 @@ export async function findDJPath(
       };
     }
 
-    // Create adjacency list with weighted edges
     const adjacencyList = new Map<string, Array<{ node: GraphNode; weight: PathEdgeWeight }>>();
     const trackMap = new Map<string, Track>();
 
-    // Build track map - handle both nested and flat formats
     graphData.nodes.forEach(node => {
-      // Create track object from either nested node.track or flat node properties
       const track: Track = node.track || {
         id: node.id,
         name: node.name || node.title || node.label,
@@ -283,15 +256,13 @@ export async function findDJPath(
         genre: node.genre,
       };
 
-      // Only include tracks with a name and a valid artist (CLAUDE.md:
-      // artist attribution); edges to excluded tracks are dropped below.
+      // See ADR-081: exclude tracks missing title or valid artist before building edges
       if (track.name && hasValidArtist({ artist: track.artist } as GraphNode)) {
         trackMap.set(node.id, track);
         adjacencyList.set(node.id, []);
       }
     });
 
-    // Build weighted adjacency list with O(1) node lookups
     graphData.edges.forEach(edge => {
       const sourceTrack = trackMap.get(edge.source);
       const targetTrack = trackMap.get(edge.target);
@@ -307,7 +278,6 @@ export async function findDJPath(
             weight: weightData,
           });
 
-          // Add reverse edge for undirected graph
           const reverseWeightData = calculateDJEdgeWeight(targetTrack, sourceTrack, edge.weight, constraints);
           adjacencyList.get(edge.target)?.push({
             node: sourceNode,
@@ -317,13 +287,11 @@ export async function findDJPath(
       }
     });
 
-    // Dijkstra's algorithm with waypoint support
     const distances = new Map<string, number>();
     const previous = new Map<string, string | null>();
     const visited = new Set<string>();
     const queue = new PriorityQueue<string>();
 
-    // Initialize distances
     graphData.nodes.forEach(node => {
       distances.set(node.id, node.id === options.startTrackId ? 0 : Infinity);
       previous.set(node.id, null);
@@ -341,7 +309,6 @@ export async function findDJPath(
 
       const currentDistance = distances.get(currentId) ?? Infinity;
 
-      // Explore neighbors
       const neighbors = adjacencyList.get(currentId) || [];
       for (const neighbor of neighbors) {
         const neighborId = neighbor.node.id;
@@ -357,11 +324,9 @@ export async function findDJPath(
         }
       }
 
-      // Early termination if we reached the end
       if (currentId === options.endTrackId) break;
     }
 
-    // Reconstruct path
     const path: PathNode[] = [];
     let currentId: string | null = options.endTrackId;
     let position = 0;
@@ -379,7 +344,7 @@ export async function findDJPath(
           track,
           position,
           isWaypoint,
-          transitionScore: 1.0, // Will be calculated based on transitions
+          transitionScore: 1.0,
           cumulativeWeight: distanceFromStart,
           parentId: previous.get(currentId) || null,
           distanceFromStart,
@@ -391,11 +356,9 @@ export async function findDJPath(
       currentId = previous.get(currentId) || null;
     }
 
-    // Calculate metrics
     const totalWeight = distances.get(options.endTrackId) ?? Infinity;
     const totalDuration = path.reduce((sum, node) => sum + (node.track.duration || 0), 0);
 
-    // Analyze transitions
     const keyTransitions: PathResult['keyTransitions'] = [];
     const bpmTransitions: PathResult['bpmTransitions'] = [];
     const energyProfile: PathResult['energyProfile'] = [];
@@ -405,7 +368,6 @@ export async function findDJPath(
       const fromTrack = path[i].track;
       const toTrack = path[i + 1].track;
 
-      // Key transitions
       if (fromTrack.camelotKey && toTrack.camelotKey) {
         const compatibility = getHarmonicCompatibility(
           keyToCamelot(fromTrack.camelotKey) || '1A',
@@ -419,7 +381,6 @@ export async function findDJPath(
         });
       }
 
-      // BPM transitions
       if (fromTrack.bpm && toTrack.bpm) {
         const change = toTrack.bpm - fromTrack.bpm;
         const changePercent = (change / fromTrack.bpm) * 100;
@@ -432,7 +393,6 @@ export async function findDJPath(
         });
       }
 
-      // Energy profile
       if (toTrack.energy !== undefined) {
         const energyChange = i > 0 && path[i - 1].track.energy !== undefined
           ? toTrack.energy - (path[i - 1].track.energy || 0)
@@ -445,7 +405,6 @@ export async function findDJPath(
         });
       }
 
-      // Genre transitions
       if (fromTrack.genre && toTrack.genre) {
         genreTransitions.push({
           fromGenre: fromTrack.genre,
@@ -455,7 +414,6 @@ export async function findDJPath(
       }
     }
 
-    // Check waypoints
     const waypointsIncluded: string[] = [];
     const waypointsSkipped: string[] = [];
 
@@ -518,16 +476,11 @@ export async function findDJPath(
   }
 }
 
-/**
- * A* algorithm implementation for faster pathfinding with heuristic
- */
 export async function findDJPathAStar(
   graphData: GraphData,
   options: PathOptions,
   constraints: PathConstraints
 ): Promise<PathResult> {
-  // For now, use Dijkstra as base implementation
-  // In a full implementation, this would use A* with a harmonic distance heuristic
   return findDJPath(graphData, options, constraints, {
     name: 'astar',
     description: 'A* with harmonic heuristic',
@@ -535,9 +488,6 @@ export async function findDJPathAStar(
   });
 }
 
-/**
- * Validate that waypoints are reachable in the graph
- */
 export function validateWaypoints(
   graphData: GraphData,
   startTrackId: string,
@@ -558,7 +508,6 @@ export function validateWaypoints(
     reason?: string;
   }> = [];
 
-  // Build adjacency list for reachability analysis
   const adjacencyList = new Map<string, string[]>();
   graphData.nodes.forEach(node => {
     adjacencyList.set(node.id, []);
@@ -566,10 +515,9 @@ export function validateWaypoints(
 
   graphData.edges.forEach(edge => {
     adjacencyList.get(edge.source)?.push(edge.target);
-    adjacencyList.get(edge.target)?.push(edge.source); // Undirected
+    adjacencyList.get(edge.target)?.push(edge.source);
   });
 
-  // Check reachability using BFS
   const isReachable = (from: string, to: string): boolean => {
     if (from === to) return true;
 
@@ -598,7 +546,6 @@ export function validateWaypoints(
     const canReachEnd = isReachable(waypointId, endTrackId);
     const waypointReachable = canReachFromStart && canReachEnd;
 
-    // Calculate reachability score based on node degree
     const degree = adjacencyList.get(waypointId)?.length || 0;
     const maxDegree = Math.max(...Array.from(adjacencyList.values()).map(neighbors => neighbors.length));
     const reachabilityScore = maxDegree > 0 ? degree / maxDegree : 0;

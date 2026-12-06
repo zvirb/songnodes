@@ -42,12 +42,11 @@ class NLPFallbackSpiderMixin:
     that work within Scrapy's Twisted reactor environment.
     """
 
-    # Configuration
     enable_nlp_fallback = os.getenv('ENABLE_NLP_FALLBACK', 'true').lower() in ('true', '1', 'yes')
     nlp_processor_url = os.getenv('NLP_PROCESSOR_URL', 'http://nlp-processor:8021')
     nlp_timeout = int(os.getenv('NLP_FALLBACK_TIMEOUT', '60'))
 
-    # Thread pool for running async code (created once, reused)
+    # See ADR-086: dedicated thread pool isolates async NLP calls from Twisted event loop
     _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="nlp_async")
 
     def _run_async_in_thread(self, coro):
@@ -58,7 +57,6 @@ class NLPFallbackSpiderMixin:
         with asyncio. By running async code in a thread pool, we avoid event loop conflicts.
         """
         def run_in_new_loop():
-            # Create new event loop for this thread
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             try:
@@ -66,7 +64,6 @@ class NLPFallbackSpiderMixin:
             finally:
                 loop.close()
 
-        # Submit to thread pool and wait for result
         future = self._executor.submit(run_in_new_loop)
         return future.result(timeout=self.nlp_timeout)
 
@@ -95,7 +92,6 @@ class NLPFallbackSpiderMixin:
             return []
 
         try:
-            # Extract clean text from HTML if needed
             if '<html' in html_or_text.lower() or '<body' in html_or_text.lower():
                 text = self._run_async_in_thread(
                     self._extract_text_async(html_or_text)
@@ -107,7 +103,6 @@ class NLPFallbackSpiderMixin:
                 logger.warning(f"Text too short for NLP processing: {len(text)} chars")
                 return []
 
-            # Send to NLP processor (run in separate thread to avoid event loop conflicts)
             tracks = self._run_async_in_thread(
                 self._call_nlp_processor_async(text, url, extract_timestamps)
             )
@@ -132,14 +127,11 @@ class NLPFallbackSpiderMixin:
         try:
             soup = BeautifulSoup(html, 'html.parser')
 
-            # Remove unwanted elements
             for element in soup(['script', 'style', 'nav', 'footer', 'header', 'iframe', 'noscript']):
                 element.decompose()
 
-            # Extract text with line breaks
             text = soup.get_text(separator='\n', strip=True)
 
-            # Clean up excessive whitespace
             text = re.sub(r'\n\s*\n', '\n\n', text)
             text = re.sub(r'[ \t]+', ' ', text)
 
@@ -147,7 +139,7 @@ class NLPFallbackSpiderMixin:
 
         except Exception as e:
             logger.error(f"Error extracting text from HTML: {e}")
-            return html  # Return raw HTML as fallback
+            return html
 
     async def _call_nlp_processor_async(
         self,
@@ -253,15 +245,12 @@ class NLPFallbackSpiderMixin:
             Enhanced track list with metadata
         """
         for track in tracks:
-            # Add source information
             track.setdefault('source', source_platform)
             track.setdefault('source_url', source_url)
 
-            # Ensure required fields exist
             track.setdefault('item_type', 'playlist_track')
             track.setdefault('position', tracks.index(track) + 1)
 
-            # Clean up artist and track names
             if 'artist_name' in track:
                 track['artist_name'] = track['artist_name'].strip()
             if 'track_name' in track:

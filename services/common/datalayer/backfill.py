@@ -46,7 +46,7 @@ async def run_batch(conn, providers: Sequence[Any], batch_size: int = 25, name: 
         summary = await enrich(conn, row['id'], providers)
         if summary['unavailable'] and not summary['matched']:
             outcome.update(status='throttled', unavailable_for=str(row['id']))
-            break  # leave the cursor before this track so it is retried
+            break  # See ADR-083: leave backfill cursor before failed track so it is retried
         outcome['processed'] += 1
         outcome['matched'] += int(bool(summary['matched']))
         outcome['review'] += int(bool(summary['review']))

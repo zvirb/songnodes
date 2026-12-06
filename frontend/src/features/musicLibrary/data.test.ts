@@ -61,7 +61,6 @@ describe('loadLibrary', () => {
     });
 });
 
-/** A GET /api/v1/library/sets row: no shape, minutes or `updated`; tracks as { track_id, position }. */
 const serverRow = (id: number, name = 'New set', ids = ['h:aaa', 'h:bbb']) =>
     ({ id, name, description: '', tracks: ids.map((track_id, position) => ({ track_id, position })) });
 
@@ -88,7 +87,6 @@ describe('SavedSets', () => {
     it('can save, list after reload, delete, and handle an API error', async () => {
         const fetchMock = fetch as Mock;
 
-        // Mock GET sets returning empty
         fetchMock.mockResolvedValueOnce({
             ok: true,
             json: async () => []
@@ -110,7 +108,6 @@ describe('SavedSets', () => {
             created: '2023-01-01T00:00:00Z'
         };
 
-        // Mock PUT for new set
         fetchMock.mockResolvedValueOnce({
             ok: true,
             json: async () => ({ id: 456 })
@@ -120,13 +117,11 @@ describe('SavedSets', () => {
 
         expect(fetchMock).toHaveBeenCalledWith('/api/v1/library/sets/0', expect.objectContaining({ method: 'PUT' }));
         expect(savedSets[0].id).toBe('456');
-        expect(newSet.id).toBe('set-new123'); // Input should not be mutated
+        expect(newSet.id).toBe('set-new123');
 
-        // Verify localStorage contains it
         expect(readSavedSets()).toHaveLength(1);
         expect(readSavedSets()[0].id).toBe('456');
 
-        // Mock GET sets returning the new set
         fetchMock.mockResolvedValueOnce({
             ok: true,
             json: async () => [{ id: 456, name: 'My New Set', tracks: [{ track_id: 'track-123' }] }]
@@ -138,7 +133,6 @@ describe('SavedSets', () => {
         expect(loaded.sets[0].tracks[0].id).toBe('track-123');
         expect(loaded.source).toBe('server');
 
-        // Mock DELETE
         fetchMock.mockResolvedValueOnce({
             ok: true
         });
@@ -146,11 +140,9 @@ describe('SavedSets', () => {
         await writeSavedSetsAsync([]);
         expect(fetchMock).toHaveBeenCalledWith('/api/v1/library/sets/456', expect.objectContaining({ method: 'DELETE' }));
 
-        // Test API Error handling
         fetchMock.mockRejectedValueOnce(new Error('Network Error'));
         await writeSavedSetsAsync([{ ...newSet, id: '999' }]);
 
-        // Ensure local storage still works despite API error
         expect(readSavedSets()).toHaveLength(1);
         expect(readSavedSets()[0].id).toBe('999');
     });
@@ -199,7 +191,6 @@ describe('SavedSets', () => {
 
         it('replaces the local copy with the server set, under the server id, in storage and the draft', async () => {
             const fetchMock = fetchStub;
-            // Reload: storage still has the local id (the new id never came back) and the draft points at it
             writeSavedSets([localSet]);
             store['sn-set-draft'] = JSON.stringify({ id: 'set-mh2x9k', name: 'New set' });
             fetchMock.mockResolvedValueOnce({ ok: true, json: async () => [serverRow(7)] });
@@ -208,14 +199,12 @@ describe('SavedSets', () => {
 
             expect(loaded.sets).toHaveLength(1);
             expect(loaded.sets[0].id).toBe('7');
-            // Local fields the server does not keep survive the merge
             expect(loaded.sets[0].updated).toBe(localSet.updated);
             expect(loaded.sets[0].shape).toBe('journey');
             expect(loaded.remapped).toEqual({ 'set-mh2x9k': '7' });
             expect(readSavedSets().map(s => s.id)).toEqual(['7']);
             expect(JSON.parse(store['sn-set-draft']).id).toBe('7');
 
-            // A second reload changes nothing
             fetchMock.mockResolvedValueOnce({ ok: true, json: async () => [serverRow(7)] });
             const again = await readSavedSetsAsync();
             expect(again.sets.map(s => s.id)).toEqual(['7']);
@@ -278,7 +267,6 @@ describe('SavedSets', () => {
             created: '2023-01-01T00:00:00Z'
         };
 
-        // Mock PUT for new set - delay response slightly to simulate concurrency
         fetchMock.mockImplementation((url, options) => {
             if (options.method === 'PUT') {
                 return new Promise(resolve => setTimeout(() => resolve({
@@ -289,21 +277,17 @@ describe('SavedSets', () => {
             return Promise.resolve({ ok: true, json: async () => [] });
         });
 
-        // Initialize cache
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => [] });
         await readSavedSetsAsync();
 
-        // Fire two saves concurrently
         const [res1, res2] = await Promise.all([
             writeSavedSetsAsync([newSet]),
             writeSavedSetsAsync([newSet])
         ]);
 
-        // Only one PUT should have been made
         const putCalls = fetchMock.mock.calls.filter(call => call[1]?.method === 'PUT');
         expect(putCalls).toHaveLength(1);
 
-        // Both returned arrays should have the updated server ID
         expect(res1[0].id).toBe('789');
         expect(res2[0].id).toBe('789');
     });

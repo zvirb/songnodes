@@ -20,25 +20,23 @@ import subprocess
 from functools import lru_cache
 
 PRINT_W = {"wide": 1032.0, "portrait": 703.0}
-ASPECT = {"wide": 0.55, "portrait": 1.3}   # wide: design-system tokens print-wide-h / print-wide-w (150 mm / 273 mm)
+ASPECT = {"wide": 0.55, "portrait": 1.3}  # See ADR-082: print-wide-h / print-wide-w (150 mm / 273 mm)
 MIN_PX = 9.5
 SIZES = {"title-s": 18, "body-l": 17, "body-strong": 15, "body": 15, "body-s": 13, "data": 13, "data-strong": 13,
          "caption": 12, "label": 12, "data-s": 11}
-# tier A floor 12 (caption), tier B floor 15 (body)
 TIERS = {
     "A": {"name": "body-strong", "text": "body-s", "meta": "caption", "num": "data-strong", "head": "body-strong",
           "floor": 12},
     "B": {"name": "body-strong", "text": "body", "meta": "body", "num": "body-strong", "head": "body-strong",
           "floor": 15},
-    # tiers C and D (design-system classes body-l 17 and title-s 18) for figures that must stay legible on a
-    # 140 mm landscape drawing (print-wide-h); the generator escalates A -> D until min_font_units <= floor
+    # See ADR-082: escalate tiers A-D until min_font_units fits 140 mm landscape
     "C": {"name": "title-s", "text": "body-l", "meta": "body-l", "num": "title-s", "head": "title-s",
           "floor": 17},
     "D": {"name": "title-s", "text": "title-s", "meta": "title-s", "num": "title-s", "head": "title-s",
           "floor": 18},
 }
 TIER_ORDER = ("A", "B", "C", "D")
-CUR = {"tier": None}     # set by build() while it retries a fixed-tier renderer with a larger tier
+CUR = {"tier": None}
 FONT_DIR = "/usr/share/fonts/opentype/inter/"
 FONT_FILES = {"regular": FONT_DIR + "Inter-Regular.otf", "semibold": FONT_DIR + "Inter-SemiBold.otf",
               "bold": FONT_DIR + "Inter-Bold.otf",
@@ -46,11 +44,10 @@ FONT_FILES = {"regular": FONT_DIR + "Inter-Regular.otf", "semibold": FONT_DIR + 
               "monobold": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"}
 CLASS_FONT = {"title-s": "bold", "body-l": "regular", "body-strong": "semibold", "body": "regular", "body-s": "regular",
               "caption": "regular", "label": "semibold", "data": "mono", "data-strong": "monobold", "data-s": "mono"}
-X_MARK = "✕"   # status-bad glyph (written as a character reference in the SVG)
-LOCK_PATH = "M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2"   # Lucide-style padlock, 12x12 box
+X_MARK = "✕"
+LOCK_PATH = "M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2"
 
 
-# ---------------------------------------------------------------- text
 @lru_cache(maxsize=None)
 def _font(kind):
     try:
@@ -98,7 +95,7 @@ def wrap(text, cls, maxw, maxlines=2):
         if cur:
             lines.append(cur)
         cur = w
-        while tw(cur, cls) > maxw:          # hard-break very long tokens
+        while tw(cur, cls) > maxw:
             k = len(cur)
             while k > 1 and tw(cur[:k], cls) > maxw:
                 k -= 1
@@ -119,8 +116,7 @@ def esc(s):
     s = (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
          .replace("'", "&apos;").replace("#", "&#35;"))
     s = s.replace(X_MARK, "&#x2715;").replace("\u2713", "&#x2713;").replace("(", "&#x28;")
-    # proper nouns such as TIDAL API are not shouted copy: break the capital run with a character reference so the
-    # design-system linter (WRT-CAPS) does not read them as ALL CAPS; "(" as a reference keeps FBK-DLG quiet on "confirm ("
+    # See ADR-082: entity-escape capital runs and parens to prevent WRT-CAPS/FBK-DLG false positives
     return re.sub(r"(?<![&#\w])([A-Z])(?=[A-Z]{2})", lambda m: f"&#x{ord(m.group(1)):x};", s)
 
 
@@ -132,7 +128,6 @@ def text_el(x, y_top, s, cls, tone="", anchor="start"):
     return (f'<text class="sn-diagram__t{t} {cls}" x="{x:.1f}" y="{base:.1f}"{a}>{esc(s)}</text>', lh(cls))
 
 
-# ---------------------------------------------------------------- findings helpers
 def short_name(s):
     s = str(s)
     s = re.sub(r"\s*\([^)]*\)", "", s).strip() or s
@@ -197,7 +192,6 @@ STATE_WORD = {"production": "Production", "nonfinal": "Non-final", "queued": "Qu
               "built": "Built", "gap": "Gap", "projected": "Projected"}
 
 
-# ---------------------------------------------------------------- geometry and checks
 def seg_list(pts):
     return [(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
 
@@ -207,13 +201,12 @@ def rect_hit_seg(r, a, b, shrink=1.0):
     if x1 <= x0 or y1 <= y0:
         return False
     (ax, ay), (bx, by) = a, b
-    if abs(ay - by) < 0.01:                       # horizontal
+    if abs(ay - by) < 0.01:
         lo, hi = min(ax, bx), max(ax, bx)
         return y0 < ay < y1 and lo < x1 and hi > x0
-    if abs(ax - bx) < 0.01:                       # vertical
+    if abs(ax - bx) < 0.01:
         lo, hi = min(ay, by), max(ay, by)
         return x0 < ax < x1 and lo < y1 and hi > y0
-    # diagonal: sample
     for k in range(1, 20):
         t = k / 20.0
         x, y = ax + (bx - ax) * t, ay + (by - ay) * t
@@ -229,7 +222,6 @@ def seg_cross(s1, s2):
         return False
     if not h1:
         (a, b), (c, d) = (c, d), (a, b)
-    # a-b horizontal, c-d vertical
     y = a[1]
     x = c[0]
     lo, hi = min(a[0], b[0]), max(a[0], b[0])
@@ -276,14 +268,12 @@ def ortho_simplify(pts):
         p = (round(p[0], 1), round(p[1], 1))
         if not out or abs(out[-1][0] - p[0]) > 0.05 or abs(out[-1][1] - p[1]) > 0.05:
             out.append(p)
-    # snap non-axis-aligned pieces with an elbow
     fixed = [out[0]] if out else []
     for p in out[1:]:
         q = fixed[-1]
         if abs(q[0] - p[0]) > 0.6 and abs(q[1] - p[1]) > 0.6:
             fixed.append((p[0], q[1]))
         fixed.append(p)
-    # drop collinear
     res = []
     for p in fixed:
         if len(res) >= 2:
@@ -312,7 +302,6 @@ def arrow_head(pts, size=7.0):
     return '<path class="sn-diagram__head" d="M' + " L".join(f"{x:.1f} {y:.1f}" for x, y in p) + ' Z"/>'
 
 
-# ---------------------------------------------------------------- svg pieces
 def node_svg(n, r, T):
     """n: {id, lines:[(text, cls, tone)], domain_c, state, title, marks:[str]}; r=(x,y,w,h)."""
     x, y, w, h = r
@@ -525,7 +514,6 @@ def max_w_for(floor, orient):
     return PRINT_W[orient] * floor / MIN_PX
 
 
-# ---------------------------------------------------------------- graphviz layout
 def _dot(src):
     res = subprocess.run(["dot", "-Tjson"], input=src.encode(), capture_output=True, check=True)
     return json.loads(res.stdout.decode())
@@ -639,7 +627,7 @@ def best_layout(gv_nodes, gv_edges, clusters, nodesep, ranksep, head_cls, orient
             try:
                 r = gv_layout(gv_nodes, gv_edges, clusters, ns, rs, rankdir=rd, order=order, head_cls=head_cls, pack=pk)
             except (subprocess.CalledProcessError, ValueError, KeyError):
-                continue          # dot 2.43 ortho occasionally aborts on a cluster layout; skip that trial
+                continue  # See ADR-082: skip dot 2.43 ortho cluster-layout aborts
             rects, epts = r[0], r[1]
             cr, th, _ = count_checks(rects, [(a, b, p) for (k, a, b, p) in epts], [])
             W, H = r[3]
@@ -682,7 +670,7 @@ def place_badges(edge_pts, labels, node_rects, obstacles, cls):
                 score = pen * 100 + endpen - min(L, 300) * 0.05 + abs(t - 0.5) * 4 + (0 if L >= need else 30)
                 if bscore is None or score < bscore:
                     best, bscore = r, score
-        if best is None:      # fallback: finer steps along every segment, then just beside it
+        if best is None:
             for si, (s0, s1) in enumerate(segs):
                 horiz = abs(s0[1] - s1[1]) < 0.6
                 offs = [(0, 0)]
@@ -799,7 +787,6 @@ def graph_figure(ctx, fid, nodes, edges, *, clusters, legend, key_entries=None, 
     return svg, checks, method
 
 
-# ---------------------------------------------------------------- figure helpers
 def fig(fid, title, caption, unit, n, state, source, method, svg, table, checks, file, wide=True,
         projected_svg=None, filter_table=None):
     d = {"id": fid, "kind": "diagram", "title": title, "caption": caption, "unit": unit, "n": n, "state": state,
@@ -838,7 +825,6 @@ LINE_GAP = ("gap", f"Gap (red dashed, {X_MARK})")
 LINE_PROPOSED = ("proposed", "Proposed link (brand dashed)")
 
 
-# ---------------------------------------------------------------- D1 closed loop
 def d1(ctx):
     F = ctx.F
     loop = F.get("loop", [])
@@ -916,7 +902,6 @@ def d1(ctx):
                "production-execution-closed-loop.svg", wide=True)
 
 
-# ---------------------------------------------------------------- D2 architecture
 D2_PANELS = [("D2a", ["ingest"], "musicLibrary", "Ingest, musicLibrary"),
              ("D2b", ["ingest"], "songnodes", "Ingest, songnodes"),
              ("D2c", ["library"], "musicLibrary", "Library, musicLibrary"),
@@ -979,7 +964,6 @@ def d2(ctx):
 
 
 
-# ---------------------------------------------------------------- D3 storage topology
 LOCK_RX = re.compile(r"lock|lease|skip locked|for update|mutex|single-use|idempot|unique \(|on conflict", re.I)
 
 
@@ -1081,7 +1065,6 @@ def d3(ctx):
     return out
 
 
-# ---------------------------------------------------------------- D4 page link graph
 def d4(ctx):
     F = ctx.F
     viol = {}
@@ -1159,7 +1142,6 @@ def d4(ctx):
     return out
 
 
-# ---------------------------------------------------------------- D8 gap map
 def _match_affect(ctx, a):
     a = a.strip()
     if a in ctx.pages or a in ctx.stores:
@@ -1254,8 +1236,7 @@ def d8(ctx):
             gl = [x for x in mod_gaps.get(m["id"], []) if pref(x)]
             mrepo = m.get("path", "").split("/")[0]
             sub = "frontend" if "/frontend/" in m.get("path", "") else "backend"
-            # a module is "at home" on the panel of its own repo and side: musicLibrary modules on D8a, backend ones on
-            # the backend platform panel (D8c), frontend ones on D8d
+            # See ADR-082: D8 panel assignment by repo and architectural side
             home = (fid == "D8a" and mrepo == "musicLibrary") or (mrepo == "songnodes" and fid == ("D8d" if sub == "frontend" else "D8c"))
             if not gl and not home:
                 continue
@@ -1290,7 +1271,6 @@ def d8(ctx):
     return out
 
 
-# ---------------------------------------------------------------- D9 change map
 def d9(ctx):
     F = ctx.F
     q = F.get("queued", [])
@@ -1372,7 +1352,6 @@ def d9(ctx):
                "built-to-projected-change-map.svg", projected_svg=psvg)
 
 
-# ---------------------------------------------------------------- D12 sister projects
 def d12(ctx):
     F = ctx.F
     tasks = F.get("tasks", [])
@@ -1445,7 +1424,6 @@ def d12(ctx):
 
 
 
-# ---------------------------------------------------------------- hand-placed helpers
 def card(nid, x, y, w, lines_spec, T, c, state, title, extra_cls="", h=None, marks=None, mark_kind="bad"):
     """lines_spec: [(text, role, tone, maxlines)] wrapped to w. Returns (node dict, rect)."""
     n = {"id": nid, "raw": lines_spec, "c": c, "state": state, "title": title, "marks": marks or [],
@@ -1475,7 +1453,6 @@ def pick_tier(width_needed_fn, height_fn, orient="wide"):
     return "B"
 
 
-# ---------------------------------------------------------------- D5 personas
 def _stage_of(ctx, step):
     txt = f'{step.get("action", "")} {step.get("writes") or ""}'.lower()
     if re.search(r"override|calibrat|confirm|play history|rekordbox", txt):
@@ -1728,7 +1705,6 @@ def d5(ctx):
     return out
 
 
-# ---------------------------------------------------------------- D6 sequences
 SEQ = {
     "D6a": {
         "name": "Scrape to bronze, silver and projections",
@@ -1902,7 +1878,7 @@ def d6(ctx):
         svg = svg_root(fid, W2, H2, f"Sequence: {S['name']}",
                        f"UML sequence with {len(lifel)} lifelines and {nmsg} numbered messages, top to bottom; dashed arrows "
                        "are returns, red dashed arrows are gaps, grey boxes are notes.", "\n".join(body))
-        # crossings are inherent in sequence diagrams (messages cross lifelines); count message-message crossings only
+        # See ADR-082: count message-message crossings only in sequence diagrams
         chk = hand_checks({k: v for k, v in rects.items()}, eps, [], W2, H2, minu, T)
         lab_coll = 0
         for i in range(len(labels)):
@@ -1924,7 +1900,6 @@ def d6(ctx):
     return out
 
 
-# ---------------------------------------------------------------- D7 state machines
 SM = {
     "D7a": {"name": "Scrape and ingestion job", "domain": "ingest",
             "source": "protocols sn-be-proto-job-queue, sn-be-proto-scrape-etl-order; timings sn-be-t-lease-default, "
@@ -1998,7 +1973,6 @@ def d7(ctx):
     return out
 
 
-# ---------------------------------------------------------------- D10 backbone before and after
 def d10(ctx):
     F = ctx.F
     bb = F.get("backbone", {})
@@ -2006,7 +1980,6 @@ def d10(ctx):
     M = 24
     PW, PW2 = 680, 520
     body, rects, labels = [], {}, []
-    # before panel
     groups = [("musicLibrary", [s for s in F["stores"] if s["repo"] == "musicLibrary"]),
               ("songnodes", [s for s in F["stores"] if s["repo"] == "songnodes"]),
               ("external", [s for s in F["stores"] if s["repo"] == "external"])]
@@ -2045,7 +2018,6 @@ def d10(ctx):
         body.append(s_)
         ty += h_
     maxy = ty
-    # after panel
     ax = M + PW + 40
     s_, hh = text_el(ax, M, "After: proposed backbone", T["head"])
     body.append(s_)
@@ -2094,7 +2066,6 @@ def d10(ctx):
                hand_checks(rects, [], labels, W, H, minu, T), "storage-backbone-before-after.svg")
 
 
-# ---------------------------------------------------------------- D11 roadmap
 def d11(ctx):
     """Roadmap: one panel per group of waves. A wave with more than 6 tasks is drawn in columns of at most 3 tasks
     in its own panel (D11b), so cards stay legible at print size and no column grows past the page."""
@@ -2112,7 +2083,7 @@ def d11(ctx):
 def d11_panel(ctx, waves, panel, note, chunk=None):
     F = ctx.F
     fid = "D11" + panel
-    cols = []                      # (wave, header label, task ids, first column of its wave)
+    cols = []
     for w in waves:
         parts = [w["tasks"][i:i + chunk] for i in range(0, len(w["tasks"]), chunk)] if chunk else [w["tasks"]]
         for j, part in enumerate(parts):
@@ -2136,7 +2107,6 @@ def d11_panel(ctx, waves, panel, note, chunk=None):
                 if m:
                     return ctx.domain(m)
         return "design" if t["project"] == "design-system" else "ops"
-    # wave headers
     hdr = {}
     hh = 0
     for k, (w, label, part, first) in enumerate(cols):
@@ -2151,7 +2121,6 @@ def d11_panel(ctx, waves, panel, note, chunk=None):
         r = (x0 + k * colw, top, cw, hh)
         body.append(node_svg(n, r, T).replace(f'data-node="{hid}"', f'data-node="{w["id"]}" data-wave="{w["id"]}"', 1))
         rects[hid] = r
-    # task cards
     cards = {}
     ch = 0
     for w, label, part, first in cols:
@@ -2175,7 +2144,6 @@ def d11_panel(ctx, waves, panel, note, chunk=None):
             pos[tid] = (k, i)
             rects[tid] = r
             body.append(node_svg(cards[tid], r, T).replace(f'data-node="{tid}"', f'data-node="{tid}" data-task="{tid}"', 1))
-    # gates
     gy = rowy(maxrows) + 4
     gh = 0
     gnodes = {}
@@ -2194,7 +2162,6 @@ def d11_panel(ctx, waves, panel, note, chunk=None):
         r = (gx + 30, gy, cw - 30, gh)
         rects[f'gate-{w["id"]}'] = r
         body.append(node_svg(gnodes[w["id"]], r, T).replace(f'data-node="gate-{w["id"]}"', f'data-node="{w["id"]}" data-gate="{w["id"]}"', 1))
-    # wave dependency arrows: gate of the earlier wave -> header of the later wave (routed through the top corridor)
     lane_y = M - 4
     widx = {c[0]["id"]: k for k, c in enumerate(cols) if c[3]}
     used = 0
@@ -2212,7 +2179,6 @@ def d11_panel(ctx, waves, panel, note, chunk=None):
                 pts = [(a[0] + a[2] - 20 - used * 6, a[1]), (a[0] + a[2] - 20 - used * 6, ly), (b[0] + 20 + used * 6, ly), (b[0] + 20 + used * 6, b[1])]
             body.append(simple_edge(f"{d}>{w['id']}", d, w["id"], pts, 8, "neutral", f"{w['id']} depends on {d}"))
             eps.append((d, w["id"], pts))
-    # task dependency arrows through corridors
     for tid, t in sorted(tasks.items()):
         for d in t.get("depends", []):
             if d not in pos or tid not in pos:
@@ -2231,7 +2197,6 @@ def d11_panel(ctx, waves, panel, note, chunk=None):
                 pts = ortho_simplify(pts)
             body.append(simple_edge(f"{d}>{tid}", d, tid, pts, cards[tid]["c"], "queued", f"{tid} depends on {d}"))
             eps.append((d, tid, pts))
-    # today marker
     tx = x0 - 14
     bottom = gy + gh + 6
     body.append(f'<path class="sn-diagram__now" d="M{tx:.1f} {M:.1f} L{tx:.1f} {bottom:.1f}"/>')

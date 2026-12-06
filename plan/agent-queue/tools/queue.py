@@ -26,8 +26,7 @@ MARK = '\n<!-- AUTHORITATIVE STATE -->\n'
 STATES = {'Ready', 'In progress', 'Waiting', 'Done', 'Retired', 'Split'}
 QDB_WRITER = 'tools/queue.py'
 QDB_SCHEMA_VERSION = 1
-# qdb.py's SCHEMA (Queue Monitor folder): its read commands (info, ready, show, sql) use meta, tasks and status.
-# state_meta, claims and batches hold the rest of the state so it is rebuilt byte for byte.
+# See ADR-074: mirror qdb.py schema plus state_meta/claims/batches for byte-exact rebuild
 QDB_SCHEMA = '''
 CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE tasks(id TEXT PRIMARY KEY, seq INTEGER, title TEXT, type TEXT, state TEXT, agent TEXT, priority INTEGER,
@@ -47,13 +46,13 @@ def text_digest(text):
 
 
 def private_dir():
-    # Private copies never go to a shared mounted folder (the device VM cannot delete there): QDB_TMP, else /tmp.
+    # See ADR-074: keep private temp copies off shared VM mounts that block deletion
     base = os.environ.get('QDB_TMP') or ('/tmp' if os.path.isdir('/tmp') and os.access('/tmp', os.W_OK) else None)
     return tempfile.TemporaryDirectory(prefix='snqdb_', dir=base)
 
 
 def replace_retrying(source, target):
-    # Windows refuses a rename over a file another process is copying; readers copy in well under a second.
+    # See ADR-074: retry os.replace on Windows PermissionError while readers copy queue.db
     for attempt in range(20):
         try:
             os.replace(source, target)
@@ -90,7 +89,7 @@ def walk_pruned(source, excluded):
 
 TABLE_HEAD = '\n| ID | State | Priority | Task |\n'
 RULE_ROW = re.compile(r'^\| (Q\d{3}) \|')
-RULE_ROW_LOOSE = re.compile(r'^\|\s*(Q\d{3})\s*\|')   # whitespace-tolerant, for comparing and migrating (WQ00220)
+RULE_ROW_LOOSE = re.compile(r'^\|\s*(Q\d{3})\s*\|')
 
 
 def atomic(path, text):
@@ -121,8 +120,8 @@ class Queue:
         self.runtime = self.home / '.runtime' / hashlib.sha256(self.branch.encode()).hexdigest()[:20]
         self.runtime.mkdir(parents=True, exist_ok=True)
         self.qdb = self.home / 'qdb'
-        self._auth = None       # store mode seen by the last load (save uses the same store)
-        self._generation = None  # queue.db generation the last load read; save refuses if another writer moved it
+        self._auth = None
+        self._generation = None  # See ADR-074: optimistic generation guard refuses save if another writer moved queue.db
 
     def qdb_config(self):
         try:
@@ -131,7 +130,7 @@ class Queue:
             return {}
 
     def authoritative(self):
-        # One database per checkout, for one branch only (default main); other branches keep the Q011 store.
+        # See ADR-074: one SQLite queue.db per checkout branch (default main)
         config = self.qdb_config()
         return config.get('mode') == 'authoritative' and config.get('branch', 'main') == self.branch
 
@@ -187,7 +186,7 @@ class Queue:
                 connection.execute('PRAGMA synchronous=FULL')
                 connection.executescript(QDB_SCHEMA)
                 for seq, t in enumerate(state['tasks']):
-                    # Same columns and values as qdb.py's shadow build, so its read commands answer the same way.
+                    # See ADR-074: match qdb.py shadow build columns so read commands stay compatible
                     connection.execute('INSERT INTO tasks(id, seq, title, type, state, agent, priority, folders, item, done_when, depends, origin, parent, added, completed, run_notes, raw) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (
                         t['id'], seq, ' '.join(t.get('description', '').split())[:160], t.get('type', ''), t.get('state', ''),
                         t.get('role') or t.get('owner') or '', t.get('priority'), '; '.join(t.get('resources') or []),
@@ -268,14 +267,13 @@ class Queue:
             self._generation = meta.get('generation')
             path = self.runtime / 'state.json'
             mirror = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
-            # The view may lag the database by one write after a crash (prev_state_sha); anything else means
-            # something other than this tool wrote state.json, and neither copy may win silently.
+            # See ADR-074: allow one-write crash lag (prev_state_sha) but reject external state.json edits
             if mirror is not None and mirror not in {meta.get('state_sha'), meta.get('prev_state_sha')}:
                 raise ValueError('state.json changed outside the queue database; adopt it with `qdb-import --state authoritative` or return to the older store with `qdb-import --state shadow`')
         elif (self.runtime / 'state.json').exists():
             state = json.loads((self.runtime / 'state.json').read_text(encoding='utf8'))
         if state is not catalog:
-            # Tasks that arrive in QUEUE.md through Git (another branch's catalog) are still merged in, as before.
+            # See ADR-074: merge Git QUEUE.md branch tasks without overwriting active runtime state
             by_id = {t['id']: t for t in state['tasks']}
             for task in catalog['tasks']:
                 if task['id'] not in by_id:
@@ -291,7 +289,7 @@ class Queue:
     def render(self, state):
         """The two generated views, as text: state.json (full mirror) and QUEUE.md (portable catalog)."""
         state_text = json.dumps(state, indent=2)
-        # Git transports task definitions and terminal results, never active leases.
+        # See ADR-074: strip active leases so Git transports definitions and terminal outcomes only
         catalog = copy.deepcopy(state)
         catalog['claims'] = []
         catalog['events'] = [e for e in catalog['events'] if e['outcome'] in {'added', 'completed', 'retired', 'split', 'owner-map-corrected'}]
@@ -315,11 +313,9 @@ class Queue:
         cut = text.find(TABLE_HEAD)
         return text[:cut] if cut >= 0 else None
 
-    # WQ00220: a rules table row is "| Qnnn | text | source | status |". Status is Active, "Active, partly superseded
-    # by Qa, Qb" or "Superseded by Qn"; only the rule command writes it. Rule text and source never change (Q033).
+    # See ADR-074: WQ00220/Q033 rule table rows are immutable except status written by rule command
     @staticmethod
     def rule_rows(text):
-        # Whitespace is not content: cells are compared with runs of spaces collapsed and padding round the id allowed.
         rows = {}
         for line in text.split('\n'):
             if RULE_ROW_LOOSE.match(line):
@@ -459,8 +455,7 @@ class Queue:
         governance = self.home / 'GOVERNANCE.md'
         pending, self._pending_rules = getattr(self, '_pending_rules', None), None
         if pending is None:
-            # WQ00210: a hand edit to GOVERNANCE.md since the last render is picked up here and noted;
-            # WQ00220: an edit that touches a rule row is refused instead.
+            # See ADR-074: note GOVERNANCE.md prose edits (WQ00210) and refuse rule-row edits (WQ00220)
             rendered = self.rendered_rules()
             if rendered is not None and governance.exists():
                 current = governance.read_text(encoding='utf8')
@@ -469,11 +464,11 @@ class Queue:
                     self.event(state, 'queue-tool', [], 'rules-rerendered', 'GOVERNANCE.md prose changed outside the rule command since QUEUE.md was last rendered; views re-rendered from the current file (WQ00210)')
         self.validate(state)
         if pending:
-            atomic(governance, pending[1])   # rendered below from the new file; restored if this write fails
+            atomic(governance, pending[1])  # See ADR-074: write GOVERNANCE.md before render and restore prior text if save fails
         try:
             state_text, queue_text = self.render(state)
             if self._auth if self._auth is not None else self.authoritative():
-                self.write_db(state, state_text, force)   # the store first; the views below follow it
+                self.write_db(state, state_text, force)  # See ADR-074: commit authoritative SQLite store before regenerating markdown/JSON views
         except BaseException:
             if pending:
                 atomic(governance, pending[0])
@@ -518,12 +513,12 @@ class Queue:
                 raise ValueError('Regenerated views differ from the files on disk; mode left unchanged: ' + json.dumps(identical))
             config = self.qdb_config()
             config.update(mode='authoritative', branch=self.branch)
-            atomic(self.qdb / 'queue-db.json', json.dumps(config, indent=2))   # last step: the flip
+            atomic(self.qdb / 'queue-db.json', json.dumps(config, indent=2))  # See ADR-074: flip queue-db.json mode last after byte-identical verification
             result['mode'] = 'authoritative'
         return result
 
     def views(self, state):
-        # Crash recovery replays these views; no task state lives in a view.
+        # See ADR-074: views are regenerated artifacts for crash recovery, never source of truth
         for folder in ['locks', 'reports', 'done', 'batch', 'retired-register']:
             (self.runtime / folder).mkdir(exist_ok=True)
         atomic(self.runtime / 'STATUS.md', '# Branch-local run history\n' + ''.join(json.dumps(e) + '\n' for e in state['events']))
@@ -559,7 +554,7 @@ class Queue:
         return kind + ':' + path.relative_to(self.root).as_posix()
 
     def role_scope(self, resource):
-        # Q028: paths in config role_writable may be owned only by tasks of the named role(s).
+        # See ADR-074: enforce Q028 role_writable path ownership restrictions
         if not resource.startswith(('file:', 'folder:')):
             return None
         path = (self.root / resource.partition(':')[2]).resolve()
@@ -727,7 +722,7 @@ class Queue:
         return claim, report
 
     def verify(self, token, agent, proposal):
-        # Expensive checks run outside the metadata mutex. Ownership is rechecked below.
+        # See ADR-074: run expensive checks outside metadata mutex and recheck ownership inside
         with self.mutex():
             state = self.load()
             claim, report = self.proposal(state, token, agent, proposal)
@@ -856,7 +851,6 @@ class Queue:
         self.event(state, 'planner', ids, target.lower(), note)
 
     def amend(self, state, ids, note, dependencies=None, criteria=None, description=None, priority=None, resources=None, role=None, set_criteria=None):
-        # Q023: reshape an open, unclaimed task at planning time; terminal tasks never change (Q006).
         if not note:
             raise ValueError('Exact reason required')
         known = {t['id']: t for t in state['tasks']}
@@ -881,7 +875,6 @@ class Queue:
                 task['dependencies'] = list(dependencies)
                 changes.append('dependencies set')
             if set_criteria:
-                # Replaces the whole list; the old list is kept in the note so nothing is lost (Q006).
                 task['notes'].append('Criteria before amend: ' + json.dumps(task.get('criteria', [])))
                 task['criteria'] = list(set_criteria)
                 changes.append(f'criteria replaced ({len(set_criteria)})')
@@ -910,7 +903,6 @@ class Queue:
         self.event(state, 'planner', ids, 'amended', note)
 
     def audit(self, state):
-        # WQ00180: read-only list of what needs Markus or a chat session, and of tasks that can never be claimed.
         open_states = {'Ready', 'Waiting', 'In progress'}
         known = {t['id']: t for t in state['tasks']}
         worker_roles = {r for r, perms in self.config['roles'].items() if 'stage' in perms}
@@ -932,9 +924,7 @@ class Queue:
             categories='docs/CATEGORIES.md (one scheme; category H is the human lane, Q018)')
 
     def complete_tooling(self, state, ids, agent, note):
-        # Q029 (WQ00208): tooling tasks hold no files and change the queue tool or its rules, so they cannot be staged
-        # and applied. A second run, never the one holding the claim, closes them Done with the builder's evidence and
-        # its own criteria review in --note.
+        # See ADR-074: Q029 tooling tasks require a second run to close Done after criteria review
         if not ids or not note:
             raise ValueError('complete needs --tasks and --note')
         missing = [label for label in ('Evidence:', 'Rollback:', 'Review:') if label.lower() not in note.lower()]
@@ -1011,7 +1001,7 @@ class Queue:
         return record
 
     def recover_apply(self, state, token, agent):
-        # Recovered owners cannot call this: recovery requires the current token.
+        # See ADR-074: block recovered owners from calling operations requiring the current token
         previous = next((c for c in state['claims'] if c['token'] == token and c['agent'] == agent), None)
         if previous and previous.get('reason') == 'Verified outputs applied' and all(t['state'] == 'Done' for t in state['tasks'] if t['id'] in previous['tasks']):
             return {'state': 'Already finalized', 'tasks': previous['tasks']}
@@ -1140,7 +1130,6 @@ def main():
         print(json.dumps(result, indent=2))
         return 0 if result['passed'] else 1
     if args.command == 'export':
-        # WQ00180: one entry point for the Queue Monitor CSVs (tools/monitor_refresh.py; exit 3 when its two counts disagree).
         command = [sys.executable, '-X', 'utf8', str(HERE / 'tools' / 'monitor_refresh.py')] + (['--out', args.items[0]] if args.items else [])
         return subprocess.run(command).returncode
     if args.command == 'precheck':
@@ -1154,7 +1143,7 @@ def main():
             queue.save(dict(next_id=1, tasks=[], claims=[], events=[]))
             return
         if args.command == 'qdb-import':
-            # Before the generic load: this is also the way out when state.json and queue.db disagree.
+            # See ADR-074: dispatch qdb-import before generic load to allow mismatched-store recovery
             print(json.dumps(queue.qdb_import(args.state), indent=2))
             return
         state = queue.load()

@@ -20,10 +20,8 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
   const { send } = pf;
   const uid = useId().replace(/:/g, '');
 
-  // The graph view may already have loaded the graph; only fetch it when the store is empty.
   useDataLoader({ onlyIfEmpty: true });
 
-  // Use local state for queries and max hops as they are specific to this page
   const [startQuery, setStartQuery] = useState('');
   const [endQuery, setEndQuery] = useState('');
   const [maxHops, setMaxHops] = useState(3);
@@ -35,23 +33,20 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
   const endRawId = pf.state.endTrack?.id ? pf.state.endTrack.id.replace(/^song_/, '') : null;
   const canFind = Boolean(startRawId) && (!endRawId || startRawId !== endRawId);
 
-  // Sync maxHops and harmonic key preference with the state machine constraints
   useEffect(() => {
     send({
       type: 'UPDATE_CONSTRAINTS',
       constraints: {
-         targetDuration: maxHops * 5, // approximate mapping
+         targetDuration: maxHops * 5,
          preferKeyMatching,
       }
     });
   }, [maxHops, preferKeyMatching, send]);
 
-  // Advanced filtering for track pickers
   const getFilteredTracks = (query: string): AutocompleteOption[] => {
     if (!query.trim()) return [];
     const q = query.toLowerCase();
 
-    // Prioritize prefix matches, then substring matches
     const matches = routeableTracks.filter(t =>
       t.title.toLowerCase().includes(q) ||
       t.artist.toLowerCase().includes(q)
@@ -88,7 +83,7 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
 
   const handleTrackSelect = (option: AutocompleteOption, type: 'start' | 'end') => {
     const rawId = option.id.replace(/^song_/, '');
-    // Match across raw UUID and song_<uuid> forms in pf.availableTracks
+    // See ADR-017: normalize song_ prefix across unified and pathfinder track IDs
     const fullTrack = pf.availableTracks.find(t => {
       const candidateRawId = t.id.replace(/^song_/, '');
       const candidateTrackId = (t as any).track_id ? String((t as any).track_id).replace(/^song_/, '') : null;
@@ -175,7 +170,6 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
 
         {!error && !isLoading && tracks.length > 0 && <>
         <div className="pf__facts" style={{ marginTop: 'var(--space-4)' }}>
-          {/* Start Track Picker */}
           <div className="sn-field">
             <span className="sn-field__label" aria-hidden="true">Start track</span>
 
@@ -200,7 +194,6 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
             )}
           </div>
 
-          {/* End Track Picker */}
           <div className="sn-field">
             <span className="sn-field__label" aria-hidden="true">End track (optional)</span>
 
@@ -250,7 +243,6 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
           </button>
         </div>}
 
-        {/* Results section */}
         <div className="pf__result">
            {pf.hasError && (
              <ErrorPanel title="Pathfinding failed" icon={ServerCrash}>
@@ -315,7 +307,6 @@ export default function PathfinderPage({ onAddToSet }: { onAddToSet?: (trackIds:
                     {pf.state.result.path.map((segment, index) => {
                        const prevSegment = index > 0 ? pf.state.result!.path[index - 1] : null;
 
-                       // Calculate shift if we have a previous segment
                        let bpmShift = 0;
                        let energyChange = 0;
                        let transitionType = 'direct';

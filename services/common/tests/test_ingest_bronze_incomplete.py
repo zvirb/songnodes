@@ -37,7 +37,7 @@ class FakeConn:
             return {'id': self.bronze_id, 'raw_json': self.raw_json, 'source': 'mixesdb', 'artist_name': None,
                     'playlist_name': 'Artist One @ Club A 2024', 'event_name': None, 'event_date': None,
                     'source_url': 'https://www.mixesdb.com/w/Mix_1'}
-        return None  # no silver row yet
+        return None
 
     async def fetch(self, query, *args):
         return [{'id': uuid.uuid4(), 'position': p, 'artist_name': 'Deadmau5', 'track_title': f'Track {p}',

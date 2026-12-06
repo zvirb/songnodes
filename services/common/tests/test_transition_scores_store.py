@@ -51,7 +51,7 @@ class EdgeValues(unittest.TestCase):
         self.assertEqual(v['compat_coverage'], 0.0)
         self.assertEqual((v['energy_move'], v['energy_delta'], v['energy_from']), ('unknown', None, None))
         self.assertIsNone(v['energy_from_source'])
-        self.assertEqual(v['energy_to_source'], 'essentia')   # the known side keeps its provenance
+        self.assertEqual(v['energy_to_source'], 'essentia')
         self.assertEqual(v['scoring_version'], 'harmonic-1')
 
     def test_repaired_camelot_code_wins_over_raw_key(self):
@@ -173,7 +173,7 @@ class Backfill(unittest.TestCase):
         asyncio.run(ts.backfill(self.conn, limit=10))
         self.c.update({'camelot_key': '9A', 'bpm': 128})
         result = asyncio.run(ts.backfill(self.conn, limit=10))
-        self.assertEqual((result['scored'], result['unchanged']), (1, 2))  # c -> missing track stays all unknown
+        self.assertEqual((result['scored'], result['unchanged']), (1, 2))
         self.assertEqual(as_dict(self.conn.rows[uuid.UUID(int=2)]['stored'])['key_relation'], 'same')
 
     def test_job_chains_keyset_batches_until_the_end(self):

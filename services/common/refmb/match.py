@@ -20,7 +20,7 @@ from common.metadata.matching import ARTIST_THRESHOLD, artist_key, similarity
 
 ISRC_DURATION_TOLERANCE_MS = 5_000
 FUZZY_SIMILARITY_FLOOR = 0.64
-# ListenBrainz combined_lookup: strip non-word characters, lowercase, then transliterate.
+# See ADR-083: follow ListenBrainz combined_lookup order (strip, lower, transliterate)
 _NON_WORD = re.compile(r'[^\w]+', re.UNICODE)
 
 
@@ -40,7 +40,7 @@ class RecordingCandidate:
 
 @dataclass(frozen=True)
 class IsrcChoice:
-    outcome: str  # accept | review | miss
+    outcome: str
     chosen: Optional[RecordingCandidate]
     candidates: tuple
 

@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/ai", tags=["AI Proxy"])
 
-MAX_BODY_SIZE = 100 * 1024  # 100KB
+MAX_BODY_SIZE = 100 * 1024
 AI_CONCURRENCY_LIMIT = 50
 ai_semaphore = asyncio.Semaphore(AI_CONCURRENCY_LIMIT)
 
@@ -29,7 +29,6 @@ class AICompletionResponse(BaseModel):
     model: str
     usage: Optional[dict] = None
 
-# Get database pool from app state (injected by main.py)
 async def get_db_pool():
     from main import db_pool
     if not db_pool:
@@ -66,7 +65,6 @@ async def ai_complete(
     if provider not in ["claude", "openai", "gemini"]:
         raise HTTPException(status_code=400, detail="Unsupported provider")
 
-    # Cap max tokens
     max_tokens = min(body.max_tokens or 2000, 8000)
 
     api_key = await get_provider_key(provider, pool)
@@ -146,8 +144,7 @@ async def _call_provider(provider: str, body: AICompletionRequest, max_tokens: i
                 )
 
         elif provider == "gemini":
-            # Gemini accepts API key in the URL, but the requirement says: "Keys... go in headers only"
-            # Google AI Studio Gemini API accepts key via x-goog-api-key header
+            # See ADR-085: send Gemini API keys via x-goog-api-key header only
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{body.model}:generateContent"
             headers = {
                 "x-goog-api-key": api_key,
@@ -156,8 +153,7 @@ async def _call_provider(provider: str, body: AICompletionRequest, max_tokens: i
 
             contents = []
             if body.system:
-                # Gemini doesn't use standard system/user messages in the same way for simple content,
-                # but we can pass system instruction in the payload (v1beta supports systemInstruction)
+                # See ADR-085: pass Gemini system prompt via v1beta systemInstruction
                 contents.append({"role": "user", "parts": [{"text": body.prompt}]})
                 payload = {
                     "contents": contents,
@@ -171,7 +167,7 @@ async def _call_provider(provider: str, body: AICompletionRequest, max_tokens: i
                 }
 
             if body.web_search:
-                # Grounding with Google Search; only Gemini supports this through the proxy.
+                # See ADR-085: Google Search grounding is supported for Gemini only
                 payload["tools"] = [{"google_search": {}}]
 
             async with session.post(url, headers=headers, json=payload) as resp:
@@ -192,11 +188,9 @@ async def _call_provider(provider: str, body: AICompletionRequest, max_tokens: i
 
 async def _handle_response_errors(resp: aiohttp.ClientResponse):
     if resp.status >= 400:
-        # Try to read error body safely (bounded)
         try:
             error_text = await resp.text()
-            # Do not include the error text directly if it might contain the key or sensitive info,
-            # but usually it's safe if it's a provider error message. We'll stick to generic mapping.
+            # See ADR-085: map provider errors generically so keys cannot leak in error text
         except Exception:
             pass
 

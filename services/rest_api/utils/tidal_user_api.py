@@ -30,7 +30,7 @@ class TidalUserApi:
         self.access_token = access_token
         self.country_code = country_code or os.getenv('TIDAL_COUNTRY_CODE', 'AU') or 'AU'
         self._client = client
-        # We close only a client we created ourselves; an injected client belongs to the caller.
+        # See ADR-085: close only internally created clients; leave caller-injected clients open
         self._owns_client = client is None
 
     async def _get_client(self) -> httpx.AsyncClient:
@@ -75,7 +75,6 @@ class TidalUserApi:
 
     async def me(self) -> Dict[str, Any]:
         """Not strictly required for v2 playlists, but included for completeness if needed."""
-        # We can just fetch playlists without knowing the user ID via /v2/playlists
         return {}
 
     async def search_track(self, artist: str, title: str, isrc: Optional[str] = None) -> Optional[Dict[str, Any]]:
@@ -116,7 +115,6 @@ class TidalUserApi:
         if not track_ids:
             return None
 
-        # Fetch full track data for the first result
         response = await client.get(
             "https://openapi.tidal.com/v2/tracks",
             params={"filter[id]": track_ids[0], "countryCode": self.country_code, "include": "artists,albums"},
@@ -137,31 +135,25 @@ class TidalUserApi:
 
         included_map = {(inc.get("type"), inc.get("id")): inc for inc in included}
 
-        # Get artist
         artist_refs = track_data.get("relationships", {}).get("artists", {}).get("data", [])
         for ref in artist_refs:
             inc = included_map.get(("artists", ref.get("id")))
             if inc:
                 artist_names.append(inc.get("attributes", {}).get("name", "Unknown"))
 
-        # Get album
         album_refs = track_data.get("relationships", {}).get("albums", {}).get("data", [])
         if album_refs:
             inc = included_map.get(("albums", album_refs[0].get("id")))
             if inc:
                 album_name = inc.get("attributes", {}).get("title", "Unknown")
 
-        # Handle version
         title = attrs.get("title", "")
         version = attrs.get("version")
         if version and version.strip():
-            # append version if not already in title
             if version.strip() not in title:
                 title = f"{title} ({version.strip()})"
 
-        # Available/streamReady
-        # v2 API uses 'streamReady' or similar? According to docs, we just assume True if returned,
-        # but we can check if there's any availability flag. If not, default to True.
+        # See ADR-085: default Tidal v2 track availability to True when flag absent
 
         return {
             "id": int(track_data["id"]) if track_data["id"].isdigit() else track_data["id"],
@@ -177,7 +169,6 @@ class TidalUserApi:
 
     async def list_playlists(self, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         client = await self._get_client()
-        # GET /v2/playlists?filter[owners.id]=me lists the signed-in user's playlists.
         response = await client.get(
             "https://openapi.tidal.com/v2/playlists",
             params={
@@ -231,8 +222,7 @@ class TidalUserApi:
     async def add_tracks_in_order(self, playlist_id: str, track_ids: List[str], allow_duplicates: bool = False):
         client = await self._get_client()
 
-        # POST /v2/playlists/{id}/relationships/items
-        # Chunks of 50
+        # See ADR-085: batch playlist item additions in chunks of 50
         for chunk in chunks(track_ids, 50):
             payload = {
                 "data": [

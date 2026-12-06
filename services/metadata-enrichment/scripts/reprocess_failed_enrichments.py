@@ -45,7 +45,6 @@ from uuid import UUID
 import asyncpg
 import structlog
 
-# Configure structured logging
 structlog.configure(
     processors=[
         structlog.contextvars.merge_contextvars,
@@ -119,7 +118,6 @@ class EnrichmentReprocessor:
         conditions = []
         params = {}
 
-        # Base condition: failed or partial status
         if not retriable_only and not non_retriable_only:
             conditions.append("(es.status = 'failed' OR es.status = 'partial')")
         else:
@@ -128,14 +126,12 @@ class EnrichmentReprocessor:
             if non_retriable_only:
                 conditions.append("es.status = 'failed' AND (es.is_retriable = false OR es.is_retriable IS NULL)")
 
-        # Date range filtering
         if track_ids:
             placeholders = ', '.join(f"${i+1}" for i in range(len(track_ids)))
             conditions.append(f"es.track_id IN ({placeholders})")
             for idx, track_id in enumerate(track_ids, start=1):
                 params[f"${idx}"] = UUID(track_id)
         else:
-            # Date filtering only if not using specific track IDs
             if days:
                 param_name = f"${len(params) + 1}"
                 conditions.append(f"es.last_attempt >= CURRENT_TIMESTAMP - INTERVAL '{days} days'")
@@ -149,7 +145,6 @@ class EnrichmentReprocessor:
                 conditions.append(f"es.last_attempt <= {param_name}")
                 params[param_name] = end_date
 
-        # Source filtering
         if source_filter:
             param_name = f"${len(params) + 1}"
             conditions.append(f"es.error_message ILIKE {param_name}")
@@ -180,7 +175,6 @@ class EnrichmentReprocessor:
         """
 
         try:
-            # Convert params dict to list for asyncpg
             param_values = [params[k] for k in sorted(params.keys())]
 
             async with self.pool.acquire() as conn:
@@ -259,7 +253,6 @@ class EnrichmentReprocessor:
                     [UUID(tid) for tid in track_ids]
                 )
 
-                # Parse "UPDATE N" response
                 updated_count = int(result.split()[-1])
 
             logger.info(
@@ -406,7 +399,6 @@ Examples:
 
     args = parser.parse_args()
 
-    # Parse dates
     start_date = None
     end_date = None
     if args.start_date:
@@ -414,16 +406,14 @@ Examples:
     if args.end_date:
         end_date = datetime.strptime(args.end_date, '%Y-%m-%d')
 
-    # Fix database URL - asyncpg doesn't support SQLAlchemy driver notation
+    # See ADR-087: strip +asyncpg driver suffix for direct asyncpg
     database_url = args.database_url.replace('postgresql+asyncpg://', 'postgresql://')
 
-    # Initialize reprocessor
     reprocessor = EnrichmentReprocessor(database_url)
 
     try:
         await reprocessor.connect()
 
-        # Find failed tracks
         logger.info("Searching for failed tracks...")
         failed_tracks = await reprocessor.find_failed_tracks(
             days=args.days,
@@ -440,12 +430,11 @@ Examples:
             logger.info("No failed tracks found matching criteria")
             return 0
 
-        # Display summary
         print(f"\nFound {len(failed_tracks)} failed track(s):\n")
         print(f"{'Track ID':<40} {'Title':<40} {'Artists':<30} {'Status':<12} {'Retries':<8} {'Error'}")
         print("-" * 160)
 
-        for track in failed_tracks[:20]:  # Show first 20
+        for track in failed_tracks[:20]:
             error_preview = (track['error_message'] or 'No error message')[:50]
             print(
                 f"{track['track_id']:<40} "
@@ -459,7 +448,6 @@ Examples:
         if len(failed_tracks) > 20:
             print(f"\n... and {len(failed_tracks) - 20} more tracks")
 
-        # Reset tracks
         track_ids = [t['track_id'] for t in failed_tracks]
         updated_count = await reprocessor.reset_to_pending(
             track_ids=track_ids,
@@ -468,7 +456,6 @@ Examples:
 
         print(f"\n{'[DRY RUN] Would reset' if args.dry_run else 'Reset'} {updated_count} track(s) to pending status")
 
-        # Trigger enrichment if requested
         if args.trigger_now and not args.dry_run:
             print("\nTriggering immediate enrichment...")
             await reprocessor.trigger_enrichment(

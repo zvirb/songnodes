@@ -16,12 +16,12 @@ DEFAULT_TRUST: Tuple[str, ...] = ('manual', 'beatport', 'tidal', 'deezer', 'gets
 
 @dataclass(frozen=True)
 class Evidence:
-    field: str                              # 'bpm' | 'key'
-    value: Any                              # BPM number, or any key notation `to_camelot` understands
+    field: str
+    value: Any
     source: str
     method: str = 'provider'
     method_version: Optional[str] = None
-    independent_group: Optional[str] = None  # shared by sources that republish the same upstream measurement
+    independent_group: Optional[str] = None
     confidence: Optional[float] = None
     measured_at: Optional[datetime] = None
 
@@ -33,11 +33,11 @@ class Evidence:
 @dataclass(frozen=True)
 class Consensus:
     value: Optional[Any]
-    status: str                              # manual | consensus | single_source | unresolved | unknown
+    status: str
     chosen: Optional[Evidence] = None
     supporting_groups: Tuple[str, ...] = ()
-    near_groups: Tuple[str, ...] = ()        # agree only after an octave / relative-key / neighbour step
-    conflicting: Tuple[Evidence, ...] = ()   # evidence that neither agrees nor nearly agrees
+    near_groups: Tuple[str, ...] = ()
+    conflicting: Tuple[Evidence, ...] = ()
     folded: bool = False
     fold_status: Optional[str] = None
     review: bool = False
@@ -77,7 +77,7 @@ def _build(items, exact, near, trust, folded_flags=None) -> Consensus:
         return Consensus(None, 'unknown')
     manual = [i for i, (evidence, _) in enumerate(items) if evidence.source == 'manual']
     if manual:
-        # A person's explicit correction is final; provider disagreement is kept but does not raise review.
+        # See ADR-083: human correction suppresses review despite provider disagreement
         index = max(manual, key=lambda i: (items[i][0].measured_at or datetime.min, i))
         chosen, value = items[index]
         dissent = [(e, v) for i, (e, v) in enumerate(items) if e.source != 'manual']
@@ -92,7 +92,7 @@ def _build(items, exact, near, trust, folded_flags=None) -> Consensus:
     for i in others:
         evidence, other = items[i]
         if evidence.group in support:
-            continue  # the same upstream already counted for the winner; not an independent dissent
+            continue  # See ADR-083: shared upstream already counted for winner is not independent dissent
         if near(value, other):
             near_groups.add(evidence.group)
         else:

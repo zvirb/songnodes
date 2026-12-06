@@ -1,10 +1,4 @@
 /** @vitest-environment jsdom */
-/**
- * Parity (spec M6-F2, docs/specs/HARMONIC_SCORING.md section 4): the design-system helpers the frontend shows
- * (SN.compat, SN.bpmStep, SN.energyStep, SN.energyMove) give the same verdict as the Python classifier
- * (services/common/metadata/transition_scoring.py) for every row of the shared fixture both are tested against.
- * No expected differences: design system 1.8.0 carries every owner answer (Q-E1..Q-E3, Q-B1, Q-B2).
- */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

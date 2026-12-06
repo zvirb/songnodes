@@ -1,6 +1,3 @@
-/**
- * Redis Service for Enhanced Visualization
- */
 
 import Redis from 'ioredis';
 import { logger } from '../utils/logger.js';
@@ -38,7 +35,6 @@ export class RedisService {
         lazyConnect: true,
       });
 
-      // Test connection
       await this.client.ping();
       logger.info('Redis connected successfully');
     } catch (error) {
@@ -67,7 +63,6 @@ export class RedisService {
     }
   }
 
-  // Cache operations
   async get<T = any>(key: string): Promise<T | null> {
     try {
       if (!this.client) throw new Error('Redis not connected');
@@ -117,7 +112,6 @@ export class RedisService {
     }
   }
 
-  // Hash operations for complex data
   async hget<T = any>(key: string, field: string): Promise<T | null> {
     try {
       if (!this.client) throw new Error('Redis not connected');
@@ -160,7 +154,6 @@ export class RedisService {
     }
   }
 
-  // Pub/Sub for real-time updates
   async publish(channel: string, message: any): Promise<void> {
     try {
       if (!this.client) throw new Error('Redis not connected');
@@ -184,7 +177,6 @@ export class RedisService {
     });
   }
 
-  // Visualization specific cache keys
   cacheGraphData(filters: any, data: any, ttl: number = 300): Promise<void> {
     const key = `graph:${this.hashFilters(filters)}`;
     return this.set(key, data, ttl);

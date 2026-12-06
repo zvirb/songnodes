@@ -13,11 +13,9 @@ def test_close_spider_shutdown_flow(mock_db_config, mock_spider):
     """Test that close_spider stops the background thread, flushes batches, closes pool and loop directly."""
     pipeline = PersistencePipeline(mock_db_config)
 
-    # Mock persistent loop and connection pool
     mock_loop = Mock()
     mock_pool = AsyncMock()
 
-    # Define side effect for run_until_complete to actually run async coroutines
     def run_until_complete_side_effect(coro):
         return asyncio.run(coro)
 
@@ -27,7 +25,6 @@ def test_close_spider_shutdown_flow(mock_db_config, mock_spider):
     pipeline._persistent_loop = mock_loop
     pipeline.connection_pool = mock_pool
 
-    # Mock flush thread
     mock_thread = Mock()
     mock_thread.is_alive.return_value = True
     pipeline.flush_thread = mock_thread
@@ -36,15 +33,12 @@ def test_close_spider_shutdown_flow(mock_db_config, mock_spider):
     pipeline.close_spider(mock_spider)
     duration = time.time() - start_time
 
-    # 1. Check thread stop signal and join called
     assert pipeline._stop_flushing.is_set()
     mock_thread.join.assert_called_once_with(timeout=5.0)
 
-    # 2. Check run_until_complete calls and loop close
     assert mock_loop.run_until_complete.call_count == 2
     mock_loop.close.assert_called_once()
 
-    # 3. Shutdown must complete in under 1 second
     assert duration < 1.0
 
 

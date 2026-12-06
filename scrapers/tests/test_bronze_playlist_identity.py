@@ -27,14 +27,14 @@ class UpsertConn(FakeConn):
 
     def __init__(self, rows):
         super().__init__()
-        self.rows = rows  # (source, source_url, source_playlist_id) or a fresh token -> row
+        self.rows = rows
 
     async def fetchval(self, query, *args):
         if 'INSERT INTO bronze_scraped_playlists' in query:
             source, source_url, source_playlist_id, _version, raw_json, name = args[:6]
             key = (source, source_url, source_playlist_id)
             if None in key:
-                key = object()  # NULL is distinct from every other value
+                key = object()  # See ADR-048: SQL NULL is distinct from every other value in unique keys
             row = self.rows.setdefault(key, {'id': str(uuid.uuid4())})
             row.update(source_url=source_url, source_playlist_id=source_playlist_id, raw_json=raw_json)
             self.bronze_playlists[name] = row['id']

@@ -1,9 +1,3 @@
-/**
- * Library: Melbourne crate (/library), design-system LibraryPage.
- * Figure tiles, keyed-coverage banner, FilterRail, sortable crate DataTable (stacked cards on
- * phones), ShowMore batching, add-to-set into the Set builder draft, and "Build set from crate".
- * Filters persist on this device (sn-filters-library) and in the URL; a shared URL wins.
- */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
@@ -61,7 +55,6 @@ const Heard: React.FC<{ t: LibraryTrack }> = ({ t }) => {
   );
 };
 
-/** "Last heard" is a calendar date: say today, yesterday or "3 d ago" for the past week, else the date; the date is always in the tooltip. */
 const LastHeard: React.FC<{ d: string | null }> = ({ d }) => {
   if (!d) return <span className="sn-none">–</span>;
   const noon = melbourneStamp(d, SN.format.time);
@@ -118,7 +111,6 @@ const LibraryPage: React.FC = () => {
   const savedCopyAt = lib?._savedCopyAt ?? null;
   usePageHeader({ lead: 'Library', title: 'Melbourne crate', current: 'library', updatedAt: generated ?? undefined });
 
-  // Search text follows typing after 150 ms (SearchField).
   useEffect(() => {
     if (query === filters.q) return;
     const t = window.setTimeout(() => {
@@ -128,7 +120,6 @@ const LibraryPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [query, filters.q]);
 
-  // Persist per device and mirror into the URL.
   useEffect(() => {
     lsSet(FILTERS_KEY, { filters, sort });
     const next = filtersToParams(filters);
@@ -140,7 +131,7 @@ const LibraryPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, sort, idle]);
 
-  // A link into this page with filters (figure tile "Review", Set builder "Change filters") wins.
+  // See ADR-080: URL filter parameters override stored per-device filters
   useEffect(() => {
     if (!hasFilterParams(params)) return;
     const fromUrl = filtersFromParams(params);
@@ -148,7 +139,6 @@ const LibraryPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
-  // AppHeader search and "/" land here with ?focus=search.
   useEffect(() => {
     if (params.get('focus') !== 'search') return;
     const sheet = window.matchMedia?.('(max-width: 1023.98px)').matches;
@@ -236,7 +226,6 @@ const LibraryPage: React.FC = () => {
     }
   });
 
-  // Override aria-keyshortcuts to reflect the actually handled keys
   boxProps['aria-keyshortcuts'] = 'J K ArrowDown ArrowUp Enter T A Space';
 
   const buildFromCrate = () => {
@@ -245,7 +234,6 @@ const LibraryPage: React.FC = () => {
     navigate(`/sets?${p.toString()}`);
   };
 
-  /* ---- figures ---- */
   const keyed = tracks.filter((t) => t.k && t.bpm).length;
   const review = tracks.filter((t) => t.rev).length;
   const lastRun = lib?.runs?.[lib.runs.length - 1];
@@ -306,7 +294,7 @@ const LibraryPage: React.FC = () => {
             <button className="sn-btn sn-btn--quiet sn-page-header__secondary" type="button" onClick={() => setImportOpen(true)}>
               <SnIcon name="upload" />Import library
             </button>
-            {/* PageHeader ≤600px: the secondary button hides and its copy sits in More actions. */}
+            {/* See ADR-080: <=600px hides secondary button and moves action into More menu */}
             <div className="sn-page-header__narrow-only">
               <OverflowMenu label="More actions" heading="Library" items={[{ id: 'import', icon: 'upload', label: 'Import library' }]} onSelect={(id) => { if (id === 'import') setImportOpen(true); }} />
             </div>

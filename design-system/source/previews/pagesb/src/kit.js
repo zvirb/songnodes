@@ -1,4 +1,3 @@
-/* svg kit (subset of the chart kit used by Heatmap and Sparkline previews) */
 var K = (function () {
   var NS = "http://www.w3.org/2000/svg";
   function el(tag, a, parent) { var e = document.createElementNS(NS, tag); if (a) for (var k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }

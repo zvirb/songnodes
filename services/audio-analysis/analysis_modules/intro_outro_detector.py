@@ -56,27 +56,22 @@ class IntroOutroDetector:
             Tuple of (intro_duration, outro_duration) in seconds
         """
         try:
-            # Calculate RMS energy
             rms = librosa.feature.rms(
                 y=audio_data,
                 frame_length=self.frame_length,
                 hop_length=self.hop_length
             )[0]
 
-            # Normalize RMS to [0, 1]
             rms_normalized = rms / np.max(rms) if np.max(rms) > 0 else rms
 
-            # Convert frame indices to time
             times = librosa.frames_to_time(
                 np.arange(len(rms)),
                 sr=sample_rate,
                 hop_length=self.hop_length
             )
 
-            # Detect intro
             intro_duration = self._detect_intro(rms_normalized, times)
 
-            # Detect outro
             outro_duration = self._detect_outro(rms_normalized, times)
 
             logger.info(f"Detected intro: {intro_duration:.2f}s, outro: {outro_duration:.2f}s")
@@ -99,16 +94,13 @@ class IntroOutroDetector:
         Returns:
             Intro duration in seconds
         """
-        # Find first point where energy exceeds threshold
         energy_indices = np.where(rms_normalized > self.energy_threshold)[0]
 
         if len(energy_indices) == 0:
             return 0.0
 
-        # First sustained energy point
         intro_end_frame = energy_indices[0]
 
-        # Verify it's sustained (next few frames also exceed threshold)
         sustained_frames = 5
         if intro_end_frame + sustained_frames < len(rms_normalized):
             if np.all(rms_normalized[intro_end_frame:intro_end_frame + sustained_frames] > self.energy_threshold):
@@ -130,16 +122,13 @@ class IntroOutroDetector:
         Returns:
             Outro duration in seconds
         """
-        # Find last point where energy exceeds threshold
         energy_indices = np.where(rms_normalized > self.energy_threshold)[0]
 
         if len(energy_indices) == 0:
             return 0.0
 
-        # Last sustained energy point
         outro_start_frame = energy_indices[-1]
 
-        # Calculate duration from this point to end
         total_duration = times[-1]
         outro_duration = total_duration - times[outro_start_frame]
 
@@ -163,30 +152,25 @@ class IntroOutroDetector:
             List of dicts with 'time' and 'energy' keys
         """
         try:
-            # Calculate RMS energy with shorter frames for better resolution
             rms = librosa.feature.rms(
                 y=audio_data,
                 frame_length=self.frame_length,
                 hop_length=self.hop_length
             )[0]
 
-            # Normalize
             rms_normalized = rms / np.max(rms) if np.max(rms) > 0 else rms
 
-            # Get time points
             times = librosa.frames_to_time(
                 np.arange(len(rms)),
                 sr=sample_rate,
                 hop_length=self.hop_length
             )
 
-            # Downsample to num_points for storage efficiency
             if len(times) > num_points:
                 indices = np.linspace(0, len(times) - 1, num_points, dtype=int)
                 times = times[indices]
                 rms_normalized = rms_normalized[indices]
 
-            # Build energy curve
             energy_curve = [
                 {"time": float(t), "energy": float(e)}
                 for t, e in zip(times, rms_normalized)

@@ -36,7 +36,7 @@ function hasSessionHint(): boolean {
       return true;
     }
   } catch {
-    // Ignore storage access errors
+    // See ADR-020: ignore storage access errors in restricted browsing contexts
   }
   return false;
 }
@@ -50,7 +50,7 @@ function setSessionHint(active: boolean): void {
       window.sessionStorage.removeItem(SESSION_HINT_KEY);
     }
   } catch {
-    // Ignore storage access errors
+    // See ADR-020: ignore storage access errors in restricted browsing contexts
   }
 }
 
@@ -132,7 +132,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const errorData = await res.json();
         message = errorData.detail || errorData.message || message;
       } catch {
-        // use default message
       }
       throw new Error(message);
     }
@@ -160,7 +159,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         credentials: 'include',
       });
     } catch {
-      // Ignore network errors on logout
+      // See ADR-020: clear local auth state even when logout fetch fails
     } finally {
       setUser(null);
       setIsAuthenticated(false);

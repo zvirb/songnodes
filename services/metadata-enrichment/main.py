@@ -28,7 +28,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-# Import enrichment components
 from api_clients import (
     SpotifyClient,
     TidalClient,
@@ -45,7 +44,6 @@ from config_driven_enrichment import ConfigDrivenEnricher
 from common.api_gateway.circuit_breaker import CircuitBreaker, CircuitState as CircuitBreakerState
 from db_api_keys import initialize_api_key_helper, get_service_keys, close_api_key_helper
 
-# Import health monitoring module
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -55,7 +53,6 @@ except ImportError as e:
     print(f"⚠️ Failed to import health_monitor: {e}")
     ResourceMonitor = None
 
-# Configure structured logging
 structlog.configure(
     processors=[
         structlog.contextvars.merge_contextvars,
@@ -71,9 +68,6 @@ structlog.configure(
 
 logger = structlog.get_logger(__name__)
 
-# ===================
-# METRICS
-# ===================
 enrichment_tasks_total = Counter('enrichment_tasks_total', 'Total enrichment tasks', ['source', 'status'])
 api_calls_total = Counter('api_calls_total', 'Total API calls', ['api', 'status'])
 api_response_time = Histogram('api_response_time_seconds', 'API response time', ['api'])
@@ -83,9 +77,6 @@ circuit_breaker_state_metric = Gauge('enrichment_circuit_breaker_state', 'Circui
 tracks_enriched = Counter('tracks_enriched_total', 'Total tracks enriched', ['status'])
 enrichment_duration = Histogram('enrichment_duration_seconds', 'Enrichment duration', ['stage'])
 
-# ===================
-# DATA MODELS
-# ===================
 class EnrichmentStatus(str, Enum):
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
@@ -109,7 +100,7 @@ class EnrichmentTask(BaseModel):
     existing_spotify_id: Optional[str] = None
     existing_isrc: Optional[str] = None
     existing_musicbrainz_id: Optional[str] = None
-    file_path: Optional[str] = None  # For Serato file-based enrichment
+    file_path: Optional[str] = None
     priority: int = Field(default=5, ge=1, le=10)
     force_refresh: bool = False
     correlation_id: Optional[str] = None
@@ -124,9 +115,6 @@ class EnrichmentResult(BaseModel):
     cached: bool
     timestamp: datetime
 
-# ===================
-# CONNECTION MANAGER
-# ===================
 class EnrichmentConnectionManager:
     def __init__(self):
         self.db_engine = None
@@ -138,13 +126,12 @@ class EnrichmentConnectionManager:
         """Initialize all connections"""
         logger.info("Initializing enrichment connection manager")
 
-        # Database connection
         database_url = os.getenv(
             "DATABASE_URL",
             "postgresql+asyncpg://musicdb_user:musicdb_secure_pass_2024@db-connection-pool:6432/musicdb"
         )
 
-        # Ensure asyncpg driver is specified (replace postgresql:// with postgresql+asyncpg://)
+        # See ADR-087: SQLAlchemy requires postgresql+asyncpg while PgBouncer dictates 30-min recycle
         if database_url.startswith("postgresql://"):
             database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
         elif not database_url.startswith("postgresql+asyncpg://"):
@@ -152,12 +139,12 @@ class EnrichmentConnectionManager:
 
         self.db_engine = create_async_engine(
             database_url,
-            pool_size=20,              # Increased from 15 to handle concurrent batch operations
-            max_overflow=30,            # Increased from 25 for better burst capacity
+            pool_size=20,
+            max_overflow=30,
             pool_timeout=30,
-            pool_recycle=1800,          # Decreased from 3600 (30 min instead of 1 hour) to match PgBouncer
-            pool_pre_ping=True,         # Verify connections before use
-            pool_reset_on_return='rollback',  # Ensure clean state on return
+            pool_recycle=1800,
+            pool_pre_ping=True,
+            pool_reset_on_return='rollback',
             echo=False,
             future=True
         )
@@ -168,18 +155,16 @@ class EnrichmentConnectionManager:
             expire_on_commit=False
         )
 
-        # Redis connection for caching
         redis_host = os.getenv("REDIS_HOST", "redis")
         redis_port = int(os.getenv("REDIS_PORT", 6379))
         redis_password = os.getenv("REDIS_PASSWORD", "")
 
         self.redis_client = await aioredis.from_url(
             f"redis://:{redis_password}@{redis_host}:{redis_port}",
-            decode_responses=False,  # We'll handle encoding
+            decode_responses=False,
             max_connections=50
         )
 
-        # HTTP client
         self.http_client = httpx.AsyncClient(
             timeout=httpx.Timeout(30.0, connect=10.0),
             limits=httpx.Limits(max_keepalive_connections=50, max_connections=200)
@@ -225,16 +210,13 @@ class EnrichmentConnectionManager:
         if self.db_engine:
             await self.db_engine.dispose()
 
-# ===================
-# APPLICATION SETUP
-# ===================
 connection_manager = EnrichmentConnectionManager()
 scheduler = AsyncIOScheduler()
 enrichment_pipeline = None
 config_loader = None
 config_driven_enricher = None
 resource_monitor = None
-discogs_client = None  # Initialize Discogs client as global variable
+discogs_client = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -244,7 +226,6 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Metadata Enrichment Service")
 
     try:
-        # Validate secrets on startup (if available)
         try:
             from common.secrets_manager import validate_secrets
             if not validate_secrets():
@@ -253,27 +234,23 @@ async def lifespan(app: FastAPI):
         except ImportError:
             logger.warning("⚠️ Secrets manager not available - skipping validation")
 
-        # Initialize connections
         await connection_manager.initialize()
 
-        # Initialize database API key helper
         database_url = os.getenv(
             "DATABASE_URL",
             "postgresql://musicdb_user:musicdb_secure_pass_2024@db:5432/musicdb"
         )
-        # asyncpg needs plain postgresql:// URL (strip +asyncpg if present)
+        # See ADR-087: strip +asyncpg suffix for direct asyncpg connections
         asyncpg_url = database_url.replace('+asyncpg', '').replace('postgresql://', 'postgresql://')
         await initialize_api_key_helper(asyncpg_url)
         logger.info("Database API key helper initialized")
 
-        # Retrieve API keys from database (with fallback to environment variables)
         spotify_keys = await get_service_keys('spotify')
         tidal_keys = await get_service_keys('tidal')
         musicbrainz_keys = await get_service_keys('musicbrainz')
         discogs_keys = await get_service_keys('discogs')
         lastfm_keys = await get_service_keys('lastfm')
 
-        # Initialize API clients with database keys - only if credentials exist
         spotify_client_id = spotify_keys.get('client_id') or os.getenv("SPOTIFY_CLIENT_ID")
         spotify_client_secret = spotify_keys.get('client_secret') or os.getenv("SPOTIFY_CLIENT_SECRET")
 
@@ -289,7 +266,6 @@ async def lifespan(app: FastAPI):
             spotify_client = None
             logger.warning("Spotify client NOT initialized - no credentials found (this is OK if not using Spotify)")
 
-        # Tidal - supports both user OAuth tokens and client credentials
         tidal_client_id = os.getenv("TIDAL_CLIENT_ID")
         tidal_client_secret = os.getenv("TIDAL_CLIENT_SECRET")
         tidal_client = TidalClient(
@@ -303,14 +279,12 @@ async def lifespan(app: FastAPI):
         else:
             logger.warning("Tidal client initialized without credentials - will only work if user OAuth tokens are available")
 
-        # MusicBrainz - always initialize (user_agent has default value)
         musicbrainz_client = MusicBrainzClient(
             user_agent=musicbrainz_keys.get('user_agent') or os.getenv("MUSICBRAINZ_USER_AGENT", "SongNodes/1.0 (contact@songnodes.com)"),
             redis_client=connection_manager.redis_client
         )
         logger.info("MusicBrainz client initialized")
 
-        # Discogs - only initialize if token exists
         discogs_token = discogs_keys.get('token') or os.getenv("DISCOGS_TOKEN")
         if discogs_token:
             discogs_client = DiscogsClient(
@@ -322,13 +296,11 @@ async def lifespan(app: FastAPI):
             discogs_client = None
             logger.warning("Discogs client NOT initialized - no token found (this is OK if not using Discogs)")
 
-        # Beatport - no credentials needed (scraping only)
         beatport_client = BeatportClient(
             redis_client=connection_manager.redis_client
         )
         logger.info("Beatport client initialized")
 
-        # Last.fm - only initialize if API key exists
         lastfm_api_key = lastfm_keys.get('api_key') or os.getenv("LASTFM_API_KEY")
         if lastfm_api_key:
             lastfm_client = LastFMClient(
@@ -340,14 +312,11 @@ async def lifespan(app: FastAPI):
             lastfm_client = None
             logger.warning("Last.fm client NOT initialized - no API key found (this is OK if not using Last.fm)")
 
-        # AcousticBrainz - free, no API key required
         acousticbrainz_client = AcousticBrainzClient(
             redis_client=connection_manager.redis_client
         )
         logger.info("AcousticBrainz client initialized (free, no API key)")
 
-        # GetSongBPM - requires API key (free with attribution)
-        # API key can be configured via frontend API settings
         getsongbpm_keys = await get_service_keys('getsongbpm')
         getsongbpm_api_key = getsongbpm_keys.get('api_key') or os.getenv("GETSONGBPM_API_KEY")
         if getsongbpm_api_key:
@@ -360,7 +329,6 @@ async def lifespan(app: FastAPI):
             getsongbpm_client = None
             logger.warning("GetSongBPM client NOT initialized - no API key (get from https://getsongbpm.com/api)")
 
-        # Serato - file-based metadata extraction (no API, no credentials)
         from serato_client import SeratoClient
         serato_client = SeratoClient()
         if serato_client.is_available():
@@ -368,12 +336,10 @@ async def lifespan(app: FastAPI):
         else:
             logger.warning("Serato client NOT available - serato_parser module not found")
 
-        # Initialize configuration loader (for dynamic waterfall priorities)
         config_loader = EnrichmentConfigLoader(
             db_session_factory=connection_manager.session_factory
         )
 
-        # Load initial configuration
         try:
             await config_loader.load_configuration()
             logger.info("✅ Enrichment configuration loaded successfully")
@@ -383,7 +349,6 @@ async def lifespan(app: FastAPI):
                 error=str(e)
             )
 
-        # Initialize enrichment pipeline
         enrichment_pipeline = MetadataEnrichmentPipeline(
             spotify_client=spotify_client,
             musicbrainz_client=musicbrainz_client,
@@ -398,10 +363,9 @@ async def lifespan(app: FastAPI):
             redis_client=connection_manager.redis_client
         )
 
-        # Make the pipeline available to request handlers without global imports
+        # See ADR-087: expose pipeline via app state without circular global imports
         app.state.enrichment_pipeline = enrichment_pipeline
 
-        # Initialize configuration-driven enricher
         api_clients = {
             'spotify': spotify_client,
             'tidal': tidal_client,
@@ -420,7 +384,6 @@ async def lifespan(app: FastAPI):
         )
         logger.info("✅ Configuration-driven enricher initialized")
 
-        # Initialize resource monitor (memory and Redis monitoring, no DB pool for SQLAlchemy)
         if ResourceMonitor:
             resource_monitor = ResourceMonitor(
                 service_name="metadata-enrichment",
@@ -428,13 +391,11 @@ async def lifespan(app: FastAPI):
             )
             logger.info("✅ Resource monitor initialized")
 
-        # Start scheduler
         scheduler.start()
 
-        # Add scheduled enrichment tasks
         scheduler.add_job(
             process_pending_enrichments,
-            trigger=CronTrigger(minute="*/15"),  # Every 15 minutes
+            trigger=CronTrigger(minute="*/15"),
             id="process_pending_enrichments",
             max_instances=1,
             coalesce=True
@@ -442,7 +403,7 @@ async def lifespan(app: FastAPI):
 
         scheduler.add_job(
             update_circuit_breaker_metrics,
-            trigger=CronTrigger(minute="*"),  # Every minute
+            trigger=CronTrigger(minute="*"),
             id="update_circuit_breaker_metrics",
             max_instances=1,
             coalesce=True
@@ -454,9 +415,8 @@ async def lifespan(app: FastAPI):
         logger.error("Failed to start application", error=str(e))
         raise
 
-    yield  # Application running
+    yield
 
-    # Shutdown
     logger.info("Shutting down Metadata Enrichment Service")
 
     try:
@@ -484,9 +444,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ===================
-# SCHEDULED TASKS
-# ===================
 async def process_pending_enrichments():
     """Process tracks pending enrichment"""
     correlation_id = str(uuid.uuid4())[:8]
@@ -500,8 +457,7 @@ async def process_pending_enrichments():
 
     try:
         async with connection_manager.session_factory() as session:
-            # Find tracks that need enrichment
-            # Priority: retriable failures (circuit breaker) > pending > failed with retries < 3
+            # See ADR-087: prioritize retriable circuit-breaker failures > pending > failed with retries < 3
             query = text("""
                 SELECT t.id, t.title,
                        COALESCE(ta.artist_names, 'Unknown') as artist_name,
@@ -542,7 +498,6 @@ async def process_pending_enrichments():
 
             logger.info(f"Found {len(pending_tracks)} tracks pending enrichment")
 
-            # Process in batches
             batch_size = 10
             for i in range(0, len(pending_tracks), batch_size):
                 batch = pending_tracks[i:i+batch_size]
@@ -560,10 +515,8 @@ async def process_pending_enrichments():
                     )
                     tasks.append(enrichment_pipeline.enrich_track(task))
 
-                # Execute batch
                 results = await asyncio.gather(*tasks, return_exceptions=True)
 
-                # Log results
                 success_count = 0
                 for idx, r in enumerate(results):
                     if isinstance(r, EnrichmentResult):
@@ -588,7 +541,6 @@ async def process_pending_enrichments():
 
                 logger.info(f"Batch processed: {success_count}/{len(batch)} successful")
 
-                # Add delay between batches to respect rate limits
                 await asyncio.sleep(5)
 
     except Exception as e:
@@ -610,23 +562,16 @@ async def update_circuit_breaker_metrics():
                 for s in ['closed', 'open', 'half_open']:
                     circuit_breaker_state_metric.labels(api=api_name, state=s).set(1 if s == state else 0)
 
-# ===================
-# API ENDPOINTS
-# ===================
 @app.get("/health")
 async def health_check():
     """Comprehensive health check with resource monitoring"""
     try:
-        # Check resource thresholds first (memory, Redis)
         if resource_monitor and ResourceMonitor:
             try:
-                # Check system memory
                 memory_check = resource_monitor.check_memory()
 
-                # Check Redis
                 redis_check = resource_monitor.check_redis()
 
-                # If any critical threshold exceeded, return 503
                 if memory_check.get("status") == "critical" or redis_check.get("status") == "critical":
                     return JSONResponse(
                         status_code=503,
@@ -642,7 +587,6 @@ async def health_check():
                         }
                     )
             except HTTPException as he:
-                # Resource threshold exceeded - return 503
                 raise he
 
         health_status = {
@@ -653,14 +597,12 @@ async def health_check():
             'connections': await connection_manager.health_check()
         }
 
-        # Add resource monitoring checks
         if resource_monitor:
             health_status['resources'] = {
                 'memory': resource_monitor.check_memory(),
                 'redis': resource_monitor.check_redis()
             }
 
-        # Check API client health
         if enrichment_pipeline:
             health_status['api_clients'] = {
                 'spotify': 'healthy' if enrichment_pipeline.spotify_client else 'no_credentials',
@@ -680,7 +622,6 @@ async def health_check():
         return health_status
 
     except HTTPException:
-        # Re-raise 503 errors from resource checks
         raise
     except Exception as e:
         logger.error("Health check failed", error=str(e))
@@ -744,7 +685,6 @@ async def enrich_batch(tasks: List[EnrichmentTask], background_tasks: Background
     if not enrichment_pipeline:
         raise HTTPException(status_code=503, detail="Enrichment pipeline not available")
 
-    # Execute in background
     background_tasks.add_task(process_enrichment_batch, tasks, correlation_id)
 
     return {
@@ -769,7 +709,6 @@ async def process_enrichment_batch(tasks: List[EnrichmentTask], correlation_id: 
             logger.error("Batch enrichment task failed", error=str(e), track_id=task.track_id)
             enrichment_tasks_total.labels(source='batch', status='error').inc()
 
-        # Rate limiting between tasks
         await asyncio.sleep(0.5)
 
     success_count = sum(1 for r in results if r.status == EnrichmentStatus.COMPLETED)
@@ -798,7 +737,6 @@ async def trigger_enrichment(limit: int = 50):
     logger.info(f"Manual enrichment triggered for up to {limit} tracks")
 
     try:
-        # Call the same logic as scheduled task
         await process_pending_enrichments_manual(limit, correlation_id)
 
         return {
@@ -830,7 +768,6 @@ async def reset_circuit_breaker_failures(service: str):
 
     try:
         async with connection_manager.session_factory() as session:
-            # Use the database function to reset failures
             query = text("SELECT reset_circuit_breaker_failures(:service)")
             result = await session.execute(query, {'service': service})
             updated_count = result.scalar()
@@ -855,10 +792,8 @@ async def reset_circuit_breaker_failures(service: str):
 async def process_pending_enrichments_manual(limit: int, correlation_id: str):
     """Process tracks pending enrichment (manual trigger)"""
     try:
-        # Fetch tracks to enrich - session is closed immediately after query
+        # See ADR-087: close fetch session before launching batch tasks so pool connections return immediately
         async with connection_manager.session_factory() as session:
-            # Find tracks that need enrichment
-            # Priority: retriable failures (circuit breaker) > pending > failed with retries < 3
             query = text(f"""
                 SELECT t.id, t.title,
                        COALESCE(ta.artist_names, 'Unknown') as artist_name,
@@ -896,11 +831,9 @@ async def process_pending_enrichments_manual(limit: int, correlation_id: str):
 
             result = await session.execute(query)
             pending_tracks = result.fetchall()
-        # Session is now closed - connection returned to pool
 
         logger.info(f"Found {len(pending_tracks)} tracks pending enrichment")
 
-        # Process in batches - each enrichment task will create its own session as needed
         batch_size = 10
         for i in range(0, len(pending_tracks), batch_size):
             batch = pending_tracks[i:i+batch_size]
@@ -918,10 +851,8 @@ async def process_pending_enrichments_manual(limit: int, correlation_id: str):
                 )
                 tasks.append(enrichment_pipeline.enrich_track(task))
 
-            # Execute batch
             results = await asyncio.gather(*tasks, return_exceptions=True)
 
-            # Log results
             success_count = 0
             for idx, r in enumerate(results):
                 if isinstance(r, EnrichmentResult):
@@ -945,7 +876,6 @@ async def process_pending_enrichments_manual(limit: int, correlation_id: str):
 
             logger.info(f"Batch processed: {success_count}/{len(batch)} successful")
 
-            # Add delay between batches to respect rate limits
             await asyncio.sleep(2)
 
     except Exception as e:
@@ -986,7 +916,6 @@ async def get_enrichment_stats():
             result = await session.execute(enrichment_stats_query)
             enrichment_stats = result.fetchall()
 
-            # Retriable failures summary
             retriable_summary_query = text("""
                 SELECT
                     CASE
@@ -1006,7 +935,6 @@ async def get_enrichment_stats():
             result = await session.execute(retriable_summary_query)
             retriable_summary = result.fetchall()
 
-            # Artist attribution statistics
             artist_stats_query = text("""
                 WITH track_artist_counts AS (
                     SELECT
@@ -1034,7 +962,6 @@ async def get_enrichment_stats():
             result = await session.execute(artist_stats_query)
             artist_stats = result.fetchone()
 
-            # Fuzzy match success rate
             fuzzy_match_query = text("""
                 SELECT
                     COUNT(CASE WHEN metadata->>'fuzzy_matched' = 'true' THEN 1 END) as fuzzy_matched_tracks,
@@ -1048,7 +975,6 @@ async def get_enrichment_stats():
             result = await session.execute(fuzzy_match_query)
             fuzzy_stats = result.fetchone()
 
-            # OAuth token status
             oauth_token_query = text("""
                 SELECT
                     service,
@@ -1139,9 +1065,6 @@ async def get_enrichment_stats():
         logger.error("Failed to get enrichment stats", error=str(e))
         raise HTTPException(status_code=500, detail=f"Failed to get stats: {str(e)}")
 
-# ============================================================================
-# CONFIGURATION MANAGEMENT ENDPOINTS
-# ============================================================================
 
 @app.get("/admin/config")
 async def get_enrichment_config():
@@ -1289,7 +1212,6 @@ async def update_field_config(
         )
 
     try:
-        # Build update query
         updates = []
         params = {'field_name': field_name}
 
@@ -1337,7 +1259,6 @@ async def update_field_config(
 
         updates.append("last_updated = CURRENT_TIMESTAMP")
 
-        # Execute update
         async with connection_manager.session_factory() as session:
             query = text(f"""
                 UPDATE metadata_enrichment_config
@@ -1354,7 +1275,6 @@ async def update_field_config(
                     detail=f"Field '{field_name}' not found in configuration"
                 )
 
-        # Reload configuration
         await config_loader.force_reload()
 
         logger.info(
@@ -1363,7 +1283,6 @@ async def update_field_config(
             updates=list(params.keys())
         )
 
-        # Return updated configuration
         return await get_field_config(field_name)
 
     except HTTPException:
@@ -1439,9 +1358,6 @@ if __name__ == "__main__":
         log_level="info",
         access_log=True
     )
-# ============================================================================
-# MULTI-TIER ARTIST RESOLVER ENDPOINT
-# ============================================================================
 
 @app.post("/enrich/multi-tier-resolve")
 async def trigger_multi_tier_resolution(limit: int = 50):
@@ -1465,17 +1381,14 @@ async def trigger_multi_tier_resolution(limit: int = 50):
     logger.info(f"🚀 Multi-tier artist resolution triggered for {limit} tracks")
 
     try:
-        # Import modules
         from multi_tier_artist_resolver import enrich_failed_tracks_with_multi_tier_resolver
         from external_scraper_clients import create_scraper_clients
 
-        # Initialize scraper clients (with fallback to direct DB)
         scraper_clients = await create_scraper_clients(
             db_session_factory=connection_manager.session_factory,
             use_fallback=True
         )
 
-        # Run the batch enrichment with all available clients
         stats = await enrich_failed_tracks_with_multi_tier_resolver(
             db_session_factory=connection_manager.session_factory,
             discogs_client=discogs_client,
@@ -1516,9 +1429,6 @@ async def trigger_multi_tier_resolution(limit: int = 50):
         )
 
 
-# ============================================================================
-# TIER 0: LABEL HUNTER ENDPOINT
-# ============================================================================
 
 @app.post("/enrich/hunt-labels")
 async def trigger_label_hunter(limit: int = 100, skip_with_labels: bool = True):
@@ -1557,7 +1467,7 @@ async def trigger_label_hunter(limit: int = 100, skip_with_labels: bool = True):
             db_session_factory=connection_manager.session_factory,
             limit=limit,
             skip_with_labels=skip_with_labels,
-            use_musicbrainz=True  # Enable Priority 2 (MusicBrainz API)
+            use_musicbrainz=True
         )
 
         logger.info("✅ Label hunting completed", **stats)
@@ -1579,9 +1489,6 @@ async def trigger_label_hunter(limit: int = 100, skip_with_labels: bool = True):
         )
 
 
-# ============================================================================
-# COOL-DOWN QUEUE ENDPOINTS
-# ============================================================================
 
 @app.post("/enrich/cooldown/migrate")
 async def migrate_to_cooldown_queue(limit: int = 100):
@@ -1663,7 +1570,7 @@ async def process_cooldown_queue_endpoint(limit: int = 50):
 
         stats = await process_cooldown_queue(
             db_session_factory=connection_manager.session_factory,
-            enrichment_pipeline=None,  # Not needed - just resetting to pending
+            enrichment_pipeline=None,
             limit=limit
         )
 
@@ -1718,9 +1625,6 @@ async def get_cooldown_stats():
         )
 
 
-# ============================================================================
-# PROBABILISTIC MATCHER ENDPOINTS (TIER 2)
-# ============================================================================
 
 @app.post("/enrich/probabilistic-match")
 async def trigger_probabilistic_matching(
@@ -1762,7 +1666,6 @@ async def trigger_probabilistic_matching(
     )
 
     try:
-        # Initialize Songstats client
         from songstats_client import create_songstats_client
         from cooccurrence_analyzer import enrich_tracks_with_probabilistic_matching
 
@@ -1774,7 +1677,6 @@ async def trigger_probabilistic_matching(
                 detail="Songstats API not available - check API key configuration"
             )
 
-        # Run probabilistic matching
         stats = await enrich_tracks_with_probabilistic_matching(
             db_session_factory=connection_manager.session_factory,
             songstats_client=songstats_client,

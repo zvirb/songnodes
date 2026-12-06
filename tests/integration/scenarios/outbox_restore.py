@@ -2,7 +2,7 @@ from common.datalayer import outbox
 
 TYPE = f'test-{MARKER}'
 CONSUMER = f'test-{MARKER}'
-AHEAD = 10_000_000  # txids from the old cluster, beyond anything this cluster has assigned
+AHEAD = 10_000_000
 
 
 async def main():
@@ -19,8 +19,7 @@ async def main():
             RETURNING id""", TYPE, uuid.uuid4(), kind, txid)
 
     try:
-        # A dump and restore into a new cluster keeps the rows but restarts the txid counter: the history and the
-        # consumer offset carry txids the new cluster has not reached yet.
+        # See ADR-059: simulate dump/restore txid counter reset below saved consumer offset
         far = await conn.fetchval(f'SELECT {outbox.NEXT_TXID}') + AHEAD
         consumed = await old_event('old-consumed', far)
         await conn.execute("""
@@ -29,7 +28,7 @@ async def main():
         for kind in ('after-restore-1', 'after-restore-2'):
             await outbox.append(conn, TYPE, uuid.uuid4(), kind)
 
-        # The 2 Nov 2026 failure: every new event sorts below the offset, so nothing is ever pending.
+        # See ADR-059: reproduce 2 Nov 2026 failure where new txids sort below restored offset
         assert [e for e in await outbox.pending(conn, CONSUMER, 1000) if e['aggregate_type'] == TYPE] == [] or \
             (await conn.fetchval('SELECT last_txid FROM outbox_consumers WHERE consumer = $1', CONSUMER)) == 0, \
             'new events hidden behind an offset from the old cluster'

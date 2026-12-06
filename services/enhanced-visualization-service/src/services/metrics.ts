@@ -1,15 +1,7 @@
-/**
- * Prometheus Metrics Service for Enhanced Visualization Service
- * Comprehensive monitoring and metrics collection
- */
 
 import { register, Counter, Histogram, Gauge, collectDefaultMetrics } from 'prom-client';
 
-/**
- * Metrics service for collecting and exposing Prometheus metrics
- */
 export class MetricsService {
-  // HTTP request metrics
   public readonly httpRequestTotal = new Counter({
     name: 'http_requests_total',
     help: 'Total number of HTTP requests',
@@ -23,7 +15,6 @@ export class MetricsService {
     buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
   });
 
-  // WebSocket connection metrics
   public readonly websocketConnections = new Gauge({
     name: 'websocket_connections_active',
     help: 'Number of active WebSocket connections',
@@ -59,7 +50,6 @@ export class MetricsService {
     buckets: [100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000],
   });
 
-  // Database metrics
   public readonly databaseConnections = new Gauge({
     name: 'database_connections_active',
     help: 'Number of active database connections',
@@ -78,7 +68,6 @@ export class MetricsService {
     labelNames: ['operation', 'table', 'status'],
   });
 
-  // Redis metrics
   public readonly redisConnections = new Gauge({
     name: 'redis_connections_active',
     help: 'Number of active Redis connections',
@@ -97,7 +86,6 @@ export class MetricsService {
     labelNames: ['operation', 'status'],
   });
 
-  // Visualization metrics
   public readonly graphRenderTime = new Histogram({
     name: 'graph_render_duration_seconds',
     help: 'Time taken to render graph visualizations',
@@ -125,10 +113,9 @@ export class MetricsService {
   public readonly visualizationSessionDuration = new Histogram({
     name: 'visualization_session_duration_seconds',
     help: 'Duration of visualization sessions',
-    buckets: [30, 60, 300, 600, 1800, 3600, 7200, 14400], // 30s to 4h
+    buckets: [30, 60, 300, 600, 1800, 3600, 7200, 14400],
   });
 
-  // Memory and performance metrics
   public readonly memoryUsage = new Gauge({
     name: 'memory_usage_bytes',
     help: 'Memory usage in bytes',
@@ -146,11 +133,10 @@ export class MetricsService {
     buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1],
   });
 
-  // Cache metrics
   public readonly cacheHitRate = new Counter({
     name: 'cache_operations_total',
     help: 'Total cache operations',
-    labelNames: ['type', 'result'], // type: get/set/del, result: hit/miss/success/error
+    labelNames: ['type', 'result'],
   });
 
   public readonly cacheSizeBytes = new Gauge({
@@ -159,14 +145,12 @@ export class MetricsService {
     labelNames: ['cache_type'],
   });
 
-  // Error metrics
   public readonly errorTotal = new Counter({
     name: 'errors_total',
     help: 'Total number of errors',
     labelNames: ['type', 'code', 'service'],
   });
 
-  // Service health metrics
   public readonly serviceUptime = new Gauge({
     name: 'service_uptime_seconds',
     help: 'Service uptime in seconds',
@@ -185,7 +169,6 @@ export class MetricsService {
   constructor() {
     this.startTime = Date.now();
     
-    // Collect default Node.js metrics
     collectDefaultMetrics({
       register,
       prefix: 'enhanced_viz_',
@@ -196,9 +179,6 @@ export class MetricsService {
     this.setupEventLoopMonitoring();
   }
 
-  /**
-   * Set up memory usage monitoring
-   */
   private setupMemoryMonitoring(): void {
     this.memoryMonitorInterval = setInterval(() => {
       const memUsage = process.memoryUsage();
@@ -208,14 +188,10 @@ export class MetricsService {
       this.memoryUsage.set({ type: 'heapUsed' }, memUsage.heapUsed);
       this.memoryUsage.set({ type: 'external' }, memUsage.external);
       
-      // Update service uptime
       this.serviceUptime.set((Date.now() - this.startTime) / 1000);
-    }, 5000); // Update every 5 seconds
+    }, 5000);
   }
 
-  /**
-   * Set up event loop lag monitoring
-   */
   private setupEventLoopMonitoring(): void {
     this.eventLoopMonitorInterval = setInterval(() => {
       const start = process.hrtime.bigint();
@@ -223,12 +199,9 @@ export class MetricsService {
         const lag = Number(process.hrtime.bigint() - start) / 1e9;
         this.eventLoopLag.observe(lag);
       });
-    }, 1000); // Check every second
+    }, 1000);
   }
 
-  /**
-   * Record HTTP request metrics
-   */
   recordHttpRequest(method: string, route: string, statusCode: number, duration: number): void {
     this.httpRequestTotal.inc({ method, route, status_code: statusCode.toString() });
     this.httpRequestDuration.observe(
@@ -237,25 +210,16 @@ export class MetricsService {
     );
   }
 
-  /**
-   * Record WebSocket connection metrics
-   */
   recordWebSocketConnection(): void {
     this.websocketConnections.inc();
     this.websocketConnectionsTotal.inc();
   }
 
-  /**
-   * Record WebSocket disconnection metrics
-   */
   recordWebSocketDisconnection(reason: string): void {
     this.websocketConnections.dec();
     this.websocketDisconnectionsTotal.inc({ reason });
   }
 
-  /**
-   * Record WebSocket message metrics
-   */
   recordWebSocketMessage(
     direction: 'sent' | 'received',
     type: string,
@@ -273,9 +237,6 @@ export class MetricsService {
     );
   }
 
-  /**
-   * Record database query metrics
-   */
   recordDatabaseQuery(
     operation: string,
     table: string,
@@ -287,54 +248,33 @@ export class MetricsService {
     this.databaseQueryDuration.observe({ operation, table }, duration);
   }
 
-  /**
-   * Record Redis operation metrics
-   */
   recordRedisOperation(operation: string, duration: number, success: boolean): void {
     const status = success ? 'success' : 'error';
     this.redisOperationTotal.inc({ operation, status });
     this.redisOperationDuration.observe({ operation }, duration);
   }
 
-  /**
-   * Record visualization render metrics
-   */
   recordGraphRender(type: string, nodeCount: number, duration: number): void {
     const nodeCountRange = this.getNodeCountRange(nodeCount);
     this.graphRenderTime.observe({ type, node_count_range: nodeCountRange }, duration);
   }
 
-  /**
-   * Record visualization session metrics
-   */
   recordVisualizationSession(duration: number): void {
     this.visualizationSessionDuration.observe(duration);
   }
 
-  /**
-   * Record cache operation metrics
-   */
   recordCacheOperation(type: 'get' | 'set' | 'del', result: 'hit' | 'miss' | 'success' | 'error'): void {
     this.cacheHitRate.inc({ type, result });
   }
 
-  /**
-   * Record error metrics
-   */
   recordError(type: string, code: string, service: string): void {
     this.errorTotal.inc({ type, code, service });
   }
 
-  /**
-   * Update service health status
-   */
   updateServiceHealth(service: string, checkType: string, healthy: boolean): void {
     this.serviceHealth.set({ service, check_type: checkType }, healthy ? 1 : 0);
   }
 
-  /**
-   * Get node count range for metrics labeling
-   */
   private getNodeCountRange(nodeCount: number): string {
     if (nodeCount <= 100) return '0-100';
     if (nodeCount <= 500) return '101-500';
@@ -344,23 +284,14 @@ export class MetricsService {
     return '10000+';
   }
 
-  /**
-   * Get metrics registry for Prometheus scraping
-   */
   getMetrics(): Promise<string> {
     return register.metrics();
   }
 
-  /**
-   * Reset all metrics (useful for testing)
-   */
   reset(): void {
     register.resetMetrics();
   }
 
-  /**
-   * Clean up monitoring intervals
-   */
   cleanup(): void {
     if (this.memoryMonitorInterval) {
       clearInterval(this.memoryMonitorInterval);
@@ -371,5 +302,4 @@ export class MetricsService {
   }
 }
 
-// Export singleton instance
 export const metricsService = new MetricsService();

@@ -42,23 +42,19 @@ class BeatGridAnalyzer:
             - bpm: Estimated tempo in BPM
         """
         try:
-            # Estimate tempo
             tempo, beat_frames = librosa.beat.beat_track(
                 y=audio_data,
                 sr=sample_rate,
                 units='frames'
             )
 
-            # Convert to time if needed
             if self.units == 'time':
                 beat_times = librosa.frames_to_time(beat_frames, sr=sample_rate)
             else:
                 beat_times = beat_frames
 
-            # Build beat grid with confidence scores
             beat_grid = self._build_beat_grid(beat_times, tempo)
 
-            # Validate and refine BPM
             bpm = self._refine_bpm(beat_times, tempo)
 
             logger.info(f"Detected {len(beat_grid)} beats, tempo: {bpm:.2f} BPM")
@@ -81,15 +77,13 @@ class BeatGridAnalyzer:
         """
         beat_grid = []
 
-        # Calculate beat intervals
         if len(beat_positions) > 1:
             intervals = np.diff(beat_positions)
             expected_interval = 60.0 / tempo if tempo > 0 else np.median(intervals)
 
-            # Assign confidence based on deviation from expected interval
             for i, position in enumerate(beat_positions):
                 if i == 0:
-                    confidence = 1.0  # First beat always high confidence
+                    confidence = 1.0
                 else:
                     actual_interval = beat_positions[i] - beat_positions[i - 1]
                     deviation = abs(actual_interval - expected_interval) / expected_interval
@@ -101,11 +95,10 @@ class BeatGridAnalyzer:
                     'beat_number': i + 1
                 })
         else:
-            # Single or no beats detected
             for i, position in enumerate(beat_positions):
                 beat_grid.append({
                     'position': float(position),
-                    'confidence': 0.5,  # Lower confidence for sparse detections
+                    'confidence': 0.5,
                     'beat_number': i + 1
                 })
 
@@ -125,10 +118,8 @@ class BeatGridAnalyzer:
         if len(beat_positions) < 2:
             return float(initial_tempo)
 
-        # Calculate intervals between beats
         intervals = np.diff(beat_positions)
 
-        # Remove outliers (beats that are way off)
         median_interval = np.median(intervals)
         valid_intervals = intervals[
             (intervals > median_interval * 0.5) &
@@ -138,16 +129,14 @@ class BeatGridAnalyzer:
         if len(valid_intervals) == 0:
             return float(initial_tempo)
 
-        # Calculate refined BPM from mean interval
         mean_interval = np.mean(valid_intervals)
         refined_bpm = 60.0 / mean_interval
 
-        # Common tempo multiples/divisions (handle double-time/half-time)
-        # If detected tempo is around 2x or 0.5x the typical range, adjust
+        # See ADR-067: fold half-time (<60) and double-time (>200) beat-grid BPM estimates
         if refined_bpm < 60:
-            refined_bpm *= 2  # Likely detected half-time
+            refined_bpm *= 2
         elif refined_bpm > 200:
-            refined_bpm /= 2  # Likely detected double-time
+            refined_bpm /= 2
 
         return float(refined_bpm)
 
@@ -169,27 +158,22 @@ class BeatGridAnalyzer:
             List of downbeat indices
         """
         try:
-            # Use onset strength to identify stronger beats
             onset_env = librosa.onset.onset_strength(
                 y=audio_data,
                 sr=sample_rate
             )
 
-            # Convert beat positions to frames
             if self.units == 'time':
                 beat_frames = librosa.time_to_frames(beat_positions, sr=sample_rate)
             else:
                 beat_frames = beat_positions
 
-            # Get onset strength at each beat
             beat_strengths = onset_env[beat_frames.astype(int)]
 
-            # Assume 4/4 time signature (most common in electronic music)
-            # Downbeats typically occur every 4 beats
+            # See ADR-067: assume 4/4 meter when grouping beats to locate downbeats
             downbeats = []
             for i in range(0, len(beat_frames), 4):
                 if i < len(beat_frames):
-                    # Find strongest beat in this group of 4
                     group_end = min(i + 4, len(beat_frames))
                     group_strengths = beat_strengths[i:group_end]
                     strongest_idx = i + np.argmax(group_strengths)

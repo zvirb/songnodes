@@ -13,7 +13,6 @@ const MARKS: DateRangeMark[] = [
 ];
 
 type Range = [string | null, string | null];
-/** A page that owns the value, as DateField's calendar button would. */
 function Harness(props: Partial<DateRangeProps> & { start?: Range; spy?: (v: Range, p: string | null) => void }) {
   const { start = [null, null], spy, ...rest } = props;
   const [value, setValue] = useState<Range>(start);
@@ -43,7 +42,6 @@ describe('DateRange', () => {
     expect(grids.map((g) => document.getElementById(g.getAttribute('aria-labelledby') ?? '')?.textContent)).toEqual(['November 2026', 'December 2026']);
     const heads = within(grids[0]).getAllByRole('columnheader');
     expect(heads.map((h) => h.getAttribute('abbr'))).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
-    // 1 November 2026 is a Sunday: six blank cells lead the first week.
     const firstWeek = within(grids[0]).getAllByRole('row')[1];
     const cells = within(firstWeek).getAllByRole('gridcell');
     expect(cells.slice(0, 6).every((c) => c.textContent === '')).toBe(true);
@@ -63,7 +61,6 @@ describe('DateRange', () => {
   it('sets From on the first pick and To on the second, announcing each', () => {
     const spy = vi.fn<(v: Range, p: string | null) => void>();
     render(<Harness spy={spy} start={['2026-11-02', null]} presetId={null} />);
-    // A fresh pick after a complete range starts again from From; here From is already set, so this is To.
     fireEvent.click(day('2026-11-13'));
     expect(spy).toHaveBeenLastCalledWith(['2026-11-02', '2026-11-13'], null);
     expect(sum()).toBe('Mon 2 – Fri 13 Nov 2026 · 12 days');

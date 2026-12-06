@@ -22,7 +22,6 @@ class MockConnectionContext:
 
     async def __aenter__(self):
         conn = AsyncMock()
-        # Mock quota row
         conn.fetchrow.side_effect = self._fetchrow
         conn.fetchval.return_value = 100
         conn.execute.return_value = None
@@ -33,7 +32,6 @@ class MockConnectionContext:
             if self.key_value:
                 return {'key_value': self.key_value}
             return None
-        # quota check
         return {'units_used': 0, 'max_units': 9900}
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):

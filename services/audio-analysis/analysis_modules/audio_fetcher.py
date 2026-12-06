@@ -38,7 +38,6 @@ class AudioFetcher:
         Returns:
             Tuple of (audio_data, sample_rate) or (None, None) if failed
         """
-        # Try Spotify preview first (most common case)
         if spotify_preview_url:
             try:
                 audio_data, sample_rate = await self._fetch_from_spotify(spotify_preview_url)
@@ -48,7 +47,6 @@ class AudioFetcher:
             except Exception as e:
                 logger.warning(f"Failed to fetch from Spotify: {e}")
 
-        # Fallback to MinIO if available
         if audio_file_path:
             try:
                 audio_data, sample_rate = await self._fetch_from_minio(audio_file_path)
@@ -72,21 +70,17 @@ class AudioFetcher:
             Tuple of (audio_data, sample_rate)
         """
         try:
-            # Download preview
             response = await self.http_client.get(preview_url)
             response.raise_for_status()
 
-            # Write to temporary file
             with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as temp_file:
                 temp_file.write(response.content)
                 temp_path = temp_file.name
 
             try:
-                # Load with librosa
                 audio_data, sample_rate = librosa.load(temp_path, sr=22050, mono=True)
                 return audio_data, sample_rate
             finally:
-                # Clean up temp file
                 if os.path.exists(temp_path):
                     os.unlink(temp_path)
 
@@ -105,29 +99,23 @@ class AudioFetcher:
             Tuple of (audio_data, sample_rate)
         """
         try:
-            # Construct MinIO URL
-            # Assuming bucket name is 'audio' and file_path is relative
             url = f"{self.minio_endpoint}/audio/{file_path}"
 
-            # Download file
             response = await self.http_client.get(
                 url,
                 auth=(self.minio_access_key, self.minio_secret_key)
             )
             response.raise_for_status()
 
-            # Write to temporary file
             suffix = os.path.splitext(file_path)[1] or '.mp3'
             with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as temp_file:
                 temp_file.write(response.content)
                 temp_path = temp_file.name
 
             try:
-                # Load with librosa
                 audio_data, sample_rate = librosa.load(temp_path, sr=22050, mono=True)
                 return audio_data, sample_rate
             finally:
-                # Clean up temp file
                 if os.path.exists(temp_path):
                     os.unlink(temp_path)
 

@@ -34,18 +34,15 @@ class RawDataStoragePipeline:
         """Load database config from environment"""
         import os
 
-        # Use centralized secrets manager if available
         try:
             from common.secrets_manager import get_database_config
             db_config = get_database_config()
-            # Allow environment variable overrides
             if os.getenv('DATABASE_HOST'):
                 db_config['host'] = os.getenv('DATABASE_HOST')
             if os.getenv('DATABASE_PORT'):
                 db_config['port'] = int(os.getenv('DATABASE_PORT'))
             logger.info(f"✓ Raw data storage using: {db_config['host']}:{db_config['port']}")
         except ImportError:
-            # Fallback to environment variables
             db_config = {
                 'host': os.getenv('DATABASE_HOST', 'postgres'),
                 'port': int(os.getenv('DATABASE_PORT', '5432')),
@@ -99,26 +96,21 @@ class RawDataStoragePipeline:
         ALWAYS returns item unchanged.
         """
         if not self.dbpool:
-            # If database unavailable, just pass item through
             return item
 
-        # Store to database asynchronously (don't wait for result)
         deferred = self.dbpool.runInteraction(self._store_raw_item, item, spider.name)
         deferred.addErrback(self._handle_error, item)
 
-        # CRITICAL: Return item immediately to continue pipeline
+        # See ADR-078: return item immediately without blocking pipeline on async raw DB storage
         return item
 
     def _store_raw_item(self, tx, item, source):
         """Store raw item to database (runs in thread pool)"""
         try:
-            # Convert item to JSON-serializable dict
             item_dict = dict(item)
 
-            # Determine scrape type from item class name
             scrape_type = item.__class__.__name__.replace('Item', '').lower()
 
-            # Insert into raw_scrape_data table
             tx.execute("""
                 INSERT INTO raw_scrape_data (source, scrape_type, source_url, raw_data, scraped_at)
                 VALUES (%s, %s, %s, %s, %s)
@@ -126,7 +118,7 @@ class RawDataStoragePipeline:
                 source,
                 scrape_type,
                 item_dict.get('source_url', item_dict.get('url', '')),
-                json.dumps(item_dict, default=str),  # Handle datetime/UUID serialization
+                json.dumps(item_dict, default=str),
                 datetime.now()
             ))
 
@@ -140,4 +132,4 @@ class RawDataStoragePipeline:
         """Handle storage errors (log but don't block pipeline)"""
         logger.error(f"Raw data storage error: {failure.getErrorMessage()}")
         self.errors += 1
-        # Item continues through pipeline despite storage error
+        # See ADR-078: pass item through pipeline even when raw DB storage fails

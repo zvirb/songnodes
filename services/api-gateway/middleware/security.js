@@ -1,37 +1,28 @@
 const { v4: uuidv4 } = require('uuid');
 const logger = require('../utils/logger');
 
-// Security headers middleware
 const securityHeaders = (req, res, next) => {
-  // HSTS - Force HTTPS in production
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
 
-  // Prevent MIME type sniffing
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
-  // Prevent clickjacking
   res.setHeader('X-Frame-Options', 'DENY');
 
-  // XSS Protection
   res.setHeader('X-XSS-Protection', '1; mode=block');
 
-  // Referrer Policy
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-  // Permissions Policy
   res.setHeader('Permissions-Policy', 
     'geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=()');
 
-  // Remove server information
   res.removeHeader('X-Powered-By');
   res.removeHeader('Server');
 
   next();
 };
 
-// Request correlation ID
 const correlationId = (req, res, next) => {
   const correlationId = req.headers['x-correlation-id'] || uuidv4();
   req.correlationId = correlationId;
@@ -39,9 +30,7 @@ const correlationId = (req, res, next) => {
   next();
 };
 
-// Request sanitization
 const sanitizeInput = (req, res, next) => {
-  // Remove null bytes and other dangerous characters
   const sanitize = (obj) => {
     if (typeof obj === 'string') {
       return obj.replace(/\x00/g, '').replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
@@ -64,10 +53,9 @@ const sanitizeInput = (req, res, next) => {
   next();
 };
 
-// Request size limits
 const requestSizeLimit = (req, res, next) => {
   const contentLength = parseInt(req.headers['content-length']) || 0;
-  const maxSize = 10 * 1024 * 1024; // 10MB
+  const maxSize = 10 * 1024 * 1024;
 
   if (contentLength > maxSize) {
     return res.status(413).json({
@@ -79,9 +67,7 @@ const requestSizeLimit = (req, res, next) => {
   next();
 };
 
-// Detect and prevent common attacks
 const attackDetection = (req, res, next) => {
-  // Skip security checks for health endpoints and API docs
   if (req.path === '/health' || 
       req.path.includes('/health') || 
       req.path === '/api' || 
@@ -93,7 +79,7 @@ const attackDetection = (req, res, next) => {
   
   const suspicious = [];
   
-  // More targeted SQL Injection patterns (avoiding false positives with JSON)
+  // See ADR-070: use targeted SQLi patterns to avoid false positives on JSON bodies
   const sqlPatterns = [
     /(\bunion\s+all\s+select\b)/gi,
     /(\bselect\s+\*\s+from\b)/gi,
@@ -108,7 +94,6 @@ const attackDetection = (req, res, next) => {
     /(xp_cmdshell)/gi
   ];
 
-  // XSS patterns
   const xssPatterns = [
     /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
     /javascript\s*:/gi,
@@ -116,7 +101,6 @@ const attackDetection = (req, res, next) => {
     /<iframe/gi
   ];
 
-  // Path traversal patterns
   const pathTraversalPatterns = [
     /\.\.\//g,
     /\.\.\\/g,
@@ -124,7 +108,6 @@ const attackDetection = (req, res, next) => {
     /%252e%252e%252f/gi
   ];
 
-  // Check URL, query parameters, and body (avoid JSON serialization issues)
   const checkParts = [
     req.url || '',
     JSON.stringify(req.query || {}),
@@ -132,7 +115,6 @@ const attackDetection = (req, res, next) => {
   ];
   const checkString = checkParts.join(' ');
 
-  // Check for SQL injection
   sqlPatterns.forEach((pattern, index) => {
     if (pattern.test(checkString)) {
       logger.info(`SQL pattern ${index} (${pattern}) triggered by: "${checkString}"`);
@@ -140,14 +122,12 @@ const attackDetection = (req, res, next) => {
     }
   });
 
-  // Check for XSS
   xssPatterns.forEach((pattern, index) => {
     if (pattern.test(checkString)) {
       suspicious.push(`XSS_${index}`);
     }
   });
 
-  // Check for path traversal
   pathTraversalPatterns.forEach((pattern, index) => {
     if (pattern.test(checkString)) {
       suspicious.push(`PATH_TRAVERSAL_${index}`);
@@ -171,11 +151,9 @@ const attackDetection = (req, res, next) => {
   next();
 };
 
-// IP allowlist/blocklist
 const ipFilter = (req, res, next) => {
   const clientIp = req.ip;
   
-  // Check for explicitly blocked IPs
   const blockedIPs = (process.env.BLOCKED_IPS || '').split(',').filter(ip => ip.trim());
   if (blockedIPs.includes(clientIp)) {
     logger.warn(`Blocked IP attempted access: ${clientIp}`);
@@ -185,7 +163,6 @@ const ipFilter = (req, res, next) => {
     });
   }
 
-  // If allowlist is configured, check if IP is allowed
   const allowedIPs = (process.env.ALLOWED_IPS || '').split(',').filter(ip => ip.trim());
   if (allowedIPs.length > 0 && !allowedIPs.includes(clientIp)) {
     logger.warn(`Non-allowlisted IP attempted access: ${clientIp}`);
@@ -198,7 +175,6 @@ const ipFilter = (req, res, next) => {
   next();
 };
 
-// Audit logging for sensitive operations
 const auditLog = (req, res, next) => {
   const sensitiveEndpoints = [
     '/auth/login',
@@ -225,9 +201,8 @@ const auditLog = (req, res, next) => {
   next();
 };
 
-// Request timeout
 const requestTimeout = (req, res, next) => {
-  const timeout = parseInt(process.env.REQUEST_TIMEOUT || 30000); // 30 seconds
+  const timeout = parseInt(process.env.REQUEST_TIMEOUT || 30000);
 
   const timer = setTimeout(() => {
     if (!res.headersSent) {
@@ -245,7 +220,6 @@ const requestTimeout = (req, res, next) => {
   next();
 };
 
-// Response time tracking
 const responseTime = (req, res, next) => {
   const start = Date.now();
 
@@ -253,7 +227,7 @@ const responseTime = (req, res, next) => {
     const duration = Date.now() - start;
     res.setHeader('X-Response-Time', `${duration}ms`);
     
-    if (duration > 5000) { // Log slow requests (>5 seconds)
+    if (duration > 5000) {
       logger.warn(`Slow request detected: ${req.method} ${req.url} took ${duration}ms`, {
         method: req.method,
         url: req.url,
@@ -267,7 +241,6 @@ const responseTime = (req, res, next) => {
   next();
 };
 
-// Content Security Policy for API responses
 const apiCSP = (req, res, next) => {
   if (req.path.includes('/api/')) {
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none';");
@@ -275,7 +248,6 @@ const apiCSP = (req, res, next) => {
   next();
 };
 
-// Combine all security middleware
 const securityMiddleware = [
   correlationId,
   securityHeaders,

@@ -31,7 +31,7 @@ class DeezerClient(HttpProvider):
     independent_group = 'deezer'
 
     def __init__(self, **kwargs):
-        kwargs.setdefault('rate_interval', 0.12)   # ~8 requests/s, under the documented 50 per 5 s
+        kwargs.setdefault('rate_interval', 0.12)  # See ADR-083: rate-limit ~8 req/s below documented 50 per 5 s quota
         super().__init__(**kwargs)
 
     def quota_exceeded(self, response: httpx.Response) -> bool:
@@ -83,7 +83,7 @@ class DeezerClient(HttpProvider):
         body = await self._json('/search/track', {'q': query, 'limit': MAX_CANDIDATES})
         ids = [str(item['id']) for item in (body or {}).get('data', []) if 'id' in item][:MAX_CANDIDATES]
         out: List[ProviderTrack] = []
-        for track_id in ids:  # search results omit bpm and ISRC, so hydrate each candidate
+        for track_id in ids:  # See ADR-083: hydrate Deezer search candidates to fetch missing BPM and ISRC
             candidate = await self.detail(track_id)
             if candidate:
                 out.append(candidate)

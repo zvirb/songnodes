@@ -42,7 +42,6 @@ try:
     from ..utils.memory_monitor import MemoryMonitor
     from ..nlp_spider_mixin import NLPFallbackSpiderMixin
 except ImportError:
-    # Fallback for standalone execution
     import sys
     import os
     sys.path.append(os.path.dirname(os.path.dirname(__file__)))
@@ -72,32 +71,27 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     name = '1001tracklists'
     allowed_domains = ['1001tracklists.com']
 
-    # Rate limiting settings for respectful scraping - VERY CONSERVATIVE to avoid CAPTCHA
+    # See ADR-084: conservative 90s delay and AutoThrottle avoid CAPTCHA blocking
     download_delay = 90.0
     randomize_download_delay = 0.3
 
     custom_settings = {
-        # Anti-detection settings
         'USER_AGENT': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'ROBOTSTXT_OBEY': False,
         'COOKIES_ENABLED': True,
-        # Conservative request settings to avoid rate limiting and CAPTCHA blocking
-        'DOWNLOAD_DELAY': 90.0,  # 90 seconds between requests
-        'RANDOMIZE_DOWNLOAD_DELAY': 0.3,  # Range: 63-135 seconds
+        'DOWNLOAD_DELAY': 90.0,
+        'RANDOMIZE_DOWNLOAD_DELAY': 0.3,
         'CONCURRENT_REQUESTS': 1,
         'CONCURRENT_REQUESTS_PER_DOMAIN': 1,
-        # unified_scraper_api kills the crawl at 900 s; close first so pipelines flush what was scraped
+        # See ADR-084: close before unified_scraper_api 900s timeout so pipelines flush
         'CLOSESPIDER_TIMEOUT': 840,
-        # AutoThrottle for dynamic delay adjustment
         'AUTOTHROTTLE_ENABLED': True,
-        'AUTOTHROTTLE_START_DELAY': 90,  # Match DOWNLOAD_DELAY
-        'AUTOTHROTTLE_MAX_DELAY': 300,  # Up to 5 minutes if needed
-        'AUTOTHROTTLE_TARGET_CONCURRENCY': 0.2,  # Very low concurrency
+        'AUTOTHROTTLE_START_DELAY': 90,
+        'AUTOTHROTTLE_MAX_DELAY': 300,
+        'AUTOTHROTTLE_TARGET_CONCURRENCY': 0.2,
         'AUTOTHROTTLE_DEBUG': True,
-        # Retry settings with rate limiting codes
         'RETRY_TIMES': 5,
         'RETRY_HTTP_CODES': [500, 502, 503, 504, 522, 524, 408, 429, 403],
-        # Realistic headers
         'DEFAULT_REQUEST_HEADERS': {
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
             'Accept-Language': 'en-US,en;q=0.9',
@@ -114,18 +108,16 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             'sec-ch-ua-platform': '"Linux"'
         },
         'ITEM_PIPELINES': {
-            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,  # Raw data archive
-            'pipelines.validation_pipeline.ValidationPipeline': 100,  # Validation
-            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,  # Enrichment
-            'pipelines.persistence_pipeline.PersistencePipeline': 300,  # Modern async persistence
+            'pipelines.raw_data_storage_pipeline.RawDataStoragePipeline': 50,
+            'pipelines.validation_pipeline.ValidationPipeline': 100,
+            'pipelines.enrichment_pipeline.EnrichmentPipeline': 200,
+            'pipelines.persistence_pipeline.PersistencePipeline': 300,
         }
-        # NOTE: Playwright launch options are defined globally in settings.py
-        # to ensure headless mode works in Docker containers without X server
+        # See ADR-084: global Playwright launch options in settings.py support headless Docker
     }
 
     def __init__(self, search_mode='targeted', start_urls=None, search_query=None, limit=None, *args, **kwargs):
         force_run_arg = kwargs.pop('force_run', None)
-        # Tracklists followed per search page (each one waits DOWNLOAD_DELAY, about 90 s)
         self.tracklists_per_search = int(limit) if limit else 20
         super(OneThousandOneTracklistsSpider, self).__init__(*args, **kwargs)
         self.force_run = (
@@ -133,7 +125,7 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if force_run_arg is not None
             else os.getenv('SCRAPER_FORCE_RUN', '0').lower() in ('1', 'true', 'yes')
         )
-        self.search_mode = search_mode  # 'targeted' or 'discovery'
+        self.search_mode = search_mode
         self.target_tracks = {}
         self.found_target_tracks = set()
         self.processed_setlists = set()
@@ -143,18 +135,15 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         self.run_ttl_seconds = int(os.getenv('SCRAPER_RUN_TTL_HOURS', '24')) * 3600
         self.last_run_key = None
 
-        # Load login credentials from database first, then fall back to environment
         self.username = None
         self.password = None
-        self.logged_in = False  # Track login state
+        self.logged_in = False
 
-        # Try loading from database
         try:
             self._load_credentials_from_db()
         except Exception as e:
             self.logger.warning(f"Failed to load credentials from database: {e}")
 
-        # Fall back to environment variables if database load failed
         if not self.username:
             self.username = os.getenv('TRACKLISTS_1001_USERNAME')
         if not self.password:
@@ -167,31 +156,24 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         else:
             self.logger.warning("No login credentials found. Scraping without authentication (may trigger CAPTCHA)")
 
-        # Initialize memory monitor for Playwright page leak detection
         self.memory_monitor = MemoryMonitor(spider_name=self.name, logger=self.logger)
 
-        # Load target tracks
         self.load_target_tracks()
 
-        # Initialize Redis-backed state for cross-run dedupe
         self.initialize_state_store()
         self.apply_robots_policy()
 
-        # Support for custom start URLs (from orchestrator)
         if start_urls:
-            # Parse comma-separated URLs if provided as string
             if isinstance(start_urls, str):
                 self.start_urls = [url.strip() for url in start_urls.split(',')]
             else:
                 self.start_urls = start_urls
             self.logger.info(f"Using provided start_urls: {self.start_urls}")
-        # Support for search query (from orchestrator)
         elif search_query:
             self.force_run = True
             search_url = f"https://www.1001tracklists.com/search/result.php?main_search={quote(search_query)}"
             self.start_urls = [search_url]
             self.logger.info(f"Using search query: {search_query} -> {search_url}")
-        # Generate search URLs based on target tracks
         elif self.search_mode == 'targeted':
             self.force_run = True
             self.start_urls = self.generate_target_search_urls()
@@ -204,7 +186,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             import asyncpg
             import asyncio
 
-            # Get database connection details
             db_host = os.getenv('DB_HOST', 'db-connection-pool')
             db_port = int(os.getenv('DB_PORT', '6432'))
             db_name = os.getenv('DB_NAME', 'musicdb')
@@ -212,7 +193,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             db_password = (os.getenv('POSTGRES_PASSWORD') or os.getenv('DATABASE_PASSWORD'))
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
 
-            # Create connection and fetch credentials
             async def fetch_credentials():
                 conn = await asyncpg.connect(
                     host=db_host,
@@ -223,12 +203,10 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     timeout=5.0
                 )
                 try:
-                    # Fetch username (pass encryption secret explicitly)
                     username = await conn.fetchval(
                         "SELECT get_api_key($1, $2, $3)",
                         '1001tracklists', 'username', encryption_secret
                     )
-                    # Fetch password (pass encryption secret explicitly)
                     password = await conn.fetchval(
                         "SELECT get_api_key($1, $2, $3)",
                         '1001tracklists', 'password', encryption_secret
@@ -237,7 +215,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 finally:
                     await conn.close()
 
-            # Run async function in event loop
             loop = asyncio.new_event_loop()
             try:
                 username, password = loop.run_until_complete(fetch_credentials())
@@ -264,13 +241,11 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 with open(target_file, 'r') as f:
                     target_data = json.load(f)
 
-                # Load priority tracks for focused searching
                 priority_tracks = target_data.get('scraper_targets', {}).get('priority_tracks', [])
                 for track in priority_tracks:
                     key = self.normalize_track_key(track['title'], track['primary_artist'])
                     self.target_tracks[key] = track
 
-                # Load all tracks for broader matching
                 all_tracks = target_data.get('scraper_targets', {}).get('all_tracks', [])
                 for track in all_tracks:
                     key = self.normalize_track_key(track['title'], track['primary_artist'])
@@ -294,7 +269,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
         try:
             client = redis.Redis(host=host, port=port, db=db, decode_responses=True, socket_timeout=2)
-            # Sanity check connection
             client.ping()
             self.redis_client = client
             self.logger.info(
@@ -351,10 +325,8 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         """Generate search URLs for target tracks using improved strategies"""
         from .improved_search_strategies import get_1001tracklists_searches
 
-        # Get improved search URLs
         search_items = get_1001tracklists_searches()
 
-        # Convert to URL list with metadata
         self.search_metadata = {}
         search_urls = []
 
@@ -363,10 +335,8 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             search_urls.append(url)
             self.search_metadata[url] = item
 
-        # Also add artist-focused searches for our collection
         base_search_url = "https://www.1001tracklists.com/search/result/"
 
-        # Group tracks by artist and search for artists with multiple tracks
         artist_tracks = {}
         for track_key, track_info in self.target_tracks.items():
             artist = track_info['primary_artist']
@@ -374,16 +344,13 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 artist_tracks[artist] = []
             artist_tracks[artist].append(track_info['title'])
 
-        # Prioritize artists with multiple tracks (more likely to appear in DJ sets)
         for artist, tracks in sorted(artist_tracks.items(), key=lambda x: len(x[1]), reverse=True):
-            if len(tracks) >= 2:  # Artists with 2+ tracks
-                # Search by artist name (more effective for DJ tracklists)
+            if len(tracks) >= 2:
                 artist_query = quote(artist)
                 url = f"{base_search_url}?searchstring={artist_query}"
                 search_urls.append(url)
                 self.search_metadata[url] = {'type': 'artist', 'target': artist}
 
-        # Remove duplicates while preserving order
         seen = set()
         unique_urls = []
         for url in search_urls:
@@ -420,7 +387,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             idx = (start_index + i) % total_urls
             selected_urls.append(unique_urls[idx])
 
-        # Keep metadata only for the selected URLs
         self.search_metadata = {
             url: self.search_metadata.get(url, {})
             for url in selected_urls
@@ -436,18 +402,15 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
     def get_discovery_urls(self) -> list:
         """Get URLs for discovery mode - using direct tracklist URLs to bypass rate limiting"""
-        # Import the direct URL function
         try:
             from .improved_search_strategies import get_direct_tracklist_urls
             direct_urls = get_direct_tracklist_urls()
             return [item['url'] for item in direct_urls]
         except ImportError:
-            # Fallback list of direct tracklist URLs (UPDATED: September 2025)
             return [
                 'https://www.1001tracklists.com/tracklist/xfux16t/dj-elax-mix-time-hash754-media-fm-105.5-2025-09-30.html',
                 'https://www.1001tracklists.com/tracklist/19k8pgt1/walter-pizzulli-m2o-morning-show-2025-09-29.html',
                 'https://www.1001tracklists.com/tracklist/27by7wuk/hillmer-brave-factory-festival-ukraine-2025-08-23.html',
-                # These direct URLs bypass search page rate limiting
             ]
 
     async def abort_non_essential_requests(self, route):
@@ -469,7 +432,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         page = failure.request.meta.get("playwright_page")
         if page:
             try:
-                # Close page asynchronously - Scrapy will handle the coroutine
                 import asyncio
                 asyncio.create_task(page.close())
                 self.memory_monitor.page_closed()
@@ -478,7 +440,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 self.logger.error(f"Error closing page in errback: {e}")
                 self.memory_monitor.page_errored()
 
-        # Call original error handler
         return self.handle_error(failure)
 
     async def perform_login(self, page):
@@ -489,10 +450,8 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         try:
             self.logger.info("Starting login process...")
 
-            # Wait for login form to load
             await page.wait_for_selector('input[name="username"], input[name="email"], input#username', timeout=10000)
 
-            # Find and fill username field (try multiple selectors)
             username_selectors = ['input[name="username"]', 'input[name="email"]', 'input#username', 'input[type="text"]']
             for selector in username_selectors:
                 try:
@@ -504,7 +463,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 except Exception as e:
                     continue
 
-            # Find and fill password field
             password_selectors = ['input[name="password"]', 'input#password', 'input[type="password"]']
             for selector in password_selectors:
                 try:
@@ -516,7 +474,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 except Exception as e:
                     continue
 
-            # Find and click submit button
             submit_selectors = [
                 'button[type="submit"]',
                 'input[type="submit"]',
@@ -534,11 +491,8 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 except Exception as e:
                     continue
 
-            # Wait for navigation after login (wait for profile/dashboard element)
             await page.wait_for_load_state('networkidle', timeout=15000)
 
-            # Verify login success by checking for logged-in indicator
-            # Common indicators: user profile link, logout button, username display
             logged_in = False
             login_indicators = [
                 'a[href*="logout"]',
@@ -573,12 +527,10 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         parsed = urlparse(url)
         query_params = parse_qs(parsed.query)
 
-        # Try different parameter names used by 1001tracklists
         for param in ['main_search', 'searchstring', 'q', 'search']:
             if param in query_params and query_params[param]:
                 return unquote(query_params[param][0])
 
-        # If no query parameter found, log warning and return empty
         self.logger.warning(f"Could not extract search query from URL: {url}")
         return ""
 
@@ -588,10 +540,8 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             try:
                 self.logger.info(f"Submitting search form with query: {search_query}")
 
-                # Wait for page to load
                 await page.wait_for_load_state('networkidle', timeout=10000)
 
-                # Find and fill the search input (try multiple selectors)
                 search_selectors = [
                     'input[name="main_search"]',
                     'input#main_search',
@@ -614,22 +564,17 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     self.logger.error("Could not find search input field")
                     return
 
-                # Fill in the search query
                 await search_input.fill(search_query)
-                await page.wait_for_timeout(500)  # Small delay for human-like behavior
+                await page.wait_for_timeout(500)
 
-                # Submit the form (try clicking submit button or pressing Enter)
                 try:
-                    # Try to find and click submit button
                     submit_button = await page.wait_for_selector('button[type="submit"], input[type="submit"], button.search-submit', timeout=2000)
                     await submit_button.click()
                     self.logger.info("Clicked search submit button")
                 except Exception:
-                    # Fallback: press Enter key
                     await search_input.press('Enter')
                     self.logger.info("Pressed Enter to submit search")
 
-                # Wait for search results to load
                 await page.wait_for_load_state('networkidle', timeout=15000)
                 self.logger.info("Search results loaded successfully")
 
@@ -662,9 +607,7 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             'Sec-Fetch-Site': 'none'
         }
 
-        # DISABLED: 1001tracklists login requires account page navigation, not login.php
-        # For now, proceed without login (may trigger CAPTCHA - solve manually)
-        if False:  # self.use_login and not self.logged_in:
+        if False:
             self.logger.info("Login enabled - redirecting first request to login page")
             login_url = 'https://www.1001tracklists.com/login.php'
 
@@ -673,7 +616,7 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 headers=headers,
                 callback=self.after_login,
                 errback=self.handle_error,
-                dont_filter=True,  # Don't filter duplicate requests
+                dont_filter=True,
                 meta={
                     'download_timeout': 60,
                     'playwright': True,
@@ -685,14 +628,11 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         else:
             if self.use_login:
                 self.logger.warning("Login credentials found but login flow disabled - proceeding without authentication")
-            # No login required or already logged in - proceed with normal scraping
             for i, url in enumerate(self.start_urls):
-                # Add progressive delay for large search lists
                 delay = i * 0.5 if i < 20 else 10
 
-                # Determine callback based on URL type
                 if '/tracklist/' in url:
-                    callback = self.parse_tracklist  # Direct tracklist URLs
+                    callback = self.parse_tracklist
                     from scrapy_playwright.page import PageMethod
 
                     yield Request(
@@ -711,15 +651,14 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         }
                     )
                 else:
-                    # Search URLs require form submission (1001tracklists changed to POST-only)
-                    # Extract search query from URL
+                    # See ADR-084: 1001tracklists search requires POST form submission via homepage
                     search_query = self._extract_search_query_from_url(url)
                     callback = self.parse_search_results
 
                     from scrapy_playwright.page import PageMethod
 
                     yield Request(
-                        url='https://www.1001tracklists.com/',  # Navigate to homepage
+                        url='https://www.1001tracklists.com/',
                         headers=headers,
                         callback=callback,
                         errback=self.errback_close_page,
@@ -727,14 +666,13 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                             'download_timeout': 30,
                             'download_delay': delay,
                             'playwright': True,
-                            # scrapy-playwright 0.0.48 ignores 'playwright_page_coroutines'; a callable
-                            # PageMethod is called with the page, so the search form is really submitted.
+                            # See ADR-084: scrapy-playwright 0.0.48 requires callable PageMethod instead of playwright_page_coroutines
                             'playwright_page_methods': [
                                 PageMethod('route', '**/*', self.abort_non_essential_requests),
                                 PageMethod(self._submit_search_form(search_query)),
                             ],
-                            'search_query': search_query,  # Pass search query to callback
-                            'original_url': url  # For logging purposes
+                            'search_query': search_query,
+                            'original_url': url
                         }
                     )
 
@@ -745,7 +683,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         """
         self.logger.info(f"After login callback - logged_in status: {self.logged_in}")
 
-        # Now generate requests for actual scraping
         headers = {
             'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
@@ -785,7 +722,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         """Parse search results and extract tracklist links using intelligent adaptation"""
         self.logger.info(f"Parsing search results: {response.url}")
 
-        # Track Playwright page for memory monitoring
         page = response.meta.get("playwright_page")
         if page:
             self.memory_monitor.page_opened()
@@ -793,7 +729,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         try:
             yield from self._parse_search_results_impl(response)
         finally:
-            # Ensure Playwright page is always closed
             if page:
                 try:
                     import asyncio
@@ -806,14 +741,12 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
     def _parse_search_results_impl(self, response):
         """Implementation of parse_search_results (separated for try/finally pattern)"""
-        # Initialize LLM scraper engine
         try:
             import sys
             import os
             sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             from llm_scraper_engine import ScrapyLLMExtractor
 
-            # Use LLM-powered extraction
             llm_extractor = ScrapyLLMExtractor("1001tracklists")
             tracklist_links = llm_extractor.extract_tracklists(response)
 
@@ -824,7 +757,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             self.logger.warning(f"LLM extraction failed: {e}, falling back to traditional selectors")
             tracklist_links = []
 
-        # Fallback to traditional selectors if LLM fails
         if not tracklist_links:
             from .improved_search_strategies import get_improved_selectors
             selectors = get_improved_selectors()['1001tracklists']['tracklist_links']
@@ -835,34 +767,28 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     tracklist_links.extend(links)
                     self.logger.debug(f"Found {len(links)} links with selector: {selector}")
 
-        # Additional fallback - try regex extraction directly
         if not tracklist_links:
             self.logger.info("Attempting regex extraction as final fallback...")
             import re
-            # Look for tracklist URLs in the HTML
             pattern = r'href=["\']([^"\']*\/tracklist\/[^"\']*)["\']'
             matches = re.findall(pattern, response.text, re.IGNORECASE)
             if matches:
                 tracklist_links = matches
                 self.logger.info(f"Regex extraction found {len(matches)} tracklist links")
 
-        # Also try XPath selectors for better coverage
         xpath_links = response.xpath('//a[contains(@href, "/tracklist/")]/@href').getall()
         if xpath_links:
             tracklist_links.extend(xpath_links)
             self.logger.debug(f"Found {len(xpath_links)} links with XPath")
 
-        # Deduplicate
         tracklist_links = list(set(tracklist_links))
 
         if not tracklist_links:
             self.logger.warning(f"No tracklist links found even with intelligent adaptation: {response.url}")
-            # Debug: Save HTML sample for manual inspection
             with open(f'/tmp/failed_search_{int(time.time())}.html', 'w', encoding='utf-8') as f:
                 f.write(response.text[:10000])
             return
 
-        # Process up to `limit` (default 20) tracklists per search to manage load
         seen_links = set()
         for link in tracklist_links[:self.tracklists_per_search]:
             full_url = response.urljoin(link)
@@ -886,7 +812,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         """Parse individual tracklist page with comprehensive data extraction"""
         self.logger.info(f"Parsing tracklist: {response.url}")
 
-        # Track Playwright page for memory monitoring
         page = response.meta.get("playwright_page")
         if page:
             self.memory_monitor.page_opened()
@@ -894,7 +819,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         try:
             yield from self._parse_tracklist_impl(response)
         finally:
-            # Ensure Playwright page is always closed
             if page:
                 try:
                     import asyncio
@@ -908,20 +832,16 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     def _parse_tracklist_impl(self, response):
         """Implementation of parse_tracklist (separated for try/finally pattern)"""
         try:
-            # Extract comprehensive setlist metadata
             setlist_data = self.extract_setlist_metadata(response)
             if setlist_data:
                 yield EnhancedSetlistItem(**setlist_data)
 
-            # Extract artist information
             artists = self.extract_artist_information(response)
             for artist_data in artists:
                 yield EnhancedArtistItem(**artist_data)
 
-            # Extract tracks and relationships
             tracks_data = self.extract_tracks_with_metadata(response, setlist_data)
 
-            # Structured extraction found nothing: fall back to the NLP processor
             if not tracks_data and self.enable_nlp_fallback:
                 nlp_tracks = self.extract_via_nlp_sync(
                     html_or_text=response.text,
@@ -936,7 +856,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                             yield track_item
                     return
 
-            # CRITICAL: Validate track extraction
             if not tracks_data or len(tracks_data) == 0:
                 self.logger.warning(
                     f"⚠️ No tracks extracted from {response.url}",
@@ -947,7 +866,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     }
                 )
 
-                # Create failure playlist item
                 if setlist_data:
                     failure_item = PlaylistItem(
                         name=setlist_data.get('setlist_name', 'Unknown Setlist'),
@@ -962,10 +880,9 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     yield failure_item
                 return
 
-            # Success path - log track count
             self.logger.info(f"✅ Extracted {len(tracks_data)} tracks from {response.url}")
 
-            # CRITICAL: Create and yield playlist item FIRST, before processing tracks
+            # See ADR-084: yield playlist item first so persistence pipeline lookups succeed
             if setlist_data and tracks_data:
                 track_names = [track_info['track']['track_name'] for track_info in tracks_data if track_info.get('track', {}).get('track_name')]
                 playlist_item = self.create_playlist_item_from_setlist(setlist_data, response.url, track_names)
@@ -974,7 +891,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     yield playlist_item
 
             for track_info in tracks_data:
-                # Check if this matches a target track
                 track_key = self.normalize_track_key(
                     track_info['track']['track_name'],
                     track_info['primary_artist']
@@ -984,7 +900,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     self.found_target_tracks.add(track_key)
                     self.logger.info(f"✓ FOUND TARGET TRACK: {track_info['track']['track_name']} by {track_info['primary_artist']}")
 
-                    # Enhance with target track information
                     target_info = self.target_tracks[track_key]
                     track_info['track'].update({
                         'genre': target_info.get('genre'),
@@ -992,14 +907,11 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         'target_track_metadata': json.dumps(target_info)
                     })
 
-                # Yield track item
                 yield EnhancedTrackItem(**track_info['track'])
 
-                # Yield artist relationships
                 for relationship in track_info['relationships']:
                     yield EnhancedTrackArtistItem(**relationship)
 
-                # Yield setlist-track relationship
                 if setlist_data:
                     yield EnhancedSetlistTrackItem(
                         setlist_name=setlist_data['setlist_name'],
@@ -1010,7 +922,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         scrape_timestamp=datetime.utcnow()
                     )
 
-            # Generate track adjacency relationships within THIS setlist only
             if setlist_data and len(tracks_data) > 1:
                 yield from self.generate_track_adjacencies(tracks_data, setlist_data)
 
@@ -1061,14 +972,11 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     def extract_setlist_metadata(self, response) -> dict:
         """Extract comprehensive setlist metadata using SetlistLoader"""
         try:
-            # Use SetlistLoader for data cleaning
             loader = SetlistLoader(item=EnhancedSetlistItem(), response=response)
 
-            # Basic setlist information - use add_css for direct CSS extraction
             loader.add_css('setlist_name', 'h1.spotlightTitle::text, h1.tracklist-header-title::text, #pageTitle::text, h1::text')
-            loader.add_css('setlist_name', 'h1::text')  # Fallback
+            loader.add_css('setlist_name', 'h1::text')
 
-            # Extract setlist name for normalized_name (loader will auto-lowercase)
             setlist_name = self.extract_text_with_selectors(response, [
                 'h1.spotlightTitle::text',
                 'h1.tracklist-header-title::text',
@@ -1078,38 +986,29 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if setlist_name:
                 loader.add_value('normalized_name', setlist_name)
 
-            # Artist information
             artist_names = response.css('div.spotlight-artists a::text, h1.tracklist-header-title a::text').getall()
             if artist_names:
                 loader.add_value('dj_artist_name', artist_names[0])
-                # Supporting artists (skip first, which is primary)
                 if len(artist_names) > 1:
                     for artist in artist_names[1:]:
                         loader.add_value('supporting_artists', artist)
 
-            # Event details
             loader.add_css('event_name', 'div.spotlight-event a::text, a[href*="/event/"]::text')
             loader.add_css('venue_name', 'div.spotlight-venue a::text, a[href*="/venue/"]::text')
 
-            # Date extraction
             loader.add_css('set_date', 'div.spotlight-date::text, time::text, [datetime]::attr(datetime)')
 
-            # Description
             loader.add_css('description', '.description::text, .event-description::text')
 
-            # Genre tags (list)
             loader.add_css('genre_tags', '.genre-tag::text, .tag::text')
 
-            # BPM range (keep as dict)
             bpm_info = self.extract_bpm_from_page(response)
             if bpm_info:
                 loader.add_value('bpm_range', bpm_info)
 
-            # Total tracks
             total_tracks = len(response.css('div.tlpItem, .tracklist-item, .bItm'))
             loader.add_value('total_tracks', total_tracks)
 
-            # External URLs and metadata (keep as JSON)
             loader.add_value('external_urls', json.dumps({'1001tracklists': response.url}))
             loader.add_value('metadata', json.dumps({
                 'source': '1001tracklists',
@@ -1117,13 +1016,12 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 'scraped_at': datetime.utcnow().isoformat()
             }))
 
-            # System fields
             loader.add_value('data_source', self.name)
             loader.add_value('scrape_timestamp', datetime.utcnow())
             loader.add_value('created_at', datetime.utcnow())
 
             setlist_item = loader.load_item()
-            return dict(setlist_item)  # Return as dict for compatibility
+            return dict(setlist_item)
 
         except Exception as e:
             self.logger.error(f"Error extracting setlist metadata: {e}")
@@ -1132,23 +1030,19 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     def create_playlist_item_from_setlist(self, setlist_data, source_url, track_names=None):
         """Create a PlaylistItem from setlist metadata using PlaylistLoader"""
         try:
-            # Use PlaylistLoader for data cleaning
             loader = PlaylistLoader(item=PlaylistItem())
 
-            # Basic playlist info
             loader.add_value('item_type', 'playlist')
             loader.add_value('name', setlist_data.get('setlist_name'))
             loader.add_value('source', '1001tracklists')
             loader.add_value('source_url', source_url)
 
-            # DJ/Artist info
             dj_name = setlist_data.get('dj_artist_name')
             if dj_name:
                 loader.add_value('dj_name', dj_name)
                 loader.add_value('artist_name', dj_name)
                 loader.add_value('curator', dj_name)
 
-            # Event info
             if setlist_data.get('event_name'):
                 loader.add_value('event_name', setlist_data.get('event_name'))
             if setlist_data.get('set_date'):
@@ -1156,7 +1050,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if setlist_data.get('venue_name'):
                 loader.add_value('venue_name', setlist_data.get('venue_name'))
 
-            # Tracks (list)
             if track_names:
                 for track_name in track_names:
                     loader.add_value('tracks', track_name)
@@ -1164,21 +1057,17 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             else:
                 loader.add_value('total_tracks', setlist_data.get('total_tracks', 0))
 
-            # Description
             if setlist_data.get('description'):
                 loader.add_value('description', setlist_data.get('description'))
 
-            # Genre tags (list)
             if setlist_data.get('genre_tags'):
                 for tag in setlist_data.get('genre_tags'):
                     loader.add_value('genre_tags', tag)
 
-            # Duration and BPM range
-            loader.add_value('duration_minutes', None)  # Could be calculated
+            loader.add_value('duration_minutes', None)
             if setlist_data.get('bpm_range'):
                 loader.add_value('bpm_range', setlist_data.get('bpm_range'))
 
-            # System fields
             loader.add_value('data_source', self.name)
             loader.add_value('scrape_timestamp', datetime.utcnow())
             loader.add_value('created_at', datetime.utcnow())
@@ -1201,7 +1090,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             artist_url = link.css('::attr(href)').get()
 
             if artist_name:
-                # Use ArtistLoader for data cleaning
                 loader = ArtistLoader(item=EnhancedArtistItem(), response=response)
                 loader.add_value('artist_name', artist_name)
                 loader.add_value('normalized_name', artist_name)
@@ -1225,7 +1113,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         """Extract tracks with comprehensive metadata and relationships using LLM"""
         tracks_data = []
 
-        # Try LLM extraction first
         try:
             import sys
             import os
@@ -1238,7 +1125,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if llm_tracks:
                 self.logger.info(f"LLM extraction found {len(llm_tracks)} tracks")
 
-                # Convert LLM results to our format
                 for i, track in enumerate(llm_tracks):
                     track_info = {
                         'track': {
@@ -1256,7 +1142,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         'relationships': []
                     }
 
-                    # Add artist relationship
                     if track.get('artist'):
                         track_info['relationships'].append({
                             'track_name': track.get('name', ''),
@@ -1273,7 +1158,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         except Exception as e:
             self.logger.warning(f"LLM track extraction failed: {e}, falling back to traditional parsing")
 
-        # Fallback to traditional extraction
         track_elements = self.extract_track_elements(response)
 
         for i, track_el in enumerate(track_elements):
@@ -1304,7 +1188,7 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             'div.bItm',
             '.mediaRow',
             '[data-track]',
-            'div.list-track'  # MixesDB-style track divs
+            'div.list-track'
         ]
 
         for selector in selectors:
@@ -1316,58 +1200,45 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
     def parse_track_element_enhanced(self, track_el, track_order) -> dict:
         """Parse track element with enhanced metadata extraction using TrackLoader"""
-        # Extract basic track string
         track_string = self.extract_track_string(track_el)
         if not track_string:
             return None
 
-        # Parse track string for artist and title
         parsed_track = parse_track_string(track_string)
         if not parsed_track.get('track_name'):
             return None
 
-        # Extract timing information
         start_time = self.extract_start_time(track_el, track_string)
 
-        # Extract BPM if available
         bpm = self.extract_bpm_from_element(track_el)
 
-        # Extract genre information
         genre = self.extract_genre_from_element(track_el)
 
-        # Extract additional metadata
         metadata = {
             'original_string': track_string,
             'track_order': track_order,
             'extraction_confidence': self.calculate_extraction_confidence(parsed_track),
-            'source_element_html': str(track_el.get())[:500]  # First 500 chars for debugging
+            'source_element_html': str(track_el.get())[:500]
         }
 
-        # Extract primary artist BEFORE using it
         primary_artist = parsed_track.get('primary_artists', [None])[0]
 
-        # Generate deterministic track_id for cross-source deduplication
         track_id = generate_track_id_from_parsed(parsed_track)
 
-        # Use TrackLoader for data cleaning
         loader = TrackLoader(item=EnhancedTrackItem())
 
-        # Build enhanced track item using loader
-        loader.add_value('track_id', track_id)  # Deterministic ID
+        loader.add_value('track_id', track_id)
         loader.add_value('track_name', parsed_track['track_name'])
         loader.add_value('normalized_title', parsed_track['track_name'])
         loader.add_value('is_remix', parsed_track.get('is_remix', False))
         loader.add_value('is_mashup', parsed_track.get('is_mashup', False))
 
-        # Mashup components (list)
         if parsed_track.get('mashup_components'):
             for component in parsed_track.get('mashup_components'):
                 loader.add_value('mashup_components', component)
 
-        # NOTE: Remix parsing is now handled by enrichment_pipeline._parse_remix_info()
-        # which uses the sophisticated TrackTitleParser (2025 Best Practice)
+        # See ADR-084: remix parsing is delegated to enrichment_pipeline._parse_remix_info
 
-        # Audio features
         if bpm:
             loader.add_value('bpm', bpm)
         if genre:
@@ -1375,16 +1246,13 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         if start_time:
             loader.add_value('start_time', start_time)
 
-        # Track context
         loader.add_value('track_type', 'Setlist')
         loader.add_value('source_context', track_string)
         loader.add_value('position_in_source', track_order)
 
-        # Metadata and URLs
         loader.add_value('metadata', json.dumps(metadata))
         loader.add_value('external_urls', json.dumps({'1001tracklists_context': track_string}))
 
-        # System fields
         loader.add_value('data_source', self.name)
         loader.add_value('scrape_timestamp', datetime.utcnow())
         loader.add_value('created_at', datetime.utcnow())
@@ -1392,10 +1260,8 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         track_item = loader.load_item()
         self.logger.debug(f"Generated track_id {track_id} for: {primary_artist} - {parsed_track['track_name']}")
 
-        # Build artist relationships (not using loader for relationship items)
         relationships = []
 
-        # Primary artists
         for artist in parsed_track.get('primary_artists', []):
             relationships.append({
                 'track_name': parsed_track['track_name'],
@@ -1407,7 +1273,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 'created_at': datetime.utcnow()
             })
 
-        # Featured artists
         for i, artist in enumerate(parsed_track.get('featured_artists', [])):
             relationships.append({
                 'track_name': parsed_track['track_name'],
@@ -1419,7 +1284,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 'created_at': datetime.utcnow()
             })
 
-        # Remixer artists
         for i, artist in enumerate(parsed_track.get('remixer_artists', [])):
             relationships.append({
                 'track_name': parsed_track['track_name'],
@@ -1433,7 +1297,7 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             })
 
         return {
-            'track': dict(track_item),  # Convert to dict for compatibility
+            'track': dict(track_item),
             'relationships': relationships,
             'track_order': track_order,
             'primary_artist': primary_artist
@@ -1454,7 +1318,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if track_string and track_string.strip():
                 return track_string.strip()
 
-        # Fallback to all text
         all_text = ' '.join(track_el.css('::text').getall())
         return all_text.strip() if all_text.strip() else None
 
@@ -1472,7 +1335,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             if start_time:
                 return start_time.strip()
 
-        # Look for time in track string
         time_match = re.search(r'\[(\d{1,2}:\d{2}(?::\d{2})?)\]', track_string)
         return time_match.group(1) if time_match else None
 
@@ -1518,7 +1380,7 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
     def calculate_extraction_confidence(self, parsed_track):
         """Calculate confidence score for track extraction"""
-        confidence = 0.5  # Base confidence
+        confidence = 0.5
 
         if parsed_track.get('track_name'):
             confidence += 0.3
@@ -1542,27 +1404,23 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         setlist_name = setlist_data.get('setlist_name', 'Unknown Setlist')
         setlist_id = setlist_data.get('setlist_id', f"setlist_{hash(setlist_name)}")
 
-        # Sort tracks by their order to ensure proper adjacency
         sorted_tracks = sorted(tracks_data, key=lambda x: x.get('track_order', 0))
 
         adjacency_count = 0
         for i in range(len(sorted_tracks)):
-            for j in range(i + 1, min(i + 4, len(sorted_tracks))):  # Within 3 positions
+            for j in range(i + 1, min(i + 4, len(sorted_tracks))):
                 track_1 = sorted_tracks[i]
                 track_2 = sorted_tracks[j]
 
-                # Calculate distance between tracks
                 distance = abs(track_1.get('track_order', 0) - track_2.get('track_order', 0))
 
-                # Determine transition type based on distance
                 if distance == 1:
                     transition_type = "sequential"
                 elif distance <= 3:
                     transition_type = "close_proximity"
                 else:
-                    continue  # Skip if too far apart
+                    continue
 
-                # Create adjacency item
                 adjacency_item = EnhancedTrackAdjacencyItem(
                     track_1_name=track_1['track']['track_name'],
                     track_1_id=track_1['track'].get('track_id'),
@@ -1600,7 +1458,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         if not date_string:
             return None
 
-        # Try different date formats
         date_formats = [
             '%Y-%m-%d',
             '%m/%d/%Y',
@@ -1630,12 +1487,11 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         try:
             artist_name = (nlp_track.get('artist') or '').strip()
             title = (nlp_track.get('title') or '').strip()
-            # Both endpoints of a transition need a real artist (CLAUDE.md, artist attribution)
+            # See ADR-084: both transition endpoints require a real artist
             if not artist_name or not title:
                 self.logger.debug(f"Skipping NLP track without artist or title: {nlp_track}")
                 return None
 
-            # Generate deterministic track_id
             track_id = generate_track_id(
                 title=title,
                 primary_artist=artist_name,
@@ -1644,10 +1500,9 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 remix_type=None
             )
 
-            # Use TrackLoader for data cleaning
             loader = TrackLoader(item=EnhancedTrackItem())
             loader.add_value('track_id', track_id)
-            loader.add_value('track_name', f"{artist_name} - {title}")  # Combined format
+            loader.add_value('track_name', f"{artist_name} - {title}")
             loader.add_value('external_urls', json.dumps({'1001tracklists': source_url}))
             loader.add_value('metadata', json.dumps({'extraction_method': '1001tracklists_html_nlp'}))
             loader.add_value('data_source', self.name)
@@ -1669,25 +1524,22 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         """Enhanced error handling with retry logic"""
         from twisted.python.failure import Failure
 
-        # Check if it's a response error (e.g., 404)
         if hasattr(failure, 'value') and hasattr(failure.value, 'response'):
             response = failure.value.response
             if response is not None:
                 status = response.status
                 self.logger.error(f"Request failed with status {status}: {failure.request.url}")
 
-                # Don't retry 404s - the URL is invalid
+                # See ADR-084: skip retrying 404s and search pages; retry tracklists only
                 if status == 404:
                     self.logger.warning(f"Skipping 404 URL: {failure.request.url}")
                     return
         else:
             self.logger.error(f"Request failed: {failure.request.url} - {failure.value if hasattr(failure, 'value') else failure}")
 
-        # Don't retry search pages, focus on tracklists
         if '/search/' in failure.request.url:
             return
 
-        # Retry tracklist pages
         retry_count = failure.request.meta.get('retry_count', 0)
         if retry_count < 2:
             delay = (retry_count + 1) * 5 + random.uniform(0, 3)
@@ -1726,8 +1578,6 @@ class OneThousandOneTracklistsSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         self.logger.info(f"\nTarget track completion rate: {completion_rate:.1f}%")
         self.logger.info(f"{'='*60}")
 
-        # Log final memory statistics
         self.memory_monitor.log_final_stats()
 
-        # Record run timestamp
         self.record_run_timestamp()

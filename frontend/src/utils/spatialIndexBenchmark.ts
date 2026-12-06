@@ -1,12 +1,6 @@
 import { GraphNode, Point, Bounds } from '../types';
 import { SpatialIndex, benchmarkSpatialVsLinear } from './spatialIndex';
 
-/**
- * Performance Benchmarking Utilities for Spatial Index
- *
- * Provides comprehensive benchmarking tools to validate performance improvements
- * and guide optimization decisions for graph visualization.
- */
 
 export interface BenchmarkResult {
   nodeCount: number;
@@ -41,9 +35,6 @@ export interface ComprehensiveBenchmarkResults {
   };
 }
 
-/**
- * Generate test nodes with random positions
- */
 export function generateTestNodes(count: number, bounds: Bounds = { x: 0, y: 0, width: 1000, height: 1000 }): GraphNode[] {
   const nodes: GraphNode[] = [];
 
@@ -61,9 +52,6 @@ export function generateTestNodes(count: number, bounds: Bounds = { x: 0, y: 0, 
   return nodes;
 }
 
-/**
- * Benchmark point query performance
- */
 export function benchmarkPointQuery(
   nodes: GraphNode[],
   iterations: number = 100,
@@ -77,18 +65,15 @@ export function benchmarkPointQuery(
   const linearTimes: number[] = [];
 
   for (let i = 0; i < iterations; i++) {
-    // Random test point
     const testPoint: Point = {
       x: bounds.x + Math.random() * bounds.width,
       y: bounds.y + Math.random() * bounds.height,
     };
 
-    // Spatial query
     const spatialStart = performance.now();
     spatialIndex.findNodeAtPoint(testPoint, radius);
     spatialTimes.push(performance.now() - spatialStart);
 
-    // Linear query
     const linearStart = performance.now();
     findNodeAtPointLinear(nodes, testPoint, radius);
     linearTimes.push(performance.now() - linearStart);
@@ -117,9 +102,6 @@ export function benchmarkPointQuery(
   };
 }
 
-/**
- * Benchmark radius query performance
- */
 export function benchmarkRadiusQuery(
   nodes: GraphNode[],
   iterations: number = 100,
@@ -133,18 +115,15 @@ export function benchmarkRadiusQuery(
   const linearTimes: number[] = [];
 
   for (let i = 0; i < iterations; i++) {
-    // Random center point
     const center: Point = {
       x: bounds.x + Math.random() * bounds.width,
       y: bounds.y + Math.random() * bounds.height,
     };
 
-    // Spatial query
     const spatialStart = performance.now();
     spatialIndex.findNodesInRadius(center, radius);
     spatialTimes.push(performance.now() - spatialStart);
 
-    // Linear query
     const linearStart = performance.now();
     findNodesInRadiusLinear(nodes, center, radius);
     linearTimes.push(performance.now() - linearStart);
@@ -173,9 +152,6 @@ export function benchmarkRadiusQuery(
   };
 }
 
-/**
- * Benchmark rectangle query performance
- */
 export function benchmarkRectangleQuery(
   nodes: GraphNode[],
   iterations: number = 100,
@@ -189,7 +165,6 @@ export function benchmarkRectangleQuery(
   const linearTimes: number[] = [];
 
   for (let i = 0; i < iterations; i++) {
-    // Random rectangle
     const rect: Bounds = {
       x: bounds.x + Math.random() * (bounds.width - rectSize.width),
       y: bounds.y + Math.random() * (bounds.height - rectSize.height),
@@ -197,12 +172,10 @@ export function benchmarkRectangleQuery(
       height: rectSize.height,
     };
 
-    // Spatial query
     const spatialStart = performance.now();
     spatialIndex.findNodesInRectangle(rect);
     spatialTimes.push(performance.now() - spatialStart);
 
-    // Linear query
     const linearStart = performance.now();
     findNodesInRectangleLinear(nodes, rect);
     linearTimes.push(performance.now() - linearStart);
@@ -231,9 +204,6 @@ export function benchmarkRectangleQuery(
   };
 }
 
-/**
- * Run comprehensive benchmark across multiple node counts
- */
 export function runComprehensiveBenchmark(
   nodeCounts: number[] = [50, 100, 200, 500, 1000, 2000, 5000],
   iterations: number = 100
@@ -248,28 +218,23 @@ export function runComprehensiveBenchmark(
   for (const nodeCount of nodeCounts) {
     console.log(`Benchmarking with ${nodeCount} nodes...`);
 
-    // Generate test data
     const nodes = generateTestNodes(nodeCount);
 
-    // Benchmark index build time
     const spatialIndex = new SpatialIndex();
     const buildStart = performance.now();
     spatialIndex.buildIndex(nodes);
     const buildDuration = performance.now() - buildStart;
     buildTimes.push({ nodeCount, duration: buildDuration });
 
-    // Benchmark queries
     pointResults.push(benchmarkPointQuery(nodes, iterations));
     radiusResults.push(benchmarkRadiusQuery(nodes, iterations));
     rectangleResults.push(benchmarkRectangleQuery(nodes, iterations));
   }
 
-  // Calculate summary statistics
   const avgSpeedupPoint = average(pointResults.map(r => r.speedup));
   const avgSpeedupRadius = average(radiusResults.map(r => r.speedup));
   const avgSpeedupRectangle = average(rectangleResults.map(r => r.speedup));
 
-  // Find minimum node count where spatial index provides 2x speedup
   const recommendedMinNodes = findRecommendedMinNodes(pointResults, 2.0);
 
   console.log('Benchmark complete!');
@@ -291,9 +256,6 @@ export function runComprehensiveBenchmark(
   };
 }
 
-/**
- * Print benchmark results to console in a readable format
- */
 export function printBenchmarkResults(results: ComprehensiveBenchmarkResults): void {
   console.log('\n=== Spatial Index Performance Benchmark Results ===\n');
 
@@ -323,9 +285,6 @@ export function printBenchmarkResults(results: ComprehensiveBenchmarkResults): v
   console.log('\n');
 }
 
-/**
- * Export benchmark results as CSV
- */
 export function exportBenchmarkAsCSV(results: ComprehensiveBenchmarkResults): string {
   const headers = [
     'NodeCount',
@@ -358,7 +317,6 @@ export function exportBenchmarkAsCSV(results: ComprehensiveBenchmarkResults): st
   return [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
 }
 
-// === Helper Functions ===
 
 function calculateBounds(nodes: GraphNode[]): Bounds {
   if (nodes.length === 0) {
@@ -399,7 +357,6 @@ function findRecommendedMinNodes(results: BenchmarkResult[], targetSpeedup: numb
   return results[results.length - 1]?.nodeCount || 100;
 }
 
-// Linear search implementations for benchmarking
 
 function findNodeAtPointLinear(nodes: GraphNode[], point: Point, maxRadius: number): GraphNode | null {
   let closestNode: GraphNode | null = null;

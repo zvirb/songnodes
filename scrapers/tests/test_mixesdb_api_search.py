@@ -36,7 +36,6 @@ def test_parse_api_search_results_yields_mix_urls():
     resp = TextResponse(url=req.url, request=req, body=sample_json, encoding='utf-8')
     results = list(spider.parse_api_search_results(resp))
 
-    # Category: is filtered out; only the 2 mix pages are yielded
     assert len(results) == 2
     assert all(isinstance(r, Request) for r in results)
     assert results[0].url == "https://www.mixesdb.com/w/2011-09-10_-_Mary_Anne_Hobbs%2C_Martyn%2C_DJRUM_%40_XFM"

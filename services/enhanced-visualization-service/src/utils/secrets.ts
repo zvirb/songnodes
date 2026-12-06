@@ -1,7 +1,3 @@
-/**
- * Secure Secret Management System
- * Provides centralized secret handling with validation and rotation support
- */
 
 import crypto from 'crypto';
 import { logger } from './logger.js';
@@ -67,9 +63,6 @@ export class SecretManager {
     this.validateSecrets();
   }
 
-  /**
-   * Load secrets from environment variables
-   */
   private loadSecrets(): void {
     for (const config of this.secretConfigs) {
       const value = process.env[config.name];
@@ -79,9 +72,6 @@ export class SecretManager {
     }
   }
 
-  /**
-   * Validate all loaded secrets
-   */
   private validateSecrets(): void {
     const errors: string[] = [];
     const isProduction = process.env.NODE_ENV === 'production';
@@ -89,32 +79,26 @@ export class SecretManager {
     for (const config of this.secretConfigs) {
       const value = this.secrets[config.name];
 
-      // Check if required secret is missing
       if (config.required && !value) {
         errors.push(`Required secret ${config.name} is missing: ${config.description}`);
         continue;
       }
 
-      // Production-specific requirements
       if (isProduction && config.name === 'REDIS_PASSWORD' && !value) {
         errors.push(`${config.name} is required in production environment`);
         continue;
       }
 
-      // Skip validation if secret is not set and not required
       if (!value) continue;
 
-      // Validate minimum length
       if (config.minLength && value.length < config.minLength) {
         errors.push(`Secret ${config.name} must be at least ${config.minLength} characters long`);
       }
 
-      // Validate pattern
       if (config.pattern && !config.pattern.test(value)) {
         errors.push(`Secret ${config.name} does not match required pattern`);
       }
 
-      // Special validation for JWT secret
       if (config.name === 'JWT_SECRET') {
         this.validateJWTSecret(value, errors);
       }
@@ -128,17 +112,12 @@ export class SecretManager {
     logger.info('✅ All secrets validated successfully');
   }
 
-  /**
-   * Validate JWT secret strength
-   */
   private validateJWTSecret(secret: string, errors: string[]): void {
-    // Check entropy (basic check)
     const uniqueChars = new Set(secret).size;
     if (uniqueChars < 16) {
       errors.push('JWT_SECRET has insufficient entropy (too few unique characters)');
     }
 
-    // Check for common patterns
     if (/^(.)\1+$/.test(secret)) {
       errors.push('JWT_SECRET cannot be a repeated character');
     }
@@ -148,16 +127,10 @@ export class SecretManager {
     }
   }
 
-  /**
-   * Get a secret value
-   */
   getSecret(name: string): string | undefined {
     return this.secrets[name];
   }
 
-  /**
-   * Get a required secret (throws if missing)
-   */
   getRequiredSecret(name: string): string {
     const value = this.secrets[name];
     if (!value) {
@@ -166,32 +139,20 @@ export class SecretManager {
     return value;
   }
 
-  /**
-   * Check if secret exists
-   */
   hasSecret(name: string): boolean {
     return this.secrets[name] !== undefined;
   }
 
-  /**
-   * Generate a cryptographically secure secret
-   */
   generateSecret(length: number = 32): string {
     return crypto.randomBytes(length).toString('base64url');
   }
 
-  /**
-   * Hash a secret for storage (one-way)
-   */
   hashSecret(secret: string): string {
     const salt = crypto.randomBytes(16).toString('hex');
     const hash = crypto.pbkdf2Sync(secret, salt, 100000, 64, 'sha512').toString('hex');
     return `${salt}:${hash}`;
   }
 
-  /**
-   * Verify a secret against a hash
-   */
   verifySecret(secret: string, hash: string): boolean {
     try {
       const [salt, storedHash] = hash.split(':');
@@ -203,9 +164,6 @@ export class SecretManager {
     }
   }
 
-  /**
-   * Encrypt sensitive data using the encryption key
-   */
   encrypt(data: string): string {
     const encryptionKey = this.getSecret('ENCRYPTION_KEY');
     if (!encryptionKey) {
@@ -222,9 +180,6 @@ export class SecretManager {
     return iv.toString('hex') + ':' + encrypted;
   }
 
-  /**
-   * Decrypt sensitive data using the encryption key
-   */
   decrypt(encryptedData: string): string {
     const encryptionKey = this.getSecret('ENCRYPTION_KEY');
     if (!encryptionKey) {
@@ -242,48 +197,34 @@ export class SecretManager {
     return decrypted;
   }
 
-  /**
-   * Get secret configuration for documentation
-   */
   getSecretConfigs(): SecretConfig[] {
     return this.secretConfigs.map(config => ({
       ...config,
-      // Don't expose patterns for security
       pattern: undefined
     }));
   }
 
-  /**
-   * Rotate JWT secret (for advanced secret rotation)
-   */
   rotateJWTSecret(): string {
     const newSecret = this.generateSecret(64);
     logger.warn('JWT secret rotation requested - this requires application restart');
     return newSecret;
   }
 
-  /**
-   * Validate environment setup
-   */
   validateEnvironment(): { valid: boolean; errors: string[]; warnings: string[] } {
     const errors: string[] = [];
     const warnings: string[] = [];
     const isProduction = process.env.NODE_ENV === 'production';
 
-    // Check for .env file in development
     if (!isProduction) {
       try {
-        // This will throw if .env file doesn't exist
         const fs = require('fs');
         if (!fs.existsSync('.env')) {
           warnings.push('No .env file found - ensure environment variables are set');
         }
       } catch (error) {
-        // Ignore error if fs is not available
       }
     }
 
-    // Check for secure transport in production
     if (isProduction) {
       if (!this.hasSecret('DB_SSL_CA') && process.env.DB_SSL === 'true') {
         warnings.push('Database SSL enabled but no CA certificate provided');
@@ -302,5 +243,4 @@ export class SecretManager {
   }
 }
 
-// Export singleton instance
 export const secretManager = new SecretManager();

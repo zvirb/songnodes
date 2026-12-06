@@ -26,18 +26,14 @@ except ImportError:
     OTEL_ENABLED = False
     print("OpenTelemetry not available - tracing disabled")
 
-# Configure OpenTelemetry if available
 if OTEL_ENABLED:
-    # Create resource identifying this service
     resource = Resource.create({
         ResourceAttributes.SERVICE_NAME: "scrapers",
         ResourceAttributes.SERVICE_VERSION: "1.0.0",
     })
 
-    # Set up tracer provider
     provider = TracerProvider(resource=resource)
 
-    # Configure OTLP exporter (sends to OpenTelemetry Collector)
     try:
         otlp_exporter = OTLPSpanExporter(
             endpoint="otel-collector:4317",
@@ -47,7 +43,6 @@ if OTEL_ENABLED:
         provider.add_span_processor(span_processor)
         trace.set_tracer_provider(provider)
 
-        # Auto-instrument database calls
         Psycopg2Instrumentor().instrument()
 
         tracer = trace.get_tracer(__name__)
@@ -58,7 +53,6 @@ if OTEL_ENABLED:
 else:
     tracer = None
 
-# Configure structlog for JSON output
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -88,11 +82,9 @@ def get_logger(name: str = None) -> structlog.BoundLogger:
     """
     logger = structlog.get_logger(name or __name__)
 
-    # Add correlation ID for request tracking
     correlation_id = str(uuid.uuid4())
     logger = logger.bind(correlation_id=correlation_id)
 
-    # Add service metadata
     logger = logger.bind(
         service="scrapers",
         environment="production",
@@ -115,7 +107,6 @@ def trace_operation(operation_name: str = None):
             if OTEL_ENABLED and tracer:
                 span_name = operation_name or f"{func.__module__}.{func.__name__}"
                 with tracer.start_as_current_span(span_name) as span:
-                    # Add function arguments as span attributes
                     span.set_attribute("function.module", func.__module__)
                     span.set_attribute("function.name", func.__name__)
 
@@ -124,14 +115,12 @@ def trace_operation(operation_name: str = None):
                         span.set_status(trace.Status(trace.StatusCode.OK))
                         return result
                     except Exception as e:
-                        # Record exception in span
                         span.record_exception(e)
                         span.set_status(
                             trace.Status(trace.StatusCode.ERROR, str(e))
                         )
                         raise
             else:
-                # No tracing available, just execute function
                 return func(*args, **kwargs)
 
         return wrapper
@@ -181,14 +170,12 @@ class LogAdapter:
     def critical(self, msg, *args, **kwargs):
         self.logger.critical(msg, *args, **kwargs)
 
-# Configure standard logging to work with structlog
 logging.basicConfig(
     format="%(message)s",
-    stream=None,  # Will use structlog's output
+    stream=None,
     level=logging.INFO
 )
 
-# Export commonly used functions
 __all__ = [
     'get_logger',
     'trace_operation',

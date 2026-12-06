@@ -8,7 +8,8 @@ for path in (os.path.join(ROOT, 'services/rest_api'), os.path.join(ROOT, 'servic
     if path not in sys.path:
         sys.path.insert(0, path)
 
-import main  # noqa: E402,F401  (register_all installs the filter)
+# See ADR-066: import main first for side-effect registration and circular-import ordering
+import main  # noqa: E402,F401
 from routers import access_log  # noqa: E402
 
 CALLBACK = '/api/v1/music-auth/tidal/oauth/callback?code=eyJsecretcode&state=abc123'

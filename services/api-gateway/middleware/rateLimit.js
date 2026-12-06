@@ -2,7 +2,6 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { redisClient } = require('../config/redis');
 const logger = require('../utils/logger');
 
-// Redis store for rate limiting
 class RedisStore {
   constructor(options = {}) {
     this.client = redisClient;
@@ -14,7 +13,6 @@ class RedisStore {
     const redisKey = `${this.prefix}${key}`;
     
     try {
-      // Handle case where Redis client is not available
       if (!this.client) {
         logger.warn('Redis client not available for rate limiting');
         return {
@@ -37,7 +35,7 @@ class RedisStore {
       };
     } catch (error) {
       logger.error('Redis rate limit error:', error);
-      // Return default values if Redis is unavailable instead of throwing
+      // See ADR-070: fail open with default rate-limit counters when Redis is unavailable
       return {
         totalHits: 1,
         resetTime: new Date(Date.now() + this.expiry * 1000)
@@ -72,10 +70,9 @@ class RedisStore {
   }
 }
 
-// General rate limiting
 const generalLimiter = rateLimit({
-  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW || 60) * 1000, // 1 minute
-  max: parseInt(process.env.RATE_LIMIT_REQUESTS || 100), // 100 requests per minute
+  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW || 60) * 1000,
+  max: parseInt(process.env.RATE_LIMIT_REQUESTS || 100),
   message: {
     error: 'Too Many Requests',
     message: 'Too many requests from this IP, please try again later.',
@@ -88,11 +85,9 @@ const generalLimiter = rateLimit({
     expiry: parseInt(process.env.RATE_LIMIT_WINDOW || 60)
   }),
   keyGenerator: (req) => {
-    // Use user ID if authenticated, otherwise IP
     return req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`;
   },
   skip: (req) => {
-    // Skip rate limiting for health checks
     return req.path.includes('/health');
   },
   handler: (req, res) => {
@@ -106,10 +101,9 @@ const generalLimiter = rateLimit({
   }
 });
 
-// Strict rate limiting for authentication endpoints
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 attempts per 15 minutes
+  windowMs: 15 * 60 * 1000,
+  max: 5,
   message: {
     error: 'Too Many Authentication Attempts',
     message: 'Too many authentication attempts, please try again in 15 minutes.',
@@ -122,14 +116,12 @@ const authLimiter = rateLimit({
     expiry: 15 * 60
   }),
   keyGenerator: (req) => {
-    // Use email from request body if available, otherwise IP
     return req.body?.email ? `email:${req.body.email}` : `ip:${ipKeyGenerator(req.ip)}`;
   },
   handler: (req, res) => {
     const identifier = req.body?.email || req.ip;
     logger.warn(`Authentication rate limit exceeded for ${identifier}`);
     
-    // Additional security: temporarily block IP after repeated auth failures
     if (req.body?.email) {
       redisClient.setEx(`block:auth:${req.ip}`, 15 * 60, 'blocked').catch((error) => {
         logger.warn('Unable to apply temporary authentication block:', error);
@@ -143,10 +135,9 @@ const authLimiter = rateLimit({
   }
 });
 
-// API key rate limiting (higher limits for service-to-service)
 const apiKeyLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 1000, // 1000 requests per minute for API keys
+  windowMs: 60 * 1000,
+  max: 1000,
   message: {
     error: 'API Key Rate Limit Exceeded',
     message: 'API key rate limit exceeded, please reduce request frequency.',
@@ -166,7 +157,6 @@ const apiKeyLimiter = rateLimit({
   }
 });
 
-// Progressive rate limiting based on user tier
 const createTieredLimiter = (tier) => {
   const limits = {
     free: { requests: 100, window: 60 * 1000 },
@@ -198,7 +188,6 @@ const createTieredLimiter = (tier) => {
   });
 };
 
-// Middleware to apply appropriate rate limiter based on user
 const dynamicRateLimiter = async (req, res, next) => {
   if (req.headers['x-api-key']) {
     return apiKeyLimiter(req, res, next);
@@ -216,10 +205,9 @@ const dynamicRateLimiter = async (req, res, next) => {
   return generalLimiter(req, res, next);
 };
 
-// Burst protection - temporary higher limits followed by cooldown
 const burstProtection = rateLimit({
-  windowMs: 5 * 60 * 1000, // 5 minutes
-  max: 50, // 50 requests in 5 minutes burst
+  windowMs: 5 * 60 * 1000,
+  max: 50,
   message: {
     error: 'Burst Limit Exceeded',
     message: 'Request burst limit exceeded, please slow down.',
@@ -234,10 +222,8 @@ const burstProtection = rateLimit({
   }
 });
 
-// Security: Block suspicious IPs
 const blockSuspiciousIPs = async (req, res, next) => {
   try {
-    // Skip if Redis is not available or for health endpoints
     if (!redisClient || req.path.includes('/health')) {
       return next();
     }
@@ -253,7 +239,7 @@ const blockSuspiciousIPs = async (req, res, next) => {
     }
   } catch (error) {
     logger.warn('Redis not available for IP blocking check:', error.message);
-    // Continue without blocking if Redis is unavailable
+    // See ADR-070: fail open on IP blocklist check when Redis is unavailable
   }
   
   next();

@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-/**
- * WebSocket Stress Testing Suite
- * Progressive load testing for WebSocket connections up to 10,000 concurrent
- */
 
 import WebSocket from 'ws';
 import { performance } from 'perf_hooks';
 import { EventEmitter } from 'events';
 
-// Increase the default max listeners to handle many connections
+// See ADR-079: raise EventEmitter max listeners for 10k concurrent WebSocket stress tests
 EventEmitter.defaultMaxListeners = 20000;
 
 const config = {
@@ -20,9 +16,9 @@ const config = {
     messageTestCount: 100,
   },
   thresholds: {
-    successRate: 0.95, // 95% success rate required
-    maxConnectionTime: 1000, // 1 second max connection time
-    maxMessageLatency: 100, // 100ms max message latency
+    successRate: 0.95,
+    maxConnectionTime: 1000,
+    maxMessageLatency: 100,
   }
 };
 
@@ -57,29 +53,24 @@ class WebSocketStressTester {
         
         this.printBatchResult(batchResult);
         
-        // Update max achieved
         if (batchResult.successful > this.results.maxAchieved) {
           this.results.maxAchieved = batchResult.successful;
         }
         
-        // Check if we should continue
         if (batchResult.successRate < config.thresholds.successRate) {
           console.log(`   ⚠️  Success rate ${(batchResult.successRate * 100).toFixed(1)}% below ${(config.thresholds.successRate * 100)}% threshold`);
           break;
         }
         
-        // Check if target is met
         if (batchSize >= config.websocket.maxConnections && batchResult.successRate >= config.thresholds.successRate) {
           this.results.targetMet = true;
           console.log(`   🎯 TARGET ACHIEVED! ${batchSize.toLocaleString()} connections successful`);
           break;
         }
         
-        // Wait between batches
         await this.sleep(2000);
       }
       
-      // Test message throughput with successful connections
       if (this.results.maxAchieved > 0) {
         await this.testMessageThroughput();
       }
@@ -100,18 +91,15 @@ class WebSocketStressTester {
     const connections = [];
     const connectionPromises = [];
     
-    // Create connections with staggered timing
     for (let i = 0; i < batchSize; i++) {
       const connectionPromise = this.createConnection(i, connections);
       connectionPromises.push(connectionPromise);
       
-      // Stagger connections to avoid overwhelming the server
       if (i % 25 === 0 && i > 0) {
         await this.sleep(50);
       }
     }
     
-    // Wait for all connections to complete
     const results = await Promise.allSettled(connectionPromises);
     const successful = results.filter(r => r.status === 'fulfilled').length;
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -119,7 +107,6 @@ class WebSocketStressTester {
     const totalTime = performance.now() - startTime;
     const successRate = successful / batchSize;
     
-    // Calculate average connection time
     const connectionTimes = results
       .filter(r => r.status === 'fulfilled')
       .map(r => r.value.connectionTime);
@@ -128,19 +115,16 @@ class WebSocketStressTester {
       ? connectionTimes.reduce((sum, time) => sum + time, 0) / connectionTimes.length 
       : 0;
     
-    // Test a sample for message latency
     if (connections.length > 0) {
       await this.testMessageLatency(connections.slice(0, Math.min(10, connections.length)));
     }
     
-    // Clean up connections
     connections.forEach(ws => {
       try {
         if (ws.readyState === WebSocket.OPEN) {
           ws.close();
         }
       } catch (e) {
-        // Ignore cleanup errors
       }
     });
     
@@ -195,7 +179,7 @@ class WebSocketStressTester {
     const testMessages = 10;
     const latencies = [];
     
-    for (const ws of connections.slice(0, 5)) { // Test only 5 connections
+    for (const ws of connections.slice(0, 5)) {
       if (ws.readyState !== WebSocket.OPEN) continue;
       
       for (let i = 0; i < testMessages; i++) {
@@ -210,7 +194,6 @@ class WebSocketStressTester {
           ws.send(testMessage);
           this.messageStats.sent++;
           
-          // Listen for response (if echo is implemented)
           const messagePromise = new Promise((resolve) => {
             const onMessage = (data) => {
               try {
@@ -223,13 +206,11 @@ class WebSocketStressTester {
                   resolve(latency);
                 }
               } catch (e) {
-                // Ignore parse errors
               }
             };
             
             ws.on('message', onMessage);
             
-            // Timeout after 1 second
             setTimeout(() => {
               ws.removeListener('message', onMessage);
               resolve(null);
@@ -238,7 +219,6 @@ class WebSocketStressTester {
           
           await messagePromise;
         } catch (error) {
-          // Connection might be closed
           break;
         }
       }
@@ -252,7 +232,6 @@ class WebSocketStressTester {
   async testMessageThroughput() {
     console.log('\n📨 Testing Message Throughput...');
     
-    // Create a smaller set of connections for throughput testing
     const throughputConnections = [];
     const throughputSize = Math.min(100, this.results.maxAchieved);
     
@@ -272,7 +251,6 @@ class WebSocketStressTester {
       
       console.log(`   Testing with ${throughputConnections.length} connections...`);
       
-      // Send burst of messages
       const messagesPerConnection = 10;
       const startTime = performance.now();
       let messagesSent = 0;
@@ -293,7 +271,6 @@ class WebSocketStressTester {
             ws.send(message);
             sent++;
             
-            // Small delay to avoid overwhelming
             if (i % 5 === 0) {
               await this.sleep(1);
             }
@@ -320,14 +297,12 @@ class WebSocketStressTester {
         messagesPerSecond
       };
       
-      // Clean up throughput test connections
       throughputConnections.forEach(ws => {
         try {
           if (ws.readyState === WebSocket.OPEN) {
             ws.close();
           }
         } catch (e) {
-          // Ignore cleanup errors
         }
       });
       
@@ -384,7 +359,6 @@ class WebSocketStressTester {
       );
     }
     
-    // General recommendations
     this.results.recommendations.push(
       'Monitor system resources (file descriptors, memory) during high load',
       'Consider implementing connection heartbeat/keepalive mechanisms',
@@ -455,7 +429,6 @@ class WebSocketStressTester {
           cleaned++;
         }
       } catch (e) {
-        // Ignore cleanup errors
       }
     }
     
@@ -468,6 +441,5 @@ class WebSocketStressTester {
   }
 }
 
-// Run the WebSocket stress tests
 const tester = new WebSocketStressTester();
 tester.run().catch(console.error);

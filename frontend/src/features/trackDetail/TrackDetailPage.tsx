@@ -57,7 +57,6 @@ export const TrackDetailPage: React.FC = () => {
   const [libraryTrack, setLibraryTrack] = useState<UnifiedTrack | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Look up track in library or graph
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
@@ -101,7 +100,6 @@ export const TrackDetailPage: React.FC = () => {
 
   usePageHeader({ lead: 'Track', title: `${artist} – ${title}`, current: 'library' });
 
-  // Connected edges / transitions
   const connectedEdges = useMemo(() => {
     if (!id) return [];
     return graphEdges.filter((e) => e.source === id || e.target === id);
@@ -161,7 +159,6 @@ export const TrackDetailPage: React.FC = () => {
   return (
     <main className="sn-page__main sn-page-track" id="main" tabIndex={-1}>
       <div className="sn-page__section">
-        {/* Trail / Breadcrumbs */}
         <nav className="sn-breadcrumbs" aria-label="Breadcrumb" style={{ marginBottom: 'var(--space-2)' }}>
           <ol className="sn-breadcrumbs__list" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', listStyle: 'none', padding: 0, margin: 0, fontSize: '0.875rem' }}>
             <li>
@@ -177,7 +174,6 @@ export const TrackDetailPage: React.FC = () => {
           </ol>
         </nav>
 
-        {/* Header */}
         <PageHeader
           mod="library"
           lead="Track"
@@ -200,7 +196,6 @@ export const TrackDetailPage: React.FC = () => {
           }
         />
 
-        {/* Identity card row */}
         <div
           className="sn-card sn-page-track__identity"
           role="group"
@@ -216,7 +211,6 @@ export const TrackDetailPage: React.FC = () => {
             margin: 'var(--space-4) 0 var(--space-6)',
           }}
         >
-          {/* Key */}
           <div>
             <span className="label caption" style={{ color: 'var(--fg-3)', display: 'block', marginBottom: 'var(--space-1)' }}>
               Musical key
@@ -227,7 +221,6 @@ export const TrackDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* BPM */}
           <div>
             <span className="label caption" style={{ color: 'var(--fg-3)', display: 'block', marginBottom: 'var(--space-1)' }}>
               Tempo
@@ -237,7 +230,6 @@ export const TrackDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Energy */}
           <div>
             <span className="label caption" style={{ color: 'var(--fg-3)', display: 'block', marginBottom: 'var(--space-1)' }}>
               Energy tier
@@ -254,7 +246,6 @@ export const TrackDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Duration */}
           <div>
             <span className="label caption" style={{ color: 'var(--fg-3)', display: 'block', marginBottom: 'var(--space-1)' }}>
               Length
@@ -264,7 +255,6 @@ export const TrackDetailPage: React.FC = () => {
             </span>
           </div>
 
-          {/* Source */}
           <div>
             <span className="label caption" style={{ color: 'var(--fg-3)', display: 'block', marginBottom: 'var(--space-1)' }}>
               Source
@@ -274,7 +264,6 @@ export const TrackDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main 2-column layout */}
       <div
         className="sn-page__cols"
         style={{
@@ -284,9 +273,7 @@ export const TrackDetailPage: React.FC = () => {
           alignItems: 'start',
         }}
       >
-        {/* Left Column: Transitions, Heard on, Raw data */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-          {/* Transitions / Connected tracks */}
           <section className="sn-card" style={{ padding: 'var(--space-4)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
               <SectionHeading
@@ -350,7 +337,6 @@ export const TrackDetailPage: React.FC = () => {
             )}
           </section>
 
-          {/* Heard on / Sources */}
           <section className="sn-card" style={{ padding: 'var(--space-4)' }}>
             <SectionHeading title="Heard on" count={source} />
             <div className="sn-tablebox" tabIndex={0} role="region" aria-label={`Sources and plays for ${artist} – ${title}`} style={{ marginTop: 'var(--space-3)' }}>
@@ -378,7 +364,6 @@ export const TrackDetailPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Raw data disclosure */}
           <details className="sn-disclosure sn-disclosure--boxed">
             <summary>
               <h2 className="sn-title title-s" style={{ margin: 0, display: 'inline' }}>Raw stored data</h2>
@@ -411,9 +396,7 @@ export const TrackDetailPage: React.FC = () => {
           </details>
         </div>
 
-        {/* Right Column / Aside */}
         <aside className="sn-page-track__aside" aria-label="Key, identifiers and links" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          {/* Key harmony card */}
           <section className="sn-card sn-m-harmony" style={{ padding: 'var(--space-4)' }}>
             <h2 className="sn-title title-s" style={{ marginBottom: 'var(--space-2)' }}>
               <span className="sn-lead">Key:</span> {key || '–'}{key && SN.keyName(key) ? `, ${SN.keyName(key)}` : ''}
@@ -437,7 +420,6 @@ export const TrackDetailPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Identifiers card */}
           <section className="sn-card" style={{ padding: 'var(--space-4)' }}>
             <h2 className="sn-title title-s" style={{ marginBottom: 'var(--space-3)' }}>
               Identifiers
@@ -454,7 +436,6 @@ export const TrackDetailPage: React.FC = () => {
             </dl>
           </section>
 
-          {/* Listen and buy */}
           <section className="sn-card" style={{ padding: 'var(--space-4)' }}>
             <h2 className="sn-title title-s" style={{ marginBottom: 'var(--space-3)' }}>
               Listen and buy

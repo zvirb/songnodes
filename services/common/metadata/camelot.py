@@ -10,7 +10,7 @@ from typing import Optional, Tuple
 
 PITCH_CLASS = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
 CIRCLE_OF_FIFTHS_MAJOR = {0: 8, 7: 9, 2: 10, 9: 11, 4: 12, 11: 1, 6: 2, 1: 3, 8: 4, 3: 5, 10: 6, 5: 7}
-# A relative minor shares its Camelot number with the major a minor third above its tonic (A minor, C major).
+# See ADR-083: relative minor shares Camelot number with major a minor third above
 CAMELOT_MAJOR_BY_PC = CIRCLE_OF_FIFTHS_MAJOR
 CAMELOT_MINOR_BY_PC = {(pc + 9) % 12: number for pc, number in CIRCLE_OF_FIFTHS_MAJOR.items()}
 
@@ -73,9 +73,7 @@ def parse_key_name(value: Optional[str]) -> Optional[Tuple[int, str]]:
     return pitch_class % 12, mode
 
 
-# Performance Optimization: Memoize string key parsing and regex matching to eliminate
-# redundant string parsing and regex evaluations during enrichment, graph operations,
-# consensus calculations, and track matching (~11x speedup).
+# See ADR-083: memoize key parsing and regex matching for hot matching/consensus loops
 @lru_cache(maxsize=2048)
 def _to_camelot_cached(text: str) -> Optional[str]:
     camelot = CAMELOT_RE.match(text)

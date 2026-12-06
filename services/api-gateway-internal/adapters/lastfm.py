@@ -12,7 +12,7 @@ import asyncio
 from typing import Dict, List, Optional, Any
 import structlog
 
-# Add parent directory for common imports
+# See ADR-046: add services parent to sys.path for common imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from common.api_gateway import LastFmClient
 
@@ -75,7 +75,6 @@ class LastFMAdapter:
         Returns:
             Track metadata including tags, playcount, listeners
         """
-        # Run synchronous client method in thread pool
         return await asyncio.to_thread(
             self.client.get_track_info,
             artist=artist,
@@ -96,7 +95,5 @@ class LastFMAdapter:
         Returns:
             Artist metadata including tags, bio, stats
         """
-        # Note: get_artist_info not yet implemented in common client
-        # This would need to be added to common/api_gateway/lastfm_client.py
         logger.warning("get_artist_info not yet implemented in unified client")
         return {}

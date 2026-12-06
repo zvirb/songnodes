@@ -1,7 +1,3 @@
-/**
- * @file Mood Visualizer Utilities
- * @description Contains helper functions and constants for the MoodVisualizer component.
- */
 
 import { GraphNode, GraphEdge, SetlistTrack } from '../types';
 
@@ -74,11 +70,6 @@ const orderNodesByEdges = (nodes: GraphNode[], edges: GraphEdge[]): GraphNode[] 
   return ordered;
 };
 
-/**
- * Calculates the energy sequence from a given set of tracks or graph data.
- * @param {object} params - The data required for calculation.
- * @returns {EnergyPoint[]} An array of points representing the energy flow.
- */
 export const calculateEnergySequence = ({
   nodes,
   edges,

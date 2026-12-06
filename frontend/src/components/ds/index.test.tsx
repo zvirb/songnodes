@@ -1,17 +1,13 @@
+/** @vitest-environment jsdom */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 let SwitchComponent: typeof import('./index').Switch;
 let TextLinkComponent: typeof import('./index').TextLink;
 
 beforeAll(async () => {
-  vi.stubGlobal('window', {});
   ({ Switch: SwitchComponent, TextLink: TextLinkComponent } = await import('./index'));
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
 });
 
 function renderSwitch(props: { description?: string; disabledReason?: string } = {}) {

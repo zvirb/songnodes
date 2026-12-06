@@ -17,11 +17,10 @@ async def save_set(conn, set_id: Optional[int], name: str, description: Optional
     await conn.execute("DELETE FROM library.set_tracks WHERE set_id = $1", set_id)
 
     if tracks:
-        # bulk insert tracks
         for pos, track in enumerate(tracks):
             await conn.execute("INSERT INTO library.set_tracks (set_id, track_id, position) VALUES ($1, $2, $3)", set_id, UUID(track['track_id']), pos)
 
-    # Generate a deterministic UUID5 aggregate_id for outbox_events.aggregate_id (which expects UUID)
+    # See ADR-027: derive deterministic UUID5 aggregate_id for integer set_id
     aggregate_id = uuid.uuid5(SET_NAMESPACE, str(set_id))
     await append_outbox(conn, 'library_set', aggregate_id, 'library.set.saved.v1', {
         'set_id': set_id, 'name': name, 'description': description, 'tracks': tracks
@@ -41,7 +40,6 @@ async def get_sets(conn) -> List[Dict[str, Any]]:
         s_dict = dict(s)
         tracks = await conn.fetch("SELECT track_id, position FROM library.set_tracks WHERE set_id = $1 ORDER BY position", s['id'])
         s_dict['tracks'] = [dict(t) for t in tracks]
-        # convert uuid to string for json serialization
         for t in s_dict['tracks']:
             t['track_id'] = str(t['track_id'])
         result.append(s_dict)

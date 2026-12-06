@@ -3,7 +3,6 @@ import { fetchTargetTracks, fetchLibraryTracks, fromLibraryRow } from './unified
 import { LibraryTrack } from '../features/musicLibrary/data';
 import * as dataModule from '../features/musicLibrary/data';
 
-// Mock the SN utility for camelot normalisation
 vi.mock('../lib/songnodes', () => ({
   SN: {
     camelot: vi.fn().mockImplementation((k) => k === 'invalid' ? null : k)
@@ -66,7 +65,7 @@ describe('unifiedTrackService', () => {
 
       expect(tracks.length).toBe(1);
       expect(tracks[0].id).toBe('lib-1');
-      expect(tracks[0].bpm).toBe(125.1); // One decimal
+      expect(tracks[0].bpm).toBe(125.1);
       expect(source).toBe('backend');
     });
   });
@@ -89,11 +88,11 @@ describe('unifiedTrackService', () => {
       const mappedTrack: LibraryTrack = {
         ...emptyTrack,
         bpm: 128.567,
-        k: 'invalid' // handled by mock
+        k: 'invalid'
       };
 
       const unified2 = fromLibraryRow(mappedTrack);
-      expect(unified2.bpm).toBe(128.6); // Rounded to 1 dec
+      expect(unified2.bpm).toBe(128.6);
       expect(unified2.key).toBeNull();
     });
   });

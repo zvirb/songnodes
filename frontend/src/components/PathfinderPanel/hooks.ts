@@ -1,7 +1,3 @@
-/**
- * Custom Hooks for PathfinderPanel
- * Provides stateful logic for wizard flow and pathfinding algorithm
- */
 
 import { useMachine } from '@xstate/react';
 import { useStore } from '../../store/useStore';
@@ -14,28 +10,22 @@ import { SN } from '../../lib/songnodes';
 import { routeTracksFromNodes, trackFromNode } from '../../utils/trackMetadata';
 import { useState } from 'react';
 
-/**
- * Main pathfinder hook - integrates XState machine with Zustand store
- */
 export function usePathfinder() {
   const [state, send] = useMachine(pathfinderMachine);
 
   const { graphData, viewState, pathfinding } = useStore();
   const prevStateRef = useRef(state.context);
 
-  // Sync XState context with Zustand store when relevant changes occur
   useEffect(() => {
     const prev = prevStateRef.current;
     const curr = state.context;
 
-    // Update Zustand store when start track changes
     if (curr.startTrack?.id !== prev.startTrack?.id) {
       if (curr.startTrack) {
         pathfinding.setStartTrack(curr.startTrack.id);
       }
     }
 
-    // Update Zustand store when end track changes
     if (curr.endTrack?.id !== prev.endTrack?.id) {
       if (curr.endTrack) {
         pathfinding.setEndTrack(curr.endTrack.id);
@@ -44,7 +34,6 @@ export function usePathfinder() {
       }
     }
 
-    // Update Zustand store when waypoints change
     if (curr.waypoints.length !== prev.waypoints.length) {
       pathfinding.clearWaypoints();
       curr.waypoints.forEach((w) => {
@@ -52,18 +41,16 @@ export function usePathfinder() {
       });
     }
 
-    // Update Zustand store when constraints change
     if (JSON.stringify(curr.constraints) !== JSON.stringify(prev.constraints)) {
       pathfinding.setPathConstraints({
         timing: {
           ...useStore.getState().pathfindingState.constraints.timing,
           enabled: true,
-          targetDuration: curr.constraints.targetDuration * 60, // Shared track durations use seconds.
+          targetDuration: curr.constraints.targetDuration * 60, // See ADR-088: shared track durations are normalized in seconds
         }
       });
     }
 
-    // Update Zustand store when result changes
     if (curr.result !== prev.result) {
       pathfinding.setCurrentPath(curr.result ? adaptServerPath(curr.result) : null);
     }
@@ -71,17 +58,13 @@ export function usePathfinder() {
     prevStateRef.current = curr;
   }, [state.context, pathfinding]);
 
-  // Get currently selected track from graph
   const selectedNodeIds = Array.from(viewState.selectedNodes);
   const currentlySelectedTrack =
     selectedNodeIds.length > 0 ? graphData.nodes.find((t) => t.id === selectedNodeIds[0]) || null : null;
 
-  // Announce changes to screen readers
   useEffect(() => {
     if (state.context.announcement) {
-      // Use ARIA live region for announcements
       const announcement = state.context.announcement;
-      // Clear announcement after it's been read
       setTimeout(() => {
         send({ type: 'ANNOUNCE', message: '' });
       }, 100);
@@ -98,8 +81,7 @@ export function usePathfinder() {
 
     let skipCount = 0;
     const validNodes = graphData.nodes.filter((node) => {
-      // trackFromNode reads duration_ms, duration and duration_seconds, so
-      // seconds-only nodes are kept.
+      // See ADR-088: keep seconds-only nodes via trackFromNode
       const durationMs = trackFromNode(node).duration_ms;
       if (durationMs === undefined || !(durationMs > 0)) {
         skipCount++;
@@ -174,9 +156,6 @@ export function usePathfinder() {
   };
 }
 
-/**
- * Hook for managing wizard step navigation with keyboard support
- */
 export function useWizardNavigation(
   currentStep: WizardStep,
   send: (event: any) => void,
@@ -185,7 +164,6 @@ export function useWizardNavigation(
 ) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Only handle keyboard navigation when not in an input field
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
@@ -206,7 +184,6 @@ export function useWizardNavigation(
           break;
         case 'Escape':
           e.preventDefault();
-          // Close panel or go back
           send({ type: 'PREVIOUS_STEP' });
           break;
       }
@@ -217,9 +194,6 @@ export function useWizardNavigation(
   }, [currentStep, send, canGoNext, canGoPrevious]);
 }
 
-/**
- * Hook for pathfinding algorithm selection and configuration
- */
 export function usePathfindingAlgorithm() {
   const { pathfindingState } = useStore();
 
@@ -250,14 +224,10 @@ export function usePathfindingAlgorithm() {
   };
 }
 
-/**
- * Hook for focus management in wizard
- */
 export function useFocusManagement(currentStep: WizardStep) {
   const stepRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Focus the step container when step changes
     if (stepRef.current) {
       stepRef.current.focus();
     }
@@ -266,9 +236,6 @@ export function useFocusManagement(currentStep: WizardStep) {
   return stepRef;
 }
 
-/**
- * Hook for announcing messages to screen readers
- */
 export function useScreenReaderAnnouncement() {
   const announce = useCallback((message: string, priority: 'polite' | 'assertive' = 'polite') => {
     const announcement = document.createElement('div');
@@ -280,7 +247,6 @@ export function useScreenReaderAnnouncement() {
 
     document.body.appendChild(announcement);
 
-    // Remove after announcement
     setTimeout(() => {
       document.body.removeChild(announcement);
     }, 1000);
@@ -289,9 +255,6 @@ export function useScreenReaderAnnouncement() {
   return announce;
 }
 
-/**
- * Hook for debouncing constraint updates
- */
 export function useDebouncedConstraintUpdate(send: (event: any) => void, delay: number = 500) {
   const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
@@ -319,9 +282,6 @@ export function useDebouncedConstraintUpdate(send: (event: any) => void, delay: 
   return debouncedUpdate;
 }
 
-/**
- * Hook for formatting duration values
- */
 export function useFormatDuration() {
   const formatDuration = useCallback((ms: number): string => SN.format.span(ms / 1000), []);
 

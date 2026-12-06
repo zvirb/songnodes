@@ -25,10 +25,10 @@ def num_of(sid):
     return [s[0] for s in SECTIONS].index(sid) + 1
 
 
-DEFER = []   # print: landscape figures wait until the end of their section, so no heading is stranded before a forced page break
+DEFER = []  # See ADR-082: defer landscape figures to section end to avoid stranded headings
 
 
-PAGE_W_MM, PAGE_H_MM, CHROME_MM = 273.0, 182.0, 30.0   # print-wide-w, landscape content height, figure title + caption + notes (Estimate)   # A4 landscape content box of @page wide; figure head, caption and meta line (Estimate)
+PAGE_W_MM, PAGE_H_MM, CHROME_MM = 273.0, 182.0, 30.0
 
 
 def print_height(f):
@@ -91,7 +91,6 @@ def bullets(items):
     return '<ul class="sn-prose-list">%s</ul>' % "".join('<li class="body">%s</li>' % E(i) for i in items)
 
 
-# ------------------------------------------------------------------ 1
 def s_summary(F, FG, C, mode):
     k = F["meta"]["kpis"]
     tiles = []
@@ -114,12 +113,11 @@ def s_summary(F, FG, C, mode):
     body += '<section class="sn-card" aria-labelledby="strains-t">%s%s</section>' % (title("", "What strains", "title-s", "h3", "strains-t"), bullets(S["strains"]))
     body += "</div>"
     if mode == "web":
-        body += para(S["loop"])                # in print the cover carries this paragraph
+        body += para(S["loop"])
     body += figs(FG, "D1", mode=mode)
     return sec("summary", body, caveat=F["meta"]["reading"])
 
 
-# ------------------------------------------------------------------ 2
 def s_architecture(F, FG, C, mode):
     rows = []
     for fl in F["flows"]:
@@ -136,7 +134,6 @@ def s_architecture(F, FG, C, mode):
     return sec("architecture", body, "%s flows" % fmt(C["flows"]), "Every flow in the table is drawn in D2 with the same number.")
 
 
-# ------------------------------------------------------------------ 3
 def s_catalogue(F, FG, C, mode):
     rules = F["standing_rules"]
     rr = {}
@@ -162,7 +159,7 @@ def s_catalogue(F, FG, C, mode):
     cols = [("page", "Page", False), ("repo", "Repo", False), ("domain", "Domain", False), ("cat", "Category", False), ("state", "State", False), ("size", "Bytes", True)]
     if mode == "web":
         cols += [(r["id"], r["id"], False) for r in rules] + [("ev", "Evidence", False)]
-    else:   # print: one Rules column listing results other than pass, so the table fits a portrait page
+    else:  # See ADR-082: compact non-pass Rules column for portrait print width
         for row, p in zip(rows, F["pages"]):
             res = rr.get(p["id"], {})
             odd = ["%s %s" % (k, RULE_STATUS.get(v["result"], ("", v["result"]))[1].lower()) for k, v in sorted(res.items()) if v["result"] not in ("pass", "n/a")]
@@ -183,7 +180,6 @@ def s_catalogue(F, FG, C, mode):
     return sec("catalogue", body, "%s pages" % fmt(C["pages"]), "%s production, %s non-final, %s rule violations." % (fmt(C["production"]), fmt(C["nonfinal"]), fmt(C["violations"])))
 
 
-# ------------------------------------------------------------------ 4
 def s_stores(F, FG, C, mode):
     rows = []
     for s in F["stores"]:
@@ -202,7 +198,7 @@ def s_stores(F, FG, C, mode):
                       "m": E(", ".join(g.get("methods") or [])) or none(), "ev": ev_short(g.get("evidence"))})
     scols = [("type", "Primitive", False), ("name", "Key or endpoint", False), ("dir", "Direction", False), ("from", "From", False), ("to", "To", False),
              ("fmt", "Format", False), ("schema", "Schema", False), ("state", "State", False), ("m", "Methods", False), ("ev", "Evidence", False)]
-    if mode == "print":   # paper keeps eight columns; schema and methods are in the web report and the Markdown
+    if mode == "print":  # See ADR-082: portrait paper caps table at eight columns
         scols = [c for c in scols if c[0] not in ("schema", "m")]
     types = sorted({g.get("type") for g in F["signals"]})
     filters = [("type", "Primitive", [(t, t, sum(1 for g in F["signals"] if g.get("type") == t)) for t in types])] if mode == "web" else None
@@ -212,7 +208,6 @@ def s_stores(F, FG, C, mode):
     return sec("stores", body, "%s stores · %s signals" % (fmt(C["stores"]), fmt(C["signals"])))
 
 
-# ------------------------------------------------------------------ 5
 def s_protocols(F, FG, C, mode):
     cards = []
     for p in F["protocols"]:
@@ -234,7 +229,6 @@ def s_protocols(F, FG, C, mode):
     return sec("protocols", body, "%d protocols" % len(F["protocols"]))
 
 
-# ------------------------------------------------------------------ 6
 def s_personas(F, FG, C, mode):
     ps = F["personas"]
     body = figs(FG, "D5", "C9", mode=mode)
@@ -249,7 +243,7 @@ def s_personas(F, FG, C, mode):
         inner = kv([("Objective", E(p.get("objective") or ""), False), ("Device", E(p.get("device") or ""), False), ("Entry point", code(p.get("entry")), False),
                     ("Basis", E(p.get("basis") or "Stated in docs"), False)])
         inner += '<h4 class="sn-title title-s">Routine</h4>' + bullets(p.get("routine") or [])
-        inner += figs(FG, "D5-" + p["id"], mode=mode)   # print: swimlanes move to the end of the section (landscape pages together)
+        inner += figs(FG, "D5-" + p["id"], mode=mode)  # See ADR-082: move swimlanes to section end to group landscape pages
         inner += table("t-steps-%d" % i, "Steps for " + p["name"], [("n", "Step", True), ("page", "Page", False), ("act", "Action", False), ("w", "Data written", False),
                        ("trig", "Trigger to next", False), ("hand", "Handoff", False), ("fb", "Fallback", False)], srows, sortable=False, kind="step")
         if p.get("failure_modes"):
@@ -264,7 +258,6 @@ def s_personas(F, FG, C, mode):
     return sec("personas", body, "%d personas · %d steps" % (C["personas"], C["steps"]))
 
 
-# ------------------------------------------------------------------ 7
 def s_debt(F, FG, C, mode):
     order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     rows = []
@@ -284,7 +277,6 @@ def s_debt(F, FG, C, mode):
     return sec("debt", body, "%d items" % C["debt"])
 
 
-# ------------------------------------------------------------------ 8
 def s_gaps(F, FG, C, mode):
     cards = []
     for g in F["gaps"]:
@@ -312,7 +304,6 @@ def s_gaps(F, FG, C, mode):
     return sec("gaps", body, "%d gaps · %d modules" % (C["gaps"], C["modules"]))
 
 
-# ------------------------------------------------------------------ 9 (UX)
 def s_ux(F, FG, C, mode):
     P = F.get("ux_proposals", [])
     pid = {p["id"]: p for p in F["personas"]}
@@ -331,7 +322,6 @@ def s_ux(F, FG, C, mode):
     dsu = [u for u in P if u["kind"] != "page"]
     body = para("Every recommendation below answers something the investigation measured: a persona step with no fallback, a standing-rule violation or a gap. "
                 "Each is sized as a one-job package and listed in the task matrix (wave W6). Nothing here is built or queued; the state is Proposed.")
-    # persona × proposal matrix (letters, not colour)
     pcols = [(k, k, False) for k in PERSONA_COLS(F)]
     rows = []
     for u in P:
@@ -356,7 +346,6 @@ def PERSONA_COLS(F):
     return sorted(used, key=lambda k: int(k[1:]))
 
 
-# ------------------------------------------------------------------ 10
 def s_projected(F, FG, C, mode):
     rows = [{"_id": q["id"], "_kind": "queued", "id": code(q["id"]), "what": E(q["title"]), "src": code(q.get("source")), "effect": E(q.get("effect") or "") or none(),
              "touches": E(", ".join(q.get("touches") or [])) or none()} for q in F["queued"]]
@@ -365,7 +354,6 @@ def s_projected(F, FG, C, mode):
     return sec("projected", body, "%d queued items" % len(F["queued"]), "Built = songnodes main @%s and the musicLibrary snapshot of %s. Projected = Built with every queued item applied." % (F["meta"]["songnodes_commit"][:7], F["meta"]["ml_snapshot"]))
 
 
-# ------------------------------------------------------------------ 10
 def s_tasks(F, FG, C, mode):
     rows = [{"_id": t["id"], "_kind": "task", "_filter": {"project": t["project"]}, "id": '<span class="sn-mono">%s</span>' % E(t["id"]), "project": E(t["project"]),
              "title": '<span class="body-strong">%s</span>' % E(t["title"]), "type": tag(t.get("type", "")), "owned": E(", ".join(t.get("owned") or [])) or none(),
@@ -378,7 +366,6 @@ def s_tasks(F, FG, C, mode):
     return sec("tasks", body, "%d tasks in %d projects" % (C["tasks"], len(projects)))
 
 
-# ------------------------------------------------------------------ 11
 def s_verification(F, FG, C, mode):
     rows = []
     for c in F["claims"]:
@@ -391,7 +378,6 @@ def s_verification(F, FG, C, mode):
     return sec("verification", body, "%d claims" % C["claims"], "Baseline: PR #581 (area baseline-581), re-verified against this run; the register also re-checks the repos' own documentation.")
 
 
-# ------------------------------------------------------------------ 12
 def s_methods(F, FG, C, mode):
     mrows = [{"_id": "mn-%d" % i, "_kind": "method", "item": E(m.get("item", "")), "m": E(", ".join(m.get("methods_used") or [])), "ag": pill("ok", "Agree") if m.get("agreement") == "agree" else pill("warn", "Disagree"), "note": E(m.get("note", ""))} for i, m in enumerate(F["method_notes"])]
     srows = [{"_id": s["id"], "_kind": "secret", "path": code(s["path"]), "type": E(s["type"]), "risk": pill(*{"placeholder": ("ok", "Placeholder"), "real-looking": ("warn", "Real-looking"), "committed-real": ("bad", "Committed")}.get(s.get("risk"), ("info", s.get("risk"))))} for s in F["secrets"]]
@@ -406,7 +392,6 @@ def s_methods(F, FG, C, mode):
     return sec("methods", body)
 
 
-# ------------------------------------------------------------------ 13
 def s_handover(F, FG, C, mode):
     H = F["handover"]
     items = [(k, E(v) if not str(v).startswith("http") else '<a class="sn-link sn-link--ext" href="%s" data-host="github.com">%s</a>' % (E(v), E(v)), False) for k, v in H["items"]]

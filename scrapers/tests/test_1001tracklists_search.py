@@ -37,7 +37,7 @@ def test_search_request_submits_the_form_through_a_page_method(mock_spider_init)
     assert request.meta['search_query'] == 'Deadmau5 Strobe'
     assert 'playwright_page_coroutines' not in request.meta
     methods = request.meta['playwright_page_methods']
-    # A callable page method is the form submission coroutine (scrapy-playwright calls it with the page).
+    # See ADR-033: callable PageMethod is invoked by scrapy-playwright with the page
     assert any(callable(getattr(m, 'method', None)) or (isinstance(m, tuple) and callable(m[0])) for m in methods)
 
 

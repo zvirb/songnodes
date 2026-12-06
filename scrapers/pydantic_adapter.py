@@ -28,9 +28,6 @@ from pydantic_models import (
 logger = logging.getLogger(__name__)
 
 
-# ============================================================================
-# SCRAPY ITEM TO PYDANTIC CONVERSION
-# ============================================================================
 
 def scrapy_item_to_dict(item) -> Dict[str, Any]:
     """
@@ -43,18 +40,13 @@ def scrapy_item_to_dict(item) -> Dict[str, Any]:
         Dictionary representation of the item
     """
     if hasattr(item, '__dict__'):
-        # Handle Scrapy Item
         return {key: item.get(key) for key in item.keys()}
     elif isinstance(item, dict):
-        # Already a dict
         return item
     else:
         raise TypeError(f"Unsupported item type: {type(item)}")
 
 
-# ============================================================================
-# ARTIST VALIDATION
-# ============================================================================
 
 def validate_artist_item(item, data_source: str = None) -> ArtistCreate:
     """
@@ -77,13 +69,11 @@ def validate_artist_item(item, data_source: str = None) -> ArtistCreate:
     try:
         data = scrapy_item_to_dict(item)
 
-        # Set data_source if not provided
         if data_source:
             data['data_source'] = data_source
         elif 'data_source' not in data:
-            data['data_source'] = DataSource.TRACKLISTS_1001  # Default
+            data['data_source'] = DataSource.TRACKLISTS_1001
 
-        # Create and validate Pydantic model
         validated = ArtistCreate(**data)
 
         logger.debug(f"✓ Artist validated: {validated.artist_name}")
@@ -95,9 +85,6 @@ def validate_artist_item(item, data_source: str = None) -> ArtistCreate:
         raise
 
 
-# ============================================================================
-# TRACK VALIDATION
-# ============================================================================
 
 def validate_track_item(item, data_source: str = None) -> TrackCreate:
     """
@@ -120,13 +107,11 @@ def validate_track_item(item, data_source: str = None) -> TrackCreate:
     try:
         data = scrapy_item_to_dict(item)
 
-        # Set data_source if not provided
         if data_source:
             data['data_source'] = data_source
         elif 'data_source' not in data:
-            data['data_source'] = DataSource.TRACKLISTS_1001  # Default
+            data['data_source'] = DataSource.TRACKLISTS_1001
 
-        # Create and validate Pydantic model
         validated = TrackCreate(**data)
 
         logger.debug(f"✓ Track validated: {validated.track_name} (track_id={validated.track_id})")
@@ -138,9 +123,6 @@ def validate_track_item(item, data_source: str = None) -> TrackCreate:
         raise
 
 
-# ============================================================================
-# SETLIST/PLAYLIST VALIDATION
-# ============================================================================
 
 def validate_setlist_item(item, data_source: str = None) -> SetlistCreate:
     """
@@ -163,26 +145,22 @@ def validate_setlist_item(item, data_source: str = None) -> SetlistCreate:
     try:
         data = scrapy_item_to_dict(item)
 
-        # Map legacy PlaylistItem fields to Pydantic SetlistCreate fields
         if 'name' in data and 'setlist_name' not in data:
             data['setlist_name'] = data.pop('name')
 
-        # Map dj_artist_name from legacy fields (dj_name, artist_name, curator)
         if 'dj_artist_name' not in data:
             data['dj_artist_name'] = (
                 data.get('dj_name') or
                 data.get('artist_name') or
                 data.get('curator') or
-                'Unknown Artist'  # Fallback
+                'Unknown Artist'
             )
 
-        # Set data_source if not provided
         if data_source:
             data['data_source'] = data_source
         elif 'data_source' not in data:
-            data['data_source'] = DataSource.TRACKLISTS_1001  # Default
+            data['data_source'] = DataSource.TRACKLISTS_1001
 
-        # Create and validate Pydantic model
         validated = SetlistCreate(**data)
 
         logger.debug(f"✓ Setlist validated: {validated.setlist_name}")
@@ -194,9 +172,6 @@ def validate_setlist_item(item, data_source: str = None) -> SetlistCreate:
         raise
 
 
-# ============================================================================
-# TRACK-ARTIST RELATIONSHIP VALIDATION
-# ============================================================================
 
 def validate_track_artist_item(item, data_source: str = None) -> TrackArtistRelationship:
     """
@@ -219,13 +194,11 @@ def validate_track_artist_item(item, data_source: str = None) -> TrackArtistRela
     try:
         data = scrapy_item_to_dict(item)
 
-        # Set data_source if not provided
         if data_source:
             data['data_source'] = data_source
         elif 'data_source' not in data:
-            data['data_source'] = DataSource.TRACKLISTS_1001  # Default
+            data['data_source'] = DataSource.TRACKLISTS_1001
 
-        # Create and validate Pydantic model
         validated = TrackArtistRelationship(**data)
 
         logger.debug(f"✓ Track-artist relationship validated: {validated.track_name} - {validated.artist_name} ({validated.artist_role})")
@@ -237,9 +210,6 @@ def validate_track_artist_item(item, data_source: str = None) -> TrackArtistRela
         raise
 
 
-# ============================================================================
-# TRACK ADJACENCY VALIDATION
-# ============================================================================
 
 def validate_track_adjacency_item(item, data_source: str = None) -> TrackAdjacency:
     """
@@ -262,13 +232,11 @@ def validate_track_adjacency_item(item, data_source: str = None) -> TrackAdjacen
     try:
         data = scrapy_item_to_dict(item)
 
-        # Set data_source if not provided
         if data_source:
             data['data_source'] = data_source
         elif 'data_source' not in data:
-            data['data_source'] = DataSource.TRACKLISTS_1001  # Default
+            data['data_source'] = DataSource.TRACKLISTS_1001
 
-        # Create and validate Pydantic model
         validated = TrackAdjacency(**data)
 
         logger.debug(f"✓ Track adjacency validated: {validated.track_1_name} → {validated.track_2_name}")
@@ -280,9 +248,6 @@ def validate_track_adjacency_item(item, data_source: str = None) -> TrackAdjacen
         raise
 
 
-# ============================================================================
-# TRACK SOURCE VALIDATION
-# ============================================================================
 
 def validate_track_source_item(item, data_source: str = None) -> TrackSource:
     """
@@ -305,11 +270,9 @@ def validate_track_source_item(item, data_source: str = None) -> TrackSource:
     try:
         data = scrapy_item_to_dict(item) if not isinstance(item, dict) else item
 
-        # Set source if not provided
         if data_source and 'source' not in data:
             data['source'] = data_source
 
-        # Create and validate Pydantic model
         validated = TrackSource(**data)
 
         logger.debug(f"✓ Track source validated: track_id={validated.track_id}, source={validated.source}")
@@ -321,9 +284,6 @@ def validate_track_source_item(item, data_source: str = None) -> TrackSource:
         raise
 
 
-# ============================================================================
-# BATCH VALIDATION
-# ============================================================================
 
 def validate_items_batch(items: list, item_type: str, data_source: str = None) -> tuple:
     """
@@ -374,9 +334,6 @@ def validate_items_batch(items: list, item_type: str, data_source: str = None) -
     return valid_items, invalid_items, error_messages
 
 
-# ============================================================================
-# VALIDATION PIPELINE
-# ============================================================================
 
 class ValidationPipeline:
     """
@@ -415,29 +372,27 @@ class ValidationPipeline:
         item_type = item_type_map.get(item_class_name)
 
         if not item_type:
-            # Unknown item type, pass through without validation
             logger.warning(f"Unknown item type: {item_class_name}, skipping validation")
             return item
 
         try:
-            # Validate item
             data_source = getattr(spider, 'name', None)
             validated = validate_items_batch([item], item_type, data_source=data_source)
 
-            if validated[0]:  # valid_items
+            if validated[0]:
                 self.stats['valid'] += 1
                 return item
             else:
                 self.stats['invalid'] += 1
                 self.stats['errors'].append(validated[2][0] if validated[2] else "Unknown error")
                 logger.error(f"Dropping invalid {item_type} item: {validated[2]}")
-                return None  # Drop invalid items
+                return None
 
         except Exception as e:
             self.stats['invalid'] += 1
             self.stats['errors'].append(str(e))
             logger.error(f"Validation error for {item_type}: {e}")
-            return None  # Drop items that fail validation
+            return None
 
     def close_spider(self, spider):
         """Log validation statistics when spider closes"""
@@ -447,6 +402,6 @@ class ValidationPipeline:
         logger.info(f"  Invalid items dropped: {self.stats['invalid']}")
         if self.stats['errors']:
             logger.info(f"  Sample errors:")
-            for error in self.stats['errors'][:5]:  # Show first 5 errors
+            for error in self.stats['errors'][:5]:
                 logger.info(f"    - {error}")
         logger.info("=" * 60)

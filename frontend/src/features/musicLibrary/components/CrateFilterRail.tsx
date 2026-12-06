@@ -1,8 +1,3 @@
-/**
- * FilterRail for the crate (design-system FilterRail, FilterChip, SearchField, Checkbox):
- * a sticky rail from 1024px, a "Filters (n)" button with removable active-filter chips and a
- * modal side sheet below. Order: Search, Pillar, Energy tier, Rotation, Heard on, Tags, Track checks.
- */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SN, SnIcon } from '../../../lib/songnodes';
 import type { LibraryTrack } from '../data';
@@ -16,7 +11,6 @@ import { LexiconTrie } from '../../../utils/lexiconTrie';
 
 const TIER_LABEL: Record<Tier, string> = { low: 'Low 1–4', building: 'Building 5–7', high: 'High 8–10' };
 
-/** Suggestion kinds: artists and titles fill the query; tags and sources apply that filter. */
 type SuggestKind = 'artist' | 'track' | 'tag' | 'source';
 const KIND_LABEL: Record<SuggestKind, string> = { artist: 'Artist', track: 'Title', tag: 'Tag', source: 'Source' };
 interface Vocab { trie: LexiconTrie; counts: Map<string, number>; sourceIds: Map<string, string> }
@@ -28,7 +22,6 @@ interface Props {
   tracks: LibraryTrack[];
   filters: CrateFilters;
   onChange: (f: CrateFilters) => void;
-  /** Search text as typed (filters.q follows it after a short debounce). */
   query: string;
   onQuery: (q: string) => void;
   shown: number;
@@ -45,7 +38,6 @@ export const CrateFilterRail: React.FC<Props> = ({ tracks, filters: F, onChange,
   const closeRef = useRef<HTMLButtonElement>(null);
   const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Vocabulary for the search field, rebuilt when the tracks change.
   const vocab = useMemo<Vocab>(() => {
     const trie = new LexiconTrie();
     const counts = new Map<string, number>();
@@ -70,7 +62,7 @@ export const CrateFilterRail: React.FC<Props> = ({ tracks, filters: F, onChange,
   const suggestions = useMemo<AutocompleteOption[]>(() => {
     const q = query.trim();
     if (!q) return [];
-    // The trie also carries built-in keys and pillars; only offer what this crate can filter on.
+    // See ADR-080: restrict trie suggestions to fields this crate can filter on
     return vocab.trie.searchPrefix(q, 32)
       .filter((r): r is { word: string; category: SuggestKind } => !!r.category && r.category in KIND_LABEL)
       .slice(0, 8)
@@ -94,7 +86,7 @@ export const CrateFilterRail: React.FC<Props> = ({ tracks, filters: F, onChange,
     }
   };
 
-  // The field forwards its ref to the form; the page focuses and selects the input through searchRef.
+  // See ADR-080: forward form ref so page focuses and selects search input via searchRef
   const fieldRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     searchRef.current = fieldRef.current?.querySelector('input') ?? null;
@@ -108,7 +100,6 @@ export const CrateFilterRail: React.FC<Props> = ({ tracks, filters: F, onChange,
     return () => mq.removeEventListener?.('change', on);
   }, []);
 
-  // Sheet: focus in, Tab trapped, Escape closes and returns focus to the trigger.
   useEffect(() => {
     if (!sheet || !open) return;
     const panel = panelRef.current;

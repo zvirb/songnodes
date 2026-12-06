@@ -3,17 +3,12 @@ import { ArrowRight } from 'lucide-react';
 import { EnergyBar, SN } from '../lib/songnodes';
 import { CompatibilityBadge } from './ds';
 
-/**
- * EnergyMeter: the design-system EnergyBar (10 segments, gaps after 4 and 7,
- * number beside it). Energy is 1–10; a missing value is an en dash, never a
- * default of 5. Kept as a wrapper so older imports keep working.
- */
+// See ADR-090: 1-10 EnergyBar wrapper preserves legacy imports; missing is en dash
 
 interface EnergyMeterProps {
-  level: number | null | undefined; // 1–10
-  /** Shows the tier word (Low, Building, High) after the bar. */
+  level: number | null | undefined;
   showLabel?: boolean;
-  /** Kept for API compatibility; the bar is always horizontal. */
+  // See ADR-090: size prop retained for API compatibility; bar is always horizontal
   orientation?: 'horizontal' | 'vertical';
   size?: 'small' | 'medium' | 'large';
   animated?: boolean;
@@ -39,14 +34,12 @@ export const EnergyMeter: React.FC<EnergyMeterProps> = ({ level, showLabel = fal
   );
 };
 
-// Comparison component for energy flow management
 interface EnergyFlowProps {
   currentEnergy: number;
   targetEnergy: number;
   showRecommendation?: boolean;
 }
 
-/** Energy move between two tracks: both bars plus the SN.energyStep verdict as a CompatibilityBadge. */
 export const EnergyFlow: React.FC<EnergyFlowProps> = ({ currentEnergy, targetEnergy, showRecommendation = true }) => {
   const step = SN.energyStep(currentEnergy, targetEnergy);
   return (

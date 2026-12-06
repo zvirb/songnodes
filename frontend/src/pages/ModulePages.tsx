@@ -1,6 +1,3 @@
-/**
- * Sources (target tracks), the planned Pathfinder page, and the not-found page.
- */
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { usePageHeader } from '../shell/AppShell';
@@ -52,7 +49,6 @@ export const PlannedModulePage: React.FC<{ mod: 'paths' }> = ({ mod }) => {
   );
 };
 
-/** Unknown route: plain explanation and a way home (design-system ErrorPage / RetiredPageNotice tone). */
 export const NotFoundPage: React.FC = () => {
   const { pathname } = useLocation();
   usePageHeader({ lead: 'SongNodes', title: 'Page not found', current: 'home' });

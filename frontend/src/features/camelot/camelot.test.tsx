@@ -84,20 +84,16 @@ describe('MoveNext', () => {
 
     expect(screen.getByText('Where can I move next')).toBeDefined();
 
-    // There should be 6 buttons
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(6);
 
-    // Check for specific labels
     expect(screen.getByText('Up one')).toBeDefined();
     expect(screen.getByText('Relative major')).toBeDefined();
 
-    // Check track count
     expect(screen.getByText('5 tracks')).toBeDefined();
     expect(screen.getAllByText('0 tracks')).toHaveLength(5);
 
-    // Test clicking a card
-    fireEvent.click(buttons[1]); // Up one (9A)
+    fireEvent.click(buttons[1]);
     expect(handleMove).toHaveBeenCalledWith('9A');
   });
 });

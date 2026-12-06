@@ -58,12 +58,12 @@ class WorkerEndToEnd(unittest.TestCase):
     def setUp(self):
         self.marker = uuid4().hex[:12]
         started = started_at(sql)
-        self.addCleanup(lambda: remove_orphans(sql, started))   # registered first, so it runs last
+        self.addCleanup(lambda: remove_orphans(sql, started))  # See ADR-059: register remove_orphans first so LIFO cleanup runs it last
         self.addCleanup(self.cleanup)
 
     def cleanup(self):
         m = f'%{self.marker}%'
-        # 1) Emit deleted events so the live worker can detach/delete synthetic graph projection nodes cleanly.
+        # See ADR-059: emit delete events first so live worker detaches projection nodes
         try:
             sql(f"""BEGIN;
                 INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload)
@@ -73,7 +73,6 @@ class WorkerEndToEnd(unittest.TestCase):
         except Exception:
             pass
 
-        # 2) Wait for the worker to process the deletion events (polling every 0.1s up to 15s).
         def outbox_drained():
             return sql(f"SELECT count(*) FROM outbox_events WHERE payload::text LIKE '{m}' AND seq > COALESCE((SELECT head FROM outbox_consumers WHERE consumer = 'graph_projection'), 0)").strip() == '0'
 
@@ -82,7 +81,7 @@ class WorkerEndToEnd(unittest.TestCase):
         except Exception:
             pass
 
-        # 3) Remove the source rows first. Once they are gone, the live worker can only delete projection rows, never add them.
+        # See ADR-059: delete source rows before derived rows so late worker passes cannot re-insert
         try:
             sql(f"""BEGIN;
                 DELETE FROM ingestion_jobs WHERE payload::text LIKE '{m}' OR idempotency_key LIKE '{m}'
@@ -96,7 +95,7 @@ class WorkerEndToEnd(unittest.TestCase):
         except Exception:
             pass
 
-        # 4) Then the derived rows and events (a late worker pass over a deleted track now removes, rather than writes, a row).
+        # See ADR-059: remove derived rows and events after source rows are gone
         try:
             sql(f"""BEGIN;
                 DELETE FROM silver_track_transitions WHERE playlist_occurrences::text LIKE '{m}';
@@ -125,7 +124,6 @@ class WorkerEndToEnd(unittest.TestCase):
             return None
 
         job = poll_until(check_scrape, timeout=60.0, interval=0.1, description=f"scrape trigger job {queued['job_id']} failure recording")
-        # No unified scraper runs in the minimal stack: the failure is recorded, retried later, never reported as success.
         self.assertEqual(job['status'], 'queued', job)
         self.assertIn('unified scraper unreachable', job['last_error'])
         self.assertEqual(job['payload']['search_query'], f'Marker {self.marker}')
@@ -150,7 +148,6 @@ class WorkerEndToEnd(unittest.TestCase):
                         JOIN silver_enriched_tracks a ON a.id = x.from_track_id JOIN silver_enriched_tracks b ON b.id = x.to_track_id
                         WHERE a.track_title LIKE '%{self.marker}' ORDER BY 1""").split('\n')
         self.assertEqual([e.replace(f' {self.marker}', '') for e in edges if e], ['Flow One>Flow Two:1', 'Flow Two>Flow Three:1'])
-        # The worker chains projection and enrichment follow-ups by itself.
         def projection_caught_up():
             projected = sql(f"SELECT count(*) FROM projection_tracks WHERE track_title LIKE '%{self.marker}'").strip()
             graph_drained = sql(f"SELECT count(*) FROM outbox_events WHERE payload::text LIKE '%{self.marker}%' AND id > COALESCE((SELECT last_id FROM outbox_consumers WHERE consumer = 'graph_projection'), 0)").strip() == '0'
@@ -163,7 +160,6 @@ class WorkerEndToEnd(unittest.TestCase):
         one = sql(f"SELECT bpm || '|' || camelot_key FROM projection_tracks WHERE track_title = 'Flow One {self.marker}'").strip()
         self.assertEqual(one, '128.00|8A', 'scraped BPM/key flow through evidence into the projection')
         self.assertEqual(request(8082, f"/api/v1/jobs/{queued['job_id']}")[1]['status'], 'succeeded')
-        # Re-running ingestion changes nothing.
         again = request(8082, '/api/v1/jobs', 'POST', {'kind': 'ingest_pending', 'payload': {'limit': 25, 'note': self.marker, 'again': True}})[1]
         rerun = wait_for(again['job_id'], {'succeeded', 'dead'})
         self.assertEqual(rerun['result']['playlists']['examined'] >= 0, True)

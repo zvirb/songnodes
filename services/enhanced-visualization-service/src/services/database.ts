@@ -1,6 +1,3 @@
-/**
- * Database Service for Enhanced Visualization
- */
 
 import { Pool, PoolClient } from 'pg';
 import { logger } from '../utils/logger.js';
@@ -30,7 +27,6 @@ export class DatabaseService {
 
   async connect(): Promise<void> {
     try {
-      // Use DATABASE_URL if provided, otherwise use individual config values
       const poolConfig = this.config.url ? {
         connectionString: this.config.url,
         connectionTimeoutMillis: this.config.connectionTimeoutMillis,
@@ -44,10 +40,10 @@ export class DatabaseService {
         user: this.config.username,
         password: this.config.password,
         ssl: this.config.ssl ? { 
-          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false', // Default to true for security
-          ca: process.env.DB_SSL_CA, // SSL CA certificate
-          cert: process.env.DB_SSL_CERT, // SSL client certificate
-          key: process.env.DB_SSL_KEY // SSL client key
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+          ca: process.env.DB_SSL_CA,
+          cert: process.env.DB_SSL_CERT,
+          key: process.env.DB_SSL_KEY
         } : false,
         connectionTimeoutMillis: this.config.connectionTimeoutMillis,
         idleTimeoutMillis: this.config.idleTimeoutMillis,
@@ -65,7 +61,6 @@ export class DatabaseService {
 
       this.pool = new Pool(poolConfig);
 
-      // Test connection
       const client = await this.pool.connect();
       await client.query('SELECT 1');
       client.release();
@@ -90,7 +85,6 @@ export class DatabaseService {
       throw new Error('Database not connected');
     }
 
-    // Validate query parameters to prevent SQL injection
     this.validateQuerySafety(text, params);
 
     try {
@@ -98,7 +92,7 @@ export class DatabaseService {
       return result.rows;
     } catch (error) {
       logger.error('Database query error:', { 
-        text: text.substring(0, 200) + (text.length > 200 ? '...' : ''), // Truncate for security
+        text: text.substring(0, 200) + (text.length > 200 ? '...' : ''),
         paramCount: params?.length || 0,
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -145,11 +139,7 @@ export class DatabaseService {
     }
   }
 
-  /**
-   * Validate query safety to prevent SQL injection
-   */
   private validateQuerySafety(text: string, params?: any[]): void {
-    // Check for dangerous SQL patterns
     const dangerousPatterns = [
       /;\s*(DROP|DELETE|UPDATE|INSERT|ALTER|CREATE|TRUNCATE)\s+/i,
       /UNION\s+SELECT/i,
@@ -166,7 +156,6 @@ export class DatabaseService {
       }
     }
 
-    // Validate parameters
     if (params) {
       for (let i = 0; i < params.length; i++) {
         const param = params[i];
@@ -177,10 +166,8 @@ export class DatabaseService {
     }
   }
 
-  // Visualization specific queries with input validation
   async getGraphData(filters?: any): Promise<{ nodes: any[], edges: any[] }> {
     try {
-      // Validate input filters
       const filtersSchema = z.object({
         genre: z.string().max(50).optional(),
         artist: z.string().max(100).optional(),
@@ -191,7 +178,6 @@ export class DatabaseService {
       }).optional();
 
       const validatedFilters = filters ? filtersSchema.parse(filters) : undefined;
-      // Build WHERE clause based on validated filters
       const whereClauses: string[] = ['n.active = true'];
       const queryParams: any[] = [];
       let paramIndex = 1;
@@ -217,7 +203,6 @@ export class DatabaseService {
       const limit = Math.min(validatedFilters?.limit || 10000, 50000);
       const offset = validatedFilters?.offset || 0;
 
-      // Get nodes with visualization metadata
       const nodes = await this.query(`
         SELECT 
           n.id,
@@ -241,7 +226,6 @@ export class DatabaseService {
         LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
       `, [...queryParams, limit, offset]);
 
-      // Get edges with weights
       const edges = await this.query(`
         SELECT 
           e.source_id,
@@ -266,7 +250,6 @@ export class DatabaseService {
   }
 
   async updateNodePosition(nodeId: string, x: number, y: number): Promise<void> {
-    // Validate input parameters
     const updateSchema = z.object({
       nodeId: z.string().min(1).max(100),
       x: z.number().min(-1000000).max(1000000),
@@ -287,7 +270,6 @@ export class DatabaseService {
   }
 
   async getNodesByViewport(x: number, y: number, width: number, height: number, limit?: number): Promise<any[]> {
-    // Validate viewport parameters
     const viewportSchema = z.object({
       x: z.number().min(-1000000).max(1000000),
       y: z.number().min(-1000000).max(1000000),
@@ -316,9 +298,6 @@ export class DatabaseService {
     `, [validated.x, validated.x + validated.width, validated.y, validated.y + validated.height, queryLimit]);
   }
 
-  /**
-   * Get node details by ID with validation
-   */
   async getNodeById(nodeId: string): Promise<any | null> {
     const nodeIdSchema = z.string().min(1).max(100);
     const validatedNodeId = nodeIdSchema.parse(nodeId);
@@ -345,9 +324,6 @@ export class DatabaseService {
     `, [validatedNodeId]);
   }
 
-  /**
-   * Search nodes with validation
-   */
   async searchNodes(query: string, limit?: number): Promise<any[]> {
     const searchSchema = z.object({
       query: z.string().min(1).max(200),
@@ -377,9 +353,6 @@ export class DatabaseService {
     `, [validated.query, `%${validated.query}%`, queryLimit]);
   }
 
-  /**
-   * Get edges for specific nodes with validation
-   */
   async getEdgesForNodes(nodeIds: string[], limit?: number): Promise<any[]> {
     const edgesSchema = z.object({
       nodeIds: z.array(z.string().min(1).max(100)).min(1).max(1000),
@@ -389,7 +362,6 @@ export class DatabaseService {
     const validated = edgesSchema.parse({ nodeIds, limit });
     const queryLimit = Math.min(validated.limit || 10000, 50000);
 
-    // Create parameterized query for IN clause
     const placeholders = validated.nodeIds.map((_, index) => `$${index + 1}`).join(',');
     
     return await this.query(`

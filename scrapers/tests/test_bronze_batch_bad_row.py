@@ -41,9 +41,7 @@ class _Tx:
         frame = self.conn.frames.pop()
         outermost = not self.conn.frames
         if exc_type is not None or frame['aborted']:
-            # ROLLBACK / ROLLBACK TO SAVEPOINT. Postgres turns COMMIT of an aborted
-            # transaction into ROLLBACK without an error; RELEASE of a savepoint in an
-            # aborted transaction is an error.
+            # See ADR-048: mirror Postgres aborted-transaction COMMIT vs RELEASE SAVEPOINT rules
             self.conn.restore(frame['snapshot'])
             if exc_type is None and not outermost:
                 self.conn.frames[-1]['aborted'] = True
@@ -63,7 +61,7 @@ class PostgresLikeConn(FakeConn):
         self.failing_title = failing_title
         self.fail_commit = fail_commit
         self.frames = []
-        self.playlist_raw = {}  # bronze playlist id -> raw_json dict
+        self.playlist_raw = {}
 
     def snapshot(self):
         return copy.deepcopy((self.bronze_playlists, self.bronze_tracks, self.playlist_raw))
@@ -95,7 +93,7 @@ class PostgresLikeConn(FakeConn):
     async def execute(self, query, *args):
         self._statement()
         if 'UPDATE bronze_scraped_playlists' in query:
-            # raw_json of a scrapy Item is a JSON string today; the update wraps a non-object.
+            # See ADR-048: wrap non-object raw_json to match SQL update behavior
             raw = self.playlist_raw[args[0]]
             raw = raw if isinstance(raw, dict) else {'raw': raw}
             raw.update(json.loads(args[1]))
@@ -143,14 +141,12 @@ async def _run(monkeypatch, caplog, mock_db_config, mock_spider, conn):
 
 @pytest.mark.asyncio
 async def test_one_bad_row_keeps_the_good_rows_and_counts_only_committed(monkeypatch, caplog, mock_db_config, mock_spider):
-    conn = PostgresLikeConn(failing_title='Atmosphere')  # playlist one, position 3
+    conn = PostgresLikeConn(failing_title='Atmosphere')
     pipeline, result, log = await _run(monkeypatch, caplog, mock_db_config, mock_spider, conn)
 
-    # The other nine rows of the batch are committed, not rolled back with the bad one.
     assert len(conn.bronze_tracks) == 9
     assert all(row['track_title'] != 'Atmosphere' for row in conn.bronze_tracks.values())
 
-    # Counted and logged: only committed rows, the bad row as an error. Log format unchanged.
     assert pipeline.stats['bronze_tracks_written'] == 9
     assert '✓ Inserted 9 tracks to bronze layer (skipped=0, errors=1)' in log
     assert 'Error inserting bronze track' in log and 'Atmosphere' in log
@@ -174,15 +170,13 @@ async def test_playlist_with_a_lost_track_is_marked_incomplete(monkeypatch, capl
     assert pipeline.stats['bronze_playlists_incomplete'] == 1
     assert 'incomplete in bronze' in log
 
-    # The complete playlist keeps all five rows.
     assert sum(1 for row in conn.bronze_tracks.values() if row['playlist_id'] == two) == len(PLAYLISTS['Artist Two @ Festival B 2024'])
 
 
 @pytest.mark.asyncio
 async def test_failed_commit_counts_nothing(monkeypatch, caplog, mock_db_config, mock_spider):
     conn = PostgresLikeConn()
-    await _run(monkeypatch, caplog, mock_db_config, mock_spider, conn)  # playlists and tracks committed
-    # A later tracks batch fails at COMMIT: nothing of it is in the database, so nothing is counted.
+    await _run(monkeypatch, caplog, mock_db_config, mock_spider, conn)
     conn.fail_commit = True
     pipeline2 = PersistencePipeline(mock_db_config)
     pipeline2.connection_pool = PostgresLikePool(conn)
@@ -192,7 +186,7 @@ async def test_failed_commit_counts_nothing(monkeypatch, caplog, mock_db_config,
         await pipeline2._flush_batch('bronze_tracks')
     assert pipeline2.stats['bronze_tracks_written'] == 0
     assert 'tracks to bronze layer' not in caplog.text
-    assert len(pipeline2.item_batches['bronze_tracks']) == 2  # kept for the next flush
+    assert len(pipeline2.item_batches['bronze_tracks']) == 2
 
 
 def _tracks_with_context(conn):

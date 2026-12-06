@@ -20,7 +20,6 @@ try:
     from ..nlp_spider_mixin import NLPFallbackSpiderMixin
     from ..track_id_generator import generate_track_id
 except ImportError:
-    # Fallback for standalone execution
     import sys
     import os
     sys.path.append(os.path.dirname(os.path.dirname(__file__)))
@@ -33,17 +32,16 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
     allowed_domains = ['api.setlist.fm']
 
     custom_settings = {
-        'DOWNLOAD_DELAY': 2.0,  # Conservative 2 seconds between requests to avoid rate limits
+        'DOWNLOAD_DELAY': 2.0,  # See ADR-084: conservative 2s delay and 8-retry exponential backoff avoid rate limits
         'CONCURRENT_REQUESTS': 1,
         'RETRY_ENABLED': True,
-        'RETRY_TIMES': 8,  # Retry up to 8 times for rate limits with exponential backoff
-        'RETRY_HTTP_CODES': [429, 500, 502, 503, 504, 408],  # Include 429 for rate limiting
-        # Exponential backoff: 5s, 10s, 20s, 40s, 80s, 160s, 320s, 640s
+        'RETRY_TIMES': 8,
+        'RETRY_HTTP_CODES': [429, 500, 502, 503, 504, 408],
         'RETRY_BACKOFF_ENABLED': True,
-        'RETRY_BACKOFF_MAX': 640,  # Max backoff time in seconds
+        'RETRY_BACKOFF_MAX': 640,
         'AUTOTHROTTLE_ENABLED': True,
         'AUTOTHROTTLE_START_DELAY': 2.0,
-        'AUTOTHROTTLE_MAX_DELAY': 120.0,  # Max 2 minutes between requests
+        'AUTOTHROTTLE_MAX_DELAY': 120.0,
         'AUTOTHROTTLE_TARGET_CONCURRENCY': 0.5,
         'DEFAULT_REQUEST_HEADERS': {
             'Accept': 'application/json',
@@ -55,7 +53,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         force_run_arg = kwargs.pop('force_run', None)
         super().__init__(*args, **kwargs)
 
-        # Build search URL based on parameters
         base_url = 'https://api.setlist.fm/rest/1.0/search/setlists'
         params = []
 
@@ -71,7 +68,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         )
         self.initialize_state_store()
 
-        # If a direct URL is provided (HTML page), use it directly
         if start_url and ('.html' in start_url or 'setlist/' in start_url):
             self.start_urls = [start_url]
             self.logger.info(f"Initialized with direct HTML URL: {start_url}")
@@ -87,7 +83,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
         self.apply_robots_policy()
 
-        # Default to contemporary electronic artists (rotation-aware)
         if not params:
             target_artists = self.load_target_artists()
             artist_batch = self.select_artist_batch(target_artists)
@@ -150,7 +145,7 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         if total == 0:
             return []
 
-        batch_size = int(os.getenv('SETLISTFM_ARTIST_BATCH_SIZE', 3))  # Reduced from 12 to 3 to avoid rate limits
+        batch_size = int(os.getenv('SETLISTFM_ARTIST_BATCH_SIZE', 3))  # See ADR-084: reduced artist and year batch sizes avoid rate limits
         rotation_seed_raw = os.getenv('SETLISTFM_ARTIST_ROTATION')
 
         if rotation_seed_raw is not None:
@@ -180,12 +175,11 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 self.logger.warning("Invalid SETLISTFM_YEAR_RANGE, defaulting to recent years")
 
         current_year = datetime.utcnow().year
-        span = int(os.getenv('SETLISTFM_YEAR_SPAN', 1))  # Reduced from 3 to 1 year to avoid rate limits
+        span = int(os.getenv('SETLISTFM_YEAR_SPAN', 1))
         return [str(current_year - offset) for offset in range(span)]
 
     def apply_robots_policy(self):
         """Apply robots.txt policy with proper error handling and timeout."""
-        # Skip robots.txt check if disabled
         if os.getenv('SKIP_ROBOTS_CHECK', 'false').lower() in ('true', '1', 'yes'):
             self.logger.debug("Skipping robots.txt check (disabled)")
             self.custom_settings['DOWNLOAD_DELAY'] = 0.5
@@ -196,18 +190,15 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         parser = robotparser.RobotFileParser()
 
         try:
-            # Use a very short timeout to prevent blocking
             response = requests.get(robots_url, timeout=1)
             if response.status_code != 200:
                 self.logger.debug("Setlist.fm robots.txt returned status %s", response.status_code)
-                # Use default delay if robots.txt is unavailable
                 self.custom_settings['DOWNLOAD_DELAY'] = 0.5
                 return
             parser.parse(response.text.splitlines())
             delay = parser.crawl_delay(user_agent) or parser.crawl_delay('*')
             if delay:
                 delay = float(delay)
-                # Cap the delay at a reasonable maximum to prevent slowdowns
                 delay = min(delay, 2.0)
                 current_delay = self.custom_settings.get('DOWNLOAD_DELAY', getattr(self, 'download_delay', 0.1))
                 if delay > current_delay:
@@ -257,7 +248,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
     def parse(self, response):
         """Parse search results (supports both API JSON and HTML pages via NLP fallback)"""
-        # Handle rate limiting (HTTP 429)
         if response.status == 429:
             retry_after = response.headers.get('Retry-After', '60')
             try:
@@ -271,10 +261,8 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 f"URL: {response.url}. "
                 f"Scrapy retry middleware will handle this with exponential backoff."
             )
-            # Return nothing - Scrapy's retry middleware will handle this
             return
 
-        # Check if this is an HTML page (not JSON API response)
         content_type = response.headers.get('Content-Type', b'').decode('utf-8').lower()
         if 'text/html' in content_type or response.url.endswith('.html'):
             self.logger.info(
@@ -282,7 +270,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 f"URL: {response.url}"
             )
 
-            # Use NLP fallback to extract tracks from HTML
             if self.enable_nlp_fallback:
                 tracks_data = self.extract_via_nlp_sync(
                     html_or_text=response.text,
@@ -295,20 +282,17 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         f"✅ NLP extraction succeeded: {len(tracks_data)} tracks found from HTML page"
                     )
 
-                    # Convert NLP tracks to Scrapy items and collect for adjacency
-                    # Use dict to store position since TrackItem doesn't support extra fields
+                    # See ADR-084: store track position in dict because legacy TrackItem rejects extra fields
                     track_items_with_position = []
                     for i, track_data in enumerate(tracks_data):
                         track_item = self._create_track_item_from_nlp(track_data, response.url)
                         if track_item:
                             yield track_item
-                            # Store item with position info for adjacency generation
                             track_items_with_position.append({
                                 'item': track_item,
                                 'position': i
                             })
 
-                    # Generate adjacency relationships between tracks in this setlist
                     if len(track_items_with_position) > 1:
                         setlist_name = f"NLP Setlist from {response.url}"
                         for adjacency in self._generate_nlp_track_adjacencies(track_items_with_position, setlist_name, response.url):
@@ -323,27 +307,23 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 )
             return
 
-        # Try JSON parsing (API response)
         try:
             data = json.loads(response.text)
 
-            # Check if response contains rate limit error in JSON
             if data.get('message') == 'Limit Exceeded':
                 self.logger.error(
                     f"🚫 RATE LIMITED by Setlist.fm API (JSON error response). "
                     f"URL: {response.url}. "
                     f"The API key may have exceeded its daily/hourly quota."
                 )
-                # This is a hard limit, not a retry situation
+                # See ADR-084: JSON rate limit response is a hard limit, not retryable
                 raise CloseSpider('api_rate_limit_exceeded')
 
-            # Process each setlist
             for setlist in data.get('setlist', []):
                 setlist_id = setlist.get('id')
                 if self.is_source_processed(setlist_id):
                     continue
 
-                # Create venue item
                 venue_data = setlist.get('venue', {})
                 city_data = venue_data.get('city', {})
 
@@ -357,7 +337,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     'longitude': city_data.get('coords', {}).get('long')
                 }
 
-                # Create event item
                 artist_data = setlist.get('artist', {})
                 event_date = setlist.get('eventDate')
 
@@ -370,7 +349,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                     'artist_name': artist_data.get('name')
                 }
 
-                # Create setlist item
                 setlist_item = SetlistItem()
                 setlist_item['setlist_name'] = f"{artist_data.get('name')} - {event_date} - {venue_data.get('name')}"
                 setlist_item['dj_artist_name'] = artist_data.get('name')
@@ -381,25 +359,21 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
                 yield setlist_item
 
-                # Process tracks in the setlist
                 sets = setlist.get('sets', {}).get('set', [])
                 track_position = 1
-                tracks_data = []  # Collect tracks for adjacency generation
-                track_names = []  # Collect track names for playlist item
+                tracks_data = []
+                track_names = []
 
                 for set_data in sets:
                     for song in set_data.get('song', []):
                         name = song.get('name') or ''
-                        track_names.append(name)  # Collect track name for playlist item
+                        track_names.append(name)
 
-                        # Detect remix/mashup properties
                         is_remix = bool(re.search(r'(remix|edit|mix)\b', name, re.IGNORECASE))
                         is_mashup = bool(re.search(r'\b(vs\.|mashup)\b', name, re.IGNORECASE))
-                        # NOTE: Remix parsing is now handled by enrichment_pipeline._parse_remix_info()
-                        # which uses the sophisticated TrackTitleParser (2025 Best Practice)
-                        remix_type = None  # Will be populated by enrichment pipeline
+                        # See ADR-084: remix parsing is delegated to enrichment_pipeline._parse_remix_info
+                        remix_type = None
 
-                        # Generate deterministic track_id for cross-source deduplication
                         artist_name = artist_data.get('name')
                         track_id = generate_track_id(
                             title=name,
@@ -410,7 +384,7 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         )
 
                         track_item = TrackItem()
-                        track_item['track_id'] = track_id  # Deterministic ID for matching across sources
+                        track_item['track_id'] = track_id
                         track_item['track_name'] = name
                         track_item['is_remix'] = is_remix
                         track_item['is_mashup'] = is_mashup
@@ -418,7 +392,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         track_item['track_type'] = 'Setlist'
                         track_item['remix_type'] = remix_type
 
-                        # Check if it's a cover
                         if song.get('cover'):
                             track_item['is_cover'] = True
 
@@ -426,14 +399,12 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
                         yield track_item
 
-                        # Yield track artist relationship
                         track_artist_item = TrackArtistItem()
                         track_artist_item['track_name'] = name
                         track_artist_item['artist_name'] = artist_data.get('name')
                         track_artist_item['artist_role'] = 'primary'
                         yield track_artist_item
 
-                        # Yield setlist track relationship
                         setlist_track_item = SetlistTrackItem()
                         setlist_track_item['setlist_name'] = setlist_item['setlist_name']
                         setlist_track_item['track_name'] = name
@@ -441,7 +412,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                         setlist_track_item['start_time'] = None
                         yield setlist_track_item
 
-                        # Collect track data for adjacency generation
                         tracks_data.append({
                             'track': {'track_name': name, 'track_id': track_id},
                             'track_order': track_position
@@ -449,21 +419,19 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
                         track_position += 1
 
-                # CRITICAL: Create and yield playlist item FIRST, before adjacencies
+                # See ADR-084: yield playlist item first before adjacencies
                 if track_names:
                     playlist_item = self.create_playlist_item_from_setlist(setlist_item, track_names)
                     if playlist_item:
                         self.logger.info(f"Yielding playlist item: {playlist_item.get('name')} with {len(track_names)} tracks")
                         yield playlist_item
 
-                # Generate track adjacency relationships within THIS setlist only
                 if len(tracks_data) > 1:
                     yield from self.generate_track_adjacencies(tracks_data, setlist_item)
 
                 self.logger.info(f"Processed setlist: {setlist_item['setlist_name']}")
                 self.mark_source_processed(setlist_id)
 
-            # Handle pagination
             total_setlists = data.get('total', 0)
             current_page = data.get('page', 1)
             items_per_page = data.get('itemsPerPage', 20)
@@ -514,27 +482,23 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         setlist_name = setlist_data.get('setlist_name', 'Unknown Setlist')
         setlist_id = f"setlistfm_{hash(setlist_name)}"
 
-        # Sort tracks by their order to ensure proper adjacency
         sorted_tracks = sorted(tracks_data, key=lambda x: x.get('track_order', 0))
 
         adjacency_count = 0
         for i in range(len(sorted_tracks)):
-            for j in range(i + 1, min(i + 4, len(sorted_tracks))):  # Within 3 positions
+            for j in range(i + 1, min(i + 4, len(sorted_tracks))):
                 track_1 = sorted_tracks[i]
                 track_2 = sorted_tracks[j]
 
-                # Calculate distance between tracks
                 distance = abs(track_1.get('track_order', 0) - track_2.get('track_order', 0))
 
-                # Determine transition type based on distance
                 if distance == 1:
                     transition_type = "sequential"
                 elif distance <= 3:
                     transition_type = "close_proximity"
                 else:
-                    continue  # Skip if too far apart
+                    continue
 
-                # Create adjacency item
                 adjacency_item = EnhancedTrackAdjacencyItem(
                     track_1_name=track_1['track']['track_name'],
                     track_1_id=track_1['track'].get('track_id'),
@@ -575,11 +539,10 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         setlist_id = f"setlistfm_nlp_{hash(source_url)}"
         adjacency_count = 0
 
-        # Already sorted by position (enumerate order)
         sorted_tracks = track_items_with_position
 
         for i in range(len(sorted_tracks)):
-            for j in range(i + 1, min(i + 4, len(sorted_tracks))):  # Within 3 positions
+            for j in range(i + 1, min(i + 4, len(sorted_tracks))):
                 track_1_data = sorted_tracks[i]
                 track_2_data = sorted_tracks[j]
 
@@ -590,7 +553,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
 
                 distance = abs(pos_1 - pos_2)
 
-                # Determine transition type
                 if distance == 1:
                     transition_type = "sequential"
                 elif distance <= 3:
@@ -598,7 +560,6 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 else:
                     continue
 
-                # Create adjacency item
                 adjacency_item = EnhancedTrackAdjacencyItem(
                     track_1_name=track_1.get('track_name'),
                     track_1_id=track_1.get('track_id'),
@@ -639,7 +600,7 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 event_name=setlist_item.get('event_name'),
                 event_date=setlist_item.get('set_date'),
                 venue_name=setlist_item.get('venue_name'),
-                tracks=track_names,  # List of track names
+                tracks=track_names,
                 total_tracks=len(track_names) if track_names else 0,
                 description=None,
                 genre_tags=None,
@@ -673,14 +634,11 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
             title = nlp_track.get('title', 'Unknown Track')
             timestamp = nlp_track.get('timestamp')
 
-            # Detect remix/mashup properties
             is_remix = bool(re.search(r'(remix|edit|mix)\b', title, re.IGNORECASE))
             is_mashup = bool(re.search(r'\b(vs\.|mashup)\b', title, re.IGNORECASE))
-            # NOTE: Remix parsing is now handled by enrichment_pipeline._parse_remix_info()
-            # which uses the sophisticated TrackTitleParser (2025 Best Practice)
-            remix_type = None  # Will be populated by enrichment pipeline
+            # See ADR-084: remix parsing is delegated to enrichment_pipeline._parse_remix_info
+            remix_type = None
 
-            # Generate deterministic track_id
             track_id = generate_track_id(
                 title=title,
                 primary_artist=artist_name,
@@ -689,10 +647,9 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
                 remix_type=remix_type
             )
 
-            # Create track item (legacy TrackItem only supports: track_id, track_name, track_url, source_platform)
             track_item = TrackItem()
             track_item['track_id'] = track_id
-            track_item['track_name'] = f"{artist_name} - {title}"  # Combined format
+            track_item['track_name'] = f"{artist_name} - {title}"
             track_item['track_url'] = source_url
             track_item['source_platform'] = 'setlistfm_html_nlp'
 
@@ -717,5 +674,5 @@ class SetlistFmSpider(NLPFallbackSpiderMixin, scrapy.Spider):
         except Exception as exc:
             self.logger.debug("Redis setex failed for Setlist.fm last run tracking: %s", exc)
 
-# Alias for backwards compatibility with imports expecting lowercase 'm'
+# See ADR-084: preserve lowercase alias for backwards-compatible imports
 SetlistfmSpider = SetlistFmSpider

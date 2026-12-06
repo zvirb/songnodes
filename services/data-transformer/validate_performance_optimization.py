@@ -45,7 +45,7 @@ class PerformanceValidator:
                 "source": "1001tracklists",
                 "source_id": f"test_track_{i}_{int(time.time())}",
                 "title": f"Test Track {i}",
-                "artist": f"Test Artist {i % 10}",  # Some duplicate artists for deduplication testing
+                "artist": f"Test Artist {i % 10}",
                 "album": f"Test Album {i % 5}" if i % 3 == 0 else None,
                 "genre": ["House", "Techno", "Trance", "Electronic"][i % 4],
                 "label": f"Test Label {i % 3}" if i % 4 == 0 else None,
@@ -79,7 +79,7 @@ class PerformanceValidator:
                 headers={"Content-Type": "application/json"}
             ) as response:
                 end_time = time.time()
-                response_time = (end_time - start_time) * 1000  # Convert to ms
+                response_time = (end_time - start_time) * 1000
                 
                 if response.status == 200:
                     result = await response.json()
@@ -115,7 +115,6 @@ class PerformanceValidator:
         """Test asynchronous transformation task"""
         tracks = self.generate_test_tracks(batch_size)
         
-        # Submit transformation task
         task_data = {
             "operation": operation,
             "source_data": tracks,
@@ -125,7 +124,6 @@ class PerformanceValidator:
         submit_start = time.time()
         
         try:
-            # Submit task
             async with self.session.post(
                 f"{self.base_url}/transform",
                 json=task_data,
@@ -144,9 +142,8 @@ class PerformanceValidator:
                 if not task_id:
                     return {"success": False, "error": "No task ID returned"}
             
-            # Poll for completion
-            max_wait_time = 60  # 60 seconds max
-            poll_interval = 0.5  # 500ms
+            max_wait_time = 60
+            poll_interval = 0.5
             total_wait_time = 0
             
             while total_wait_time < max_wait_time:
@@ -176,7 +173,6 @@ class PerformanceValidator:
                                 "error": f"Task failed: {task_status.get('error_message', 'Unknown error')}"
                             }
             
-            # Timeout
             return {
                 "success": False,
                 "batch_size": batch_size,
@@ -195,7 +191,6 @@ class PerformanceValidator:
         print("🚀 Starting Data Transformer Performance Validation")
         print("=" * 60)
         
-        # Test different batch sizes
         batch_sizes = [1, 10, 50, 100, 250, 500]
         results = {
             "timestamp": datetime.now().isoformat(),
@@ -205,7 +200,6 @@ class PerformanceValidator:
             "performance_summary": {}
         }
         
-        # Health check
         print("\n📊 Checking service health...")
         health = await self.health_check()
         results["health_check"] = health
@@ -213,7 +207,6 @@ class PerformanceValidator:
         if health.get("performance_status"):
             print(f"Performance Status: {health['performance_status']}")
         
-        # Test direct normalization
         print("\n🔄 Testing Direct Normalization Performance...")
         direct_results = []
         
@@ -231,11 +224,10 @@ class PerformanceValidator:
         
         results["direct_normalization"] = direct_results
         
-        # Test async transformation
         print("\n⚡ Testing Asynchronous Transformation Performance...")
         async_results = []
         
-        for batch_size in [10, 50, 100]:  # Smaller set for async testing
+        for batch_size in [10, 50, 100]:
             print(f"Testing async batch size: {batch_size} tracks...")
             result = await self.test_transformation_task(batch_size)
             async_results.append(result)
@@ -249,7 +241,6 @@ class PerformanceValidator:
         
         results["async_transformation"] = async_results
         
-        # Performance summary
         successful_direct = [r for r in direct_results if r["success"]]
         if successful_direct:
             response_times = [r["response_time_ms"] for r in successful_direct]
@@ -266,7 +257,7 @@ class PerformanceValidator:
                     "max_per_track_ms": max(per_track_times),
                     "avg_per_track_ms": statistics.mean(per_track_times),
                     "max_throughput_tracks_per_sec": max(throughputs),
-                    "performance_target_met": max(response_times) < 200  # Target: <200ms
+                    "performance_target_met": max(response_times) < 200
                 }
             }
             
@@ -277,7 +268,6 @@ class PerformanceValidator:
             print(f"Average Per-Track Time: {statistics.mean(per_track_times):.1f}ms")
             print(f"Maximum Throughput: {max(throughputs):.1f} tracks/sec")
             
-            # Performance assessment
             if max(response_times) < 200:
                 print("✅ PERFORMANCE TARGET MET: All operations under 200ms")
                 print(f"🎯 Improvement from baseline 2,957ms: {((2957 - max(response_times)) / 2957 * 100):.1f}%")
@@ -294,7 +284,6 @@ async def main():
         async with validator:
             results = await validator.run_performance_benchmark()
             
-            # Save results
             results_file = f"performance_validation_{int(time.time())}.json"
             with open(results_file, 'w') as f:
                 json.dump(results, f, indent=2, default=str)

@@ -3,17 +3,12 @@ import { CamelotKey } from '../types/dj';
 import { SN, KeyBadge } from '../lib/songnodes';
 import { KeyCompat } from './ds';
 
-/**
- * HarmonicCompatibility: key verdict between two tracks as a design-system
- * CompatibilityBadge (glyph + words), from SN.compat on standard Camelot codes.
- * Ensures JetBrains Mono rendering for Camelot key notations.
- */
 
 interface HarmonicCompatibilityProps {
   currentKey: CamelotKey | string;
   targetKey: CamelotKey | string;
   showLabel?: boolean;
-  /** Kept for API compatibility; the badge has one size. */
+  // See ADR-090: size prop retained for API compatibility; badge renders fixed size
   size?: 'small' | 'medium' | 'large';
 }
 
@@ -28,7 +23,6 @@ export const HarmonicCompatibility: React.FC<HarmonicCompatibilityProps> = ({
   </span>
 );
 
-// Batch component for showing multiple compatibilities
 interface HarmonicSetProps {
   currentKey: CamelotKey | string;
   tracks: Array<{ id: string; key: CamelotKey | string; name: string }>;

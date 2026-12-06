@@ -33,14 +33,12 @@ import logging
 import os
 import catalog
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Import secrets manager for unified credential management
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -50,7 +48,6 @@ except ImportError as e:
     logger.error(f"❌ Failed to import secrets_manager: {e}")
     logger.warning("Falling back to environment variables")
 
-# Prometheus metrics
 REQUEST_COUNT = Counter('graph_api_requests_total', 'Total API requests', ['method', 'endpoint', 'status'])
 REQUEST_DURATION = Histogram('graph_api_request_duration_seconds', 'Request duration', ['endpoint'])
 ACTIVE_CONNECTIONS = Gauge('graph_api_websocket_connections', 'Active WebSocket connections')
@@ -58,7 +55,6 @@ CACHE_HITS = Counter('graph_api_cache_hits_total', 'Cache hits')
 CACHE_MISSES = Counter('graph_api_cache_misses_total', 'Cache misses')
 DATABASE_QUERY_DURATION = Histogram('graph_api_db_query_duration_seconds', 'Database query duration', ['query_type'])
 
-# Configuration - use secrets_manager if available
 try:
     DATABASE_URL = get_database_url(async_driver=True, use_connection_pool=True)
     redis_config = get_redis_config()
@@ -67,45 +63,39 @@ try:
     REDIS_PASSWORD = redis_config.get('password')
     logger.info(f"✅ Using secrets_manager for database and Redis connection. DATABASE_URL scheme: {DATABASE_URL.split(':')[0]}")
 except NameError:
-    # Fallback: ensure we use asyncpg driver for async SQLAlchemy
     DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql+asyncpg://musicdb_user:musicdb_secure_pass_2024@db-connection-pool:6432/musicdb')
     REDIS_HOST = os.getenv('REDIS_HOST', 'musicdb-redis')
     REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
     REDIS_PASSWORD = os.getenv('REDIS_PASSWORD')
     logger.warning("⚠️ Using fallback config from environment")
 
-# CRITICAL FIX: Ensure asyncpg driver is used regardless of secrets_manager return value
-# The DATABASE_URL from Kubernetes secrets may have postgresql:// scheme, but we MUST use asyncpg
+# See ADR-058: rewrite postgresql:// secret URLs to postgresql+asyncpg:// for async SQLAlchemy
 if DATABASE_URL and not DATABASE_URL.startswith('postgresql+asyncpg://'):
     DATABASE_URL = DATABASE_URL.replace('postgresql://', 'postgresql+asyncpg://')
     DATABASE_URL = DATABASE_URL.replace('postgresql+psycopg2://', 'postgresql+asyncpg://')
     logger.info(f"✅ Fixed DATABASE_URL scheme to use asyncpg driver: {DATABASE_URL.split('@')[1].split('/')[0] if '@' in DATABASE_URL else 'unknown'}")
-CACHE_TTL = int(os.getenv('CACHE_TTL', 300))  # 5 minutes
+CACHE_TTL = int(os.getenv('CACHE_TTL', 300))
 MAX_CONNECTIONS = int(os.getenv('MAX_CONNECTIONS', 1000))
 
-# Database engine with 2025 best practices for memory leak prevention
 engine = create_async_engine(
     DATABASE_URL,
-    pool_size=15,  # Reduced from 20 to prevent overflow
-    max_overflow=15,  # Reduced from 30 to prevent excessive connections
-    pool_pre_ping=True,  # Validate connections before use (REQUIRED)
-    pool_recycle=3600,  # Recycle connections after 1 hour (REQUIRED)
-    pool_timeout=30,  # 30 second timeout for getting connection from pool
-    pool_reset_on_return='commit',  # Reset connection state on return
+    pool_size=15,
+    max_overflow=15,
+    pool_pre_ping=True,
+    pool_recycle=3600,
+    pool_timeout=30,
+    pool_reset_on_return='commit',
     echo=False,
-    # 2025 best practices: connection-level timeouts and settings
     connect_args={
-        "command_timeout": 30  # 30 second query timeout
+        "command_timeout": 30
     }
 )
 
 async_session = async_sessionmaker(engine, expire_on_commit=False)
 
-# Redis connection pool (2025 best practices)
 redis_pool = None
 redis_connection_pool = None
 
-# WebSocket connection manager with 2025 memory leak prevention
 class ConnectionManager:
     def __init__(self, max_connections_per_room=100, max_total_connections=1000):
         self.active_connections: Dict[str, set] = {}
@@ -116,7 +106,6 @@ class ConnectionManager:
         self.cleanup_task = None
     
     async def connect(self, websocket: WebSocket, room_id: str):
-        # 2025 best practice: enforce connection limits to prevent memory exhaustion
         if self.total_connections >= self.max_total_connections:
             await websocket.close(code=1013, reason="Server overloaded")
             logger.warning(f"Connection rejected: total connections limit reached ({self.max_total_connections})")
@@ -142,7 +131,6 @@ class ConnectionManager:
         ACTIVE_CONNECTIONS.inc()
         logger.info(f"Client connected to room {room_id} (total: {self.total_connections})")
 
-        # Start cleanup task if not already running
         if self.cleanup_task is None:
             self.cleanup_task = asyncio.create_task(self._periodic_cleanup())
 
@@ -157,7 +145,7 @@ class ConnectionManager:
                 if not self.active_connections[room_id]:
                     del self.active_connections[room_id]
             del self.connection_metadata[websocket]
-            self.total_connections = max(0, self.total_connections - 1)  # Prevent negative values
+            self.total_connections = max(0, self.total_connections - 1)
             ACTIVE_CONNECTIONS.dec()
             logger.info(f"Client disconnected from room {room_id} (total: {self.total_connections})")
 
@@ -165,16 +153,14 @@ class ConnectionManager:
         """2025 best practice: periodic cleanup of stale connections to prevent memory leaks"""
         while True:
             try:
-                await asyncio.sleep(300)  # Run cleanup every 5 minutes
+                await asyncio.sleep(300)
                 current_time = time.time()
                 stale_connections = []
 
-                # Find stale connections (idle > 30 minutes)
                 for websocket, metadata in self.connection_metadata.items():
-                    if current_time - metadata.get('last_activity', 0) > 1800:  # 30 minutes
+                    if current_time - metadata.get('last_activity', 0) > 1800:
                         stale_connections.append(websocket)
 
-                # Clean up stale connections
                 for websocket in stale_connections:
                     try:
                         await websocket.close(code=1001, reason="Connection idle timeout")
@@ -182,7 +168,6 @@ class ConnectionManager:
                         logger.info("Cleaned up stale WebSocket connection")
                     except Exception as e:
                         logger.error(f"Error cleaning up stale connection: {e}")
-                        # Force cleanup even if close fails
                         self.disconnect(websocket)
 
                 if stale_connections:
@@ -216,13 +201,12 @@ class ConnectionManager:
                     logger.error(f"Error broadcasting to connection: {e}")
                     dead_connections.append(connection)
             
-            # Clean up dead connections
             for conn in dead_connections:
                 self.disconnect(conn)
     
     async def _send_compressed_message(self, websocket: WebSocket, data: dict):
         message = json.dumps(data).encode('utf-8')
-        if len(message) > 1024:  # Compress large messages
+        if len(message) > 1024:
             compressed = gzip.compress(message)
             await websocket.send_bytes(compressed)
         else:
@@ -230,14 +214,13 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 
-# Circuit breaker implementation
 class CircuitBreaker:
     def __init__(self, failure_threshold=5, timeout=60):
         self.failure_threshold = failure_threshold
         self.timeout = timeout
         self.failure_count = 0
         self.last_failure_time = None
-        self.state = 'CLOSED'  # CLOSED, OPEN, HALF_OPEN
+        self.state = 'CLOSED'
     
     async def call(self, func, *args, **kwargs):
         if self.state == 'OPEN':
@@ -266,7 +249,6 @@ class CircuitBreaker:
 
 db_circuit_breaker = CircuitBreaker()
 
-# Pydantic models
 class NodePosition(BaseModel):
     x: float = Field(..., description="X coordinate")
     y: float = Field(..., description="Y coordinate")
@@ -323,7 +305,6 @@ class GraphQuery(BaseModel):
     max_nodes: int = Field(default=100, ge=1, le=1000, description="Maximum nodes to return")
     filters: Dict[str, Any] = Field(default_factory=dict, description="Query filters")
 
-# Caching utilities
 def generate_cache_key(func_name: str, *args, **kwargs) -> str:
     """Generate a consistent cache key for function calls."""
     key_data = f'{func_name}:{args}:{sorted(kwargs.items())}'
@@ -336,7 +317,6 @@ def cache_result(ttl: int = CACHE_TTL):
             cache_key = generate_cache_key(func.__name__, *args, **kwargs)
             
             try:
-                # Try cache first
                 cached = await redis_pool.get(cache_key)
                 if cached:
                     CACHE_HITS.inc()
@@ -344,23 +324,19 @@ def cache_result(ttl: int = CACHE_TTL):
                 
                 CACHE_MISSES.inc()
                 
-                # Execute function
                 result = await func(*args, **kwargs)
                 
-                # Cache result
                 await redis_pool.setex(
                     cache_key, ttl, json.dumps(result, default=str)
                 )
                 return result
             except Exception as e:
                 logger.error(f"Cache error: {e}")
-                # Fallback to direct execution
                 return await func(*args, **kwargs)
         
         return wrapper
     return decorator
 
-# Database operations
 async def get_db_session():
     """Get database session with connection management."""
     async with async_session() as session:
@@ -386,7 +362,7 @@ def highlight_text(text: str, query: str) -> str:
 async def get_search_suggestions(query: str, session) -> List[str]:
     """Get search suggestions based on query."""
     try:
-        # Use simpler approach without pg_trgm extension
+        # See ADR-058: keep suggestion query free of pg_trgm extension dependency
         suggestion_query = text("""
             SELECT DISTINCT t.title
             FROM musicdb.tracks t
@@ -412,43 +388,11 @@ async def bulk_insert_nodes(nodes_data: List[Dict[str, Any]]) -> int:
     NOTE: This function is disabled as our architecture uses dynamic views (graph_nodes)
     instead of static node tables. Nodes are generated automatically from songs and artists.
     """
-    # Disabled - nodes are generated dynamically from graph_nodes view
+    # See ADR-058: bulk_insert_nodes is a no-op because nodes come from graph_nodes view
     logger.warning("bulk_insert_nodes called but disabled - using dynamic graph_nodes view")
     return 0
 
-    # COMMENTED OUT - Original implementation incompatible with view-based architecture
-    # with DATABASE_QUERY_DURATION.labels(query_type='bulk_insert').time():
-    #     async with async_session() as session:
-    #         try:
-    #             # Use direct SQL for better compatibility
-    #             inserted_count = 0
-    #             for node in nodes_data:
-    #                 query = text("""
-    #                     INSERT INTO musicdb.nodes (track_id, x_position, y_position, metadata)
-    #                     VALUES (:track_id, :x_position, :y_position, :metadata)
-    #                     ON CONFLICT (track_id) DO UPDATE SET
-    #                         x_position = EXCLUDED.x_position,
-    #                         y_position = EXCLUDED.y_position,
-    #                         metadata = EXCLUDED.metadata,
-    #                         updated_at = NOW()
-    #                 """)
-    #                 await session.execute(query, {
-    #                     "track_id": node.get('track_id'),
-    #                     "x_position": node.get('x', 0),
-    #                     "y_position": node.get('y', 0),
-    #                     "metadata": json.dumps(node.get('metadata', {}))
-    #                 })
-    #                 inserted_count += 1
-    #
-    #             await session.commit()
-    #             return inserted_count
-    #
-    #         except Exception as e:
-    #             await session.rollback()
-    #             logger.error(f"Database error in bulk_insert_nodes: {e}")
-    #             raise HTTPException(status_code=500, detail="Bulk insert failed")
 
-# Background task processing
 async def process_node_batch(nodes: List[Dict[str, Any]], batch_id: str):
     """Process node batch in background."""
     try:
@@ -476,13 +420,10 @@ async def update_batch_status(batch_id: str, status: str, result: Any):
     except Exception as e:
         logger.error(f"Failed to update batch status: {e}")
 
-# Application lifecycle
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup with 2025 best practices
     global redis_pool, redis_connection_pool
 
-    # Create async Redis connection pool (2025 best practice for memory leak prevention)
     redis_connection_pool = redis.ConnectionPool(
         host=REDIS_HOST,
         port=REDIS_PORT,
@@ -492,17 +433,14 @@ async def lifespan(app: FastAPI):
     )
     redis_pool = redis.Redis(connection_pool=redis_connection_pool)
 
-    # Test database connection
     async with async_session() as session:
         await session.execute(text("SELECT 1"))
 
-    # Test Redis connection
     await redis_pool.ping()
 
     logger.info("Graph Visualization API started successfully with enhanced 2025 configuration")
     yield
 
-    # Shutdown with proper cleanup
     if redis_pool:
         await redis_pool.aclose()
     if redis_connection_pool:
@@ -510,7 +448,6 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
     logger.info("Graph Visualization API shutdown complete")
 
-# FastAPI application
 app = FastAPI(
     title="Graph Visualization API",
     description="High-performance API for song relationship visualization",
@@ -518,8 +455,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Middleware - CORS configurable for security
-# ✅ FIX: Allow both localhost and 127.0.0.1 origins for browser compatibility
+# See ADR-058: include both localhost and 127.0.0.1 in default CORS origins
 CORS_ALLOWED_ORIGINS = os.getenv(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:3006,http://127.0.0.1:3006,http://localhost:3000,http://127.0.0.1:3000'
@@ -534,7 +470,6 @@ app.add_middleware(
 
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# Request middleware for metrics
 @app.middleware("http")
 async def metrics_middleware(request: Request, call_next):
     start_time = time.time()
@@ -551,7 +486,6 @@ async def metrics_middleware(request: Request, call_next):
     
     return response
 
-# API Routes
 @app.get("/api/graph/nodes")
 async def get_nodes(
     limit: int = Query(5000, ge=1, le=15000), offset: int = Query(0, ge=0),
@@ -583,7 +517,7 @@ async def get_graph_data(
     the anchor (`center`, else the most-linked track) and the tracks within `steps` links, at most `max`,
     strongest link first, without reading the rest of the library."""
     async with async_session() as session:
-        # Counts, selected nodes, and induced edges share one PostgreSQL snapshot.
+        # See ADR-058: use REPEATABLE READ so counts, nodes, and induced edges share one snapshot
         await session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         if view == 'neighbourhood':
             return await catalog.neighbourhood(session, center, steps, max_tracks)
@@ -637,7 +571,6 @@ async def test_nodes():
             result = await session.execute(query)
             count = result.scalar()
 
-            # Get sample data
             query2 = text("SELECT * FROM graph_nodes WHERE node_type = 'song' LIMIT 3")
             result2 = await session.execute(query2)
             sample_data = [dict(row._mapping) for row in result2]
@@ -650,9 +583,6 @@ async def test_nodes():
         logger.error(f"Test endpoint error: {e}")
         return {"error": str(e)}
 
-# =============================================================================
-# Container-Aware Memory Monitoring
-# =============================================================================
 
 def get_container_memory_usage() -> float:
     """
@@ -668,7 +598,6 @@ def get_container_memory_usage() -> float:
     from pathlib import Path
 
     try:
-        # Try cgroup v2 first (newer Docker versions)
         memory_current = Path("/sys/fs/cgroup/memory.current")
         memory_max = Path("/sys/fs/cgroup/memory.max")
 
@@ -682,7 +611,6 @@ def get_container_memory_usage() -> float:
         pass
 
     try:
-        # Fall back to cgroup v1 (older Docker versions)
         usage_file = Path("/sys/fs/cgroup/memory/memory.usage_in_bytes")
         limit_file = Path("/sys/fs/cgroup/memory/memory.limit_in_bytes")
 
@@ -690,14 +618,12 @@ def get_container_memory_usage() -> float:
             current = int(usage_file.read_text().strip())
             limit = int(limit_file.read_text().strip())
 
-            # Sanity check: limit shouldn't be absurdly high
-            # (some systems report very large limits for "unlimited")
-            if limit < (1024 ** 4):  # Less than 1TB = reasonable limit
+            # See ADR-058: ignore cgroup v1 unlimited sentinel values (>= 1 TiB)
+            if limit < (1024 ** 4):
                 return (current / limit) * 100
     except (FileNotFoundError, ValueError, PermissionError):
         pass
 
-    # Not in container or cgroup unavailable, fall back to host memory
     import psutil
     return psutil.virtual_memory().percent
 
@@ -718,7 +644,6 @@ async def health_check():
     try:
         import psutil
 
-        # Check database pool usage
         try:
             pool = engine.pool
             pool_size = pool.size()
@@ -731,10 +656,8 @@ async def health_check():
                     detail=f"Database pool exhausted: {pool_usage:.1%} usage (threshold: 80%)"
                 )
         except AttributeError:
-            # Pool doesn't have expected attributes
             pool_usage = 0
 
-        # Check container memory (cgroup-aware)
         memory_percent = get_container_memory_usage()
         if memory_percent > 85:
             raise HTTPException(
@@ -742,7 +665,6 @@ async def health_check():
                 detail=f"Memory usage critical: {memory_percent:.1f}% (threshold: 85%)"
             )
 
-        # Test database connectivity
         db_connected = False
         try:
             async with async_session() as session:
@@ -751,7 +673,6 @@ async def health_check():
         except Exception as db_error:
             logger.error(f"Database health check failed: {db_error}")
 
-        # Test Redis connectivity
         redis_connected = False
         try:
             await redis_pool.ping()
@@ -785,7 +706,6 @@ async def health_check():
             }
         }
     except HTTPException:
-        # Re-raise 503 errors
         raise
     except Exception as e:
         logger.error(f"Health check failed: {e}")
@@ -799,7 +719,6 @@ async def metrics():
     """Prometheus metrics endpoint."""
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
-# ----- User Setlists API -----
 class UserSetlist(BaseModel):
     name: str
     track_ids: List[str]
@@ -846,26 +765,24 @@ async def create_user_setlist(payload: UserSetlist):
 async def get_visualization_graph(query: GraphQuery):
     """Get graph data for visualization."""
     try:
-        # Get nodes
         nodes_result = await db_circuit_breaker.call(
             get_graph_nodes,
             query.center_node_id,
             query.max_depth,
             query.max_nodes,
             query.filters,
-            query.max_nodes,  # limit
-            0  # offset
+            query.max_nodes,
+            0
         )
 
         nodes = nodes_result['nodes']
 
-        # Get edges for the nodes
         node_ids = [node['id'] for node in nodes]
         edges_result = await db_circuit_breaker.call(
             get_graph_edges,
             node_ids,
-            1000,  # limit
-            0      # offset
+            1000,
+            0
         )
         edges = edges_result['edges']
         
@@ -911,31 +828,26 @@ async def get_batch_status(batch_id: str):
     except json.JSONDecodeError:
         raise HTTPException(status_code=500, detail="Invalid batch status data")
 
-# WebSocket endpoint for real-time updates
 @app.websocket("/api/graph/ws/{room_id}")
 async def websocket_endpoint(websocket: WebSocket, room_id: str):
     """WebSocket endpoint for real-time graph collaboration with 2025 memory leak prevention."""
     connection_successful = await manager.connect(websocket, room_id)
     if not connection_successful:
-        return  # Connection was rejected due to limits
+        return
 
     try:
         while True:
             data = await websocket.receive_json()
 
-            # 2025 best practice: update activity tracking for memory leak prevention
             manager.update_activity(websocket)
 
-            # Handle different message types
             if data.get('type') == 'graph_update':
-                # Broadcast graph updates to room
                 await manager.broadcast_to_room(room_id, {
                     'type': 'graph_update',
                     'data': data.get('data'),
                     'timestamp': datetime.utcnow().isoformat()
                 })
             elif data.get('type') == 'cursor_position':
-                # Broadcast cursor position to room
                 await manager.broadcast_to_room(room_id, {
                     'type': 'cursor_position',
                     'user_id': data.get('user_id'),
@@ -943,7 +855,6 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str):
                     'timestamp': datetime.utcnow().isoformat()
                 })
             elif data.get('type') == 'ping':
-                # Handle ping for keepalive
                 await manager.send_personal_message({'type': 'pong'}, websocket)
 
     except WebSocketDisconnect:
@@ -953,7 +864,6 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str):
         logger.error(f"WebSocket error in room {room_id}: {e}")
         manager.disconnect(websocket)
     finally:
-        # 2025 best practice: ensure cleanup in finally block
         try:
             manager.disconnect(websocket)
         except Exception as cleanup_error:
@@ -965,7 +875,7 @@ async def get_node_neighborhood(node_id: str, radius: int = Query(1, ge=1, le=2)
         data = await catalog.graph(session, limit=150, center=node_id, depth=radius)
     if not data['nodes']:
         raise HTTPException(status_code=404, detail="Node not found")
-    # Preserve the detail-modal envelope and nested track contract.
+    # See ADR-058: preserve detail-modal envelope and nested track response shape
     for node in data['nodes']:
         node.update(name=node['title'], label=node['title'], type='track', track={
             'id': node['track_id'], 'name': node['title'], 'artist': node['artist'],
@@ -984,7 +894,6 @@ async def get_combined_graph_data(limit: int = Query(5000, ge=1, le=15000)):
 if __name__ == "__main__":
     import sys
 
-    # Validate secrets before starting service
     if not validate_secrets():
         logger.error("❌ Required secrets missing - exiting")
         sys.exit(1)
@@ -998,5 +907,3 @@ if __name__ == "__main__":
         loop="uvloop",
         access_log=True
     )
-# Cache bust: 1758790368
-# Cache bust: 1758790461

@@ -65,7 +65,7 @@ class ServiceValidator:
     async def validate_graph_query_endpoint(self) -> Dict[str, Any]:
         """Validate graph query endpoint against existing data."""
         query_data = {
-            "center_node_id": None,  # Query all nodes
+            "center_node_id": None,
             "max_depth": 3,
             "max_nodes": 50,
             "filters": {}
@@ -78,7 +78,6 @@ class ServiceValidator:
             ) as response:
                 data = await response.json()
                 
-                # Check response structure
                 has_nodes = 'nodes' in data
                 has_edges = 'edges' in data
                 has_metadata = 'metadata' in data
@@ -158,12 +157,12 @@ class ServiceValidator:
                     await response.json()
                     end_time = time.time()
                     if response.status == 200:
-                        times.append((end_time - start_time) * 1000)  # Convert to ms
+                        times.append((end_time - start_time) * 1000)
             
             if times:
                 avg_time = sum(times) / len(times)
                 max_time = max(times)
-                meets_target = avg_time < 100  # Target <100ms average
+                meets_target = avg_time < 100
                 
                 return {
                     'test': 'Performance Validation',
@@ -198,7 +197,6 @@ class ServiceValidator:
         
         results = await asyncio.gather(*validations, return_exceptions=True)
         
-        # Convert exceptions to error results
         processed_results = []
         for i, result in enumerate(results):
             if isinstance(result, Exception):
@@ -230,7 +228,6 @@ class ServiceValidator:
             
             if passed:
                 passed_count += 1
-                # Print additional details for successful tests
                 if 'response_structure' in result:
                     structure = result['response_structure']
                     print(f"  - Nodes returned: {structure.get('node_count', 0)}")
@@ -243,13 +240,11 @@ class ServiceValidator:
                 if 'status_code' in result:
                     print(f"  - Status code: {result['status_code']}")
             else:
-                # Print error details for failed tests
                 if 'error' in result:
                     print(f"  - Error: {result['error']}")
                 if 'status_code' in result:
                     print(f"  - Status code: {result['status_code']}")
         
-        # Overall summary
         print(f"\n" + "="*70)
         print(f"SUMMARY: {passed_count}/{total_count} tests passed")
         

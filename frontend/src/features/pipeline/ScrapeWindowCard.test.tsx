@@ -26,7 +26,6 @@ const type = (name: string, d: string, m: string, y: string) => {
   fireEvent.change(g.getByLabelText('Year'), { target: { value: y } });
 };
 const saveBtn = () => screen.getByRole('button', { name: 'Save window' });
-/** The JSON body of the n-th fetch call. */
 const sent = (n: number): unknown => { const b = fetchMock.mock.calls[n][1]?.body; return typeof b === 'string' ? JSON.parse(b) : b; };
 
 let fetchMock: ReturnType<typeof vi.fn<(url: string, init?: RequestInit) => Promise<unknown>>>;

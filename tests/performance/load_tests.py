@@ -73,7 +73,7 @@ class ScraperOrchestratorUser(FastHttpUser):
                 if response.status_code == 200:
                     response.success()
                 elif response.status_code == 404:
-                    # Task might have been processed and cleaned up
+                    # See ADR-014: 404 on task status counts as success because tasks may already be cleaned up
                     response.success()
                 else:
                     response.failure(f"Task status failed: {response.status_code}")
@@ -128,7 +128,7 @@ class APIGatewayUser(FastHttpUser):
         }
         
         with self.client.get("/api/v1/tracks", params=params, catch_response=True) as response:
-            if response.status_code in [200, 401]:  # 401 is acceptable (auth required)
+            if response.status_code in [200, 401]:  # See ADR-014: 401 counts as success in unauthenticated load probe
                 response.success()
             else:
                 response.failure(f"Tracks API failed: {response.status_code}")
@@ -144,7 +144,7 @@ class APIGatewayUser(FastHttpUser):
         }
         
         with self.client.get("/api/v1/search", params=params, catch_response=True) as response:
-            if response.status_code in [200, 400, 401]:  # Various acceptable responses
+            if response.status_code in [200, 400, 401]:
                 response.success()
             else:
                 response.failure(f"Search API failed: {response.status_code}")
@@ -186,10 +186,10 @@ class RESTAPIUser(FastHttpUser):
         
         start_time = time.time()
         with self.client.get("/api/v1/tracks", params=params, catch_response=True) as response:
-            response_time = (time.time() - start_time) * 1000  # Convert to ms
+            response_time = (time.time() - start_time) * 1000
             
             if response.status_code in [200, 401]:
-                if response_time < 100:  # Target: <100ms response time
+                if response_time < 100:
                     response.success()
                 else:
                     response.failure(f"Response too slow: {response_time:.2f}ms")
@@ -247,7 +247,7 @@ class RESTAPIUser(FastHttpUser):
 class HighThroughputScenario(FastHttpUser):
     """High throughput scenario to test 20,000+ tracks/hour processing."""
     
-    wait_time = between(0.1, 0.5)  # Very aggressive timing
+    wait_time = between(0.1, 0.5)
     host = "http://localhost:8001"
     
     def __init__(self, *args, **kwargs):
@@ -260,7 +260,6 @@ class HighThroughputScenario(FastHttpUser):
         """Submit high priority scraping tasks rapidly."""
         scrapers = ["1001tracklists", "mixesdb", "setlistfm"]
         
-        # Simulate real tracklist URLs
         urls = [
             f"https://www.1001tracklists.com/tracklist/test_{random.randint(1, 10000)}.html",
             f"https://mixesdb.com/test/mix_{random.randint(1, 5000)}",
@@ -272,7 +271,7 @@ class HighThroughputScenario(FastHttpUser):
             "url": random.choice(urls),
             "priority": "high",
             "params": {
-                "expected_tracks": random.randint(20, 100),  # Tracks per setlist
+                "expected_tracks": random.randint(20, 100),
                 "timestamp": datetime.now().isoformat()
             }
         }
@@ -284,14 +283,13 @@ class HighThroughputScenario(FastHttpUser):
             if response.status_code == 200:
                 self.tracks_processed += task_data["params"]["expected_tracks"]
                 
-                # Check if we're meeting throughput target
                 elapsed_hours = (time.time() - self.start_time) / 3600
                 if elapsed_hours > 0:
                     current_rate = self.tracks_processed / elapsed_hours
                     
-                    if current_rate >= 20000:  # 20,000+ tracks/hour target
+                    if current_rate >= 20000:
                         response.success()
-                    elif submit_time < 50:  # At least fast submission
+                    elif submit_time < 50:
                         response.success()
                     else:
                         response.failure(f"Below target rate: {current_rate:.0f} tracks/hour")
@@ -301,20 +299,16 @@ class HighThroughputScenario(FastHttpUser):
                 response.failure(f"Task submission failed: {response.status_code}")
 
 
-# Event listeners for custom metrics
 @events.request.add_listener
 def track_performance_metrics(request_type, name, response_time, response_length, exception, **kwargs):
     """Track custom performance metrics."""
     if exception:
         return
     
-    # Track API response times
-    if response_time > 100:  # Log slow responses
+    if response_time > 100:
         print(f"SLOW REQUEST: {request_type} {name} took {response_time:.2f}ms")
     
-    # Track throughput for specific endpoints
     if "/tasks/submit" in name:
-        # This could be logged to a metrics system
         pass
 
 
@@ -339,7 +333,6 @@ def on_test_stop(environment, **kwargs):
     print("PERFORMANCE TEST RESULTS")
     print("="*50)
     
-    # Overall statistics
     print(f"Total requests: {stats.total.num_requests}")
     print(f"Failed requests: {stats.total.num_failures}")
     print(f"Error rate: {(stats.total.num_failures / stats.total.num_requests * 100):.2f}%")
@@ -347,7 +340,6 @@ def on_test_stop(environment, **kwargs):
     print(f"95th percentile: {stats.total.get_response_time_percentile(0.95):.2f}ms")
     print(f"Requests per second: {stats.total.current_rps:.2f}")
     
-    # Performance targets validation
     print("\nPERFORMANCE TARGET VALIDATION:")
     
     error_rate = stats.total.num_failures / stats.total.num_requests * 100
@@ -380,7 +372,7 @@ def on_test_stop(environment, **kwargs):
 class StressTestScenario(FastHttpUser):
     """Stress test scenario to find breaking points."""
     
-    wait_time = between(0.1, 0.3)  # Very aggressive
+    wait_time = between(0.1, 0.3)
     host = "http://localhost:8001"
     
     @task
@@ -394,13 +386,12 @@ class StressTestScenario(FastHttpUser):
         }
         
         with self.client.post("/tasks/submit", json=task_data, catch_response=True) as response:
-            if response.status_code in [200, 429]:  # 429 = rate limited
+            if response.status_code in [200, 429]:  # See ADR-014: 429 counts as success when probing rate-limit handling
                 response.success()
             else:
                 response.failure(f"Stress test failed: {response.status_code}")
 
 
-# Custom load test shapes for specific scenarios
 class ThroughputTestShape:
     """Custom load shape to test throughput gradually."""
     
@@ -408,17 +399,12 @@ class ThroughputTestShape:
         run_time = self.get_run_time()
         
         if run_time < 60:
-            # Ramp up to 50 users in first minute
             return (round(run_time * 50 / 60), 2)
         elif run_time < 180:
-            # Hold at 50 users for 2 minutes
             return (50, 2)
         elif run_time < 240:
-            # Ramp up to 100 users
             return (round(50 + (run_time - 180) * 50 / 60), 3)
         elif run_time < 420:
-            # Hold at 100 users for 3 minutes
             return (100, 3)
         else:
-            # Test complete
             return None

@@ -3,7 +3,7 @@ import os
 import pytest
 import sys
 
-# Ensure modules in root can be imported correctly without relying on PYTHONPATH trickery during CI
+# See ADR-001: keep repo-root sys.path bootstrap independent of PYTHONPATH
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 from contracts.normalise import combined_lookup as songnodes_lookup

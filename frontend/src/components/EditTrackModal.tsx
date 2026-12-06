@@ -17,7 +17,6 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
   onClose,
   onSave
 }) => {
-  // Extract track data from either node or track prop
   const initialTrack = track || (node ? {
     id: node.track?.id || node.id,
     name: node.track?.name || node.title || node.label || '',
@@ -27,7 +26,6 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
     genre: node.track?.genre || node.genre,
   } as Track : null);
 
-  // Form state
   const [formData, setFormData] = useState({
     artist: initialTrack?.artist || '',
     title: initialTrack?.name || initialTrack?.title || '',
@@ -40,7 +38,6 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // Validation
   const isValid = formData.artist.trim().length > 0 && formData.title.trim().length > 0;
 
   const handleSave = async () => {
@@ -53,7 +50,6 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
     setError(null);
 
     try {
-      // Call API to update track
       const response = await fetch(`${API_BASE_URL}/api/tracks/${initialTrack.id}`, {
         method: 'PATCH',
         headers: {
@@ -73,10 +69,8 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
         throw new Error(errorData.detail || `Failed to update track: ${response.statusText}`);
       }
 
-      // Show success message
       setSuccess(true);
 
-      // Call onSave callback if provided
       if (onSave) {
         onSave({
           ...initialTrack,
@@ -89,10 +83,8 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
         });
       }
 
-      // Close modal after short delay
       setTimeout(() => {
         onClose();
-        // Trigger a graph refresh
         window.dispatchEvent(new CustomEvent('refreshGraph'));
       }, 1000);
 

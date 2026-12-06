@@ -24,7 +24,6 @@ def find_pivots(
     if not tracks:
         return set()
 
-    # Calculate the degree of each node (number of incoming and outgoing edges)
     in_degree = defaultdict(int)
     out_degree = defaultdict(int)
     for from_id, neighbors in adjacency.items():
@@ -36,15 +35,12 @@ def find_pivots(
         track.id: in_degree[track.id] + out_degree[track.id] for track in tracks
     }
 
-    # Sort nodes by degree in descending order
     sorted_nodes = sorted(
         node_degrees.items(), key=lambda item: item[1], reverse=True
     )
 
-    # Select the top N nodes as pivots
     pivots = {node_id for node_id, degree in sorted_nodes[:num_pivots]}
 
-    # Ensure start, end, and waypoint tracks are always included as pivots
     initial_nodes = {start_id} | waypoint_ids
     if end_id:
         initial_nodes.add(end_id)

@@ -4,9 +4,6 @@ import { SN } from '../lib/songnodes';
 import { Dialog, ConfirmDialog, Tabs, TabPanel, SegmentedControl, OverflowMenu, EmptyPanel, LoadingPanel, showToast } from './ds';
 import './ArtistAttributionManager.css';
 
-// ============================================================================
-// TypeScript Interfaces
-// ============================================================================
 
 interface TrackWithoutArtist {
     track_id: string;
@@ -37,50 +34,37 @@ interface DirtyArtist {
     pattern_type: string;
 }
 
-// ============================================================================
-// Main Component
-// ============================================================================
 
 interface ArtistAttributionManagerProps {
     onClose: () => void;
 }
 
 export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> = ({ onClose }) => {
-    // Tab state
     const [activeTab, setActiveTab] = useState<'missing' | 'dirty'>('missing');
 
-    // State for tracks missing artists
     const [tracks, setTracks] = useState<TrackWithoutArtist[]>([]);
     const [selectedTrack, setSelectedTrack] = useState<TrackWithoutArtist | null>(null);
     const [selectedTracks, setSelectedTracks] = useState<Set<string>>(new Set());
 
-    // State for dirty artists
     const [dirtyArtists, setDirtyArtists] = useState<DirtyArtist[]>([]);
     const [selectedDirtyArtist, setSelectedDirtyArtist] = useState<DirtyArtist | null>(null);
 
-    // State for artist search
     const [searchQuery, setSearchQuery] = useState('');
     const [artistResults, setArtistResults] = useState<ArtistSearchResult[]>([]);
     const [selectedArtist, setSelectedArtist] = useState<ArtistSearchResult | null>(null);
 
-    // State for new artist creation
     const [showCreateArtist, setShowCreateArtist] = useState(false);
     const [newArtistName, setNewArtistName] = useState('');
 
-    // UI state
     const [loading, setLoading] = useState(true);
     const [searching, setSearching] = useState(false);
     const [assigning, setAssigning] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Pagination
     const [page, setPage] = useState(0);
     const [sortBy, setSortBy] = useState<'importance' | 'alphabetical'>('importance');
     const ITEMS_PER_PAGE = 50;
 
-    // ============================================================================
-    // Data Fetching
-    // ============================================================================
 
     const fetchTracks = useCallback(async () => {
         setLoading(true);
@@ -158,9 +142,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
         }
     }, [page]);
 
-    // ============================================================================
-    // Artist Assignment
-    // ============================================================================
 
     const assignArtistToTrack = async (trackId: string, artistId: string, artistName: string) => {
         setAssigning(true);
@@ -180,7 +161,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
             });
 
             if (response.status === 202) {
-                // Accepted async job
             } else if (!response.ok) {
                 const errorText = await response.text();
                 try {
@@ -248,9 +228,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
         setAssigning(false);
     };
 
-    // ============================================================================
-    // Artist Creation
-    // ============================================================================
 
     const createArtist = async () => {
         if (newArtistName.trim().length < 2) {
@@ -302,9 +279,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
         }
     };
 
-    // ============================================================================
-    // Dirty Artist Correction
-    // ============================================================================
 
     const applyCleanName = async (dirtyArtist: DirtyArtist) => {
         setAssigning(true);
@@ -367,9 +341,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
         }
     };
 
-    // ============================================================================
-    // Effects
-    // ============================================================================
 
     useEffect(() => {
         if (activeTab === 'missing') {
@@ -391,9 +362,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
         return () => clearTimeout(debounce);
     }, [searchQuery, searchArtists]);
 
-    // ============================================================================
-    // Render Helpers
-    // ============================================================================
 
     const toggleTrackSelection = (trackId: string) => {
         const newSelection = new Set(selectedTracks);
@@ -418,9 +386,6 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
         return track.playlist_count + track.adjacency_count;
     };
 
-    // ============================================================================
-    // Render
-    // ============================================================================
 
     const noTarget = !selectedTrack && selectedTracks.size === 0;
     const pager = (count: number) => (

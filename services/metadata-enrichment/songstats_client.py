@@ -52,14 +52,11 @@ class TrackContext:
     isrc: Optional[str]
     label: Optional[str]
 
-    # DJ Support data
     dj_supports: List[DJSupport]
     total_dj_plays: int
 
-    # Chart data
     chart_entries: List[Dict[str, Any]]
 
-    # Playlist data
     playlist_adds: List[Dict[str, Any]]
 
 
@@ -128,7 +125,6 @@ class SongstatsClient:
                 response.raise_for_status()
                 data = response.json()
 
-                # Parse DJ supports from 1001Tracklists
                 dj_supports = self._parse_dj_supports(data.get('dj_supports', []))
 
                 context = TrackContext(
@@ -179,7 +175,6 @@ class SongstatsClient:
             TrackContext for best match, or None if not found
         """
         try:
-            # Build search query
             params = {'q': track_title}
             if artist_name:
                 params['artist'] = artist_name
@@ -200,18 +195,15 @@ class SongstatsClient:
                 response.raise_for_status()
                 data = response.json()
 
-                # Get first result (best match)
                 results = data.get('items', [])
                 if not results:
                     return None
 
                 best_match = results[0]
 
-                # Get full details including DJ supports
                 if 'isrc' in best_match:
                     return await self.get_track_by_isrc(best_match['isrc'])
 
-                # Fallback: construct context from search result
                 dj_supports = self._parse_dj_supports(
                     best_match.get('dj_supports', [])
                 )
@@ -294,7 +286,6 @@ class SongstatsClient:
 
         for item in raw_supports:
             try:
-                # Parse date if available
                 set_date = None
                 if item.get('date'):
                     from dateutil import parser
@@ -340,10 +331,7 @@ class SongstatsClient:
         Returns:
             Dict with 'before' and 'after' track lists
         """
-        # This would require additional Songstats API endpoints
-        # for retrieving full setlist data
 
-        # Placeholder for implementation
         logger.warning(
             "get_surrounding_tracks not fully implemented - requires extended API"
         )
@@ -371,9 +359,6 @@ class SongstatsClient:
             return False
 
 
-# ============================================================================
-# FACTORY FUNCTION
-# ============================================================================
 
 async def create_songstats_client(
     api_key: Optional[str] = None
@@ -403,7 +388,6 @@ async def create_songstats_client(
 
     client = SongstatsClient(api_key=api_key)
 
-    # Verify API access
     if await client.health_check():
         logger.info("✅ Songstats API connected")
         return client
@@ -412,9 +396,6 @@ async def create_songstats_client(
         return None
 
 
-# ============================================================================
-# INTEGRATION WITH CO-OCCURRENCE ANALYZER
-# ============================================================================
 
 async def get_track_context_for_matcher(
     songstats_client: SongstatsClient,
@@ -437,22 +418,19 @@ async def get_track_context_for_matcher(
     Returns:
         Dict formatted for CoOccurrenceAnalyzer, or None
     """
-    # Get DJ supports
     dj_supports = await songstats_client.get_dj_supports_for_track(
         track_title=track_title,
         artist_name=artist_name,
         label=label,
-        min_supports=2  # Require at least 2 DJ plays
+        min_supports=2
     )
 
     if not dj_supports:
         return None
 
-    # Format for co-occurrence analyzer
     contexts = []
 
     for support in dj_supports:
-        # Get surrounding tracks (if available)
         surrounding = await songstats_client.get_surrounding_tracks(support)
 
         context = {

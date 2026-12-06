@@ -1,8 +1,3 @@
-/**
- * SearchBar Component
- * Accessible search input with clear button, keyboard handling (Escape to clear),
- * and Design System input tokens.
- */
 
 import React, { useRef } from 'react';
 import { Search, X } from 'lucide-react';

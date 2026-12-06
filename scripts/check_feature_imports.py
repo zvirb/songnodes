@@ -32,12 +32,11 @@ ALLOWLIST_NAME = "feature-imports-allowlist.txt"
 SOURCE_EXTS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
 STRIP_EXTS = SOURCE_EXTS + (".d.ts",)
 
-# from 'x' / import 'x' / import('x') / require('x') / vi.mock('x') / typeof import('x')
 SPEC_RE = re.compile(
     r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bvi\.\w+\s*\(\s*)(['"])([^'"\n]+)\1"""
 )
 
-Edge = Tuple[str, str]  # (importing file, imported target), both relative to frontend/, posix
+Edge = Tuple[str, str]
 
 
 def feature_of(path: str) -> str | None:

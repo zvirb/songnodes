@@ -1,4 +1,3 @@
-/** Read-only audit of the real app; no API fixtures or data writes. */
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +18,6 @@ export function discoverRoutes(repo = root) {
   const routes = new Set();
   for (const file of files) {
     const source = readFileSync(resolve(repo, file), 'utf8');
-    // Current route declarations use literal path: or JSX path= strings.
     for (const match of source.matchAll(/\bpath\s*[:=]\s*['"]([^'"]+)['"]/g)) routes.add(match[1]);
   }
   if (!routes.size) throw new Error('No literal routes discovered');
@@ -37,7 +35,6 @@ export function planRoutes(routes, examples = {}) {
   });
 }
 
-/** Runs inside the browser, also used by regression tests with synthetic HTML. */
 export function inspectPage({ shell }) {
   const findings = [];
   const add = (rule, message) => findings.push({ rule, message });
@@ -58,7 +55,7 @@ export function inspectPage({ shell }) {
       const cs = getComputedStyle(header), box = header.getBoundingClientRect();
       if (cs.position !== 'sticky' || parseFloat(cs.top) !== 0) add('header-position', 'AppHeader must be sticky at top:0');
       if (Math.abs(box.top) > 1 || Math.abs(box.left) > 1 || Math.abs(box.right - document.documentElement.clientWidth) > 1) add('header-edge', 'AppHeader must touch viewport top and side edges');
-      // Resolve rem-based height through an element rather than assuming a root font size.
+      // See ADR-073: resolve rem heights via DOM element rather than assuming root font size
       const probe = document.createElement('div');
       probe.style.height = 'var(--header-h)'; probe.style.position = 'absolute';
       document.body.append(probe);
@@ -143,7 +140,7 @@ async function run() {
             result.findings.push(...await page.evaluate(inspectPage, route));
             const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
             for (const v of accessibility.violations) result.findings.push({ rule: `axe:${v.id}`, message: `${v.impact}: ${v.help}`, targets: v.nodes.map(n => n.target) });
-            // Scroll the real document; a short page is explicitly recorded as untested.
+            // See ADR-073: scroll real document and mark short pages explicitly untested
             const scroll = await page.evaluate(() => {
               const el = document.scrollingElement;
               const before = el.scrollTop; el.scrollTop = Math.min(500, el.scrollHeight - el.clientHeight);

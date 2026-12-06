@@ -1,10 +1,8 @@
 import { readFileSync } from 'fs';
 import { test, expect, openRoute } from './fixtures';
 
-/** The design-system version the frontend synced (scripts/sync-design-system.sh). */
 const DS_VERSION = readFileSync(new URL('../../src/styles/design-system/VERSION', import.meta.url), 'utf-8').trim();
 
-/** Settings (/settings and /settings/:settingId): preferences apply live, confirm with a toast and persist on this device. */
 
 test.beforeEach(async ({ page }) => {
   await openRoute(page, '/settings');
@@ -53,7 +51,6 @@ test('reset restores the defaults', async ({ page }) => {
 
   await expect(page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radiogroup', { name: 'Text size' }).getByRole('radio', { name: 'Medium' })).toHaveAttribute('aria-checked', 'true');
-  // The default size is the absence of the attribute
   await expect(page.locator('html')).not.toHaveAttribute('data-text-size', /./);
   await expect(page.locator('html')).toHaveAttribute('data-density', 'comfortable');
 });

@@ -5,8 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import quote_plus
 import asyncpg
 
-# dump_meta is not on the live mirror. load_manifest's column names are not fixed;
-# take the first of these keys that is present and non-empty.
+# See ADR-083: handle varying load_manifest column names dynamically without dump_meta
 LOAD_MANIFEST_SQL = """
 SELECT COALESCE(
     NULLIF(to_jsonb(m)->>'dump_id', ''),
@@ -108,7 +107,7 @@ async def create_pool(settings: RefMBSettings) -> Optional[asyncpg.Pool]:
     )
 
     async def init(conn):
-        # public stays on the path so unaccent and pg_trgm, installed outside ref_mb, resolve.
+        # See ADR-083: keep public on search_path so unaccent and pg_trgm extensions resolve
         await conn.execute(f"SET search_path TO {settings.schema}, public")
         await conn.execute(f"SET statement_timeout = {int(settings.statement_timeout_ms)}")
         await conn.execute("SET default_transaction_read_only = on")

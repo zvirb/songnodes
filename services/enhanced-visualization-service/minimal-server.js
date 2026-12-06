@@ -1,7 +1,3 @@
-/**
- * Minimal Enhanced Visualization Service for Integration Testing
- * This is a simplified JavaScript version to test the core integration
- */
 
 import Fastify from 'fastify';
 import { Pool } from 'pg';
@@ -10,7 +6,6 @@ import websocket from '@fastify/websocket';
 import jwt from 'jsonwebtoken';
 import metrics from './metrics.js';
 
-// Configuration from environment variables
 const config = {
   port: parseInt(process.env.PORT || '8085', 10),
   host: process.env.HOST || '0.0.0.0',
@@ -51,7 +46,6 @@ console.log('Configuration:', {
   }
 });
 
-// JWT Authentication helpers
 function verifyToken(token) {
   try {
     const payload = jwt.verify(token, config.jwt.secret, {
@@ -71,13 +65,12 @@ function verifyToken(token) {
 }
 
 function extractTokenFromRequest(url, headers) {
-  // Check Authorization header first
   const authHeader = headers.authorization || headers.Authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.substring(7);
   }
 
-  // Check query parameter as fallback for WebSocket connections
+  // See ADR-079: fall back to query-param JWT because browser WebSocket APIs omit custom headers
   try {
     const urlObj = new URL(url, 'http://localhost');
     const token = urlObj.searchParams.get('token');
@@ -91,7 +84,6 @@ function extractTokenFromRequest(url, headers) {
 async function createServer() {
   const app = Fastify({ logger: true });
 
-  // Add HTTP metrics middleware
   app.addHook('onRequest', async (request, reply) => {
     request.startTime = Date.now();
   });
@@ -115,10 +107,8 @@ async function createServer() {
     }
   });
 
-  // Register WebSocket plugin
   await app.register(websocket);
 
-  // Initialize database connection
   let dbPool;
   if (config.database.connectionString) {
     dbPool = new Pool({
@@ -139,7 +129,6 @@ async function createServer() {
     });
   }
 
-  // Initialize Redis connection
   const redis = new Redis({
     host: config.redis.host,
     port: config.redis.port,
@@ -148,7 +137,6 @@ async function createServer() {
     lazyConnect: true,
   });
 
-  // Test database connection
   try {
     const client = await dbPool.connect();
     await client.query('SELECT 1');
@@ -159,7 +147,6 @@ async function createServer() {
     throw error;
   }
 
-  // Test Redis connection
   try {
     await redis.ping();
     console.log('Redis connected successfully');
@@ -168,15 +155,12 @@ async function createServer() {
     throw error;
   }
 
-  // Health check endpoint
   app.get('/health', async (request, reply) => {
     try {
-      // Test database
       const dbClient = await dbPool.connect();
       await dbClient.query('SELECT 1');
       dbClient.release();
       
-      // Test Redis
       await redis.ping();
       
       reply.send({
@@ -203,12 +187,10 @@ async function createServer() {
     }
   });
 
-  // WebSocket endpoint with authentication
   app.register(async function (app) {
     app.get('/ws', { websocket: true }, (connection, request) => {
       const connectionId = `ws_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       
-      // Extract authentication token from request
       const token = extractTokenFromRequest(
         request.url || '',
         request.headers
@@ -231,10 +213,8 @@ async function createServer() {
 
       console.log(`Authenticated WebSocket connection established for user ${user.username} (${user.userId})`);
 
-      // Track WebSocket connection in metrics
       metrics.onWebSocketConnection();
 
-      // Send welcome message
       connection.send(JSON.stringify({
         type: 'connected',
         connectionId,
@@ -245,9 +225,7 @@ async function createServer() {
         timestamp: Date.now(),
       }));
 
-      // Handle incoming messages
       connection.on('message', (message) => {
-        // Track received message in metrics
         metrics.onWebSocketMessageReceived();
 
         try {
@@ -257,12 +235,10 @@ async function createServer() {
           
           switch (data.type) {
             case 'pong':
-              // Handle pong response - connection is alive
               console.log(`Received pong from connection ${connectionId}`);
               break;
               
             case 'subscribe':
-              // Handle channel subscriptions
               console.log(`Connection ${connectionId} subscribing to channel: ${data.channel}`);
               connection.send(JSON.stringify({
                 type: 'subscription_confirmed',
@@ -272,7 +248,6 @@ async function createServer() {
               break;
               
             case 'visualization_request':
-              // Handle visualization data requests
               console.log(`Visualization request from ${connectionId}`, data.params);
               connection.send(JSON.stringify({
                 type: 'visualization_data',
@@ -291,9 +266,7 @@ async function createServer() {
               break;
               
             case 'user_interaction':
-              // Handle user interactions (zoom, pan, etc.)
               console.log(`User interaction from ${connectionId}:`, data.interaction);
-              // Echo back the interaction
               connection.send(JSON.stringify({
                 type: 'user_interaction_broadcast',
                 connectionId,
@@ -324,24 +297,19 @@ async function createServer() {
         }
       });
 
-      // Handle connection close
       connection.on('close', (code, reason) => {
         console.log(`WebSocket connection ${connectionId} closed: ${code} - ${reason || 'unknown'}`);
-        // Track WebSocket disconnection in metrics
         metrics.onWebSocketDisconnection();
       });
 
-      // Handle connection error
       connection.on('error', (error) => {
         console.error(`WebSocket connection ${connectionId} error:`, error);
       });
     });
   });
 
-  // Basic graph data endpoint - return prepared visualization data
   app.get('/api/v1/graph', async (request, reply) => {
     try {
-      // Query nodes from viz_nodes table - prioritize nodes that have edges
       const nodesQuery = `
         SELECT DISTINCT
           vn.id,
@@ -356,7 +324,6 @@ async function createServer() {
         LIMIT 100
       `;
 
-      // Query edges from viz_edges table
       const edgesQuery = `
         SELECT
           ve.id,
@@ -375,7 +342,6 @@ async function createServer() {
         dbPool.query(edgesQuery)
       ]);
 
-      // Transform nodes to expected format
       const nodes = nodesResult.rows.map(row => ({
         id: row.id,
         trackId: row.track_id,
@@ -388,7 +354,6 @@ async function createServer() {
         metadata: row.metadata || {}
       }));
 
-      // Transform edges to expected format
       const edges = edgesResult.rows.map(row => ({
         id: row.id,
         source_id: row.source_id,
@@ -418,12 +383,10 @@ async function createServer() {
     }
   });
 
-  // Visualization graph endpoint (used by frontend)
   app.post('/api/v1/visualization/graph', async (request, reply) => {
     try {
       const { max_nodes = 100, max_depth = 3, center_node_id, filters = {} } = request.body || {};
 
-      // Build nodes query - prioritize nodes that have edges
       let nodesQuery = `
         SELECT DISTINCT
           vn.id,
@@ -438,7 +401,6 @@ async function createServer() {
 
       let nodesParams = [];
 
-      // Add center node filter if specified
       if (center_node_id) {
         nodesQuery += ` WHERE vn.id = $1`;
         nodesParams.push(center_node_id);
@@ -447,7 +409,6 @@ async function createServer() {
       nodesQuery += ` ORDER BY vn.created_at DESC LIMIT $${nodesParams.length + 1}`;
       nodesParams.push(max_nodes);
 
-      // Build edges query - get edges related to the selected nodes
       let edgesQuery = `
         SELECT
           ve.id,
@@ -461,7 +422,6 @@ async function createServer() {
 
       let edgesParams = [];
 
-      // If we have a center node, focus on edges connected to those nodes
       if (center_node_id) {
         edgesQuery += ` WHERE ve.source_id = $1 OR ve.target_id = $1`;
         edgesParams.push(center_node_id);
@@ -469,13 +429,11 @@ async function createServer() {
 
       edgesQuery += ` ORDER BY ve.weight DESC LIMIT 500`;
 
-      // Execute both queries in parallel
       const [nodesResult, edgesResult] = await Promise.all([
         dbPool.query(nodesQuery, nodesParams),
         dbPool.query(edgesQuery, edgesParams)
       ]);
 
-      // Transform nodes to expected format
       const nodes = nodesResult.rows.map(row => ({
         id: row.id,
         trackId: row.track_id,
@@ -488,10 +446,8 @@ async function createServer() {
         metadata: row.metadata || {}
       }));
 
-      // Create a set of node IDs for edge filtering
       const nodeIds = new Set(nodes.map(n => n.id));
 
-      // Transform and filter edges to only include those between our nodes
       const edges = edgesResult.rows
         .filter(row => nodeIds.has(row.source_id) && nodeIds.has(row.target_id))
         .map(row => ({
@@ -525,7 +481,6 @@ async function createServer() {
     }
   });
 
-  // Metrics endpoint - use comprehensive metrics
   app.get('/metrics', async (request, reply) => {
     try {
       const metricsData = await metrics.getMetrics();
@@ -543,7 +498,6 @@ async function start() {
   try {
     const app = await createServer();
     
-    // Graceful shutdown
     const gracefulShutdown = (signal) => {
       console.log(`Received ${signal}, shutting down gracefully`);
       process.exit(0);

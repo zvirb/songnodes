@@ -2,17 +2,11 @@ import React, { useEffect, useId } from 'react';
 import { SN, SnIcon } from '../../lib/songnodes';
 
 export interface FreshnessStampProps {
-  /** Verb or lead-in naming the stamp ("Library as of", "Built", "Saved", "Updated"). */
   label?: string;
-  /** The stamp timestamp. */
   at?: Date | string | null;
-  /** True when the stamp was expected but never loaded / unknown. */
   unknown?: boolean;
-  /** Days after which data is considered stale (default 7 for data pages). */
   staleAfterDays?: number;
-  /** Custom warning message for the InfoTip when stale. */
   staleMessage?: string;
-  /** True while new data is being fetched/updated in background. */
   refreshing?: boolean;
   className?: string;
 }

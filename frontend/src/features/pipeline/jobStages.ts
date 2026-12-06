@@ -1,14 +1,10 @@
-/**
- * The stages of one scrape job (GET /api/v1/jobs/{job_id}/stages, JOBSTG) as StagedProgress steps.
- * The API sends done, running, waiting or failed and never "stalled": the running step gets
- * secondsSinceProgress from last_progress_at, and StagedProgress turns it stalled at 60 s.
- */
+// See ADR-051: API omits "stalled"; StagedProgress derives stalled from secondsSinceProgress at 60 s
 import type { StagedProgressStep } from '../../components/ds';
 import { SN } from '../../lib/songnodes';
 import { API_BASE_URL } from '../../lib/apiBase';
 
 export interface JobStageProgress {
-  /** Null on a finished scrape once the scraper no longer keeps its record. */
+  // See ADR-051: pages becomes null once scraper drops finished job record
   pages: number | null;
   playlists: number;
   tracks: number;
@@ -35,7 +31,6 @@ export interface JobStagesResponse {
 export interface MappedJobStages {
   steps: StagedProgressStep[];
   elapsedSeconds: number;
-  /** Every stage done, or one failed: nothing more will change, so polling stops. */
   finished: boolean;
 }
 
@@ -50,10 +45,6 @@ const ms = (iso: string | null | undefined): number | null => {
 
 const plural = (n: number, one: string, many: string) => `${SN.format.count(n)} ${n === 1 ? one : many}`;
 
-/**
- * "12 pages, 3 playlists and 140 tracks read so far" from the scraper's live record; a finished scrape drops
- * "so far", and drops the pages once the scraper no longer keeps them.
- */
 export const progressText = (p: JobStageProgress, finished = false): string => {
   const counts = [p.pages != null ? plural(p.pages, 'page', 'pages') : '', plural(p.playlists, 'playlist', 'playlists')]
     .filter((t) => t !== '').join(', ');
@@ -65,7 +56,7 @@ export const mapJobStages = (res: JobStagesResponse, now: number = Date.now()): 
   const steps = res.stages.map((s): StagedProgressStep => {
     const parts = [s.progress ? progressText(s.progress, s.state === 'done') : '', s.detail ?? ''].filter((t) => t !== '');
     if (!isKnown(s.state)) {
-      // StagedProgress has no "unknown" state: the waiting glyph is the en dash, and the words say it is not known.
+      // See ADR-051: map unknown stage states to waiting glyph with explicit detail copy
       return { name: s.label || '–', state: 'waiting', detail: `State not known: the stages API sent "${s.state || '–'}"` };
     }
     const step: StagedProgressStep = { name: s.label || '–', state: s.state };
@@ -94,7 +85,6 @@ export const mapJobStages = (res: JobStagesResponse, now: number = Date.now()): 
 const isStagesResponse = (data: unknown): data is JobStagesResponse =>
   typeof data === 'object' && data !== null && Array.isArray((data as { stages?: unknown }).stages);
 
-/** Fetches the stages; a failure throws an Error whose message names the cause. */
 export const fetchJobStages = async (jobId: string, signal?: AbortSignal): Promise<JobStagesResponse> => {
   let response: Response;
   try {

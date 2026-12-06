@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LibraryRowPreview } from './LibraryRowPreview';
 import { previewAudioManager } from '../../../components/ds/MiniAudioPreview';
 
-/** Minimal stand-in for HTMLAudioElement (jsdom does not implement media playback). */
 class FakeAudio {
   static instances: FakeAudio[] = [];
   src = '';

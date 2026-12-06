@@ -34,9 +34,9 @@ logger = structlog.get_logger(__name__)
 
 class CoolDownStrategy(str, Enum):
     """Strategies for determining cool-down periods"""
-    FIXED = "fixed"  # Fixed period (e.g., always 90 days)
-    EXPONENTIAL = "exponential"  # Exponential backoff (30d, 60d, 120d, ...)
-    ADAPTIVE = "adaptive"  # Based on track characteristics
+    FIXED = "fixed"
+    EXPONENTIAL = "exponential"
+    ADAPTIVE = "adaptive"
 
 
 class CoolDownQueue:
@@ -78,7 +78,6 @@ class CoolDownQueue:
         Returns:
             True if added successfully
         """
-        # Check if max retries exceeded
         if retry_attempt >= self.max_retry_attempts:
             logger.warning(
                 "Track exceeded max retry attempts, marking as permanently failed",
@@ -90,7 +89,6 @@ class CoolDownQueue:
             await self._mark_permanently_failed(db_session, track_id, failure_reason)
             return False
 
-        # Calculate cool-down period
         cooldown_days = self._calculate_cooldown_period(
             retry_attempt=retry_attempt,
             track_metadata=track_metadata
@@ -99,7 +97,6 @@ class CoolDownQueue:
         retry_after = datetime.utcnow() + timedelta(days=cooldown_days)
 
         try:
-            # Update enrichment_status
             query = text("""
                 UPDATE enrichment_status
                 SET
@@ -268,49 +265,40 @@ class CoolDownQueue:
             base_cooldown = self.default_cooldown_days
 
         elif self.strategy == CoolDownStrategy.EXPONENTIAL:
-            # Exponential backoff: 30, 60, 120, 240 days
             base_cooldown = min(30 * (2 ** retry_attempt), 365)
 
         elif self.strategy == CoolDownStrategy.ADAPTIVE:
-            # Adaptive strategy based on track characteristics
             base_cooldown = self.default_cooldown_days
 
             if track_metadata:
-                # Factor 1: If track has label, shorter cool-down
-                # (labels release on schedules, so we know when to check back)
                 metadata = track_metadata.get('metadata', {})
                 original_data = metadata.get('original_data', {})
                 label = original_data.get('label')
 
                 if label:
-                    base_cooldown = 60  # 2 months if we know the label
+                    base_cooldown = 60
 
-                # Factor 2: If track is recent, shorter cool-down
-                # (recent tracks more likely to get released soon)
                 created_at = track_metadata.get('created_at')
                 if created_at:
                     from dateutil import parser
                     try:
                         track_age = datetime.utcnow() - parser.parse(str(created_at))
                         if track_age.days < 30:
-                            base_cooldown = 45  # 1.5 months for very recent tracks
+                            base_cooldown = 45
                     except:
                         pass
 
-                # Factor 3: Exponential component for repeated failures
                 backoff_multiplier = 1 + (retry_attempt * 0.5)
                 base_cooldown = int(base_cooldown * backoff_multiplier)
-                base_cooldown = min(base_cooldown, 365)  # Max 1 year
+                base_cooldown = min(base_cooldown, 365)
 
         else:
             base_cooldown = self.default_cooldown_days
 
-        # Apply jitter (±10% random variation)
-        # This prevents thundering herd where many tracks retry simultaneously
+        # See ADR-087: apply +/-10% cooldown jitter to prevent retry thundering herds
         jitter_percent = random.uniform(-0.1, 0.1)
         jittered_cooldown = int(base_cooldown * (1 + jitter_percent))
 
-        # Ensure at least 1 day cooldown
         return max(jittered_cooldown, 1)
 
     async def _mark_permanently_failed(
@@ -400,13 +388,10 @@ class CoolDownQueue:
             return {}
 
 
-# ============================================================================
-# BATCH OPERATIONS
-# ============================================================================
 
 async def process_cooldown_queue(
     db_session_factory,
-    enrichment_pipeline,  # Reference to enrichment pipeline
+    enrichment_pipeline,
     limit: int = 50
 ) -> Dict[str, int]:
     """
@@ -434,7 +419,6 @@ async def process_cooldown_queue(
 
     try:
         async with db_session_factory() as session:
-            # Get tracks ready for retry
             ready_tracks = await queue.get_ready_for_retry(session, limit=limit)
             stats['retrieved'] = len(ready_tracks)
 
@@ -443,7 +427,6 @@ async def process_cooldown_queue(
                 tracks_ready=len(ready_tracks)
             )
 
-            # Reset each track to pending
             for track in ready_tracks:
                 async with db_session_factory() as update_session:
                     success = await queue.reset_to_pending(
@@ -496,7 +479,6 @@ async def move_failed_to_cooldown(
 
     try:
         async with db_session_factory() as session:
-            # Find non-retriable failed tracks
             query = text("""
                 SELECT
                     t.id,
@@ -527,7 +509,6 @@ async def move_failed_to_cooldown(
                 candidates=len(failed_tracks)
             )
 
-            # Add each to cool-down queue
             for track in failed_tracks:
                 async with db_session_factory() as update_session:
                     success = await queue.add_to_cooldown(
@@ -544,7 +525,6 @@ async def move_failed_to_cooldown(
                     if success:
                         stats['migrated'] += 1
                     else:
-                        # Track was marked as permanently failed (max retries)
                         stats['skipped'] += 1
 
             logger.info(
@@ -559,9 +539,6 @@ async def move_failed_to_cooldown(
         raise
 
 
-# ============================================================================
-# DATABASE SCHEMA UPDATES
-# ============================================================================
 
 COOLDOWN_SCHEMA_MIGRATION = """
 -- Add columns for cool-down queue management

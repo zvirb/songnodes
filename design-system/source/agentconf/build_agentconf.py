@@ -30,7 +30,6 @@ for p,rs in by.items():
     with open(f'rules/sheets/{p}.md','w',encoding='utf-8') as f:
         f.write(f'# {p} rules (generated)\n\n| ID | Rule | Check | Test |\n|---|---|---|---|\n')
         for r in rs: f.write('| %s | %s | %s | %s |\n'%(r['id'],r['statement'].replace('|','\\|'),r['check_type'],str(r['test']).replace('|','\\|').replace('\n',' ')))
-# DTCG
 t=json.load(open('tokens.json',encoding='utf-8'));D={}
 def put(path,val,desc,typ,ext=None):
     n=D
@@ -51,7 +50,6 @@ for sec,typ in [('spacing','dimension'),('radius','dimension'),('size','dimensio
 for g in t['type']['groups']:
     for s in g['styles']:
         put(['typography',s['name']],{x:s[x] for x in s if x!='name'},s.get('usage',''),'typography')
-# 1.11.0: LiveChange family (durations, easing, counts, sizes)
 for k in t.get('live',{}).get('tokens',[]):
     v=k['value']; vs=str(v)
     if vs.startswith('cubic-bezier'): typ='cubicBezier'; v=[float(x) for x in re.findall(r'[\d.]+',vs)]
@@ -62,7 +60,6 @@ for k in t.get('live',{}).get('tokens',[]):
 for n,v in t['type']['families'].items(): put(['fontFamily',n],v,'','fontFamily')
 os.makedirs('tokens',exist_ok=True)
 json.dump({'$description':'SongNodes tokens, W3C DTCG. GENERATED from tokens.json by build_agentconf.py. Modes in $extensions.com.songnodes.modes; $value is the dark theme.',**D},open('tokens/tokens.json','w',encoding='utf-8'),indent=1)
-# reference
 os.makedirs('reference',exist_ok=True)
 with open('reference/tokens.md','w',encoding='utf-8') as f:
     f.write('# Token reference (generated)\n\n| Token | Dark value | Description |\n|---|---|---|\n')
@@ -76,7 +73,6 @@ with open('reference/components.md','w',encoding='utf-8') as f:
     f.write('# Component reference (generated)\n\n| Component | README | Preview |\n|---|---|---|\n')
     for c in sorted(os.listdir('components')):
         if os.path.isdir('components/'+c): f.write(f'| {c} | components/{c}/README.md | components/{c}/preview.html |\n')
-# traceability
 cov=collections.OrderedDict()
 for f in sorted(glob.glob('rules/frag/*.coverage.txt')): cov[os.path.basename(f)]=open(f,encoding='utf-8').read()
 unm=sum(len(re.findall(r'^\s*[-*]\s',c,re.M)) for c in cov.values() if 'unmapped' in c.lower())
@@ -85,6 +81,6 @@ for r in rules:
     for s in re.split(r';\s*',str(r.get('source',''))): src[s.split(':')[0]]+=1
 open('rules/TRACEABILITY.md','w',encoding='utf-8').write('# Traceability (generated)\n\n| Source file | Rules citing it |\n|---|---|\n'+''.join(f'| {k} | {v} |\n' for k,v in sorted(src.items()))+f'\nTotal rules: {len(rules)}\nSchema/format errors: {len(errs)}\nHistory items segregated: {len(hist)}\n')
 yaml.safe_dump(hist,open('history/normative-history.yaml','w',encoding='utf-8'),allow_unicode=True,sort_keys=False)
-# keep source in a separate archive file (not in rules.yaml per schema)
+# See ADR-091: keep source archive separate from rules.yaml per schema
 yaml.safe_dump({r['id']:r.get('source') for r in rules},open('rules/sources.yaml','w',encoding='utf-8'),sort_keys=False)
 print(len(rules),'rules;',len(errs),'errors');print('\n'.join(errs[:40]))

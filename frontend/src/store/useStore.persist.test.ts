@@ -2,8 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useStore } from './useStore';
 
-// The graph camera is never kept between visits (GR1): /graph opens fitted, so a stored pan from an older
-// session no longer trips "Detected extreme viewport values" on every load.
+// See ADR-053: never persist graph camera pan/zoom across visits (GR1)
 describe('useStore persistence of the graph camera', () => {
   it('stores pan 0, 0 and the default zoom, whatever the camera is now', () => {
     useStore.getState().view.updateViewport(0.3, { x: -56522, y: 45250 });

@@ -60,18 +60,15 @@ async def test_job_result_counts_equal_bronze_rows(monkeypatch, caplog, mock_db_
     conn = pool.conn
 
     assert result['status'] == 'success'
-    # Bronze holds the full fixture: 2 playlists, 10 positioned tracks.
     assert len(conn.bronze_playlists) == len(PLAYLISTS) == 2
     assert len(conn.bronze_tracks) == sum(len(t) for t in PLAYLISTS.values()) == 10
 
-    # Logged (pipeline stats), parsed (job result) and written (fake DB) agree.
     assert pipeline.stats['bronze_playlists_written'] == result['bronze_playlists_persisted'] == len(conn.bronze_playlists)
     assert pipeline.stats['bronze_tracks_written'] == result['bronze_tracks_persisted'] == len(conn.bronze_tracks)
     assert result['bronze_playlists_queued'] == 2
     assert result['bronze_tracks_queued'] == 10
 
-    # Nothing was lost, although the spider yielded far more items than bronze rows.
-    assert result['items_yielded'] == 0  # no scrapy stats line in this log
+    assert result['items_yielded'] == 0
     assert result['pipeline_records_written'] > result['bronze_tracks_persisted']
     assert result['data_loss_detected'] is False
     assert result['data_loss_count'] == 0
@@ -81,7 +78,7 @@ async def test_job_result_counts_equal_bronze_rows(monkeypatch, caplog, mock_db_
 @pytest.mark.asyncio
 async def test_data_loss_compares_bronze_queued_with_written(monkeypatch, caplog, mock_db_config, mock_spider):
     pool = FakePool()
-    pool.conn = FailingTrackConn('Fingerprint')  # in both playlists
+    pool.conn = FailingTrackConn('Fingerprint')
     _, result = await _job_result(monkeypatch, caplog, mock_db_config, mock_spider, pool)
 
     assert result['bronze_tracks_queued'] == 10

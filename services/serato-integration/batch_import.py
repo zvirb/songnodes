@@ -29,7 +29,6 @@ from tqdm import tqdm
 import asyncpg
 from serato_parser import SeratoFileParser, SeratoTrackMetadata
 
-# Configure logging
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -47,7 +46,6 @@ structlog.configure(
 
 logger = structlog.get_logger(__name__)
 
-# Supported audio file extensions
 AUDIO_EXTENSIONS = {'.mp3', '.flac', '.aac', '.m4a', '.wav', '.aiff', '.ogg', '.wma'}
 
 
@@ -86,7 +84,6 @@ class SeratoBatchImporter:
 
         logger.info(f"Found {len(audio_files)} audio files", total=len(audio_files))
 
-        # Quick scan to find files with Serato data
         serato_files = []
         for file_path in tqdm(audio_files, desc="Scanning for Serato data", unit="files"):
             if limit and len(serato_files) >= limit:
@@ -125,7 +122,6 @@ class SeratoBatchImporter:
             return None
 
         async with self.db_pool.acquire() as conn:
-            # Try exact match first
             result = await conn.fetchrow(
                 """
                 SELECT track_id
@@ -141,7 +137,7 @@ class SeratoBatchImporter:
             if result:
                 return str(result['track_id'])
 
-            # Try fuzzy match using similarity (requires pg_trgm extension)
+            # See ADR-036: fuzzy title/artist fallback requires Postgres pg_trgm extension
             result = await conn.fetchrow(
                 """
                 SELECT track_id
@@ -318,7 +314,6 @@ class SeratoBatchImporter:
             True if processed successfully, False otherwise
         """
         try:
-            # Extract Serato metadata
             metadata = self.parser.extract_metadata(file_path)
 
             if not metadata or not metadata.has_serato_data:
@@ -326,14 +321,11 @@ class SeratoBatchImporter:
                 self.stats['skipped'] += 1
                 return False
 
-            # Try to find matching track
             track_id = await self.find_matching_track(metadata)
 
             if track_id:
-                # Update existing track
                 return await self.update_track_metadata(track_id, metadata)
             else:
-                # Create new track
                 track_id = await self.create_track_from_metadata(metadata)
                 return track_id is not None
 
@@ -361,24 +353,20 @@ class SeratoBatchImporter:
             dry_run=self.dry_run
         )
 
-        # Scan for audio files with Serato data
         serato_files = await self.scan_directory(music_dir, limit)
 
         if not serato_files:
             logger.warning("No files with Serato metadata found")
             return self.stats
 
-        # Process each file
         logger.info(f"Processing {len(serato_files)} files with Serato metadata")
         for file_path in tqdm(serato_files, desc="Importing Serato metadata", unit="files"):
             await self.process_file(file_path)
 
-        # Calculate elapsed time
         elapsed = (datetime.now() - start_time).total_seconds()
         self.stats['elapsed_seconds'] = round(elapsed, 2)
         self.stats['files_per_second'] = round(self.stats['files_scanned'] / elapsed, 2)
 
-        # Log final statistics
         logger.info(
             "Serato batch import completed",
             **self.stats
@@ -442,7 +430,6 @@ async def main():
 
     args = parser.parse_args()
 
-    # Validate music directory
     if not args.music_dir.exists():
         logger.error(f"Music directory does not exist: {args.music_dir}")
         sys.exit(1)
@@ -451,7 +438,6 @@ async def main():
         logger.error(f"Music directory is not a directory: {args.music_dir}")
         sys.exit(1)
 
-    # Connect to database
     try:
         db_pool = await asyncpg.create_pool(
             host=args.db_host,
@@ -469,11 +455,9 @@ async def main():
         sys.exit(1)
 
     try:
-        # Create importer and run
         importer = SeratoBatchImporter(db_pool, dry_run=args.dry_run)
         stats = await importer.run(args.music_dir, limit=args.limit)
 
-        # Print summary
         print("\n" + "=" * 80)
         print("SERATO BATCH IMPORT SUMMARY")
         print("=" * 80)

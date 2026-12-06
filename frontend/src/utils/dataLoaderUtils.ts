@@ -1,18 +1,6 @@
-/**
- * @file Data Loader Utilities
- * @description Contains helper functions for LiveDataLoader, Pipeline Telemetry, and Scraper Progress.
- */
 
 import { GraphNode } from '../types';
 
-/**
- * Checks if a graph node has a valid, non-generic artist attribution.
- * This is used to filter out tracks that are likely part of a mix or compilation
- * with generic artist names like "Various Artists".
- *
- * @param {GraphNode} node - The graph node to validate.
- * @returns {boolean} True if the artist name is considered valid, false otherwise.
- */
 export const hasValidArtist = (node: GraphNode): boolean => {
   const artist = node.artist || node.metadata?.artist;
 
@@ -47,7 +35,7 @@ export interface PipelineBatchTelemetry {
   activeWorkers: number;
   itemsProcessed: number;
   itemsRemaining: number;
-  throughputRate: number | null; // items per minute (null if < 2 points)
+  throughputRate: number | null;
   errorCount: number;
   lastSyncIso: string;
 }
@@ -86,9 +74,6 @@ export interface OutboxStatusResponse {
   projection: any;
 }
 
-/**
- * Calculate default Medallion Pipeline Stages given raw processing metrics
- */
 export const getDefaultMedallionStages = (
   processed = 18420,
   total = 20000,
@@ -152,9 +137,6 @@ export const getDefaultMedallionStages = (
   ];
 };
 
-/**
- * Format throughput rates cleanly
- */
 export const formatThroughput = (rate: number | null): string => {
   if (rate === null) return '—';
   if (rate >= 1000) {
@@ -163,9 +145,6 @@ export const formatThroughput = (rate: number | null): string => {
   return `${rate.toFixed(1)} items/min`;
 };
 
-/**
- * Map status strings to tokenized design system status colors
- */
 export const getStatusTokenColor = (status: string): string => {
   switch (status.toLowerCase()) {
     case 'ok':

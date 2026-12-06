@@ -27,7 +27,6 @@ import asyncpg
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
-# Add parent directory to path for imports
 sys.path.insert(0, '/app/common')
 from secrets_manager import get_database_url
 
@@ -53,24 +52,19 @@ def clean_artist_name(name: str) -> str:
 
     original = name
 
-    # Remove timestamp prefixes (most common)
-    # Patterns: [00:00], [40:54], [??:??], [?:??:??], [??], etc.
-    name = re.sub(r'^\[\d{1,2}:\d{2}\]\s*', '', name)  # [MM:SS]
-    name = re.sub(r'^\[\?+:\?+:\?+\]\s*', '', name)    # [?:??:??]
-    name = re.sub(r'^\[\?+:\?+\]\s*', '', name)        # [??:??]
-    name = re.sub(r'^\[\?+\]\s*', '', name)            # [??]
+    name = re.sub(r'^\[\d{1,2}:\d{2}\]\s*', '', name)
+    name = re.sub(r'^\[\?+:\?+:\?+\]\s*', '', name)
+    name = re.sub(r'^\[\?+:\?+\]\s*', '', name)
+    name = re.sub(r'^\[\?+\]\s*', '', name)
 
-    # Remove special character prefixes
-    # Patterns: + Artist, + # Artist, - Artist, * Artist
-    name = re.sub(r'^\+\s*#\s*', '', name)             # + #
-    name = re.sub(r'^\+\s+', '', name)                 # +
-    name = re.sub(r'^-\s+', '', name)                  # -
-    name = re.sub(r'^\*\s+', '', name)                 # *
+    name = re.sub(r'^\+\s*#\s*', '', name)
+    name = re.sub(r'^\+\s+', '', name)
+    name = re.sub(r'^-\s+', '', name)
+    name = re.sub(r'^\*\s+', '', name)
 
-    # Trim whitespace
     name = name.strip()
 
-    # If cleaning removed everything, keep original (edge case protection)
+    # See ADR-061: preserve original artist name when stripping empties the string
     if not name:
         return original
 
@@ -96,7 +90,6 @@ async def find_duplicate_artists(session) -> List[Tuple[str, List[str]]]:
     result = await session.execute(query)
     rows = result.fetchall()
 
-    # Build mapping: clean_name -> [artist_ids]
     clean_to_ids: Dict[str, List[str]] = {}
 
     for row in rows:
@@ -109,7 +102,6 @@ async def find_duplicate_artists(session) -> List[Tuple[str, List[str]]]:
             clean_to_ids[clean_name] = []
         clean_to_ids[clean_name].append(artist_id)
 
-    # Filter to only duplicates
     duplicates = [
         (clean_name, ids)
         for clean_name, ids in clean_to_ids.items()
@@ -136,7 +128,6 @@ async def merge_artists(
     Returns:
         Number of track_artists rows updated
     """
-    # Update track_artists to point to keep_id
     update_query = text("""
         UPDATE track_artists
         SET artist_id = :keep_id,
@@ -151,7 +142,6 @@ async def merge_artists(
         })
         updated_count = result.rowcount
     else:
-        # Count without updating
         count_query = text("""
             SELECT COUNT(*)
             FROM track_artists
@@ -160,7 +150,6 @@ async def merge_artists(
         result = await session.execute(count_query, {"merge_ids": merge_ids})
         updated_count = result.scalar()
 
-    # Delete merged artist records (only if not dry run)
     if not dry_run:
         delete_query = text("""
             DELETE FROM artists
@@ -181,13 +170,11 @@ async def clean_artist_names_in_place(
     Returns:
         Number of artists cleaned
     """
-    # Get all artists
     query = text("SELECT artist_id, name FROM artists ORDER BY name")
     result = await session.execute(query)
     rows = result.fetchall()
 
-    # Build clean name mapping
-    updates: List[Tuple[str, str]] = []  # (artist_id, clean_name)
+    updates: List[Tuple[str, str]] = []
 
     existing_names = {row.name for row in rows}
 
@@ -196,14 +183,10 @@ async def clean_artist_names_in_place(
         original_name = row.name
         clean_name = clean_artist_name(original_name)
 
-        # Only update if:
-        # 1. Name actually changed
-        # 2. Clean name doesn't conflict with existing artist
         if clean_name != original_name and clean_name not in existing_names:
             updates.append((artist_id, clean_name))
 
     if not dry_run:
-        # Batch update
         for artist_id, clean_name in updates:
             update_query = text("""
                 UPDATE artists
@@ -236,7 +219,6 @@ async def clean_all_artists(dry_run: bool = True):
     print(f"Mode: {'DRY RUN (no changes)' if dry_run else 'LIVE (writing changes)'}")
     print()
 
-    # Database connection
     database_url = get_database_url(async_driver=True, use_connection_pool=True)
 
     engine = create_async_engine(
@@ -249,7 +231,6 @@ async def clean_all_artists(dry_run: bool = True):
 
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
-    # Step 1: Get statistics
     print("📊 Analyzing database...")
     async with session_factory() as session:
         stats_query = text(r"""
@@ -270,7 +251,6 @@ async def clean_all_artists(dry_run: bool = True):
     print(f"  Estimated affected: {stats.with_timestamps + stats.with_special_chars}")
     print()
 
-    # Step 2: Safe in-place cleaning
     print("🔧 Cleaning artist names (in-place, no conflicts)...")
     async with session_factory() as session:
         safe_updates = await clean_artist_names_in_place(session, dry_run=dry_run)
@@ -280,7 +260,6 @@ async def clean_all_artists(dry_run: bool = True):
     print(f"  ✅ {safe_updates} artists cleaned (no conflicts)")
     print()
 
-    # Step 3: Find duplicates
     print("🔍 Finding duplicate artists after cleaning...")
     async with session_factory() as session:
         duplicates = await find_duplicate_artists(session)
@@ -294,7 +273,6 @@ async def clean_all_artists(dry_run: bool = True):
             print(f"    '{clean_name}' → {len(ids)} duplicates")
     print()
 
-    # Step 4: Merge duplicates
     if duplicates:
         print("🔀 Merging duplicate artists...")
         total_merged = 0
@@ -302,7 +280,6 @@ async def clean_all_artists(dry_run: bool = True):
 
         async with session_factory() as session:
             for clean_name, artist_ids in duplicates:
-                # Keep the first artist ID (arbitrary choice - could use oldest or most tracks)
                 keep_id = artist_ids[0]
                 merge_ids = artist_ids[1:]
 
@@ -317,7 +294,6 @@ async def clean_all_artists(dry_run: bool = True):
                 total_tracks_updated += tracks_updated
 
             if not dry_run:
-                # Update the kept artist name to clean version
                 for clean_name, artist_ids in duplicates:
                     keep_id = artist_ids[0]
                     update_query = text("""
@@ -337,7 +313,6 @@ async def clean_all_artists(dry_run: bool = True):
         print(f"  ✅ {total_tracks_updated} track_artists rows updated")
         print()
 
-    # Step 5: Final statistics
     print("📊 Final statistics...")
     async with session_factory() as session:
         final_query = text(r"""
@@ -357,10 +332,8 @@ async def clean_all_artists(dry_run: bool = True):
     print(f"  Cleaned: {(stats.with_timestamps + stats.with_special_chars) - (final_stats.with_timestamps + final_stats.with_special_chars)}")
     print()
 
-    # Cleanup
     await engine.dispose()
 
-    # Summary
     print("=" * 60)
     if dry_run:
         print("✅ Dry run complete - no changes made")

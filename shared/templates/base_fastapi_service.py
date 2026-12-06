@@ -23,21 +23,17 @@ from prometheus_client import Counter, Histogram, Gauge
 class ServiceSettings(BaseSettings):
     """Base settings for SongNodes microservices"""
     
-    # Service configuration
     service_name: str = "songnodes-service"
     service_version: str = "1.0.0"
     port: int = 8000
     
-    # Database configuration
     database_url: str = "postgresql+asyncpg://user:pass@localhost/songnodes"
     database_pool_size: int = 10
     database_max_overflow: int = 20
     
-    # Redis configuration
-    redis_url: str = "redis://:redis_secure_pass_2024@localhost:6379"  # Include password
+    redis_url: str = "redis://:redis_secure_pass_2024@localhost:6379"
     redis_db: int = 0
     
-    # Monitoring
     enable_metrics: bool = True
     log_level: str = "INFO"
     
@@ -45,7 +41,6 @@ class ServiceSettings(BaseSettings):
         env_file = ".env"
 
 
-# Global metrics
 REQUEST_COUNT = Counter('requests_total', 'Total requests', ['method', 'endpoint', 'status'])
 REQUEST_DURATION = Histogram('request_duration_seconds', 'Request duration')
 ACTIVE_CONNECTIONS = Gauge('active_connections', 'Active connections')
@@ -59,12 +54,10 @@ class BaseSongNodesService:
         self.settings.service_name = service_name
         self.settings.service_version = service_version
         
-        # Database and Redis connections
         self.engine = None
         self.SessionLocal = None
         self.redis_client = None
         
-        # Create FastAPI app
         self.app = self._create_app()
         
     def _create_app(self) -> FastAPI:
@@ -72,10 +65,8 @@ class BaseSongNodesService:
         
         @asynccontextmanager
         async def lifespan(app: FastAPI):
-            # Startup
             await self._startup()
             yield
-            # Shutdown
             await self._shutdown()
         
         app = FastAPI(
@@ -85,10 +76,8 @@ class BaseSongNodesService:
             lifespan=lifespan
         )
         
-        # Add middleware
         self._add_middleware(app)
         
-        # Add common routes
         self._add_common_routes(app)
         
         return app
@@ -96,19 +85,16 @@ class BaseSongNodesService:
     def _add_middleware(self, app: FastAPI):
         """Add common middleware"""
         
-        # CORS
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=["*"],  # Configure appropriately for production
+            allow_origins=["*"],
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
         )
         
-        # Compression
         app.add_middleware(GZipMiddleware, minimum_size=1000)
         
-        # Metrics middleware
         if self.settings.enable_metrics:
             @app.middleware("http")
             async def metrics_middleware(request: Request, call_next):
@@ -116,7 +102,6 @@ class BaseSongNodesService:
                 
                 response = await call_next(request)
                 
-                # Record metrics
                 duration = asyncio.get_event_loop().time() - start_time
                 REQUEST_DURATION.observe(duration)
                 REQUEST_COUNT.labels(
@@ -145,7 +130,6 @@ class BaseSongNodesService:
             """Readiness check endpoint"""
             checks = {}
             
-            # Database check
             if self.engine:
                 try:
                     async with self.engine.begin() as conn:
@@ -154,7 +138,6 @@ class BaseSongNodesService:
                 except Exception as e:
                     checks["database"] = f"unhealthy: {str(e)}"
             
-            # Redis check
             if self.redis_client:
                 try:
                     await self.redis_client.ping()
@@ -184,7 +167,6 @@ class BaseSongNodesService:
     
     async def _startup(self):
         """Service startup logic"""
-        # Initialize database
         if self.settings.database_url:
             self.engine = create_async_engine(
                 self.settings.database_url,
@@ -201,7 +183,6 @@ class BaseSongNodesService:
                 expire_on_commit=False
             )
         
-        # Initialize Redis
         if self.settings.redis_url:
             self.redis_client = redis.from_url(
                 self.settings.redis_url,

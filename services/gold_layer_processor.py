@@ -31,7 +31,6 @@ logger = logging.getLogger(__name__)
 class GoldLayerProcessor:
     """Transforms Silver enriched tracks into Gold analytics layer"""
 
-    # Camelot Wheel for harmonic mixing compatibility
     CAMELOT_COMPATIBILITY = {
         "1A": ["1A", "12A", "2A", "1B"],
         "2A": ["2A", "1A", "3A", "2B"],
@@ -88,14 +87,11 @@ class GoldLayerProcessor:
             return None
 
         if isinstance(genre_value, list):
-            # Handle list format - return first non-empty item
             return genre_value[0].strip() if genre_value and genre_value[0] else None
         elif isinstance(genre_value, str):
-            # Handle string format - split on comma and return first
             genres = [g.strip() for g in genre_value.split(",") if g.strip()]
             return genres[0] if genres else None
         else:
-            # Unexpected type - log and return None
             logger.warning(f"Unexpected genre type: {type(genre_value)} - {genre_value}")
             return None
 
@@ -113,15 +109,12 @@ class GoldLayerProcessor:
             return None
 
         if isinstance(genre_value, list):
-            # Handle list format - filter out empty strings
             genres = [g.strip() for g in genre_value if g and g.strip()]
             return genres if genres else None
         elif isinstance(genre_value, str):
-            # Handle string format - split on comma
             genres = [g.strip() for g in genre_value.split(",") if g.strip()]
             return genres if genres else None
         else:
-            # Unexpected type - log and return None
             logger.warning(f"Unexpected genre type: {type(genre_value)} - {genre_value}")
             return None
 
@@ -152,16 +145,13 @@ class GoldLayerProcessor:
         """
         score = Decimal("0.0")
 
-        # Base completeness (40%)
         required_fields = ["artist_name", "track_title"]
         if all(track.get(f) for f in required_fields):
             score += Decimal("0.4")
 
-        # Enrichment quality (40%)
         enrichment_score = self._calculate_enrichment_completeness(track)
         score += enrichment_score * Decimal("0.4")
 
-        # Data validity (20%)
         validity_score = Decimal("1.0")
         if track.get("bpm"):
             bpm = float(track["bpm"])
@@ -177,7 +167,6 @@ class GoldLayerProcessor:
         artist_name = silver_track["artist_name"]
         track_title = silver_track["track_title"]
 
-        # Denormalize track data
         gold_track = {
             "silver_track_id": silver_track["id"],
             "artist_name": artist_name,
@@ -201,8 +190,6 @@ class GoldLayerProcessor:
             "first_seen_at": silver_track["created_at"],
         }
 
-        # Aggregate playlist appearances and play counts
-        # Query silver_playlist_tracks to count appearances
         appearance_query = """
             SELECT COUNT(DISTINCT playlist_id) as playlist_count
             FROM silver_playlist_tracks
@@ -212,9 +199,8 @@ class GoldLayerProcessor:
             appearance_query, silver_track["id"]
         )
         gold_track["playlist_appearances"] = result["playlist_count"] if result else 0
-        gold_track["play_count"] = gold_track["playlist_appearances"]  # Simple proxy
+        gold_track["play_count"] = gold_track["playlist_appearances"]
 
-        # Get last played timestamp
         last_played_query = """
             SELECT MAX(spt.created_at) as last_played
             FROM silver_playlist_tracks spt
@@ -269,7 +255,6 @@ class GoldLayerProcessor:
                 updated_at = NOW()
         """
 
-        # Add unique constraint on silver_track_id to Gold schema if not exists
         try:
             await self.pool.execute("""
                 ALTER TABLE gold_track_analytics
@@ -278,7 +263,7 @@ class GoldLayerProcessor:
             """)
             logger.info("Added unique constraint on silver_track_id")
         except asyncpg.UniqueViolationError:
-            pass  # Constraint already exists
+            pass
         except Exception as e:
             logger.debug(f"Constraint may already exist: {e}")
 
@@ -310,7 +295,6 @@ class GoldLayerProcessor:
 
     async def process_batch(self, batch_size: int = 100) -> int:
         """Process a batch of Silver tracks into Gold layer"""
-        # Find Silver tracks not yet in Gold or needing update
         query = """
             SELECT s.* FROM silver_enriched_tracks s
             LEFT JOIN gold_track_analytics g ON s.id = g.silver_track_id
@@ -348,13 +332,12 @@ class GoldLayerProcessor:
 async def main():
     """Main processing loop"""
     db_config = get_database_config()
-    processing_interval = int(os.getenv("PROCESSING_INTERVAL", "60"))  # seconds
+    processing_interval = int(os.getenv("PROCESSING_INTERVAL", "60"))
     batch_size = int(os.getenv("BATCH_SIZE", "100"))
 
     logger.info("Starting Gold Layer Processor")
     logger.info(f"Processing interval: {processing_interval}s, Batch size: {batch_size}")
 
-    # Create database pool
     pool = await asyncpg.create_pool(
         host=db_config["host"],
         port=db_config["port"],

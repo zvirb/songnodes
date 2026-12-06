@@ -60,13 +60,11 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
   const [selectedChart, setSelectedChart] = useState<string>('overview');
   const [exportFormat, setExportFormat] = useState<'json' | 'csv'>('json');
 
-  // Chart refs
   const bpmChartRef = useRef<SVGSVGElement>(null);
   const keyChartRef = useRef<SVGSVGElement>(null);
   const genreChartRef = useRef<SVGSVGElement>(null);
   const camelotWheelRef = useRef<SVGSVGElement>(null);
 
-  // Calculate comprehensive graph statistics
   const graphStats = useMemo((): GraphStatistics => {
     if (nodes.length === 0) {
       return {
@@ -87,7 +85,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
     const basicStats = calculateGraphStats({ nodes, edges });
     const degrees = calculateNodeDegrees({ nodes, edges });
 
-    // Calculate average path length (sample-based for performance)
     let totalPathLength = 0;
     let pathCount = 0;
     const sampleSize = Math.min(50, nodes.length);
@@ -104,7 +101,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
 
     const averagePathLength = pathCount > 0 ? totalPathLength / pathCount : 0;
 
-    // Calculate clustering coefficient (simplified)
     let totalClustering = 0;
     let nodeCount = 0;
 
@@ -139,7 +135,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
 
     const clustering = nodeCount > 0 ? totalClustering / nodeCount : 0;
 
-    // Calculate bridge tracks (nodes with high betweenness centrality)
     const bridgeTracks = calculateBridgeTracks(nodes, edges, degrees);
 
     return {
@@ -150,7 +145,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
     };
   }, [nodes, edges]);
 
-  // Calculate BPM distribution
   const bpmDistribution = useMemo((): ChartData[] => {
     const bpmBuckets = new Map<string, number>();
     const bucketSize = 10;
@@ -168,7 +162,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
       .sort((a, b) => parseInt(a.label) - parseInt(b.label));
   }, [nodes]);
 
-  // Calculate key distribution
   const keyDistribution = useMemo((): ChartData[] => {
     const keyCount = new Map<string, number>();
 
@@ -197,7 +190,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [nodes]);
 
-  // Calculate genre distribution
   const genreDistribution = useMemo((): ChartData[] => {
     const genreCount = new Map<string, number>();
 
@@ -211,10 +203,9 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
     return Array.from(genreCount.entries())
       .map(([label, value]) => ({ label: capitalizeFirst(label), value }))
       .sort((a, b) => b.value - a.value)
-      .slice(0, 10); // Top 10 genres
+      .slice(0, 10);
   }, [nodes]);
 
-  // Most connected tracks
   const mostConnectedTracks = useMemo(() => {
     const degrees = calculateNodeDegrees({ nodes, edges });
 
@@ -230,7 +221,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
       .slice(0, 10);
   }, [nodes, edges]);
 
-  // Chart rendering functions
   useEffect(() => {
     if (selectedChart === 'bpm' && bpmChartRef.current && bpmDistribution.length > 0) {
       renderBarChart(bpmChartRef.current, bpmDistribution, 'BPM Distribution');
@@ -255,7 +245,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
     }
   }, [selectedChart, keyDistribution]);
 
-  // Export functions
   const exportData = useCallback((format: 'json' | 'csv') => {
     const data = {
       timestamp: new Date().toISOString(),
@@ -293,7 +282,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
       <div className="stats-header">
         <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--fg)', marginBottom: 'var(--space-4)', marginTop: 0 }}>Graph Statistics</h2>
 
-        {/* Export Controls */}
         <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
           <select
             value={exportFormat}
@@ -313,7 +301,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
           </button>
         </div>
 
-        {/* Chart Selection */}
         <div style={{ marginBottom: 'var(--space-4)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
             {[
@@ -388,7 +375,6 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
               </div>
             </div>
 
-            {/* Performance Metrics */}
             <div className="performance-section">
               <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--fg-2)', marginBottom: 'var(--space-2)' }}>Performance</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-2)' }}>
@@ -496,21 +482,17 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ className = '' }) => {
   );
 };
 
-// Helper functions
 
 function calculateBridgeTracks(nodes: GraphNode[], edges: GraphEdge[], degrees: Map<string, number>): BridgeTrack[] {
-  // Simple betweenness centrality approximation
   const bridgeScores = new Map<string, number>();
   const pathCounts = new Map<string, number>();
 
-  // Sample a subset of node pairs for performance
   const sampleSize = Math.min(20, nodes.length);
 
   for (let i = 0; i < sampleSize; i++) {
     for (let j = i + 1; j < sampleSize; j++) {
       const path = findShortestPath({ nodes, edges }, nodes[i].id, nodes[j].id);
       if (path && path.length > 2) {
-        // Count intermediate nodes in the path
         for (let k = 1; k < path.length - 1; k++) {
           const nodeId = path[k];
           bridgeScores.set(nodeId, (bridgeScores.get(nodeId) || 0) + 1);
@@ -534,12 +516,10 @@ function calculateBridgeTracks(nodes: GraphNode[], edges: GraphEdge[], degrees: 
     .slice(0, 10);
 }
 
-/** Categorical chart colour from the design system's eight chart slots. */
 function chartColour(i: number): string {
   return `var(--chart-${(i % 8) + 1})`;
 }
 
-/** Camelot key colour from the design system's key tokens; unknown keys stay neutral. */
 function keyColour(key: CamelotKey | null | undefined): string {
   return key ? `var(--key-${key.toLowerCase()})` : 'var(--fg-3)';
 }
@@ -567,7 +547,6 @@ function renderBarChart(svg: SVGSVGElement, data: ChartData[], title: string) {
     .domain([0, max(data, d => d.value) || 0])
     .range([height, 0]);
 
-  // Bars
   g.selectAll(".bar")
     .data(data)
     .enter()
@@ -579,7 +558,6 @@ function renderBarChart(svg: SVGSVGElement, data: ChartData[], title: string) {
     .attr("height", d => height - y(d.value))
     .style("fill", d => d.color || chartColour(0));
 
-  // X axis
   g.append("g")
     .attr("transform", `translate(0,${height})`)
     .call(axisBottom(x))
@@ -587,14 +565,12 @@ function renderBarChart(svg: SVGSVGElement, data: ChartData[], title: string) {
     .attr("class", "data-s")
     .style("fill", "var(--fg-3)");
 
-  // Y axis
   g.append("g")
     .call(axisLeft(y))
     .selectAll("text")
     .attr("class", "data-s")
     .style("fill", "var(--fg-3)");
 
-  // Title
   g.append("text")
     .attr("x", width / 2)
     .attr("y", -5)
@@ -643,7 +619,6 @@ function renderPieChart(svg: SVGSVGElement, data: ChartData[], title: string) {
     .style("fill", "var(--fg)")
     .text(d => d.data.value > 2 ? d.data.label : '');
 
-  // Title
   container
     .append("text")
     .attr("x", width / 2)
@@ -671,7 +646,6 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
     .append("g")
     .attr("transform", `translate(${centerX},${centerY})`);
 
-  // Create data for each Camelot position
   const wheelData: Array<{
     position: number;
     majorKey: CamelotKey;
@@ -701,12 +675,10 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
     1
   );
 
-  // Draw wheel segments
   wheelData.forEach(d => {
-    const angle = (d.position * 30 - 90) * Math.PI / 180; // Start from top
+    const angle = (d.position * 30 - 90) * Math.PI / 180;
     const nextAngle = ((d.position + 1) * 30 - 90) * Math.PI / 180;
 
-    // Major key (outer ring)
     const majorArc = arc()
       .innerRadius(innerRadius)
       .outerRadius(outerRadius)
@@ -720,7 +692,6 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
       .style("stroke", "var(--line)")
       .attr("stroke-width", 1);
 
-    // Minor key (inner ring)
     const minorArc = arc()
       .innerRadius(innerRadius * 0.5)
       .outerRadius(innerRadius)
@@ -734,12 +705,10 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
       .style("stroke", "var(--line)")
       .attr("stroke-width", 1);
 
-    // Labels
     const labelAngle = angle + (nextAngle - angle) / 2;
     const majorLabelRadius = (innerRadius + outerRadius) / 2;
     const minorLabelRadius = (innerRadius * 0.5 + innerRadius) / 2;
 
-    // Major key label
     g.append("text")
       .attr("x", Math.cos(labelAngle) * majorLabelRadius)
       .attr("y", Math.sin(labelAngle) * majorLabelRadius)
@@ -749,7 +718,6 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
       .style("fill", "var(--fg)")
       .text(formatCamelotKey(d.majorKey));
 
-    // Minor key label
     g.append("text")
       .attr("x", Math.cos(labelAngle) * minorLabelRadius)
       .attr("y", Math.sin(labelAngle) * minorLabelRadius)
@@ -760,7 +728,6 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
       .text(formatCamelotKey(d.minorKey));
   });
 
-  // Title
   container
     .append("text")
     .attr("x", centerX)
@@ -770,7 +737,6 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
     .style("fill", "var(--fg)")
     .text("Camelot wheel");
 
-  // Legend
   container
     .append("text")
     .attr("x", centerX)
@@ -784,7 +750,6 @@ function renderCamelotWheel(svg: SVGSVGElement, keyData: ChartData[]) {
 function convertToCSV(data: any): string {
   const lines: string[] = [];
 
-  // Graph Stats
   lines.push('Graph Statistics');
   lines.push('Metric,Value');
   Object.entries(data.graphStats).forEach(([key, value]) => {
@@ -795,7 +760,6 @@ function convertToCSV(data: any): string {
 
   lines.push('');
 
-  // BPM Distribution
   lines.push('BPM Distribution');
   lines.push('Range,Count');
   data.bpmDistribution.forEach((item: ChartData) => {
@@ -804,7 +768,6 @@ function convertToCSV(data: any): string {
 
   lines.push('');
 
-  // Key Distribution
   lines.push('Key Distribution');
   lines.push('Key,Count');
   data.keyDistribution.forEach((item: ChartData) => {
@@ -813,7 +776,6 @@ function convertToCSV(data: any): string {
 
   lines.push('');
 
-  // Most Connected Tracks
   lines.push('Most Connected Tracks');
   lines.push('Name,Artist,Connections');
   data.mostConnectedTracks.forEach((track: any) => {

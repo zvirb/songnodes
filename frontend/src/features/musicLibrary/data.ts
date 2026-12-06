@@ -1,55 +1,33 @@
-/**
- * Music library data contract (Naarm Set Builder, ported from E:\musicLibrary\artifact).
- *
- * Tracks are loaded from the REST API (/api/v1/library/search).
- * Field names are the pipeline's compact keys; do not rename them here, map them at the edge.
- */
+// See ADR-080: preserve compact pipeline field keys and map at API edges
 import { DRAFT_KEY, lsGet, lsSet } from './storage';
 import { withLastGood } from '../../lib/lastGood';
 
 export interface LibraryTrack {
   id: string;
-  /** Artist */
   a: string;
-  /** Title */
   t: string;
-  /** Mix name, e.g. "Original Mix" */
   m: string | null;
-  /** Duration in seconds */
   d: number | null;
   bpm: number | null;
-  /** Key as given by the source (Camelot or musical); normalise with SN.camelot */
   k: string | null;
-  /** Energy 1–10 (Mixed In Key scale) */
   e: number | null;
-  /** Pillar: House, Techno, UK garage, … */
   p: string | null;
-  /** Rotation: 1 High, 2 Standard, 3 Vault/Archive (pipeline lifecycle) */
   rot: number | null;
   tags: string[];
-  /** Source ids where the track was heard (see LibraryFile.sources) */
   src: string[];
-  /** First and last heard, ISO dates */
   first: string | null;
   last: string | null;
-  /** Genre */
   g: string | null;
-  /** Label */
   lbl: string | null;
   sync: string | null;
   tidal: string | null;
   dz: string | null;
   bp: string | null;
-  /** ARIA Club Chart position from the latest run: rank, weeks in, peak. */
   chart: { rank: number; weeks: number; peak?: number } | null;
-  /** Needs review (energy check) */
   rev: boolean;
-  /** Hand override applied */
   ovr: boolean;
-  /** Has a local file */
   local: boolean;
 
-  /** MusicBrainz provenance */
   mbid?: string;
   mbconf?: string;
   mbdump?: string;
@@ -60,7 +38,6 @@ export interface LibrarySource { id: string; prior: number; club: boolean; on: b
 export interface LibraryRun { date: string; added: number; rejected: number; promoted: number; demoted: number; archived: number; review_queue: number }
 
 export interface LibraryFile {
-  /** When the library data was built; null when the API does not say (shown as an en dash). */
   generated: string | null;
   ledger_updated: string;
   counts: { tracks: number; pending: number; rejected: number; beatport_check: number };
@@ -123,7 +100,7 @@ export function loadLibrary(forceRefresh = false): Promise<LibraryFile> {
       const json = await res.json() as any[];
       const tracks = Array.isArray(json) ? json.map(mapApiToLibraryTrack) : [];
       return {
-        generated: null, // /api/v1/library/search does not report when the library was built
+        generated: null, // See ADR-080: /api/v1/library/search does not return library build timestamp
         ledger_updated: new Date().toISOString(),
         counts: { tracks: tracks.length, pending: 0, rejected: 0, beatport_check: 0 },
         sources: [],
@@ -166,19 +143,13 @@ export interface SavedSet {
 
 let serverSetsCache: SavedSet[] = [];
 
-/** A set the server has not given an id yet carries a local id such as `set-mh2x9k`. */
 const isServerId = (id: string) => /^\d+$/.test(id);
 
-/** Same set by content: the name and the running order (track ids in order). */
 const sameContent = (a: SavedSet, b: SavedSet) =>
   a.name === b.name &&
   a.tracks.length === b.tracks.length &&
   a.tracks.every((t, i) => t.id === b.tracks[i].id);
 
-/**
- * The stored draft still points at a set's local id after the server gave it a real one:
- * point it at the server id so the open set, Save and Delete all find the same document.
- */
 function remapStoredDraftId(idMap: Map<string, string>): void {
   if (!idMap.size) return;
   const draft = lsGet<{ id?: unknown } | null>(DRAFT_KEY, null);
@@ -190,7 +161,6 @@ function remapStoredDraftId(idMap: Map<string, string>): void {
 export interface SavedSetsRead {
   sets: SavedSet[];
   source: 'server' | 'device';
-  /** Local id → server id for local copies that turned out to be sets already on the server. */
   remapped: Record<string, string>;
 }
 
@@ -211,9 +181,7 @@ export async function readSavedSetsAsync(): Promise<SavedSetsRead> {
 
       serverSetsCache = JSON.parse(JSON.stringify(mapped));
 
-      // Pair every server set with its local copy: by id, or, for a copy still holding its local
-      // id (the create reached the server but its new id never came back), by content. A paired
-      // local copy is replaced by the server set, so each set is listed once, under the server id.
+      // See ADR-080: pair server sets with local copies by id or content to prevent duplicates
       const merged: SavedSet[] = [];
       const used = new Set<SavedSet>();
       const idMap = new Map<string, string>();
@@ -232,8 +200,7 @@ export async function readSavedSetsAsync(): Promise<SavedSetsRead> {
         }
       }
 
-      // Sets made on this device that never reached the server stay; a numeric id the server
-      // no longer lists was deleted elsewhere.
+      // See ADR-080: keep unsynced local sets while dropping numeric ids deleted on server
       for (const localSet of localSets) {
         if (!used.has(localSet) && !isServerId(localSet.id)) {
           merged.push(localSet);
@@ -304,8 +271,7 @@ export async function writeSavedSetsAsync(sets: SavedSet[]): Promise<SavedSet[]>
           /* eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-type-assertion */
           const data = await res.json() as { id?: unknown } | null;
           if (intId === 0) {
-            // A create must come back with the new set's id. Without one the set keeps its
-            // local id and is matched to the server copy by content on the next read.
+            // See ADR-080: retain local id if create response omits id so next read pairs by content
             const id = Number(data?.id);
             if (Number.isInteger(id) && id > 0) return String(id);
             hasError = true;
@@ -356,5 +322,5 @@ export function readSavedSets(): SavedSet[] {
 }
 
 export function writeSavedSets(sets: SavedSet[]): void {
-  try { localStorage.setItem(SAVED_SETS_KEY, JSON.stringify(sets)); } catch { /* storage blocked: sets stay in memory */ }
+  try { localStorage.setItem(SAVED_SETS_KEY, JSON.stringify(sets)); } catch {}
 }

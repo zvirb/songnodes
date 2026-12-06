@@ -9,10 +9,9 @@ ROOT = Path(__file__).resolve().parents[3]
 SKIP = {'node_modules', 'sample_data_env', '.git', 'dist', '__pycache__', '.local-dev', 'tests', '_to_delete', '.venv', 'venv'}
 SECRET_NAME = r'[A-Z_]*(?:PASSWORD|PASSWD|PASS|SECRET|SECRET_KEY|TOKEN|API_KEY)[A-Z_]*'
 DEFAULTED = re.compile(r"""os\.(?:getenv|environ\.get)\(\s*['"]""" + SECRET_NAME + r"""['"]\s*,\s*['"][^'"\s]{4,}['"]""")
-# sha256 of the database password committed in 2025 (the value itself is never written into the tree)
+# See ADR-083: store sha256 digest so retired database password never enters git
 KNOWN_LEAK_SHA256 = '0cadd38976095708f2cc1c33da126fc553d570b00c732cb093fc500ede66508e'
 LITERAL = re.compile(r"""['"]([^'"\s]{8,64})['"]""")
-# `parsed.password or 'literal'`-style fallbacks, and passwords baked into Dockerfile ENV lines.
 FALLBACK = re.compile(r"""(?i)password[^\n]{0,40}\bor\s+['"][^'"\s]{4,}['"]""")
 DOCKER_SECRET = re.compile(r"""^\s*(?:ENV\s+)?[A-Z_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_KEY)[A-Z_]*\s*=\s*[^\s\\$"']+""", re.MULTILINE)
 

@@ -1,11 +1,3 @@
-// Diagram checks: node build/check_diagrams.mjs <dir-of-standalone-svgs> [printedWidthWide=1032] [printedWidthPortrait=703]
-// Loads each SVG in Chromium and measures every <text> with getBBox():
-//  - overflow: text inside .sn-diagram__node must sit inside that node's rect.sn-diagram__box,
-//              text inside .sn-diagram__badge / .sn-diagram__mark inside its box; any text outside the viewBox
-//  - collisions: two text boxes that overlap (text-to-text)
-//  - min_px_at_print: smallest computed font size x printed scale (width 1032 when the viewBox is landscape, else 703;
-//                     height-bound when the drawing is taller than the page aspect allows)
-// Prints JSON {file: {overflow:[], collisions:[], min_px_at_print, texts}} and exits 1 on any overflow or collision.
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
@@ -18,9 +10,9 @@ const { chromium } = pw;
   const dir = process.argv[2];
   if (!dir) { console.error('usage: check_diagrams.mjs <dir>'); process.exit(2); }
   const PW = Number(process.argv[3] || 1032), PP = Number(process.argv[4] || 703);
-  // orientation from the figure registry (figures.json "wide"), not from the drawing's aspect ratio
+  // See ADR-082: orientation from figures.json wide flag, fallback to aspect
   let WIDE = {};
-  try { for (const f of JSON.parse(fs.readFileSync(dir + '/figures.json', 'utf8'))) if (f.file) WIDE[f.file] = !!f.wide; } catch (e) { /* no registry: fall back to aspect */ }
+  try { for (const f of JSON.parse(fs.readFileSync(dir + '/figures.json', 'utf8'))) if (f.file) WIDE[f.file] = !!f.wide; } catch (e) {}
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.svg')).sort();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
@@ -34,13 +26,13 @@ const { chromium } = pw;
       const root = document.querySelector('svg');
       const vb = root.viewBox.baseVal;
       const wide = W === null ? vb.width >= vb.height : W;
-      const pw = wide ? PW : PP, aspect = wide ? 0.55 : 1.3;   // print-wide-h / print-wide-w (150 mm / 273 mm)
+      const pw = wide ? PW : PP, aspect = wide ? 0.55 : 1.3; // See ADR-082: print-wide-h / print-wide-w (150 mm / 273 mm)
       const scale = Math.min(pw / vb.width, (pw * aspect) / vb.height);
       const res = { overflow: [], collisions: [], min_px_at_print: null, texts: 0, viewbox: [vb.width, vb.height] };
       const boxes = [];
       let minFs = Infinity;
       const tol = 0.75;
-      // Box in root user units, through the element's own transform (rotated axis labels included).
+      // See ADR-082: transform-aware box in root user units for rotated labels
       const rootInv = root.getScreenCTM().inverse();
       const bb = el => {
         const b = el.getBBox(), m = rootInv.multiply(el.getScreenCTM());
@@ -70,7 +62,7 @@ const { chromium } = pw;
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {
           const a = boxes[i].b, c = boxes[j].b;
-          // line boxes of stacked lines touch; require a real overlap of at least 1.5 units both ways
+          // See ADR-082: require 1.5-unit overlap on both axes to ignore stacked line boxes
           const ox = Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x);
           const oy = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y);
           if (ox > 1.5 && oy > 3) res.collisions.push([boxes[i].label, boxes[j].label]);

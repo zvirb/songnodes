@@ -23,11 +23,9 @@ import atexit
 import json
 import gc
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize Ollama client with external service
 OLLAMA_HOST = os.getenv('OLLAMA_HOST', 'http://ollama-maxwell.phoenix.svc.cluster.local:11434')
 OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'llama3.2:latest')
 ollama_client = None
@@ -37,7 +35,6 @@ def initialize_ollama_client():
     global ollama_client
     try:
         ollama_client = OllamaClient(host=OLLAMA_HOST)
-        # Test connection
         ollama_client.list()
         logger.info(f"✅ Connected to Ollama service at {OLLAMA_HOST}")
         return True
@@ -51,7 +48,6 @@ def cleanup_ollama_client():
     global ollama_client
     if ollama_client is not None:
         try:
-            # Close the underlying HTTP client if it exists
             if hasattr(ollama_client, '_client') and ollama_client._client is not None:
                 ollama_client._client.close()
                 logger.info("Ollama HTTP client closed")
@@ -68,7 +64,7 @@ def cleanup_nlp_resources():
     global nlp_processor, tracklist_extractor
     try:
         if nlp_processor and hasattr(nlp_processor, 'nlp') and nlp_processor.nlp is not None:
-            # spaCy models don't have explicit close, but we can help garbage collection
+            # See ADR-044: clear spaCy model references to release memory on shutdown
             nlp_processor.nlp = None
             logger.info("spaCy NLP model cleared from memory")
         
@@ -88,15 +84,12 @@ def signal_handler(signum, frame):
     logger.info("Shutdown cleanup completed")
     sys.exit(0)
 
-# Register signal handlers for graceful shutdown
 signal.signal(signal.SIGTERM, signal_handler)
 signal.signal(signal.SIGINT, signal_handler)
 
-# Register atexit handler as fallback
 atexit.register(cleanup_ollama_client)
 atexit.register(cleanup_nlp_resources)
 
-# Metrics tracking
 start_time = time.time()
 request_count = 0
 error_count = 0
@@ -107,48 +100,38 @@ class MusicNLPProcessor:
     def __init__(self):
         self.nlp = None
         self.music_genres = {
-            # Electronic genres
             'house', 'tech house', 'deep house', 'progressive house', 'electro house',
             'techno', 'minimal techno', 'acid techno', 'industrial techno',
             'trance', 'progressive trance', 'psytrance', 'uplifting trance',
             'dubstep', 'future bass', 'trap', 'drum and bass', 'dnb', 'jungle',
             'ambient', 'downtempo', 'chillout', 'lounge',
             'electronica', 'electronic', 'edm', 'synthwave', 'synthpop',
-            # Hip-hop genres
             'hip hop', 'rap', 'trap', 'boom bap', 'drill', 'grime',
-            # Rock genres
             'rock', 'alternative rock', 'indie rock', 'punk rock', 'hard rock',
             'metal', 'heavy metal', 'death metal', 'black metal',
-            # Pop genres
             'pop', 'indie pop', 'synthpop', 'electropop', 'k-pop',
-            # Other
             'jazz', 'classical', 'reggae', 'ska', 'funk', 'soul', 'r&b',
             'country', 'folk', 'blues', 'gospel'
         }
 
         self.music_keywords = {
-            # Instruments
             'guitar', 'bass', 'drums', 'piano', 'keyboard', 'synthesizer', 'synth',
             'violin', 'saxophone', 'trumpet', 'vocals', 'microphone',
-            # Production terms
             'beat', 'rhythm', 'melody', 'harmony', 'tempo', 'bpm', 'mix', 'remix',
             'track', 'song', 'album', 'ep', 'single', 'compilation',
             'studio', 'recording', 'mastering', 'production', 'producer',
-            # Performance terms
             'concert', 'gig', 'tour', 'festival', 'venue', 'stage', 'live',
             'performance', 'setlist', 'encore', 'dj set', 'mix',
-            # Audio terms
             'sound', 'audio', 'frequency', 'bass', 'treble', 'eq', 'effects',
             'reverb', 'delay', 'compression', 'distortion'
         }
 
-        # Common DJ/Artist name patterns
         self.artist_patterns = [
-            r'\b[A-Z][a-z]+\s+[A-Z][a-z]+\b',  # First Last
-            r'\b[A-Z]{2,}\b',  # All caps (like DJ names)
-            r'\bDJ\s+[A-Z][a-z]+\b',  # DJ Name
-            r'\b[A-Z][a-z]+\s+[A-Z]\b',  # Name Initial
-            r'\b[A-Z][a-z]+\d+\b',  # Name with numbers
+            r'\b[A-Z][a-z]+\s+[A-Z][a-z]+\b',
+            r'\b[A-Z]{2,}\b',
+            r'\bDJ\s+[A-Z][a-z]+\b',
+            r'\b[A-Z][a-z]+\s+[A-Z]\b',
+            r'\b[A-Z][a-z]+\d+\b',
         ]
 
         self.load_model()
@@ -156,12 +139,10 @@ class MusicNLPProcessor:
     def load_model(self):
         """Load spaCy model with fallback"""
         try:
-            # Try to load English model
             self.nlp = spacy.load("en_core_web_sm")
             logger.info("Loaded spaCy en_core_web_sm model")
         except OSError:
             try:
-                # Fallback to base model
                 self.nlp = spacy.load("en_core_web_md")
                 logger.info("Loaded spaCy en_core_web_md model")
             except OSError:
@@ -173,7 +154,6 @@ class MusicNLPProcessor:
         entities = []
         text_lower = text.lower()
 
-        # Extract genres
         for genre in self.music_genres:
             if genre in text_lower:
                 entities.append({
@@ -183,7 +163,6 @@ class MusicNLPProcessor:
                     "position": text_lower.find(genre)
                 })
 
-        # Extract artists using patterns
         artists = self.extract_artist_names(text)
         for artist, confidence in artists:
             entities.append({
@@ -193,7 +172,6 @@ class MusicNLPProcessor:
                 "position": text.find(artist)
             })
 
-        # Extract music keywords
         for keyword in self.music_keywords:
             if keyword in text_lower:
                 entities.append({
@@ -203,7 +181,6 @@ class MusicNLPProcessor:
                     "position": text_lower.find(keyword)
                 })
 
-        # Use spaCy if available for additional entities
         if self.nlp:
             doc = self.nlp(text)
             for ent in doc.ents:
@@ -216,7 +193,6 @@ class MusicNLPProcessor:
                         "position": ent.start_char
                     })
 
-        # Remove duplicates and sort by position
         unique_entities = []
         seen = set()
         for entity in sorted(entities, key=lambda x: x.get("position", 0)):
@@ -225,7 +201,7 @@ class MusicNLPProcessor:
                 seen.add(key)
                 unique_entities.append(entity)
 
-        return unique_entities[:10]  # Limit to top 10
+        return unique_entities[:10]
 
     def extract_artist_names(self, text: str) -> List[tuple]:
         """Extract potential artist names using regex patterns"""
@@ -235,12 +211,10 @@ class MusicNLPProcessor:
             matches = re.finditer(pattern, text)
             for match in matches:
                 name = match.group()
-                # Filter out common non-artist words
                 if name.lower() not in ['the', 'and', 'with', 'feat', 'featuring']:
                     confidence = 0.8 if len(name.split()) > 1 else 0.6
                     artists.append((name, confidence))
 
-        # Look for "by Artist" or "feat. Artist" patterns
         by_patterns = [
             r'by\s+([A-Z][a-zA-Z\s]+)',
             r'feat\.?\s+([A-Z][a-zA-Z\s]+)',
@@ -256,35 +230,31 @@ class MusicNLPProcessor:
                 if len(name) > 2:
                     artists.append((name, 0.9))
 
-        return artists[:5]  # Limit to top 5
+        return artists[:5]
 
     def analyze_sentiment(self, text: str) -> float:
         """Analyze sentiment of text"""
         try:
             blob = TextBlob(text)
-            # Convert from -1,1 range to 0,1 range
             sentiment = (blob.sentiment.polarity + 1) / 2
             return round(sentiment, 3)
         except Exception as e:
             logger.warning(f"Sentiment analysis failed: {e}")
-            return 0.5  # Neutral default
+            return 0.5
 
     def extract_keywords(self, text: str) -> List[str]:
         """Extract relevant keywords from text"""
         keywords = []
         text_lower = text.lower()
 
-        # Add music-related keywords found in text
         for keyword in self.music_keywords:
             if keyword in text_lower:
                 keywords.append(keyword)
 
-        # Add genre keywords
         for genre in self.music_genres:
             if genre in text_lower:
                 keywords.append(genre)
 
-        # Use spaCy for additional keyword extraction if available
         if self.nlp:
             doc = self.nlp(text)
             for token in doc:
@@ -294,22 +264,18 @@ class MusicNLPProcessor:
                     token.text.lower() not in keywords):
                     keywords.append(token.text.lower())
 
-        return list(set(keywords))[:8]  # Limit to 8 unique keywords
+        return list(set(keywords))[:8]
 
-# Initialize NLP processor and tracklist extractor
 nlp_processor = MusicNLPProcessor()
 tracklist_extractor = TracklistExtractor()
 
-# Initialize Ollama client
 ollama_available = initialize_ollama_client()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """FastAPI lifespan context manager for startup and shutdown"""
-    # Startup
     logger.info("NLP Processor service starting up...")
     yield
-    # Shutdown
     logger.info("NLP Processor service shutting down...")
     cleanup_ollama_client()
     cleanup_nlp_resources()
@@ -322,7 +288,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -399,13 +364,10 @@ async def analyze_text(request: TextAnalysisRequest):
     request_count += 1
 
     try:
-        # Extract entities using the music NLP processor
         entities = nlp_processor.extract_entities(request.text)
 
-        # Extract keywords
         keywords = nlp_processor.extract_keywords(request.text)
 
-        # Analyze sentiment
         sentiment = nlp_processor.analyze_sentiment(request.text)
 
         logger.info(f"Analyzed text: {len(request.text)} chars, found {len(entities)} entities")
@@ -428,7 +390,6 @@ async def extract_artists(request: TextAnalysisRequest):
     request_count += 1
 
     try:
-        # Extract artists using the music NLP processor
         artist_data = nlp_processor.extract_artist_names(request.text)
 
         if artist_data:
@@ -487,7 +448,6 @@ async def analyze_text_structure(request: TracklistExtractionRequest):
     try:
         doc = tracklist_extractor.nlp(request.text)
 
-        # Get format analysis
         format_analysis = tracklist_extractor.analyze_tracklist_format(request.text)
 
         return {
@@ -499,7 +459,7 @@ async def analyze_text_structure(request: TracklistExtractionRequest):
             "tokens": len(doc),
             "pos_tags": [
                 {"text": token.text, "pos": token.pos_}
-                for token in list(doc)[:50]  # First 50 tokens
+                for token in list(doc)[:50]
             ],
             "format_analysis": format_analysis
         }
@@ -524,9 +484,6 @@ async def extract_timestamps(request: TracklistExtractionRequest):
         logger.error(f"Timestamp extraction failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# ============================================================================
-# Ollama-Powered LLM Endpoints
-# ============================================================================
 
 class LLMInferenceRequest(BaseModel):
     """Request for LLM inference"""
@@ -548,7 +505,6 @@ async def llm_extract_tracklist(request: TracklistExtractionRequest):
     request_count += 1
 
     if not ollama_client:
-        # Fallback to spaCy-based extraction
         logger.warning("Ollama not available, using spaCy fallback")
         return await extract_tracklist(request)
 
@@ -586,9 +542,7 @@ Requirements:
         response_text = response.get('response', '').strip()
         logger.info(f"Ollama response: {response_text[:200]}...")
 
-        # Try to parse JSON from response
         try:
-            # Find JSON array in response
             start_idx = response_text.find('[')
             end_idx = response_text.rfind(']') + 1
             if start_idx != -1 and end_idx > start_idx:
@@ -607,16 +561,14 @@ Requirements:
                 raise ValueError("No JSON array found in response")
         except (json.JSONDecodeError, ValueError) as e:
             logger.warning(f"Failed to parse Ollama JSON response: {e}, falling back to spaCy")
-            # Fallback to spaCy
             return await extract_tracklist(request)
 
     except Exception as e:
         error_count += 1
         logger.error(f"Ollama extraction failed: {e}")
-        # Fallback to spaCy
         return await extract_tracklist(request)
     finally:
-        # Ensure response is dereferenced
+        # See ADR-044: dereference Ollama response in finally to bound memory
         response = None
 
 @app.post("/llm/classify_genre")
@@ -669,7 +621,6 @@ Return valid JSON only, no other text."""
 
         response_text = response.get('response', '').strip()
 
-        # Parse JSON response
         start_idx = response_text.find('{')
         end_idx = response_text.rfind('}') + 1
         if start_idx != -1 and end_idx > start_idx:
@@ -689,7 +640,7 @@ Return valid JSON only, no other text."""
         logger.error(f"Genre classification failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        # Ensure response is dereferenced
+        # See ADR-044: dereference Ollama response in finally to bound memory
         response = None
 
 @app.post("/llm/generate")
@@ -737,12 +688,12 @@ async def llm_generate(request: LLMInferenceRequest):
         logger.error(f"LLM generation failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        # Ensure response is dereferenced
+        # See ADR-044: dereference Ollama response in finally to bound memory
         response = None
 
 if __name__ == "__main__":
     import uvicorn
-    # Port is configurable via environment variable, defaults to 8086 to match Helm values
+    # See ADR-045: default port 8086 matches Helm values
     port = int(os.getenv('PORT', '8086'))
     logger.info(f"Starting NLP Processor on port {port}")
     uvicorn.run(app, host="0.0.0.0", port=port)

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { select } from 'd3-selection';
 import { zoomIdentity } from 'd3-zoom';
-import 'd3-transition'; // Adds .transition() method to selections
+import 'd3-transition'; // See ADR-090: d3-transition side-effect import adds .transition() to selections
 import { useStore } from '../store/useStore';
 import { Track, GraphNode, GraphEdge } from '../types';
 import { findDJPath } from '../utils/pathfinding';
@@ -44,12 +44,9 @@ interface MenuItem {
   action: () => void;
   divider?: boolean;
   disabled?: boolean;
-  /** Shown under a disabled item: what to do to enable it. */
   disabledReason?: string;
   shortcut?: string;
-  /** Group heading (design-system ContextMenu: "Route", "Track", "View"). */
   group?: string;
-  /** menuitemcheckbox state. */
   checked?: boolean;
 }
 
@@ -63,22 +60,18 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
   const [viewingEdge, setViewingEdge] = useState<GraphEdge | null>(null);
 
-  // Store actions
   const selectNode = useStore(state => state.graph.selectNode);
   const setHoveredNode = useStore(state => state.graph.setHoveredNode);
   const addToSetlist = useStore(state => state.setlist.addTrackToSetlist);
   const applyFilters = useStore(state => state.search.applyFilters);
   const setSelectedTool = useStore(state => state.view.setSelectedTool);
 
-  // Pathfinding actions
   const pathfinding = useStore(state => state.pathfinding);
   const pathfindingState = useStore(state => state.pathfindingState);
 
-  // View state for toggle indicators
   const showLabels = useStore(state => state.viewState.showLabels);
   const showEdges = useStore(state => state.viewState.showEdges);
 
-  // Calculate menu position to keep it on screen
   const calculatePosition = useCallback(() => {
     if (!menuRef.current) return { left: x, top: y };
 
@@ -89,12 +82,10 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     let adjustedX = x;
     let adjustedY = y;
 
-    // Adjust if menu would go off right edge
     if (x + menuRect.width > windowWidth) {
       adjustedX = windowWidth - menuRect.width - 10;
     }
 
-    // Adjust if menu would go off bottom edge
     if (y + menuRect.height > windowHeight) {
       adjustedY = windowHeight - menuRect.height - 10;
     }
@@ -102,7 +93,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     return { left: adjustedX, top: adjustedY };
   }, [x, y]);
 
-  // Build menu items based on context
   const getMenuItems = (): MenuItem[] => {
     const items: MenuItem[] = [];
 
@@ -110,7 +100,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       case 'node':
         const node = targetData as GraphNode;
 
-        // Helper function to calculate route
         const handleCalculateRoute = async () => {
           if (!pathfindingState.startTrackId || !pathfindingState.endTrackId) {
             console.warn('Cannot calculate route: missing start or end track');
@@ -128,7 +117,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               maxBpmChange: 20,
               energyFlow: 'ascending' as const,
               timeConstraints: {
-                maxDuration: 3600, // 60 minutes
+                maxDuration: 3600,
               },
             };
 
@@ -218,7 +207,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             icon: <FileEdit size={16} />,
             action: () => {
               selectNode(node.id);
-              // Trigger track details modal via custom event
               window.dispatchEvent(new CustomEvent('openTrackDetails', {
                 detail: { nodeId: node.id, track: node }
               }));
@@ -245,26 +233,20 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       case 'track':
         const track = targetData as Track;
 
-        // Helper to find and center on track's node in graph
         const centerOnTrack = () => {
-          // Get graph data from store to find the node
           const graphData = useStore.getState().graphData;
           if (!graphData || !graphData.nodes) {
             console.warn('Cannot center on track: graph data not available');
             return;
           }
 
-          // Find first node with matching track_id
-          // Note: A track may appear multiple times (different artists), we center on first match
+          // See ADR-090: center on first matching node when a track appears multiple times
           const trackNode = graphData.nodes.find(n => n.track_id === track.id);
 
           if (trackNode && trackNode.id) {
-            // Select the node and center view on it
             selectNode(trackNode.id);
             console.log('Centering on track node:', trackNode.id, track.title);
 
-            // Trigger graph center via custom event
-            // The GraphVisualization component will handle this
             window.dispatchEvent(new CustomEvent('centerOnNode', {
               detail: { nodeId: trackNode.id, zoomLevel: 2.0 }
             }));
@@ -320,11 +302,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             group: 'View',
             icon: <Layers size={16} />,
             action: () => {
-              // FIX: Use fitToContent to properly center and zoom to all nodes
               if (graphSettings?.fitToContent) {
                 graphSettings.fitToContent();
               } else {
-                // Fallback: Reset to identity transform if fitToContent not available
                 console.warn('fitToContent not available, using fallback reset');
                 if (graphSettings?.zoomBehaviorRef?.current && graphSettings?.containerRef?.current) {
                   const container = graphSettings.containerRef.current;
@@ -355,14 +335,13 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               onClose();
             }
           },
-          // Labels and edges permanently enabled - toggles removed
+          // See ADR-090: labels and edges stay permanently enabled
         );
         break;
 
       case 'edge':
-        const edge = targetData as GraphEdge; // Edge data passed from context menu trigger
+        const edge = targetData as GraphEdge;
 
-        // Get the store action
         const toggleEdgeType = useStore.getState().view.toggleEdgeTypeVisibility;
 
         items.push(
@@ -396,7 +375,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     return items;
   };
 
-  // Close on escape or click outside
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -422,7 +400,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   const position = calculatePosition();
   const menuItems = getMenuItems().filter((item) => !item.divider);
 
-  // Title naming the target (design-system ContextMenu)
   const titleText = (() => {
     if (targetType === 'node' || targetType === 'track') {
       const d = targetData as any;
@@ -440,7 +417,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     return parts.length ? parts.join(' · ') : null;
   })();
 
-  // Focus the first item; arrow keys move, Home/End jump (WAI-ARIA menu)
   useEffect(() => {
     const first = menuRef.current?.querySelector<HTMLButtonElement>('[role^="menuitem"]:not([aria-disabled="true"])');
     first?.focus();
@@ -513,7 +489,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         document.body
       )}
 
-      {/* Edge Details Modal */}
       <EdgeDetailsModal
         edge={viewingEdge}
         onClose={() => setViewingEdge(null)}
@@ -522,7 +497,6 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   );
 };
 
-// Hook to manage context menu state
 export const useContextMenu = () => {
   const [contextMenu, setContextMenu] = React.useState<{
     x: number;

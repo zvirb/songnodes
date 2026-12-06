@@ -3,9 +3,6 @@ import louvain from 'graphology-communities-louvain';
 import { GraphData, GraphNode, GraphEdge } from '../types';
 import { hashStringToColor } from './graphHelpers';
 
-/**
- * Community detection using Louvain algorithm
- */
 
 export interface Community {
   id: number;
@@ -25,13 +22,9 @@ export interface CommunityDetectionResult {
   communityCount: number;
 }
 
-/**
- * Convert GraphData to graphology Graph
- */
 export function convertToGraphology(graphData: GraphData): Graph {
   const graph = new Graph({ type: 'undirected' });
 
-  // Add nodes
   graphData.nodes.forEach(node => {
     graph.addNode(node.id, {
       label: node.label,
@@ -41,10 +34,8 @@ export function convertToGraphology(graphData: GraphData): Graph {
     });
   });
 
-  // Add edges
   graphData.edges.forEach(edge => {
     try {
-      // Avoid duplicate edges
       if (!graph.hasEdge(edge.source, edge.target)) {
         graph.addEdge(edge.source, edge.target, {
           weight: edge.weight || 1,
@@ -52,7 +43,6 @@ export function convertToGraphology(graphData: GraphData): Graph {
         });
       }
     } catch (err) {
-      // Skip edges with invalid nodes
       console.warn(`Skipping edge ${edge.id}: ${err}`);
     }
   });
@@ -60,9 +50,6 @@ export function convertToGraphology(graphData: GraphData): Graph {
   return graph;
 }
 
-/**
- * Convert graphology Graph back to GraphData with community metadata
- */
 export function convertFromGraphology(graph: Graph): GraphData {
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
@@ -91,9 +78,6 @@ export function convertFromGraphology(graph: Graph): GraphData {
   return { nodes, edges };
 }
 
-/**
- * Calculate centroid of a community
- */
 function calculateCentroid(nodes: GraphNode[]): { x: number; y: number } {
   if (nodes.length === 0) {
     return { x: 0, y: 0 };
@@ -114,9 +98,6 @@ function calculateCentroid(nodes: GraphNode[]): { x: number; y: number } {
   };
 }
 
-/**
- * Calculate community metadata (BPM, genre, key distribution)
- */
 function calculateCommunityMetadata(nodes: GraphNode[]): {
   averageBPM?: number;
   dominantGenre?: string;
@@ -133,12 +114,10 @@ function calculateCommunityMetadata(nodes: GraphNode[]): {
     if (node.camelot_key) keys.push(node.camelot_key);
   });
 
-  // Calculate average BPM
   const averageBPM = bpms.length > 0
     ? bpms.reduce((sum, bpm) => sum + bpm, 0) / bpms.length
     : undefined;
 
-  // Find dominant genre
   const genreCounts: Record<string, number> = {};
   genres.forEach(genre => {
     genreCounts[genre] = (genreCounts[genre] || 0) + 1;
@@ -147,7 +126,6 @@ function calculateCommunityMetadata(nodes: GraphNode[]): {
     ? Object.keys(genreCounts).reduce((a, b) => genreCounts[a] > genreCounts[b] ? a : b)
     : undefined;
 
-  // Calculate key distribution
   const keyDistribution: Record<string, number> = {};
   keys.forEach(key => {
     keyDistribution[key] = (keyDistribution[key] || 0) + 1;
@@ -160,32 +138,21 @@ function calculateCommunityMetadata(nodes: GraphNode[]): {
   };
 }
 
-/**
- * Detect communities using Louvain algorithm
- *
- * @param graphData - The graph data to analyze
- * @param options - Configuration options
- * @returns Community detection results with metadata
- */
 export function detectCommunities(
   graphData: GraphData,
   options: {
-    resolution?: number; // Higher = more communities, default = 1
-    randomWalk?: boolean; // Use random walk instead of standard Louvain
+    resolution?: number;
+    randomWalk?: boolean;
   } = {}
 ): CommunityDetectionResult {
   const { resolution = 1.0 } = options;
 
-  // Convert to graphology format
   const graph = convertToGraphology(graphData);
 
-  // Run Louvain algorithm
   const communityAssignments = louvain(graph, {
     resolution,
-    // Note: graphology-communities-louvain uses 'resolution' parameter
   });
 
-  // Build community map and collect community data
   const nodesCommunityMap = new Map<string, number>();
   const communityNodesMap = new Map<number, string[]>();
 
@@ -199,10 +166,8 @@ export function detectCommunities(
     communityNodesMap.get(commId)!.push(nodeId);
   });
 
-  // Create node map for quick lookups
   const nodeMap = new Map(graphData.nodes.map(n => [n.id, n]));
 
-  // Build community objects with metadata
   const communities: Community[] = [];
   let communityIndex = 0;
 
@@ -214,7 +179,6 @@ export function detectCommunities(
     const centroid = calculateCentroid(communityNodes);
     const metadata = calculateCommunityMetadata(communityNodes);
 
-    // Generate a color based on community ID
     const color = hashStringToColor(`community-${communityId}`);
     const colorHex = `#${color.r.toString(16).padStart(2, '0')}${color.g.toString(16).padStart(2, '0')}${color.b.toString(16).padStart(2, '0')}`;
 
@@ -230,11 +194,8 @@ export function detectCommunities(
     communityIndex++;
   });
 
-  // Sort communities by size (largest first)
   communities.sort((a, b) => b.size - a.size);
 
-  // Calculate modularity (quality metric)
-  // Higher modularity (closer to 1) indicates better community structure
   const modularity = calculateModularity(graph, communityAssignments);
 
   return {
@@ -245,16 +206,11 @@ export function detectCommunities(
   };
 }
 
-/**
- * Calculate modularity score for community detection
- * Modularity measures the strength of division of a network into communities
- * Range: [-0.5, 1], higher is better
- */
 function calculateModularity(
   graph: Graph,
   communityAssignments: { [key: string]: number }
 ): number {
-  const m = graph.size; // Total number of edges
+  const m = graph.size;
   if (m === 0) return 0;
 
   let modularity = 0;
@@ -263,12 +219,10 @@ function calculateModularity(
     const communitySource = communityAssignments[source];
     const communityTarget = communityAssignments[target];
 
-    // If nodes are in the same community
     if (communitySource === communityTarget) {
       const degreeSource = graph.degree(source);
       const degreeTarget = graph.degree(target);
 
-      // Actual edges - expected edges
       const contribution = 1 - (degreeSource * degreeTarget) / (2 * m);
       modularity += contribution;
     }
@@ -277,15 +231,11 @@ function calculateModularity(
   return modularity / (2 * m);
 }
 
-/**
- * Assign community colors to nodes in GraphData
- */
 export function assignCommunityColors(
   graphData: GraphData,
   communities: Community[],
   nodesCommunityMap: Map<string, number>
 ): GraphData {
-  // Create a community ID to color map
   const colorMap = new Map(communities.map(c => [c.id, c.color]));
 
   const nodesWithColors = graphData.nodes.map(node => {
@@ -310,9 +260,6 @@ export function assignCommunityColors(
   };
 }
 
-/**
- * Filter graph to show only nodes from specific communities
- */
 export function filterByCommunities(
   graphData: GraphData,
   communityIds: number[],
@@ -337,9 +284,6 @@ export function filterByCommunities(
   };
 }
 
-/**
- * Get the community that a node belongs to
- */
 export function getNodeCommunity(
   nodeId: string,
   communities: Community[]
@@ -347,9 +291,6 @@ export function getNodeCommunity(
   return communities.find(c => c.nodes.includes(nodeId));
 }
 
-/**
- * Get all neighbors of a community (communities connected by at least one edge)
- */
 export function getNeighboringCommunities(
   communityId: number,
   graphData: GraphData,
@@ -357,19 +298,16 @@ export function getNeighboringCommunities(
 ): Set<number> {
   const neighborCommunities = new Set<number>();
 
-  // Get all nodes in the community
   const communityNodes = new Set(
     Array.from(nodesCommunityMap.entries())
       .filter(([_, commId]) => commId === communityId)
       .map(([nodeId, _]) => nodeId)
   );
 
-  // Find edges that connect to nodes outside the community
   graphData.edges.forEach(edge => {
     const sourceInCommunity = communityNodes.has(edge.source);
     const targetInCommunity = communityNodes.has(edge.target);
 
-    // If one end is in the community and the other is not
     if (sourceInCommunity && !targetInCommunity) {
       const targetCommunity = nodesCommunityMap.get(edge.target);
       if (targetCommunity !== undefined) {

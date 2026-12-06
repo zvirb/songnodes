@@ -1,7 +1,3 @@
-/**
- * Enhanced Visualization Service
- * Main entry point for the SongNodes music graph visualization backend
- */
 
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
@@ -23,18 +19,14 @@ import {
   gracefulShutdown 
 } from './utils/middleware.js';
 
-/**
- * Create and configure Fastify server
- */
 async function createServer() {
   const fastify = Fastify({
-    logger: createPinoLogger() as any, // Type assertion to bypass strict typing
+    logger: createPinoLogger() as any, // See ADR-079: cast custom Pino-compatible logger adapter to satisfy Fastify types
     trustProxy: true,
     keepAliveTimeout: 30000,
-    bodyLimit: 10485760, // 10MB
+    bodyLimit: 10485760,
   });
 
-  // Register security plugins
   await fastify.register(helmet, {
     contentSecurityPolicy: {
       directives: {
@@ -47,21 +39,17 @@ async function createServer() {
         frameAncestors: ["'none'"],
       },
     },
-    crossOriginEmbedderPolicy: false, // Required for WebGL/Workers
+    crossOriginEmbedderPolicy: false, // See ADR-079: relax Helmet policies required for WebGL and Web Workers
   });
 
-  // Configure CORS
   await fastify.register(cors, {
     origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, curl, etc.)
       if (!origin) return callback(null, true);
       
-      // Allow localhost and development domains
       if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
         return callback(null, true);
       }
       
-      // Add production domains here
       const allowedOrigins = ['https://songnodes.com', 'https://app.songnodes.com'];
       return callback(null, allowedOrigins.includes(origin));
     },
@@ -70,9 +58,8 @@ async function createServer() {
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   });
 
-  // Register rate limiting
   await fastify.register(rateLimit, {
-    max: 1000, // requests
+    max: 1000,
     timeWindow: '1 minute',
     errorResponseBuilder: (request, context) => ({
       code: 429,
@@ -83,10 +70,8 @@ async function createServer() {
     }),
   });
 
-  // Register WebSocket support
   await fastify.register(websocket);
 
-  // Register middleware
   fastify.addHook('preHandler', contextMiddleware as any);
   fastify.addHook('preHandler', metricsMiddleware as any);
   fastify.setErrorHandler(async (error, request, reply) => {
@@ -97,16 +82,11 @@ async function createServer() {
   return fastify;
 }
 
-/**
- * Initialize services and start server
- */
 async function start() {
   try {
-    // Create server instance
     const fastify = await createServer();
 
-    // Initialize core services
-    // Force use of environment variables to ensure Docker Compose config is used
+    // See ADR-079: read Docker Compose environment variables directly at service init
     const databaseConfig = {
       url: process.env.DATABASE_URL,
       host: process.env.DB_HOST || 'db-connection-pool',
@@ -144,24 +124,19 @@ async function start() {
     const redisService = new RedisService(redisConfig);
     const websocketService = new WebSocketService(redisService);
 
-    // Add services to Fastify context
     fastify.decorate('db', databaseService);
     fastify.decorate('redis', redisService);
     fastify.decorate('websocket', websocketService);
 
-    // Connect to services
     await databaseService.connect();
     await redisService.connect();
     
-    // Start WebSocket service
     websocketService.start();
 
     logger.info('Services connected successfully');
 
-    // Setup routes
     setupRoutes(fastify as any);
 
-    // Health check endpoint
     fastify.get('/health', async (request, reply) => {
       const services = {
         database: await databaseService.isHealthy(),
@@ -177,7 +152,6 @@ async function start() {
       reply.code(statusCode).send(health);
     });
 
-    // Metrics endpoint for Prometheus
     fastify.get('/metrics', async (request, reply) => {
       try {
         const metrics = await metricsService.getMetrics();
@@ -188,7 +162,6 @@ async function start() {
       }
     });
 
-    // Graceful shutdown handling
     const signals = ['SIGINT', 'SIGTERM'];
     signals.forEach((signal) => {
       process.on(signal, () => {
@@ -201,7 +174,6 @@ async function start() {
       });
     });
 
-    // Start server
     const address = await fastify.listen({
       port: config.server.port,
       host: config.server.host,
@@ -217,7 +189,6 @@ async function start() {
   }
 }
 
-// Start the server if this file is executed directly
 if (import.meta.url === `file://${process.argv[1]}`) {
   start();
 }

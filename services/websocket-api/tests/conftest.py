@@ -51,13 +51,11 @@ async def test_client(mock_redis_client, mock_rabbitmq_connection):
     """Create test client with mocked dependencies"""
     rabbitmq_conn, rabbitmq_channel, rabbitmq_exchange = mock_rabbitmq_connection
 
-    # Mock Redis and RabbitMQ connections
     with patch('main.redis.ConnectionPool', return_value=MagicMock()):
         with patch('main.redis.from_url', return_value=mock_redis_client):
             with patch('main.aio_pika.connect_robust', return_value=rabbitmq_conn):
                 from main import app, websocket_service
 
-                # Override service dependencies
                 websocket_service.redis_client = mock_redis_client
                 websocket_service.rabbitmq_connection = rabbitmq_conn
                 websocket_service.rabbitmq_channel = rabbitmq_channel

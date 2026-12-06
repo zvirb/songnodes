@@ -7,7 +7,7 @@ class RedisConfig {
     this.isConnected = false;
     this.reconnectAttempts = 0;
     this.maxReconnectAttempts = 5;
-    this.reconnectDelay = 1000; // Start with 1 second
+    this.reconnectDelay = 1000;
   }
 
   async connect() {
@@ -31,15 +31,12 @@ class RedisConfig {
             return delay;
           }
         },
-        // Security configurations
         password: process.env.REDIS_PASSWORD,
         database: parseInt(process.env.REDIS_DB || '0'),
         
-        // Performance configurations
         commandsQueueMaxLength: 1000,
         scripts: {
           scriptLoader: {
-            // Preload common scripts for better performance
             rateLimitScript: `
               local key = KEYS[1]
               local limit = tonumber(ARGV[1])
@@ -66,7 +63,6 @@ class RedisConfig {
         }
       });
 
-      // Event handlers
       this.client.on('connect', () => {
         logger.info('Redis client connected');
         this.isConnected = true;
@@ -92,10 +88,8 @@ class RedisConfig {
         logger.info(`Redis client reconnecting (attempt ${this.reconnectAttempts})`);
       });
 
-      // Connect to Redis
       await this.client.connect();
       
-      // Test connection
       await this.client.ping();
       logger.info('Redis connection established successfully');
 
@@ -117,7 +111,6 @@ class RedisConfig {
     }
   }
 
-  // Helper methods for common operations
   async safeGet(key, defaultValue = null) {
     try {
       if (!this.isConnected) return defaultValue;
@@ -189,7 +182,6 @@ class RedisConfig {
     }
   }
 
-  // Rate limiting helper
   async rateLimit(key, limit, windowSeconds) {
     try {
       if (!this.isConnected) return { allowed: true, remaining: limit, resetTime: null };
@@ -215,7 +207,6 @@ class RedisConfig {
     }
   }
 
-  // Session management helpers
   async createSession(sessionId, data, ttlSeconds = 86400) {
     const sessionKey = `session:${sessionId}`;
     return await this.safeSet(sessionKey, JSON.stringify(data), { EX: ttlSeconds });
@@ -236,7 +227,6 @@ class RedisConfig {
     return await this.safeDel(sessionKey);
   }
 
-  // Health check
   async ping() {
     if (!this.client || !this.isConnected) {
       throw new Error('Redis client not connected');
@@ -244,35 +234,29 @@ class RedisConfig {
     return await this.client.ping();
   }
 
-  // Get client for direct access
   getClient() {
     return this.client;
   }
 
-  // Connection status
   isReady() {
     return this.isConnected && this.client && this.client.isReady;
   }
 }
 
-// Create singleton instance
 const redisConfig = new RedisConfig();
 
-// Export both the instance and client
 module.exports = {
   redisConfig,
   redisClient: redisConfig.client,
   connectRedis: () => redisConfig.connect(),
   disconnectRedis: () => redisConfig.disconnect(),
   
-  // Export instance methods for convenience
   safeGet: (key, defaultValue) => redisConfig.safeGet(key, defaultValue),
   safeSet: (key, value, options) => redisConfig.safeSet(key, value, options),
   safeDel: (key) => redisConfig.safeDel(key),
   rateLimit: (key, limit, windowSeconds) => redisConfig.rateLimit(key, limit, windowSeconds)
 };
 
-// Auto-connect on module load
 redisConfig.connect().catch(error => {
   logger.error('Failed to auto-connect to Redis:', error);
 });

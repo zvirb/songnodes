@@ -44,7 +44,6 @@ class DLQClient:
     - Metadata enrichment
     """
 
-    # Error type mappings
     ERROR_TYPE_MAPPING = {
         'spotify': 'spotify.enrichment.failed',
         'musicbrainz': 'musicbrainz.enrichment.failed',
@@ -132,18 +131,14 @@ class DLQClient:
                 return False
 
         try:
-            # Generate message ID and correlation ID
             message_id = str(uuid.uuid4())
             correlation_id = correlation_id or str(uuid.uuid4())
 
-            # Auto-detect error type from exception message
             if error_type is None:
                 error_type = self._detect_error_type(error)
 
-            # Get routing key
             routing_key = self.ERROR_TYPE_MAPPING.get(error_type, 'general.enrichment.failed')
 
-            # Build error context
             error_context = {
                 'error_type': error_type,
                 'error_class': error.__class__.__name__,
@@ -155,32 +150,29 @@ class DLQClient:
                 'correlation_id': correlation_id
             }
 
-            # Build payload
             payload = {
                 'item': item,
                 'error_context': error_context,
                 'metadata': metadata or {}
             }
 
-            # Build message properties
             properties = pika.BasicProperties(
                 message_id=message_id,
                 correlation_id=correlation_id,
                 timestamp=int(datetime.utcnow().timestamp()),
                 content_type='application/json',
-                delivery_mode=2,  # Persistent
+                delivery_mode=2,
                 headers={
                     'x-retry-count': retry_count,
                     'x-error-type': error_type,
-                    'x-error-message': str(error)[:500],  # Truncate long messages
-                    'x-stack-trace': traceback.format_exc()[:2000],  # Truncate long traces
+                    'x-error-message': str(error)[:500],
+                    'x-stack-trace': traceback.format_exc()[:2000],
                     'x-source-service': source_service,
                     'x-metadata': metadata or {},
                     'x-failed-at': datetime.utcnow().isoformat()
                 }
             )
 
-            # Publish to DLQ exchange
             self.channel.basic_publish(
                 exchange='enrichment.dlq.exchange',
                 routing_key=routing_key,
@@ -218,7 +210,6 @@ class DLQClient:
         error_str = str(error).lower()
         error_class = error.__class__.__name__.lower()
 
-        # Check error message and class name
         if 'spotify' in error_str or 'spotify' in error_class:
             return 'spotify'
         elif 'musicbrainz' in error_str or 'musicbrainz' in error_class:
@@ -287,7 +278,6 @@ class DLQClient:
         self.close()
 
 
-# Convenience function for one-off publishes
 def publish_to_dlq(
     item: Dict[str, Any],
     error: Exception,
@@ -318,7 +308,6 @@ def publish_to_dlq(
         )
 
 
-# Convenience exports
 __all__ = [
     'DLQClient',
     'publish_to_dlq'

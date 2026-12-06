@@ -1,17 +1,10 @@
-/**
- * Small design-system components the music library pages need that the shell does not provide yet:
- * Toast region, ConfirmDialog, CopyButton, NumberField, Switch, OverflowMenu, Banner, TrackCell.
- * Markup and classes follow design-system/components/<Comp>/README.md and preview.html.
- */
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { SN, SnIcon } from '../../../lib/songnodes';
 import type { LibraryTrack } from '../data';
 
-/* ------------------------------------------------------------------ Toast */
 
 export interface ToastItem { id: number; text: React.ReactNode; action?: { label: string; run: () => void } }
 
-/** One visible toast, up to 3 queued; 4 s, or 8 s with an action; pauses on hover and focus (Toast). */
 export function useToaster() {
   const [queue, setQueue] = useState<ToastItem[]>([]);
   const seq = useRef(0);
@@ -65,7 +58,6 @@ export function useToaster() {
   return { toast, region };
 }
 
-/** Polite announcements for actions whose result is not otherwise spoken. */
 export function useAnnouncer() {
   const [msg, setMsg] = useState('');
   const say = useCallback((m: string) => { setMsg(''); window.setTimeout(() => setMsg(m), 30); }, []);
@@ -73,7 +65,6 @@ export function useAnnouncer() {
   return { say, node };
 }
 
-/* ------------------------------------------------------------------ ConfirmDialog */
 
 interface ConfirmProps {
   open: boolean;
@@ -86,7 +77,7 @@ interface ConfirmProps {
   onCancel: () => void;
 }
 
-/** APG alertdialog on native <dialog>: Cancel focused first, Esc cancels, focus returns to the opener. */
+// See ADR-080: ConfirmDialog focuses Cancel first on native dialog and restores opener focus
 export const ConfirmDialog: React.FC<ConfirmProps> = ({ open, title, icon = 'trash-2', text, facts, confirmLabel, onConfirm, onCancel }) => {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -130,9 +121,7 @@ export const ConfirmDialog: React.FC<ConfirmProps> = ({ open, title, icon = 'tra
   );
 };
 
-/* ------------------------------------------------------------------ CopyButton */
 
-/** Clipboard API, then execCommand, then a selected read-only box with instructions (CopyButton). */
 export const CopyButton: React.FC<{ label: string; what: string; getText: () => string; size?: 'sm' }> = ({ label, what, getText, size }) => {
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
   const [fallback, setFallback] = useState('');
@@ -184,7 +173,6 @@ export const CopyButton: React.FC<{ label: string; what: string; getText: () => 
   );
 };
 
-/* ------------------------------------------------------------------ NumberField */
 
 interface NumberFieldProps {
   id: string;
@@ -199,7 +187,6 @@ interface NumberFieldProps {
   onChange: (v: number) => void;
 }
 
-/** Text input with inputmode, steppers, APG spinbutton keys; typed values are checked on blur (NumberField). */
 export const NumberField: React.FC<NumberFieldProps> = ({ id, label, value, unit, min, max, step = 1, range, error, onChange }) => {
   const [text, setText] = useState(String(value));
   const [typedError, setTypedError] = useState<string | null>(null);
@@ -258,7 +245,6 @@ export const NumberField: React.FC<NumberFieldProps> = ({ id, label, value, unit
   );
 };
 
-/* ------------------------------------------------------------------ Switch */
 
 export const Switch: React.FC<{ label: string; desc?: string; saved?: string; checked: boolean; onChange: (v: boolean) => void }> = ({ label, desc, saved, checked, onChange }) => {
   const id = useId();
@@ -279,11 +265,9 @@ export const Switch: React.FC<{ label: string; desc?: string; saved?: string; ch
   );
 };
 
-/* ------------------------------------------------------------------ OverflowMenu */
 
 export interface MenuItem { id: string; icon: string; label: string; danger?: boolean; reason?: string; cls?: string }
 
-/** WAI-ARIA menu button: Enter/Space/↓ open on the first item, ↑ on the last, arrows wrap, Esc returns focus. */
 export const OverflowMenu: React.FC<{ label: string; heading?: string; items: MenuItem[]; onSelect: (id: string) => void; quiet?: boolean }> = ({ label, heading, items, onSelect, quiet }) => {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -368,7 +352,6 @@ export const OverflowMenu: React.FC<{ label: string; heading?: string; items: Me
   );
 };
 
-/* ------------------------------------------------------------------ Banner */
 
 export const Banner: React.FC<{ status: 'info' | 'warn' | 'ok'; title: string; children?: React.ReactNode; dismissLabel: string; onDismiss: () => void }> = ({ status, title, children, dismissLabel, onDismiss }) => (
   <div className="sn-banner" data-status={status}>
@@ -383,12 +366,10 @@ export const Banner: React.FC<{ status: 'info' | 'warn' | 'ok'; title: string; c
 );
 
 
-/* ------------------------------------------------------------------ TrackCell */
 
 
 const EXT: [keyof LibraryTrack, string][] = [['tidal', 'TIDAL'], ['dz', 'Deezer'], ['bp', 'Beatport']];
 
-/** "Artist – Title" over mix · label · duration, flags and service links (TrackCell). */
 export const TrackCell: React.FC<{ t: LibraryTrack; extra?: React.ReactNode; links?: boolean; flag?: boolean }> = ({ t, extra, links = true, flag = true }) => {
   const name = `${t.a} – ${t.t}`;
   const meta: React.ReactNode[] = [];
@@ -409,8 +390,7 @@ export const TrackCell: React.FC<{ t: LibraryTrack; extra?: React.ReactNode; lin
           <React.Fragment key={i}>{i ? <span className="sn-track-cell__sep" aria-hidden="true">·</span> : null}{m}</React.Fragment>
         ))}
         {flag && t.rev ? <span className="sn-track-cell__flag" title="Energy methods disagree, or only one method was available">Check energy</span> : null}
-        {/* An info flag in the meta row (TrackCell anatomy), not a button in the title line: a 40px
-            button there left the service links under it without 24px of clear space (axe target-size). */}
+        {/* See ADR-080: keep info flag in meta row so service links preserve 24px WCAG target spacing */}
         {t.mbid ? (
           <button
             type="button"
@@ -437,7 +417,6 @@ export const TrackCell: React.FC<{ t: LibraryTrack; extra?: React.ReactNode; lin
 
 
 
-/* ------------------------------------------------------------------ CoveragePanel */
 export const CoveragePanel: React.FC<{ t: LibraryTrack }> = ({ t }) => {
   const fields = ['a', 't', 'm', 'd', 'bpm', 'k', 'e', 'p', 'rot', 'g', 'lbl'].filter(k => t[k as keyof LibraryTrack] !== null && t[k as keyof LibraryTrack] !== undefined && t[k as keyof LibraryTrack] !== '');
   const filledCount = fields.length;

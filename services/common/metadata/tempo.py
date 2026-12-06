@@ -8,8 +8,7 @@ BPM of 0 or less is "unknown", never a real tempo (Deezer reports 0 when it has 
 """
 from typing import Iterable, Optional, Tuple
 
-# Typical DJ-relevant tempo ranges (inclusive BPM) per genre keyword. Matching is by substring on
-# the lower-cased genre, longest keyword first, so "drum and bass" wins over "bass".
+# See ADR-083: match genre tempo ranges longest keyword first (drum and bass > bass)
 GENRE_RANGES = {
     'drum and bass': (160.0, 180.0), 'drum & bass': (160.0, 180.0), 'dnb': (160.0, 180.0),
     'jungle': (160.0, 180.0), 'hardstyle': (140.0, 160.0), 'hardcore': (160.0, 200.0),

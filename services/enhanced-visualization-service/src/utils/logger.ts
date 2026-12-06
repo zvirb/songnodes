@@ -1,15 +1,9 @@
-/**
- * Enhanced Visualization Service Logger with Elasticsearch Integration
- */
 
 import winston from 'winston';
 import { ElasticsearchTransport } from 'winston-elasticsearch';
 import pino from 'pino';
 import { config } from '../config/index.js';
 
-/**
- * Enhanced logging configuration with multiple transports
- */
 class EnhancedLogger {
   private winston: winston.Logger;
   private elasticsearchTransport?: ElasticsearchTransport;
@@ -21,7 +15,6 @@ class EnhancedLogger {
   private createLogger(): winston.Logger {
     const transports: winston.transport[] = [];
 
-    // Console transport with pretty printing for development
     if (config.logging.prettyPrint || config.env === 'development') {
       transports.push(
         new winston.transports.Console({
@@ -36,7 +29,6 @@ class EnhancedLogger {
         })
       );
     } else {
-      // Structured JSON logging for production
       transports.push(
         new winston.transports.Console({
           format: winston.format.combine(
@@ -44,7 +36,6 @@ class EnhancedLogger {
             winston.format.errors({ stack: true }),
             winston.format.json(),
             winston.format.printf((info) => {
-              // Add service metadata
               const enriched = {
                 ...info,
                 service: 'enhanced-visualization-service',
@@ -60,12 +51,11 @@ class EnhancedLogger {
       );
     }
 
-    // Add Elasticsearch transport if configured
     if (process.env.ELASTICSEARCH_URL) {
       try {
         this.elasticsearchTransport = new ElasticsearchTransport({
           level: config.logging.level,
-          // Cast to any to accommodate optional TLS in certain client versions
+          // See ADR-079: type-cast Elasticsearch TLS and APM options across client versions
           clientOpts: ({
             node: process.env.ELASTICSEARCH_URL,
             ...(process.env.ELASTICSEARCH_AUTH ? {
@@ -75,18 +65,14 @@ class EnhancedLogger {
               }
             } : {}),
             ...(typeof process.env.ELASTICSEARCH_TLS_REJECT_UNAUTHORIZED !== 'undefined' ? {
-              // Some client versions expect 'tls' while types may not include it
-              // Using type escape for compatibility
               tls: {
                 rejectUnauthorized: process.env.ELASTICSEARCH_TLS_REJECT_UNAUTHORIZED !== 'false',
               }
             } : {}),
           } as any),
-          // Provide optional APM config to satisfy types across versions
           apm: (undefined as any),
           index: `enhanced-visualization-service-${config.env}`,
           transformer: (logData: any) => {
-            // Transform log data for Elasticsearch
             const baseTransformed: any = {
               '@timestamp': new Date().toISOString(),
               level: logData.level,
@@ -99,17 +85,14 @@ class EnhancedLogger {
               ...logData.meta,
             };
             
-            // Add request context if available
             if (logData.meta?.requestId) {
               baseTransformed.requestId = logData.meta.requestId;
             }
             
-            // Add user context if available
             if (logData.meta?.userId) {
               baseTransformed.userId = logData.meta.userId;
             }
             
-            // Add performance metrics if available
             if (logData.meta?.duration) {
               baseTransformed.duration = logData.meta.duration;
             }
@@ -133,44 +116,26 @@ class EnhancedLogger {
     });
   }
 
-  /**
-   * Debug level logging
-   */
   debug(message: string, meta?: any) {
     this.winston.debug(message, this.enrichMeta(meta));
   }
 
-  /**
-   * Info level logging
-   */
   info(message: string, meta?: any) {
     this.winston.info(message, this.enrichMeta(meta));
   }
 
-  /**
-   * Warning level logging
-   */
   warn(message: string, meta?: any) {
     this.winston.warn(message, this.enrichMeta(meta));
   }
 
-  /**
-   * Error level logging
-   */
   error(message: string, meta?: any) {
     this.winston.error(message, this.enrichMeta(meta));
   }
 
-  /**
-   * Fatal level logging (maps to error)
-   */
   fatal(message: string, meta?: any) {
     this.winston.error(message, { ...this.enrichMeta(meta), fatal: true });
   }
 
-  /**
-   * Log HTTP request details
-   */
   logRequest(req: any, res: any, duration?: number) {
     const meta = {
       requestId: req.requestId,
@@ -190,9 +155,6 @@ class EnhancedLogger {
     }
   }
 
-  /**
-   * Log WebSocket events
-   */
   logWebSocket(event: string, connectionId: string, meta?: any) {
     this.info(`WebSocket ${event}`, {
       connectionId,
@@ -201,9 +163,6 @@ class EnhancedLogger {
     });
   }
 
-  /**
-   * Log database operations
-   */
   logDatabase(operation: string, table: string, duration?: number, success: boolean = true, meta?: any) {
     const logMeta = {
       operation,
@@ -220,9 +179,6 @@ class EnhancedLogger {
     }
   }
 
-  /**
-   * Log cache operations
-   */
   logCache(operation: string, key: string, hit: boolean, duration?: number) {
     this.debug(`Cache ${operation}`, {
       operation,
@@ -232,9 +188,6 @@ class EnhancedLogger {
     });
   }
 
-  /**
-   * Log performance metrics
-   */
   logPerformance(metric: string, value: number, unit: string, meta?: any) {
     this.info(`Performance: ${metric}`, {
       metric,
@@ -244,9 +197,6 @@ class EnhancedLogger {
     });
   }
 
-  /**
-   * Log security events
-   */
   logSecurity(event: string, severity: 'low' | 'medium' | 'high' | 'critical', meta?: any) {
     const logMeta = {
       securityEvent: event,
@@ -261,9 +211,6 @@ class EnhancedLogger {
     }
   }
 
-  /**
-   * Enrich metadata with common fields
-   */
   private enrichMeta(meta?: any): any {
     return {
       timestamp: new Date().toISOString(),
@@ -271,27 +218,17 @@ class EnhancedLogger {
     };
   }
 
-  /**
-   * Get Winston logger instance for advanced usage
-   */
   getWinstonLogger(): winston.Logger {
     return this.winston;
   }
 
-  /**
-   * Cleanup logger resources
-   */
   cleanup() {
     this.winston.end();
   }
 }
 
-// Export singleton instance
 export const logger = new EnhancedLogger();
 
-/**
- * Create Pino-compatible logger for Fastify
- */
 export function createPinoLogger() {
   const level = config.logging.level;
   const isDevelopment = config.env === 'development';
@@ -337,7 +274,6 @@ export function createPinoLogger() {
   });
 }
 
-// Export logger interface for type safety
 export interface LoggerInterface {
   debug(message: string, meta?: any): void;
   info(message: string, meta?: any): void;

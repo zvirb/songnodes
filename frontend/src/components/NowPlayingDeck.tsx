@@ -27,7 +27,6 @@ const WaveformDisplay: React.FC<{
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // No waveform data → draw nothing
     const data = waveformData;
     if (data.length === 0) return;
 

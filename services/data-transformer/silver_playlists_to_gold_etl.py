@@ -39,7 +39,6 @@ from uuid import UUID
 from datetime import datetime
 import argparse
 
-# Add common directory to path for secrets manager
 sys.path.insert(0, '/app/common')
 try:
     from secrets_manager import get_database_config
@@ -47,7 +46,6 @@ try:
 except ImportError:
     SECRETS_AVAILABLE = False
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -142,15 +140,13 @@ class SilverPlaylistsToGoldETL:
             )
             return None
 
-        # Normalize artist name
         normalized = re.sub(r'\s+', ' ', normalized)
 
         try:
             if self.dry_run:
                 logger.debug(f"[DRY RUN] Would map artist: {artist_name}")
-                return UUID('00000000-0000-0000-0000-000000000000')  # Dummy UUID
+                return UUID('00000000-0000-0000-0000-000000000000')
 
-            # Try to find by name in gold layer artists table
             existing = await conn.fetchrow("""
                 SELECT id FROM gold_artist_analytics
                 WHERE artist_name = $1
@@ -163,7 +159,6 @@ class SilverPlaylistsToGoldETL:
                 )
                 return existing['id']
 
-            # Create new artist in gold layer if not found
             artist_id = await conn.fetchval("""
                 INSERT INTO gold_artist_analytics (artist_name, silver_artist_id)
                 VALUES ($1, $2)
@@ -204,7 +199,6 @@ class SilverPlaylistsToGoldETL:
             return None
 
         try:
-            # Get silver track info
             silver_track = await conn.fetchrow("""
                 SELECT artist_name, track_title
                 FROM silver_enriched_tracks
@@ -231,7 +225,6 @@ class SilverPlaylistsToGoldETL:
             normalized_title = track_title.lower().strip()
             normalized_title = re.sub(r'\s+', ' ', normalized_title)
 
-            # First try: exact title + artist match
             if artist_name and artist_name.strip() != '':
                 normalized_artist = artist_name.lower().strip()
                 normalized_artist = re.sub(r'\s+', ' ', normalized_artist)
@@ -253,7 +246,6 @@ class SilverPlaylistsToGoldETL:
                         f"⚠️ No artist+title match for '{artist_name} - {track_title}' (silver_id={silver_track_id})"
                     )
 
-            # Second try: title-only match (for tracks without artist info)
             track_id = await conn.fetchval("""
                 SELECT id FROM gold_track_analytics
                 WHERE track_title = $1
@@ -307,18 +299,14 @@ class SilverPlaylistsToGoldETL:
             artist_name = silver_playlist['artist_name']
             silver_artist_id = silver_playlist.get('artist_id')
 
-            # Generate unique source identifier for this playlist
-            # Use "silver_{uuid}" format to ensure uniqueness
             source = f"silver_{playlist_id}"
 
-            # Step 1: Map DJ artist from silver to gold
             dj_artist_id = None
             if artist_name:
                 dj_artist_id = await self.map_silver_artist_to_gold(
                     conn, silver_artist_id, artist_name
                 )
 
-            # Step 2: Get tracks from silver_playlist_tracks
             silver_tracks = await conn.fetch("""
                 SELECT track_id, position
                 FROM silver_playlist_tracks
@@ -326,7 +314,6 @@ class SilverPlaylistsToGoldETL:
                 ORDER BY position ASC
             """, playlist_id)
 
-            # Skip if no tracks
             if not silver_tracks or len(silver_tracks) == 0:
                 logger.warning(
                     f"⚠️ No tracks found for playlist '{playlist_name}' (silver_id={playlist_id})",
@@ -343,23 +330,19 @@ class SilverPlaylistsToGoldETL:
                 f"Processing playlist '{playlist_name}' with {len(silver_tracks)} tracks (silver_id={playlist_id})"
             )
 
-            # Step 3: Create/update playlist in gold playlists table
             if self.dry_run:
                 logger.info(f"[DRY RUN] Would create/update playlist: {playlist_name}")
                 gold_playlist_id = UUID('00000000-0000-0000-0000-000000000001')
                 self.stats['playlists_created'] += 1
             else:
-                # Create unique source_url using silver playlist ID
                 source_url = f"silver_etl:{playlist_id}"
 
-                # Check if playlist already exists
                 existing_playlist_id = await conn.fetchval("""
                     SELECT id FROM gold_playlist_analytics
                     WHERE silver_playlist_id = $1
                 """, playlist_id)
 
                 if existing_playlist_id:
-                    # Update existing playlist
                     gold_playlist_id = await conn.fetchval("""
                         UPDATE gold_playlist_analytics
                         SET playlist_name = $2,
@@ -381,7 +364,6 @@ class SilverPlaylistsToGoldETL:
                     logger.debug(f"Updated gold playlist {gold_playlist_id} from silver {playlist_id}")
                     self.stats['playlists_updated'] += 1
                 else:
-                    # Insert new playlist
                     gold_playlist_id = await conn.fetchval("""
                         INSERT INTO gold_playlist_analytics (
                             silver_playlist_id, playlist_name, artist_name,
@@ -400,27 +382,22 @@ class SilverPlaylistsToGoldETL:
                     logger.debug(f"Created gold playlist {gold_playlist_id} from silver {playlist_id}")
                     self.stats['playlists_created'] += 1
 
-            # Step 4 & 5: Map tracks from silver to gold and create relationships
             tracks_added = 0
             for track_row in silver_tracks:
                 silver_track_id = track_row['track_id']
                 position = track_row['position']
 
-                # Map silver track to gold track
                 gold_track_id = await self.map_silver_track_to_gold(conn, silver_track_id)
 
                 if not gold_track_id:
                     logger.debug(f"Could not map silver track {silver_track_id} to gold")
                     continue
 
-                # Create playlist_tracks relationship
                 if self.dry_run:
                     logger.debug(f"[DRY RUN] Would link track {gold_track_id} at position {position}")
                     tracks_added += 1
                 else:
-                    # Note: No playlist_tracks table exists in gold layer
-                    # Track associations are managed through silver_playlist_tracks
-                    # Gold layer tracks transitions via silver_track_transitions
+                    # See ADR-077: gold layer omits playlist_tracks; track links live in silver_playlist_tracks
                     logger.debug(f"Mapped track {gold_track_id} at position {position} for playlist {gold_playlist_id}")
 
                     tracks_added += 1
@@ -469,9 +446,6 @@ class SilverPlaylistsToGoldETL:
 
         try:
             async with self.pool.acquire() as conn:
-                # Query all silver playlists for ETL processing
-                # The transform_silver_playlist method handles both INSERT (new playlists)
-                # and UPDATE (already-processed playlists with changed metadata)
                 query = """
                     SELECT DISTINCT
                         sep.id,
@@ -503,9 +477,8 @@ class SilverPlaylistsToGoldETL:
                     await self.close()
                     return self.stats
 
-                # Process each silver playlist
                 for silver_playlist in silver_playlists:
-                    # Use savepoint for error isolation (not full transaction)
+                    # See ADR-077: isolate per-row ETL failures with savepoints rather than aborting batch transaction
                     try:
                         async with conn.transaction():
                             await self.transform_silver_playlist(conn, dict(silver_playlist))
@@ -517,7 +490,6 @@ class SilverPlaylistsToGoldETL:
         finally:
             await self.close()
 
-        # Report statistics
         duration = (datetime.now() - start_time).total_seconds()
 
         logger.info("="*80)
@@ -554,7 +526,6 @@ async def main():
     try:
         stats = await etl.run(limit=args.limit)
 
-        # Exit with error code if there were errors
         if stats['errors'] > 0:
             logger.error(f"ETL completed with {stats['errors']} errors")
             sys.exit(1)

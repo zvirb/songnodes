@@ -1,9 +1,3 @@
-/**
- * Set builder (/sets), design-system SetBuilderPage, ported from the Naarm Set Builder.
- * Controls, energy wave, running order with transition notes and spares, saved sets, export for
- * the weekly run. The draft autosaves on this device (sn-set-draft); "Save set" writes the saved
- * sets list in the artifact's document shape (readSavedSets / writeSavedSets).
- */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
@@ -32,7 +26,6 @@ type Verdict = { level: CompatLevel; label: string };
 const RANK: Record<string, number> = { perfect: 0, compatible: 1, possible: 2, clash: 3 };
 const WIDE = '(min-width: 1100px)';
 
-/** Energy meter with the slot's target segment outlined (SetSlot "off target"). */
 const SlotEnergy: React.FC<{ e: number | null; tgt: number }> = ({ e, tgt }) => (
   <>
     <span className="sn-energy sn-energy-bar">
@@ -72,15 +65,14 @@ const SetBuilderPage: React.FC = () => {
   const setDraft = useCallback((u: Draft | ((d: Draft) => Draft)) => {
     setDraftState((d) => { const next = typeof u === 'function' ? (u as (d: Draft) => Draft)(d) : u; writeDraft(next); return next; });
   }, []);
-  // Each save (and the initial load) takes a number; only the latest one may replace the list,
-  // so an older save that resolves late cannot overwrite newer state.
+  // See ADR-080: monotonic sequence prevents late-resolving saves from overwriting newer state
   const savedSeq = useRef(0);
   const setSaved = useCallback((s: SavedSet[], docIdToUpdate?: string) => {
     const seq = ++savedSeq.current;
     setSavedState(s);
     writeSavedSetsAsync(s).then(resolved => {
       if (seq === savedSeq.current) setSavedState(resolved);
-      // The id remap is safe from any save: it only touches a draft still holding the local id.
+      // See ADR-080: remap local set id only when open draft still references that local id
       if (docIdToUpdate) {
         const found = resolved.find(r => r.id === docIdToUpdate || r.name === s.find(x => x.id === docIdToUpdate)?.name && r.updated === s.find(x => x.id === docIdToUpdate)?.updated);
         if (found && found.id !== docIdToUpdate) {
@@ -94,7 +86,6 @@ const SetBuilderPage: React.FC = () => {
     const seq = ++savedSeq.current;
     readSavedSetsAsync().then(({ sets, source, remapped }) => {
       if (seq === savedSeq.current) setSavedState(sets);
-      // A local copy found on the server under its server id: the open draft follows it.
       setDraftState((d) => (d.id && remapped[d.id] ? { ...d, id: remapped[d.id] } : d));
       setSavedSource(source);
       setSavedLoaded(true);
@@ -110,13 +101,12 @@ const SetBuilderPage: React.FC = () => {
   const byId = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
   const generated = useMemo(() => melbourneStamp(lib?.generated, SN.format.time), [lib]);
 
-  // Slots whose track left the library are cleared once the library is in (artifact boot).
+  // See ADR-080: clear draft slots whose tracks left the library once loaded
   useEffect(() => {
     if (!lib) return;
     setDraft((d) => (d.slots.some((s) => s.id && !byId.has(s.id)) ? { ...d, slots: d.slots.map((s) => (s.id && !byId.has(s.id) ? { ...s, id: null } : s)) } : d));
   }, [lib, byId, setDraft]);
 
-  // Intake from links: ?open=<saved id>, or ?pool=crate&<library filters> from "Build set from crate".
   useEffect(() => {
     const open = params.get('open'), pool = params.get('pool');
     if (!savedLoaded || (!open && pool !== 'crate')) return;
@@ -136,7 +126,6 @@ const SetBuilderPage: React.FC = () => {
   const name = draft.name.trim() || 'Untitled set';
   usePageHeader({ lead: 'Set builder', title: name, current: 'sets', updatedAt: generated ?? undefined });
 
-  /* ---- derived ---- */
   const shape = shapeOf(draft.shape);
   const items = draft.slots.map((s) => ({ s, t: s.id ? byId.get(s.id) ?? null : null }));
   const ts = items.map((x) => x.t);
@@ -180,7 +169,6 @@ const SetBuilderPage: React.FC = () => {
     ? `Energy runs from ${filled[0].e ?? '–'} to ${filled[filled.length - 1].e ?? '–'} across ${draft.slots.length} slots with ${peaks} ${peaks === 1 ? 'peak' : 'peaks'}.${issues.length ? ` Transitions to look at: slot ${issues.map((i) => i + 1).join(', ')}.` : ' No wave problems.'}`
     : 'No tracks yet.';
 
-  /* ---- actions ---- */
   const build = (seed = draft.seed) => {
     if (!tracks.length) return;
     const d = { ...draft, seed, minutes: Math.max(MIN_MINUTES, Math.min(MAX_MINUTES, draft.minutes)) };
@@ -280,7 +268,6 @@ const SetBuilderPage: React.FC = () => {
     if (el && !(el as HTMLButtonElement).disabled) el.focus();
   });
 
-  /* ---- render ---- */
   const btn = (icon: string, label: string, onClick: () => void, opts: { pressed?: boolean; disabled?: boolean; act?: string; expanded?: boolean } = {}) => (
     <button
       className="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon"

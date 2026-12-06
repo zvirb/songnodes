@@ -23,14 +23,12 @@ from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from fastapi.responses import PlainTextResponse
 import httpx
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Import secrets manager for unified credential management
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -42,29 +40,25 @@ except ImportError as e:
     logger.warning("Falling back to environment variables")
     ResourceMonitor = None
 
-# Prometheus metrics
 validation_tasks_total = Counter('validation_tasks_total', 'Total validation tasks', ['validation_type', 'status'])
 active_validations = Gauge('active_validations', 'Number of active validations', ['validation_type'])
 validation_duration = Histogram('validation_duration_seconds', 'Validation duration', ['validation_type'])
 validation_results = Counter('validation_results_total', 'Validation results', ['validation_type', 'result'])
 
-# Initialize FastAPI app
 app = FastAPI(
     title="Data Validator Service",
     description="Validates data quality and schema compliance for music track data",
     version="1.0.0"
 )
 
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for non-security-conscious app
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Redis connection with connection pooling (2025 best practices)
 redis_connection_pool = redis.ConnectionPool(
     host=os.getenv("REDIS_HOST", "redis"),
     port=int(os.getenv("REDIS_PORT", 6379)),
@@ -74,10 +68,8 @@ redis_connection_pool = redis.ConnectionPool(
 )
 redis_client = redis.Redis(connection_pool=redis_connection_pool)
 
-# Database configuration - use DATABASE_URL for connection pooling
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://musicdb_user:musicdb_secure_pass_2024@db-connection-pool:6432/musicdb")
 
-# Parse DATABASE_URL for asyncpg connection
 import urllib.parse
 parsed_url = urllib.parse.urlparse(DATABASE_URL)
 DATABASE_CONFIG = {
@@ -88,13 +80,9 @@ DATABASE_CONFIG = {
     "password": parsed_url.password
 }
 
-# Database connection pool
 db_pool = None
 resource_monitor = None
 
-# =====================
-# Data Models
-# =====================
 
 class ValidationType(str, Enum):
     SCHEMA = "schema"
@@ -157,7 +145,7 @@ class ValidationTask(BaseModel):
     id: Optional[str] = None
     validation_types: List[ValidationType] = [ValidationType.SCHEMA, ValidationType.QUALITY]
     data: Union[TrackData, List[TrackData]]
-    rules: Optional[List[str]] = None  # Specific rules to apply
+    rules: Optional[List[str]] = None
     options: Dict[str, Any] = {}
     priority: int = Field(default=5, ge=1, le=10)
     status: ValidationStatus = ValidationStatus.PENDING
@@ -171,7 +159,7 @@ class ValidationResult(BaseModel):
     validation_types: List[ValidationType]
     status: ValidationStatus
     is_valid: bool
-    score: float = Field(ge=0.0, le=1.0)  # Overall quality score
+    score: float = Field(ge=0.0, le=1.0)
     total_issues: int
     error_count: int
     warning_count: int
@@ -180,12 +168,8 @@ class ValidationResult(BaseModel):
     issues: List[ValidationIssue] = []
     recommendations: List[str] = []
 
-# =====================
-# Validation Rules Registry
-# =====================
 
 VALIDATION_RULES = {
-    # Schema validation rules
     "required_title": ValidationRule(
         id="required_title",
         name="Required Title",
@@ -217,7 +201,6 @@ VALIDATION_RULES = {
         parameters={"min_length": 1, "max_length": 255}
     ),
     
-    # Quality validation rules
     "title_quality": ValidationRule(
         id="title_quality",
         name="Title Quality",
@@ -255,7 +238,6 @@ VALIDATION_RULES = {
         severity=ValidationSeverity.WARNING
     ),
     
-    # Completeness validation rules
     "metadata_completeness": ValidationRule(
         id="metadata_completeness",
         name="Metadata Completeness",
@@ -265,7 +247,6 @@ VALIDATION_RULES = {
         parameters={"essential_fields": ["title", "artist", "genre", "release_date"]}
     ),
     
-    # Consistency validation rules
     "genre_consistency": ValidationRule(
         id="genre_consistency",
         name="Genre Consistency",
@@ -292,7 +273,6 @@ VALIDATION_RULES = {
         ]}
     ),
     
-    # Business rules
     "release_date_reasonable": ValidationRule(
         id="release_date_reasonable",
         name="Reasonable Release Date",
@@ -310,9 +290,6 @@ VALIDATION_RULES = {
     )
 }
 
-# =====================
-# Validation Engine
-# =====================
 
 class SchemaValidator:
     """Validates data against schema requirements"""
@@ -391,13 +368,12 @@ class QualityValidator:
         self.rules = {k: v for k, v in VALIDATION_RULES.items() 
                      if v.validation_type == ValidationType.QUALITY and v.enabled}
         
-        # URL regex pattern
         self.url_pattern = re.compile(
-            r'^https?://'  # http:// or https://
-            r'(?:(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,6}\.?|'  # domain...
-            r'localhost|'  # localhost...
-            r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})'  # ...or ip
-            r'(?::\d+)?'  # optional port
+            r'^https?://'
+            r'(?:(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,6}\.?|'
+            r'localhost|'
+            r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})'
+            r'(?::\d+)?'
             r'(?:/?|[/?]\S+)$', re.IGNORECASE)
     
     async def validate(self, track: TrackData) -> List[ValidationIssue]:
@@ -431,7 +407,6 @@ class QualityValidator:
         """Validate title quality"""
         issues = []
         
-        # Check for all caps (more than 50% uppercase)
         if len(title) > 2:
             uppercase_ratio = sum(1 for c in title if c.isupper()) / len(title)
             if uppercase_ratio > 0.5:
@@ -445,9 +420,8 @@ class QualityValidator:
                     suggestions=["Use proper title case"]
                 ))
         
-        # Check for excessive special characters
         special_chars = sum(1 for c in title if not c.isalnum() and c not in ' -()[].')
-        if special_chars > len(title) * 0.2:  # More than 20% special characters
+        if special_chars > len(title) * 0.2:
             issues.append(ValidationIssue(
                 rule_id=rule.id,
                 rule_name=rule.name,
@@ -464,7 +438,6 @@ class QualityValidator:
         """Validate artist name quality"""
         issues = []
         
-        # Check for all caps
         if len(artist) > 2:
             uppercase_ratio = sum(1 for c in artist if c.isupper()) / len(artist)
             if uppercase_ratio > 0.5:
@@ -478,7 +451,6 @@ class QualityValidator:
                     suggestions=["Use proper name case"]
                 ))
         
-        # Check for common formatting issues
         if artist.startswith(('DJ ', 'dj ', 'Dj ')):
             if not artist.startswith('DJ '):
                 issues.append(ValidationIssue(
@@ -531,7 +503,6 @@ class QualityValidator:
         
         duration_str = str(duration).strip()
         
-        # Check for MM:SS or HH:MM:SS format
         if ':' in duration_str:
             parts = duration_str.split(':')
             if len(parts) not in [2, 3]:
@@ -546,7 +517,6 @@ class QualityValidator:
                 ))
             else:
                 try:
-                    # Validate each part is numeric
                     for part in parts:
                         int(part)
                 except ValueError:
@@ -560,10 +530,9 @@ class QualityValidator:
                         suggestions=["Ensure all time parts are numbers"]
                     ))
         else:
-            # Check if it's a number (seconds)
             try:
                 seconds = float(duration_str)
-                if seconds < 0 or seconds > 7200:  # 0 to 2 hours
+                if seconds < 0 or seconds > 7200:
                     issues.append(ValidationIssue(
                         rule_id=rule.id,
                         rule_name=rule.name,
@@ -675,7 +644,6 @@ class ConsistencyValidator:
         
         known_genres = rule.parameters.get("known_genres", [])
         if genre not in known_genres:
-            # Find similar genres
             similar = [g for g in known_genres if g.lower() in genre.lower() or genre.lower() in g.lower()]
             
             issues.append(ValidationIssue(
@@ -696,7 +664,6 @@ class ConsistencyValidator:
         
         valid_keys = rule.parameters.get("valid_keys", [])
         if key not in valid_keys:
-            # Find similar keys
             similar = [k for k in valid_keys if k.lower().startswith(key.lower()[:1])]
             
             issues.append(ValidationIssue(
@@ -737,10 +704,8 @@ class BusinessRulesValidator:
         issues = []
         
         try:
-            # Try to parse the date
             from datetime import datetime
             
-            # Common date formats
             date_formats = ["%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%m/%d/%Y", "%Y", "%B %d, %Y"]
             parsed_date = None
             
@@ -786,7 +751,6 @@ class BusinessRulesValidator:
         """Validate source ID format"""
         issues = []
         
-        # Basic validation - source ID should not be empty
         if not source_id or not source_id.strip():
             issues.append(ValidationIssue(
                 rule_id=rule.id,
@@ -797,9 +761,7 @@ class BusinessRulesValidator:
                 suggestions=["Provide a valid source ID"]
             ))
         
-        # Source-specific validation
         elif source == "1001tracklists":
-            # Should be numeric for 1001tracklists
             if not source_id.isdigit():
                 issues.append(ValidationIssue(
                     rule_id=rule.id,
@@ -823,12 +785,10 @@ class DuplicateDetector:
         """Detect duplicate tracks in a list"""
         issues = []
         
-        # Create fingerprints for each track
         fingerprints = {}
         for i, track in enumerate(tracks):
             fingerprint = self._generate_fingerprint(track)
             if fingerprint in fingerprints:
-                # Found duplicate
                 original_idx = fingerprints[fingerprint]
                 issues.append(ValidationIssue(
                     rule_id="duplicate_detection",
@@ -849,7 +809,6 @@ class DuplicateDetector:
         title = (track.title or "").lower().strip()
         artist = (track.artist or "").lower().strip()
         
-        # Remove common words and characters for better matching
         title = re.sub(r'\b(remix|edit|mix|extended|radio|original)\b', '', title)
         title = re.sub(r'[^\w\s]', '', title)
         title = re.sub(r'\s+', ' ', title).strip()
@@ -860,9 +819,6 @@ class DuplicateDetector:
         fingerprint_data = f"{title}|{artist}"
         return hashlib.md5(fingerprint_data.encode()).hexdigest()
 
-# =====================
-# Validation Engine
-# =====================
 
 class ValidationEngine:
     """Main validation processing engine"""
@@ -881,11 +837,9 @@ class ValidationEngine:
         task.status = ValidationStatus.VALIDATING
         task.started_at = start_time
         
-        # Store task status in Redis
         await self._update_task_status(task)
         
         try:
-            # Convert data to list if single item
             if isinstance(task.data, TrackData):
                 tracks = [task.data]
             else:
@@ -893,7 +847,6 @@ class ValidationEngine:
             
             all_issues = []
             
-            # Run validations based on requested types
             for validation_type in task.validation_types:
                 active_validations.labels(validation_type=validation_type.value).inc()
                 
@@ -935,27 +888,21 @@ class ValidationEngine:
                 finally:
                     active_validations.labels(validation_type=validation_type.value).dec()
             
-            # Calculate metrics
             error_count = sum(1 for issue in all_issues if issue.severity == ValidationSeverity.ERROR)
             warning_count = sum(1 for issue in all_issues if issue.severity == ValidationSeverity.WARNING)
             info_count = sum(1 for issue in all_issues if issue.severity == ValidationSeverity.INFO)
             
-            # Determine if data is valid (no errors)
             is_valid = error_count == 0
             
-            # Calculate quality score
             total_possible_issues = len(tracks) * len(VALIDATION_RULES)
             if total_possible_issues > 0:
-                # Weight errors more heavily than warnings
                 weighted_issues = error_count * 3 + warning_count * 1 + info_count * 0.5
                 score = max(0.0, 1.0 - (weighted_issues / total_possible_issues))
             else:
                 score = 1.0
             
-            # Generate recommendations
             recommendations = self._generate_recommendations(all_issues)
             
-            # Update task status
             task.status = ValidationStatus.COMPLETED
             task.completed_at = datetime.now()
             
@@ -976,7 +923,6 @@ class ValidationEngine:
                 recommendations=recommendations
             )
             
-            # Update metrics
             for validation_type in task.validation_types:
                 validation_duration.labels(validation_type=validation_type.value).observe(processing_time)
                 validation_results.labels(
@@ -984,7 +930,6 @@ class ValidationEngine:
                     result="valid" if is_valid else "invalid"
                 ).inc()
             
-            # Store result in database
             await self._store_result(result)
             
             return result
@@ -1029,7 +974,6 @@ class ValidationEngine:
         """Generate recommendations based on validation issues"""
         recommendations = []
         
-        # Group issues by severity
         errors = [i for i in issues if i.severity == ValidationSeverity.ERROR]
         warnings = [i for i in issues if i.severity == ValidationSeverity.WARNING]
         
@@ -1039,7 +983,6 @@ class ValidationEngine:
         if warnings:
             recommendations.append(f"Address {len(warnings)} warnings to improve data quality")
         
-        # Common issue patterns
         title_issues = [i for i in issues if i.field == "title"]
         if len(title_issues) > 0:
             recommendations.append("Review title formatting and completeness")
@@ -1048,18 +991,17 @@ class ValidationEngine:
         if len(artist_issues) > 0:
             recommendations.append("Review artist name formatting and completeness")
         
-        # Specific recommendations from issues
-        for issue in issues[:5]:  # Top 5 issues
+        for issue in issues[:5]:
             if issue.suggestions:
-                recommendations.extend(issue.suggestions[:1])  # Add first suggestion
+                recommendations.extend(issue.suggestions[:1])
         
-        return list(set(recommendations))  # Remove duplicates
+        return list(set(recommendations))
     
     async def _update_task_status(self, task: ValidationTask):
         """Update task status in Redis"""
         task_key = f"validation:task:{task.id}"
         redis_client.hset(task_key, mapping=task.dict())
-        redis_client.expire(task_key, 86400)  # Expire after 24 hours
+        redis_client.expire(task_key, 86400)
     
     async def _store_result(self, result: ValidationResult):
         """Store validation result in database"""
@@ -1068,7 +1010,6 @@ class ValidationEngine:
         
         try:
             async with db_pool.acquire() as conn:
-                # Store validation result
                 await conn.execute("""
                     INSERT INTO validation_results 
                     (task_id, validation_types, status, is_valid, score, total_issues,
@@ -1079,7 +1020,6 @@ class ValidationEngine:
                     result.error_count, result.warning_count, result.info_count,
                     result.processing_time, datetime.now())
                 
-                # Store validation issues
                 for issue in result.issues:
                     await conn.execute("""
                         INSERT INTO validation_issues
@@ -1091,18 +1031,13 @@ class ValidationEngine:
         except Exception as e:
             logger.error(f"Failed to store validation result: {str(e)}")
 
-# Initialize validation engine
 validation_engine = ValidationEngine()
 
-# =====================
-# Database Initialization
-# =====================
 
 async def init_database():
     """Initialize database connection pool with automatic retry logic"""
     global db_pool, resource_monitor
 
-    # Get reconnection settings from environment
     reconnect_enabled = os.getenv("DB_RECONNECT_ENABLED", "true").lower() == "true"
     max_retries = int(os.getenv("DB_RECONNECT_MAX_RETRIES", "5"))
     retry_interval = int(os.getenv("DB_RECONNECT_INTERVAL", "5"))
@@ -1110,17 +1045,16 @@ async def init_database():
     retry_count = 0
     while retry_count < max_retries:
         try:
-            # Set statement_cache_size=0 for PgBouncer compatibility
+            # See ADR-047: disable asyncpg statement cache for PgBouncer transaction pooling
             db_pool = await asyncpg.create_pool(
                 **DATABASE_CONFIG,
                 min_size=5,
                 max_size=20,
-                command_timeout=30,  # Prevent connection hanging
+                command_timeout=30,
                 statement_cache_size=0
             )
             logger.info("✅ Database connection pool initialized")
 
-            # Initialize resource monitor
             if ResourceMonitor:
                 resource_monitor = ResourceMonitor(
                     service_name="data-validator",
@@ -1128,7 +1062,6 @@ async def init_database():
                 )
                 logger.info("✅ Resource monitor initialized")
 
-            # Create tables if they don't exist
             async with db_pool.acquire() as conn:
                 await conn.execute("""
                     CREATE TABLE IF NOT EXISTS validation_results (
@@ -1164,7 +1097,6 @@ async def init_database():
                     CREATE INDEX IF NOT EXISTS idx_validation_issues_severity ON validation_issues(severity);
                 """)
 
-            # Successfully initialized
             logger.info(f"✅ Database tables verified/created successfully")
             return
 
@@ -1181,15 +1113,11 @@ async def init_database():
                     logger.warning("DB_RECONNECT_ENABLED=false, not retrying")
                 break
 
-# =====================
-# Background Workers
-# =====================
 
 async def task_processor():
     """Background worker to process validation tasks from Redis queue"""
     while True:
         try:
-            # Get next task from Redis queue
             task_data = redis_client.blpop("validation:queue", timeout=5)
             
             if task_data:
@@ -1197,7 +1125,6 @@ async def task_processor():
                 task_dict = json.loads(task_json)
                 task = ValidationTask(**task_dict)
                 
-                # Process task
                 result = await validation_engine.validate_task(task)
                 logger.info(f"Completed validation task {task.id}: "
                           f"valid={result.is_valid}, score={result.score:.2f}, "
@@ -1209,14 +1136,10 @@ async def task_processor():
             logger.error(f"Error in validation task processor: {str(e)}")
             await asyncio.sleep(5)
 
-# =====================
-# API Endpoints
-# =====================
 
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup"""
-    # Validate secrets on startup
     try:
         if not validate_secrets():
             logger.error("❌ Required secrets missing - exiting")
@@ -1227,7 +1150,6 @@ async def startup_event():
 
     await init_database()
 
-    # Start background workers
     asyncio.create_task(task_processor())
 
     logger.info("Data Validator Service started")
@@ -1246,16 +1168,12 @@ async def health_check():
     from fastapi import HTTPException
 
     try:
-        # Check resource thresholds first (memory, DB pool)
         if resource_monitor and ResourceMonitor:
             try:
-                # Check system memory
                 memory_check = resource_monitor.check_memory()
 
-                # Check database pool
                 pool_check = resource_monitor.check_database_pool()
 
-                # If any critical threshold exceeded, return 503
                 if memory_check.get("status") == "critical" or pool_check.get("status") == "critical":
                     return JSONResponse(
                         status_code=503,
@@ -1271,12 +1189,10 @@ async def health_check():
                         }
                     )
             except HTTPException as he:
-                # Resource threshold exceeded - return 503
                 raise he
 
         start_time = time.time()
 
-        # Check database connection
         db_status = "healthy"
         db_time = 0
         if db_pool:
@@ -1291,7 +1207,6 @@ async def health_check():
         else:
             db_status = "not_initialized"
 
-        # Check Redis connection
         redis_status = "healthy"
         redis_time = 0
         try:
@@ -1321,7 +1236,6 @@ async def health_check():
             }
         }
 
-        # Add resource monitoring checks
         if resource_monitor:
             health_response['resources'] = {
                 'memory': resource_monitor.check_memory(),
@@ -1334,7 +1248,6 @@ async def health_check():
         return health_response
 
     except HTTPException:
-        # Re-raise 503 errors from resource checks
         raise
     except Exception as e:
         logger.error(f"Health check failed: {str(e)}")
@@ -1351,17 +1264,14 @@ async def health_check():
 @app.post("/validate")
 async def submit_validation_task(task: ValidationTask):
     """Submit a validation task"""
-    # Generate task ID if not provided
     if not task.id:
         task.id = f"validate_{datetime.now().timestamp()}"
     
     task.created_at = datetime.now()
     
-    # Add to Redis queue
     task_json = json.dumps(task.dict(), default=str)
     redis_client.rpush("validation:queue", task_json)
     
-    # Store task metadata
     task_key = f"validation:task:{task.id}"
     redis_client.hset(task_key, mapping=task.dict())
     redis_client.expire(task_key, 86400)
@@ -1424,7 +1334,6 @@ async def get_validation_stats():
     
     try:
         async with db_pool.acquire() as conn:
-            # Get validation counts by type
             validation_counts = await conn.fetch("""
                 SELECT 
                     jsonb_array_elements_text(validation_types) as validation_type,
@@ -1435,7 +1344,6 @@ async def get_validation_stats():
                 GROUP BY validation_type
             """)
             
-            # Get issue distribution
             issue_distribution = await conn.fetch("""
                 SELECT severity, COUNT(*) as count
                 FROM validation_issues
@@ -1443,7 +1351,6 @@ async def get_validation_stats():
                 GROUP BY severity
             """)
             
-            # Get top issues
             top_issues = await conn.fetch("""
                 SELECT rule_name, COUNT(*) as count
                 FROM validation_issues

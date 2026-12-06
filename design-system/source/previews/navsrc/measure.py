@@ -1,4 +1,3 @@
-# prints rendered height at 960 for each component preview (dark), plus overflow
 import sys, os, re, asyncio
 PROJ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ds", "project")
 PROJ = os.path.abspath(PROJ)

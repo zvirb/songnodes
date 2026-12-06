@@ -10,7 +10,6 @@ class AuthMiddleware {
     this.JWT_REFRESH_EXPIRY = process.env.JWT_REFRESH_EXPIRY || '7d';
   }
 
-  // Generate access token
   generateAccessToken(payload) {
     return jwt.sign(payload, this.JWT_SECRET, {
       expiresIn: this.JWT_EXPIRY,
@@ -19,7 +18,6 @@ class AuthMiddleware {
     });
   }
 
-  // Generate refresh token
   generateRefreshToken(payload) {
     return jwt.sign(payload, this.JWT_REFRESH_SECRET, {
       expiresIn: this.JWT_REFRESH_EXPIRY,
@@ -28,7 +26,6 @@ class AuthMiddleware {
     });
   }
 
-  // Generate token pair
   generateTokenPair(user) {
     const payload = {
       id: user.id,
@@ -43,7 +40,6 @@ class AuthMiddleware {
     return { accessToken, refreshToken };
   }
 
-  // Verify access token
   async verifyToken(req, res, next) {
     try {
       const authHeader = req.headers.authorization;
@@ -57,7 +53,6 @@ class AuthMiddleware {
 
       const token = authHeader.substring(7);
 
-      // Check if token is blacklisted
       const isBlacklisted = await redisClient.get(`blacklist:${token}`);
       if (isBlacklisted) {
         return res.status(401).json({
@@ -66,13 +61,11 @@ class AuthMiddleware {
         });
       }
 
-      // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret_here', {
         issuer: 'musicdb-api',
         audience: 'musicdb-client'
       });
 
-      // Check if user session exists in Redis
       const sessionKey = `session:${decoded.id}`;
       const session = await redisClient.get(sessionKey);
       
@@ -83,11 +76,9 @@ class AuthMiddleware {
         });
       }
 
-      // Attach user info to request
       req.user = decoded;
       req.sessionId = sessionKey;
 
-      // Log access for audit
       logger.info(`API access: ${decoded.email} -> ${req.method} ${req.path}`);
 
       next();
@@ -112,7 +103,6 @@ class AuthMiddleware {
     }
   }
 
-  // Verify refresh token
   async verifyRefreshToken(token) {
     try {
       const decoded = jwt.verify(token, this.JWT_REFRESH_SECRET, {
@@ -120,7 +110,6 @@ class AuthMiddleware {
         audience: 'musicdb-client'
       });
 
-      // Check if refresh token exists in Redis
       const refreshKey = `refresh:${decoded.id}`;
       const storedToken = await redisClient.get(refreshKey);
       
@@ -134,7 +123,6 @@ class AuthMiddleware {
     }
   }
 
-  // Role-based access control
   requireRole(roles) {
     return (req, res, next) => {
       if (!req.user) {
@@ -158,7 +146,6 @@ class AuthMiddleware {
     };
   }
 
-  // Permission-based access control
   requirePermission(permission) {
     return (req, res, next) => {
       if (!req.user) {
@@ -181,7 +168,6 @@ class AuthMiddleware {
     };
   }
 
-  // Blacklist token (for logout)
   async blacklistToken(token) {
     try {
       const decoded = jwt.decode(token);
@@ -196,7 +182,6 @@ class AuthMiddleware {
     }
   }
 
-  // Create user session
   async createSession(user, refreshToken) {
     const sessionKey = `session:${user.id}`;
     const refreshKey = `refresh:${user.id}`;
@@ -210,14 +195,11 @@ class AuthMiddleware {
       lastActivity: new Date().toISOString()
     };
 
-    // Store session (expires in 24 hours)
     await redisClient.setEx(sessionKey, 24 * 60 * 60, JSON.stringify(sessionData));
     
-    // Store refresh token (expires in 7 days)
     await redisClient.setEx(refreshKey, 7 * 24 * 60 * 60, refreshToken);
   }
 
-  // Update session activity
   async updateSessionActivity(userId) {
     const sessionKey = `session:${userId}`;
     const session = await redisClient.get(sessionKey);
@@ -229,7 +211,6 @@ class AuthMiddleware {
     }
   }
 
-  // Delete session (logout)
   async deleteSession(userId) {
     const sessionKey = `session:${userId}`;
     const refreshKey = `refresh:${userId}`;
@@ -238,7 +219,6 @@ class AuthMiddleware {
     await redisClient.del(refreshKey);
   }
 
-  // Optional: API Key authentication for service-to-service communication
   async verifyApiKey(req, res, next) {
     const apiKey = req.headers['x-api-key'];
     
@@ -249,7 +229,6 @@ class AuthMiddleware {
       });
     }
 
-    // Verify API key against Redis store
     const keyData = await redisClient.get(`apikey:${apiKey}`);
     
     if (!keyData) {

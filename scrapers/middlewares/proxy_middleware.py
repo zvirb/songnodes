@@ -10,7 +10,6 @@ from scrapy.http import Request, Response
 from scrapy.exceptions import IgnoreRequest
 from twisted.internet.error import TimeoutError, ConnectionRefusedError, DNSLookupError
 
-# Import our proxy manager
 import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
@@ -44,12 +43,10 @@ class ProxyRotationMiddleware:
     def from_crawler(cls, crawler):
         """Factory method to create middleware from Scrapy crawler"""
 
-        # Get proxy configuration from settings
         proxy_list = crawler.settings.get('PROXY_LIST', [])
         enable_proxies = crawler.settings.getbool('ENABLE_PROXIES', False)
         proxy_strategy = crawler.settings.get('PROXY_STRATEGY', 'performance')
 
-        # Initialize proxy manager
         proxy_manager = ProxyManager(
             proxies=proxy_list if enable_proxies else [],
             health_check_interval=crawler.settings.getint('PROXY_HEALTH_CHECK_INTERVAL', 300),
@@ -58,14 +55,11 @@ class ProxyRotationMiddleware:
             enable_health_checks=crawler.settings.getbool('PROXY_ENABLE_HEALTH_CHECKS', True)
         )
 
-        # Initialize user agent rotator
         ua_strategy = crawler.settings.get('USER_AGENT_STRATEGY', 'random')
         user_agent_rotator = UserAgentRotator(strategy=ua_strategy)
 
-        # Create middleware instance
         middleware = cls(proxy_manager, user_agent_rotator)
 
-        # Connect signals
         crawler.signals.connect(middleware.spider_opened, signal=signals.spider_opened)
         crawler.signals.connect(middleware.spider_closed, signal=signals.spider_closed)
 
@@ -76,7 +70,6 @@ class ProxyRotationMiddleware:
         logger.info(f"ProxyRotationMiddleware initialized for spider '{spider.name}'")
         logger.info(f"Proxy pool size: {len(self.proxy_manager.proxies)}")
 
-        # Start health checks if enabled
         if self.proxy_manager.enable_health_checks:
             spider.crawler.engine.loop.create_task(
                 self.proxy_manager.start_health_checks()
@@ -84,12 +77,10 @@ class ProxyRotationMiddleware:
 
     def spider_closed(self, spider):
         """Called when spider is closed"""
-        # Stop health checks
         spider.crawler.engine.loop.create_task(
             self.proxy_manager.stop_health_checks()
         )
 
-        # Log statistics
         logger.info("=== Proxy Middleware Statistics ===")
         logger.info(f"Requests with proxy: {self.stats['requests_with_proxy']}")
         logger.info(f"Requests without proxy: {self.stats['requests_without_proxy']}")
@@ -105,20 +96,16 @@ class ProxyRotationMiddleware:
 
         Adds proxy and rotates user agent if enabled.
         """
-        # Skip if proxy is already set
         if 'proxy' in request.meta:
             return None
 
-        # Check if proxies should be used for this request
         use_proxy = request.meta.get('use_proxy', True)
 
         if use_proxy and self.proxy_manager.proxies:
-            # Select proxy
             proxy_strategy = request.meta.get('proxy_strategy', 'performance')
             proxy = self.proxy_manager.select_proxy(strategy=proxy_strategy)
 
             if proxy:
-                # Set proxy
                 request.meta['proxy'] = proxy.proxy_url
                 request.meta['proxy_info'] = proxy
                 request.meta['request_start_time'] = time.time()
@@ -132,7 +119,6 @@ class ProxyRotationMiddleware:
         else:
             self.stats['requests_without_proxy'] += 1
 
-        # Rotate user agent
         user_agent = self.user_agent_rotator.get_user_agent()
         request.headers['User-Agent'] = user_agent
 
@@ -144,12 +130,10 @@ class ProxyRotationMiddleware:
 
         Records proxy success metrics.
         """
-        # Check if request used proxy
         if 'proxy_info' in request.meta:
             proxy = request.meta['proxy_info']
             response_time = time.time() - request.meta['request_start_time']
 
-            # Check if response indicates success
             if 200 <= response.status < 400:
                 self.proxy_manager.record_success(proxy, response_time)
                 self.stats['proxy_successes'] += 1
@@ -158,7 +142,6 @@ class ProxyRotationMiddleware:
                 self.proxy_manager.record_failure(proxy, f"HTTP {response.status}")
                 self.stats['proxy_failures'] += 1
 
-                # Retry with different proxy if configured
                 if request.meta.get('retry_with_new_proxy', False):
                     return self._retry_with_new_proxy(request, spider, f"HTTP {response.status}")
 
@@ -170,18 +153,15 @@ class ProxyRotationMiddleware:
 
         Retries with different proxy on network errors.
         """
-        # Check if request used proxy
         if 'proxy_info' in request.meta:
             proxy = request.meta['proxy_info']
             error_msg = str(exception)
 
-            # Record failure
             self.proxy_manager.record_failure(proxy, error_msg)
             self.stats['proxy_failures'] += 1
 
             logger.warning(f"Proxy {proxy.url} failed: {error_msg}")
 
-            # Retry with different proxy for network errors
             if isinstance(exception, (TimeoutError, ConnectionRefusedError, DNSLookupError)):
                 return self._retry_with_new_proxy(request, spider, error_msg)
 
@@ -206,14 +186,12 @@ class ProxyRotationMiddleware:
             logger.error(f"Max proxy retries ({max_retries}) reached for {request.url}")
             return None
 
-        # Select new proxy
         new_proxy = self.proxy_manager.select_proxy(strategy='performance')
 
         if not new_proxy:
             logger.error(f"No alternative proxy available for retry")
             return None
 
-        # Create retry request
         logger.info(f"Retrying {request.url} with proxy {new_proxy.url} (attempt {retry_count + 1}/{max_retries})")
 
         retry_request = request.copy()
@@ -245,7 +223,6 @@ class UserAgentMiddleware:
 
     def process_request(self, request: Request, spider):
         """Add rotated user agent to request"""
-        # Skip if User-Agent already set
         if 'User-Agent' in request.headers:
             return None
 

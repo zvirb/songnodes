@@ -68,7 +68,7 @@ def test_alias_dynamic_reexport_and_mock_imports_fail(tmp_path):
 
 def test_same_named_folder_inside_own_feature_is_allowed(tmp_path):
     fe = _frontend(tmp_path)
-    # '../setBuilder' from alpha/sub/x resolves inside alpha, even though a feature could share the name.
+    # See ADR-055: relative import matching another feature name resolves inside the current feature
     _write(fe, "src/features/setBuilder/index.ts", "export const z = 1;\n")
     _write(fe, "src/features/alpha/sub/x.ts", "import { s } from '../sub/setBuilder';\n")
     assert cfi.scan(str(fe)) == set()

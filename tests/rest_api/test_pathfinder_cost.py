@@ -14,7 +14,7 @@ for path in (os.path.join(ROOT, 'services/rest_api'), os.path.join(ROOT, 'servic
     if path not in sys.path:
         sys.path.insert(0, path)
 
-pytest.importorskip('annoy')  # the router builds its fallback graph with Annoy
+pytest.importorskip('annoy')  # See ADR-066: pathfinder router requires annoy at import time for fallback graph
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -62,11 +62,9 @@ def test_cost_is_always_positive(key_from, key_to, bpm_from, bpm_to, n):
 def test_unknown_parts_fall_back_to_the_neutral_cost():
     unknown_both = cost({'key': None, 'bpm': None}, n=4)
     perfect = cost(n=4)
-    # Coverage 0 costs exactly U for compatibility; never less than a known perfect edge.
     assert unknown_both == pytest.approx(cost(n=4) + UNKNOWN_COST)
     assert cost({'key': None}, n=4) >= perfect
     assert cost({'bpm': None}, n=4) >= perfect
-    # Unknown is cheaper than a known clash: it is not treated as one.
     assert unknown_both < cost(to_kw={'key': '3B', 'bpm': 150.0}, n=4)
 
 
@@ -84,7 +82,6 @@ def test_fallback_edges_cost_as_inferred_never_less_than_observed_once():
 
 
 def test_each_direction_is_costed_separately():
-    # 8A -> 3A is a +7 lift (possible); 3A -> 8A is a clash.
     lift = transition_cost(track('a', key='8A'), track('b', key='3A'), 2)
     back = transition_cost(track('b', key='3A'), track('a', key='8A'), 2)
     assert lift < back
@@ -107,7 +104,6 @@ def route(edges, waypoints=()):
 
 
 def test_route_takes_the_more_played_transition():
-    # A -> B played 50 times, A -> C once; both continue to D once. Same keys, BPM and durations.
     assert route([('A', 'B', 50), ('A', 'C', 1), ('B', 'D', 1), ('C', 'D', 1)]) == ['A', 'B', 'D']
     assert route([('A', 'B', 1), ('A', 'C', 50), ('B', 'D', 1), ('C', 'D', 1)]) == ['A', 'C', 'D']
 

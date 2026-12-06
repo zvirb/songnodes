@@ -27,7 +27,7 @@ class TracksLists1001Client:
     
     def __init__(self, base_url: str = "http://scraper-1001:8080"):
         self.base_url = base_url
-        self.timeout = 10.0  # Fast timeout - we're querying local API
+        self.timeout = 10.0
     
     async def search_track(
         self,
@@ -48,7 +48,6 @@ class TracksLists1001Client:
             Format: [{'artist': 'Name', 'title': 'Track', 'url': '...', ...}, ...]
         """
         try:
-            # Check if query contains abbreviations
             expander = get_abbreviation_expander()
             search_queries = [query]
 
@@ -64,13 +63,11 @@ class TracksLists1001Client:
                 )
 
             all_results = []
-            seen_urls = set()  # Deduplicate by URL
+            seen_urls = set()
 
-            # Search with each query variant
             for search_query in search_queries:
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
-                    # Query the scraper's search endpoint
-                    # This searches CACHED data, doesn't trigger new scrape
+                    # See ADR-087: query cached scraper endpoints only without triggering live scrapes
                     response = await client.get(
                         f"{self.base_url}/search",
                         params={
@@ -89,7 +86,6 @@ class TracksLists1001Client:
                     response.raise_for_status()
                     data = response.json()
 
-                    # Handle different response formats
                     if isinstance(data, dict):
                         results = data.get('results', []) or data.get('tracks', [])
                     elif isinstance(data, list):
@@ -97,14 +93,12 @@ class TracksLists1001Client:
                     else:
                         results = []
 
-                    # Deduplicate results
                     for result in results:
                         url = result.get('url')
                         if url and url not in seen_urls:
                             seen_urls.add(url)
                             all_results.append(result)
                         elif not url:
-                            # No URL to deduplicate by, just add it
                             all_results.append(result)
 
             logger.debug(
@@ -179,7 +173,6 @@ class MixesDBClient:
             Format: [{'artist': 'Name', 'title': 'Track', ...}, ...]
         """
         try:
-            # Check if query contains abbreviations
             expander = get_abbreviation_expander()
             search_queries = [query]
 
@@ -195,13 +188,11 @@ class MixesDBClient:
                 )
 
             all_results = []
-            seen_titles = set()  # Deduplicate by title
+            seen_titles = set()
 
-            # Search with each query variant
             for search_query in search_queries:
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
-                    # Query the scraper's search endpoint
-                    # This searches CACHED data, doesn't trigger new scrape
+                    # See ADR-087: query cached scraper endpoints only without triggering live scrapes
                     response = await client.get(
                         f"{self.base_url}/search",
                         params={
@@ -220,7 +211,6 @@ class MixesDBClient:
                     response.raise_for_status()
                     data = response.json()
 
-                    # Handle different response formats
                     if isinstance(data, dict):
                         results = data.get('results', []) or data.get('tracks', [])
                     elif isinstance(data, list):
@@ -228,7 +218,6 @@ class MixesDBClient:
                     else:
                         results = []
 
-                    # Deduplicate results by title
                     for result in results:
                         title_key = f"{result.get('artist', '')}:{result.get('title', '')}"
                         if title_key not in seen_titles:
@@ -276,9 +265,6 @@ class MixesDBClient:
             return False
 
 
-# ============================================================================
-# FALLBACK: Query database directly if scraper APIs not available
-# ============================================================================
 
 class DirectDatabaseScraperClient:
     """
@@ -305,8 +291,6 @@ class DirectDatabaseScraperClient:
             from sqlalchemy import text
             
             async with self.db_session_factory() as session:
-                # Query scraped data table
-                # Assumes scrapers store data with source='1001tracklists'
                 search_query = text("""
                     SELECT
                         data->>'artist' as artist,
@@ -373,7 +357,6 @@ class DirectDatabaseScraperClient:
             from sqlalchemy import text
             
             async with self.db_session_factory() as session:
-                # Query scraped data table
                 search_query = text("""
                     SELECT
                         data->>'artist' as artist,
@@ -425,9 +408,6 @@ class DirectDatabaseScraperClient:
             return []
 
 
-# ============================================================================
-# CLIENT FACTORY
-# ============================================================================
 
 async def create_scraper_clients(
     db_session_factory=None,
@@ -460,7 +440,6 @@ async def create_scraper_clients(
         'fallback': None
     }
     
-    # Try 1001Tracklists API
     tl_client = TracksLists1001Client(
         base_url=tracklists_1001_url or "http://scraper-1001:8080"
     )
@@ -470,7 +449,6 @@ async def create_scraper_clients(
     else:
         logger.warning("⚠️  1001Tracklists scraper API not available - will use fallback")
     
-    # Try MixesDB API
     mixesdb_client = MixesDBClient(
         base_url=mixesdb_url or "http://scraper-mixesdb:8081"
     )
@@ -480,7 +458,6 @@ async def create_scraper_clients(
     else:
         logger.warning("⚠️  MixesDB scraper API not available - will use fallback")
     
-    # Create fallback client if needed
     if use_fallback and db_session_factory:
         clients['fallback'] = DirectDatabaseScraperClient(db_session_factory)
         logger.info("✅ Direct database fallback enabled")

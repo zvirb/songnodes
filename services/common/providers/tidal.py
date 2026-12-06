@@ -25,7 +25,7 @@ BATCH = 20
 MAX_PAGES = 3
 KEY_NAMES = {'C': 'C', 'CSharp': 'C#', 'D': 'D', 'Eb': 'Eb', 'E': 'E', 'F': 'F', 'FSharp': 'F#', 'G': 'G',
              'Ab': 'Ab', 'A': 'A', 'Bb': 'Bb', 'B': 'B'}
-SCALES = {'MAJOR': 'major', 'IONIAN': 'major', 'MINOR': 'minor', 'AEOLIAN': 'minor'}  # other modes are not mapped
+SCALES = {'MAJOR': 'major', 'IONIAN': 'major', 'MINOR': 'minor', 'AEOLIAN': 'minor'}
 
 
 def key_name(key: Optional[str], scale: Optional[str]) -> Optional[str]:
@@ -46,8 +46,7 @@ class TidalClient(HttpProvider):
     def __init__(self, client_id: Optional[str], client_secret: Optional[str], country_code: str = 'AU',
                  array_style: str = 'comma', **kwargs):
         super().__init__(**kwargs)
-        # How array filters are encoded: 'comma' (filter[id]=1,2) or 'repeat' (filter[id]=1&filter[id]=2). The OAS
-        # calls them arrays without a readable style, so the live contract test confirms the choice.
+        # See ADR-083: TIDAL array filter encoding confirmed by live contract test
         self.array_style = array_style
         self.client_id, self.client_secret, self.country_code = client_id, client_secret, country_code
         self._token: Optional[str] = None
@@ -74,7 +73,7 @@ class TidalClient(HttpProvider):
         headers = {'Authorization': f'Bearer {await self.token()}', 'Accept': MEDIA_TYPE}
         response = await self.request('GET', url, params=params, headers=headers)
         if response.status_code == 404:
-            # A 404 on a documented collection endpoint is a contract failure, not "no matches".
+            # See ADR-083: 404 on documented collection endpoint is contract failure, not empty match
             raise ProviderError(self.name, f'unexpected 404 from {url}', 404)
         if response.status_code >= 400:
             raise ProviderError(self.name, f'HTTP {response.status_code}', response.status_code)
@@ -119,7 +118,7 @@ class TidalClient(HttpProvider):
         for batch in chunks(valid, BATCH):
             params = {'filter[isrc]': self.array(batch), 'countryCode': self.country_code, 'include': 'artists,albums'}
             url: Optional[str] = f'{API}/tracks'
-            for _ in range(MAX_PAGES if len(batch) == 1 else 1):  # pagination applies to a single ISRC only
+            for _ in range(MAX_PAGES if len(batch) == 1 else 1):  # See ADR-083: single-ISRC pagination cap only
                 document = await self._get(url, params if url == f'{API}/tracks' else None)
                 results.extend(self.parse(document))
                 url = self.next_url(document)

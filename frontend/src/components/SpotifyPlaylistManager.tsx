@@ -40,29 +40,24 @@ export const SpotifyPlaylistManager: React.FC = () => {
   const [playlistPublic, setPlaylistPublic] = useState(true);
   const [trackAvailability, setTrackAvailability] = useState<Map<string, SpotifyTrackResponse | null>>(new Map());
 
-  // Use existing Spotify authentication from Zustand (Settings Panel)
   const isAuthenticated = !!(musicCredentials.spotify?.accessToken);
 
-  // CRITICAL: Add ref to avoid closure issues
+  // See ADR-090: mirror auth status in ref for async closure freshness
   const authStatusRef = useRef<{authenticated: boolean}>({authenticated: false});
 
-  // Check Spotify authentication status from Zustand
   useEffect(() => {
     const authenticated = !!musicCredentials.spotify?.accessToken;
     authStatusRef.current = { authenticated };
 
-    // Auto-load playlists when authenticated
     if (authenticated) {
       loadPlaylists();
     }
   }, [musicCredentials.spotify]);
 
-  // Redirect to Settings Panel for authentication
   const openSettings = () => {
     window.dispatchEvent(new CustomEvent('openSettings'));
   };
 
-  // Load user playlists
   const loadPlaylists = async () => {
     if (!isAuthenticated || !musicCredentials.spotify?.accessToken) return;
 
@@ -90,7 +85,6 @@ export const SpotifyPlaylistManager: React.FC = () => {
     }
   };
 
-  // Check track availability for current setlist
   useEffect(() => {
     const checkTrackAvailability = async () => {
       if (!currentSetlist || !isAuthenticated || !musicCredentials.spotify?.accessToken) return;
@@ -133,7 +127,6 @@ export const SpotifyPlaylistManager: React.FC = () => {
     }
   }, [currentSetlist, isAuthenticated, musicCredentials.spotify?.accessToken]);
 
-  // Create playlist from current setlist
   const createPlaylistFromSetlist = async () => {
     if (!currentSetlist || !isAuthenticated || !musicCredentials.spotify?.accessToken) {
       setError('No setlist selected or not authenticated');
@@ -144,7 +137,6 @@ export const SpotifyPlaylistManager: React.FC = () => {
       setIsLoading(true);
       const name = playlistName || `${currentSetlist.name} - SongNodes`;
 
-      // Step 1: Create the playlist
       const createResponse = await fetch(`${REST_API_BASE}/api/v1/spotify/playlists/create`, {
         method: 'POST',
         headers: {
@@ -166,7 +158,6 @@ export const SpotifyPlaylistManager: React.FC = () => {
 
       const newPlaylist = await createResponse.json();
 
-      // Step 2: Search for tracks and collect Spotify IDs
       const spotifyTrackIds: string[] = [];
       for (const setlistTrack of currentSetlist.tracks) {
         const track = setlistTrack.track;
@@ -191,9 +182,8 @@ export const SpotifyPlaylistManager: React.FC = () => {
         }
       }
 
-      // Step 3: Add tracks to playlist (max 100 at a time)
+      // See ADR-090: batch playlist track additions in chunks of 100 per Spotify limit
       if (spotifyTrackIds.length > 0) {
-        // Split into chunks of 100
         for (let i = 0; i < spotifyTrackIds.length; i += 100) {
           const chunk = spotifyTrackIds.slice(i, i + 100);
           await fetch(`${REST_API_BASE}/api/v1/spotify/playlists/${newPlaylist.id}/tracks`, {
@@ -223,7 +213,6 @@ export const SpotifyPlaylistManager: React.FC = () => {
     }
   };
 
-  // Create empty playlist
   const createEmptyPlaylist = async () => {
     if (!isAuthenticated || !playlistName.trim() || !musicCredentials.spotify?.accessToken) {
       setError('Please enter a playlist name');

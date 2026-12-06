@@ -11,11 +11,10 @@ import re
 
 def normalize_title(title):
     """Normalize title for matching"""
-    # Remove common variations
-    title = re.sub(r'\s*\(.*?\)\s*', '', title)  # Remove parentheses
-    title = re.sub(r'\s*\[.*?\]\s*', '', title)  # Remove brackets
-    title = re.sub(r'\s*-\s*(Original|Radio|Extended|Club).*', '', title, flags=re.I)  # Remove mix types
-    title = re.sub(r'[^\w\s]', '', title)  # Remove special characters
+    title = re.sub(r'\s*\(.*?\)\s*', '', title)
+    title = re.sub(r'\s*\[.*?\]\s*', '', title)
+    title = re.sub(r'\s*-\s*(Original|Radio|Extended|Club).*', '', title, flags=re.I)
+    title = re.sub(r'[^\w\s]', '', title)
     title = title.lower().strip()
     return title
 
@@ -27,14 +26,11 @@ async def assign_proper_artists():
 
     print("=== ASSIGNING PROPER ARTISTS TO TRACKS ===\n")
 
-    # Load the target tracks data
     with open('scrapers/enhanced_target_tracks.json', 'r') as f:
         target_data = json.load(f)
 
-    # Build a mapping of normalized title -> artist
     title_to_artist = {}
 
-    # From priority tracks
     for track in target_data.get('scraper_targets', {}).get('priority_tracks', []):
         title = track.get('title', '')
         norm_title = normalize_title(title)
@@ -46,7 +42,6 @@ async def assign_proper_artists():
         elif artists:
             title_to_artist[norm_title] = artists[0]
 
-        # Also add remix variations
         for variation in track.get('remix_variations', []):
             norm_var = normalize_title(variation)
             if primary_artist:
@@ -54,7 +49,6 @@ async def assign_proper_artists():
             elif artists:
                 title_to_artist[norm_var] = artists[0]
 
-    # From all_tracks list
     for track_info in target_data.get('scraper_targets', {}).get('all_tracks', []):
         if isinstance(track_info, dict):
             title = track_info.get('title', '')
@@ -63,7 +57,6 @@ async def assign_proper_artists():
                 norm_title = normalize_title(title)
                 title_to_artist[norm_title] = artist
         elif isinstance(track_info, str):
-            # Format might be "Artist - Title"
             if ' - ' in track_info:
                 parts = track_info.split(' - ', 1)
                 artist = parts[0].strip()
@@ -73,7 +66,6 @@ async def assign_proper_artists():
 
     print(f"Built mapping for {len(title_to_artist)} known tracks")
 
-    # Add well-known EDM track-artist mappings
     known_tracks = {
         'raise your weapon': 'Deadmau5',
         'bangarang': 'Skrillex',
@@ -138,14 +130,12 @@ async def assign_proper_artists():
         'epic': 'Sandro Silva'
     }
 
-    # Merge known tracks into mapping
     for title, artist in known_tracks.items():
         if title not in title_to_artist:
             title_to_artist[title] = artist
 
     print(f"Total mappings after adding known tracks: {len(title_to_artist)}")
 
-    # Get all songs and update them
     songs = await conn.fetch('''
         SELECT s.song_id, s.title, a.name as current_artist
         FROM songs s
@@ -153,17 +143,15 @@ async def assign_proper_artists():
     ''')
 
     updates = 0
-    artist_cache = {}  # Cache artist lookups
+    artist_cache = {}
 
     for song in songs:
         if song['current_artist'] == 'Various Artists':
-            # Try to find the proper artist
             norm_title = normalize_title(song['title'])
 
             artist_name = title_to_artist.get(norm_title)
 
             if artist_name:
-                # Get or create the artist
                 if artist_name not in artist_cache:
                     artist = await conn.fetchrow(
                         'SELECT artist_id FROM artists WHERE LOWER(name) = LOWER($1)',
@@ -171,7 +159,6 @@ async def assign_proper_artists():
                     )
 
                     if not artist:
-                        # Create the artist
                         import uuid
                         artist_id = str(uuid.uuid4())
                         await conn.execute('''
@@ -183,7 +170,6 @@ async def assign_proper_artists():
                     else:
                         artist_cache[artist_name] = artist['artist_id']
 
-                # Update the song
                 await conn.execute('''
                     UPDATE songs
                     SET primary_artist_id = $1
@@ -194,7 +180,6 @@ async def assign_proper_artists():
 
     print(f"\nUpdated {updates} songs with proper artists")
 
-    # Final verification
     various_count = await conn.fetchval('''
         SELECT COUNT(*)
         FROM songs s
@@ -209,7 +194,6 @@ async def assign_proper_artists():
     print(f"Songs still assigned to Various Artists: {various_count}")
     print(f"Songs with specific artists: {total_songs - various_count}")
 
-    # Show sample of properly assigned tracks
     samples = await conn.fetch('''
         SELECT s.title, a.name as artist_name
         FROM songs s

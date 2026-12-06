@@ -1,7 +1,3 @@
-/**
- * CurrentTrack Component
- * Displays the currently loaded track with BPM, Key, Energy, and Duration.
- */
 
 import React from 'react';
 import { AudioWaveform } from 'lucide-react';

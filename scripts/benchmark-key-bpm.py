@@ -7,7 +7,6 @@ from mutagen.easyid3 import EasyID3
 from mutagen.mp3 import MP3
 from mutagen.flac import FLAC
 
-# Add root to pythonpath
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import importlib.util
 spec = importlib.util.spec_from_file_location("key_bpm", os.path.join(os.path.dirname(__file__), "../services/audio-analysis/analysis_modules/key_bpm.py"))
@@ -25,7 +24,6 @@ def get_tags(filepath):
     try:
         if filepath.lower().endswith('.mp3'):
             audio = MP3(filepath)
-            # Try EasyID3 first
             try:
                 easy_tags = EasyID3(filepath)
                 if 'bpm' in easy_tags:
@@ -36,10 +34,9 @@ def get_tags(filepath):
             if audio.tags:
                 if 'TKEY' in audio.tags:
                     tags['key'] = audio.tags['TKEY'].text[0]
-                elif 'initialkey' in audio.tags: # Some parsers expose this
+                elif 'initialkey' in audio.tags:
                     tags['key'] = audio.tags['initialkey'].text[0]
 
-                # Check for Mixed In Key style comments "8A - A minor"
                 for key in audio.tags.keys():
                     if key.startswith('COMM'):
                         comment = audio.tags[key].text[0]
@@ -61,7 +58,6 @@ def get_tags(filepath):
     except Exception as e:
         print(f"Error reading tags from {filepath}: {e}")
 
-    # Convert tags
     if tags['key']:
         tags['key'] = to_camelot(tags['key'])
     if tags['bpm']:
@@ -94,14 +90,12 @@ def main():
     for filepath in files:
         tags = get_tags(filepath)
         if not tags['key'] and not tags['bpm']:
-            continue # Skip files without tags to benchmark against
+            continue
 
         print(f"Processing {os.path.basename(filepath)}...")
 
-        # Load and analyse
         if args.clip:
             try:
-                # Need to load only clip
                 loader = es.MonoLoader(filename=filepath, sampleRate=44100)
                 audio = loader()
                 clip_samples = int(args.clip * 44100)
@@ -125,32 +119,26 @@ def main():
             'bpm_double_half': False
         }
 
-        # Check Key
         if tags['key'] and analysis['key_camelot']:
             if tags['key'] == analysis['key_camelot']:
                 res['key_exact'] = True
                 res['key_within_one'] = True
             else:
-                # Check neighbors and relative
                 t_num = int(tags['key'][:-1])
                 t_let = tags['key'][-1]
                 e_num = int(analysis['key_camelot'][:-1])
                 e_let = analysis['key_camelot'][-1]
 
-                # Relative major/minor
                 if t_num == e_num and t_let != e_let:
                     res['key_within_one'] = True
-                # +/- 1 on circle of fifths (same letter, +/-1 num mod 12)
                 elif t_let == e_let and (abs(t_num - e_num) == 1 or abs(t_num - e_num) == 11):
                     res['key_within_one'] = True
 
-        # Check BPM
         if tags['bpm'] and analysis['bpm']:
             diff_ratio = abs(tags['bpm'] - analysis['bpm']) / tags['bpm']
             if diff_ratio <= 0.01:
                 res['bpm_within_1_percent'] = True
 
-            # Check half/double
             if not res['bpm_within_1_percent']:
                 half_diff = abs(tags['bpm'] / 2 - analysis['bpm']) / (tags['bpm'] / 2)
                 double_diff = abs(tags['bpm'] * 2 - analysis['bpm']) / (tags['bpm'] * 2)
@@ -163,7 +151,6 @@ def main():
         print("No valid tagged files found to benchmark against.")
         return
 
-    # Aggregate stats
     total_key = sum(1 for r in results if r['true_key'] is not None)
     total_bpm = sum(1 for r in results if r['true_bpm'] is not None)
 
@@ -181,7 +168,6 @@ def main():
         print(f"BPM within +/- 1%: {bpm_1_pct}/{total_bpm} ({(bpm_1_pct/total_bpm)*100:.1f}%)")
         print(f"BPM off by double/half: {bpm_dh}/{total_bpm} ({(bpm_dh/total_bpm)*100:.1f}%)")
 
-    # Save CSV
     if args.csv:
         with open(args.csv, 'w', newline='', encoding='utf-8') as f:
             writer = csv.DictWriter(f, fieldnames=[

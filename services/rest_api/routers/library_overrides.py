@@ -160,7 +160,6 @@ async def get_review_queue(
 
     items: List[ReviewQueueItem] = []
 
-    # 1. Read from review_queue.csv if present
     rq_path = find_latest_review_queue(music_dir)
     if rq_path and rq_path.exists():
         with open(rq_path, mode="r", encoding="utf-8-sig") as f:
@@ -170,14 +169,12 @@ async def get_review_queue(
                 if not tid:
                     continue
 
-                # If track already has an energy override applied, it is resolved
                 if tid in overrides and overrides[tid].get("energy_score"):
                     continue
 
                 bpm_val = float(row["bpm"]) if (row.get("bpm") or "").strip() else None
                 energy_val = float(row["energy_score"]) if (row.get("energy_score") or "").strip() else None
 
-                # Determine specific review trigger reason
                 if bpm_val is None:
                     row_reason = "missing_bpm"
                 elif energy_val is None:
@@ -188,7 +185,6 @@ async def get_review_queue(
                 if reason and reason != "all" and row_reason != reason:
                     continue
 
-                # Crate name can extract genre pillar / rotation
                 crate = row.get("crate") or ""
                 pillar = row.get("genre") or ""
                 if not pillar:
@@ -281,13 +277,11 @@ async def set_override(request: OverrideRequest, track_id: Optional[str] = None)
     payload["track_id"] = target_id
     save_override_row(overrides_file, payload)
 
-    # If DB pool is connected, sync to Postgres
     pool = get_pool()
     if pool is not None:
         try:
             async with pool.acquire() as conn:
                 if request.energy_score is not None:
-                    # Update library.energy_model
                     await conn.execute(
                         """
                         INSERT INTO library.energy_model (track_id, energy_score, computed_at)
@@ -306,7 +300,6 @@ async def set_override(request: OverrideRequest, track_id: Optional[str] = None)
                         target_id,
                         request.rotation_status,
                     )
-                # Remove from library.pending
                 await conn.execute(
                     "DELETE FROM library.pending WHERE track_id = $1::uuid",
                     target_id,

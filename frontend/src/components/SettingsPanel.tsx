@@ -6,11 +6,6 @@ import { Dialog, ConfirmDialog, showToast } from './ds';
 import './SettingsPanel.css';
 import { API_BASE_URL, oauthRedirectUri } from '../lib/apiBase';
 
-/**
- * SettingsPanel - User Credential Management
- * Handles secure storage of music service credentials for Tidal integration
- * Now includes API Key Management for scraper services
- */
 
 interface MusicServiceCredentials {
   tidal?: {
@@ -28,8 +23,8 @@ interface MusicServiceCredentials {
     accessToken?: string;
     refreshToken?: string;
     expiresAt?: number;
-    isConnected?: boolean;  // 2025 Best Practice: Standardized connection status
-    lastValidated?: number; // 2025 Best Practice: Track last validation timestamp
+    isConnected?: boolean;
+    lastValidated?: number;
   };
 }
 
@@ -45,14 +40,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
   const [connectError, setConnectError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  // Helper function to check if credentials are expired (2025 Best Practice: Token validation)
   const isTokenExpired = (expiresAt?: number): boolean => {
     if (!expiresAt) return true;
-    // Add 5-minute buffer to refresh before actual expiration
+    // See ADR-090: treat tokens as expired 5 minutes early as refresh buffer
     return Date.now() >= (expiresAt - 5 * 60 * 1000);
   };
 
-  // Check if service is truly connected (has valid, non-expired token)
   const isSpotifyConnected = musicCredentials.spotify?.accessToken
     && musicCredentials.spotify?.isConnected
     && !isTokenExpired(musicCredentials.spotify?.expiresAt);
@@ -61,12 +54,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
     && musicCredentials.tidal?.isConnected
     && !isTokenExpired(musicCredentials.tidal?.expiresAt);
 
-  // Clear expired tokens on component mount (2025 Best Practice: Token lifecycle management)
   useEffect(() => {
     const clearExpiredTokens = () => {
       let needsUpdate = false;
 
-      // Check Spotify token expiration
       if (musicCredentials.spotify?.accessToken && isTokenExpired(musicCredentials.spotify?.expiresAt)) {
         console.log('[SettingsPanel] Spotify token expired, clearing credentials');
         credentials.updateCredentials('spotify', {
@@ -78,7 +69,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
         needsUpdate = true;
       }
 
-      // Check Tidal token expiration
       if (musicCredentials.tidal?.accessToken && isTokenExpired(musicCredentials.tidal?.expiresAt)) {
         console.log('[SettingsPanel] Tidal token expired, clearing credentials');
         credentials.updateCredentials('tidal', {
@@ -96,14 +86,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
     };
 
     clearExpiredTokens();
-  }, [isOpen]); // Run when panel opens
+  }, [isOpen]);
 
-  // Listen for OAuth callback messages (2025 Best Practice: Service-aware message handling)
   useEffect(() => {
     const handleOAuthMessage = (event: MessageEvent) => {
       console.log('[SettingsPanel] Received postMessage:', { origin: event.origin, type: event.data?.type, service: event.data?.service });
 
-      // Security: Verify the message origin matches our app
+      // See ADR-090: reject OAuth postMessage events from mismatched origins
       if (event.origin !== window.location.origin) {
         console.warn('[SettingsPanel] Ignoring message from untrusted origin:', event.origin);
         return;
@@ -112,10 +101,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
       const { type, tokens, error, service } = event.data;
 
       if (type === 'oauth-success' && tokens) {
-        const serviceName = service || 'tidal'; // Default to tidal for backward compatibility
+        const serviceName = service || 'tidal'; // See ADR-090: default unspecified postMessage service to tidal for compatibility
         console.log(`[SettingsPanel] OAuth success for ${serviceName}, storing credentials...`);
 
-        // Store tokens in Zustand (which will auto-persist to localStorage)
         credentials.updateCredentials(serviceName, {
           accessToken: tokens.access_token,
           refreshToken: tokens.refresh_token,
@@ -143,16 +131,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
     return () => window.removeEventListener('message', handleOAuthMessage);
   }, [credentials]);
 
-  // Migrate legacy OAuth tokens from separate localStorage key to Zustand
+  // See ADR-090: one-time migration of legacy localStorage OAuth tokens to Zustand
   useEffect(() => {
     const migrateLegacyTokens = () => {
       try {
-        // Migrate Tidal tokens
         const tidalTokensStr = localStorage.getItem('tidal_oauth_tokens');
         if (tidalTokensStr) {
           const legacyTokens = JSON.parse(tidalTokensStr);
 
-          // Only migrate if we don't already have tokens in Zustand
           if (!musicCredentials.tidal?.accessToken && legacyTokens.access_token) {
             credentials.updateCredentials('tidal', {
               accessToken: legacyTokens.access_token,
@@ -162,19 +148,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
               lastValidated: Date.now(),
             });
 
-            // Clean up legacy storage after successful migration
             localStorage.removeItem('tidal_oauth_tokens');
           } else {
             localStorage.removeItem('tidal_oauth_tokens');
           }
         }
 
-        // Migrate Spotify tokens
         const spotifyTokensStr = localStorage.getItem('spotify_oauth_tokens');
         if (spotifyTokensStr) {
           const legacyTokens = JSON.parse(spotifyTokensStr);
 
-          // Only migrate if we don't already have tokens in Zustand
           if (!musicCredentials.spotify?.accessToken && legacyTokens.access_token) {
             credentials.updateCredentials('spotify', {
               accessToken: legacyTokens.access_token,
@@ -184,7 +167,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
               lastValidated: Date.now(),
             });
 
-            // Clean up legacy storage after successful migration
             localStorage.removeItem('spotify_oauth_tokens');
           } else {
             localStorage.removeItem('spotify_oauth_tokens');
@@ -198,7 +180,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
     migrateLegacyTokens();
   }, [musicCredentials.tidal?.accessToken, musicCredentials.spotify?.accessToken, credentials]);
 
-  // Save credentials to localStorage
   const handleSave = () => {
     setSaveStatus('saving');
     try {
@@ -211,7 +192,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
     }
   };
 
-  // Clear all credentials
   const handleClearAll = () => {
     credentials.clearCredentials();
     setSaveStatus('idle');
@@ -347,7 +327,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose })
         This removes every saved token in this browser. You will need to connect each service again.
       </ConfirmDialog>
 
-      {/* API Key Manager Modal */}
       <APIKeyManager
         isOpen={showAPIKeyManager}
         onClose={() => setShowAPIKeyManager(false)}

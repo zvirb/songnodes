@@ -14,7 +14,6 @@ async def tidal_token(request):
     })
 
 async def tidal_search(request):
-    # Verify auth
     auth = request.headers.get("Authorization")
     if not auth or not auth.startswith("Bearer fake_tidal_token"):
         return web.json_response({"error": "Unauthorized"}, status=401)
@@ -22,7 +21,6 @@ async def tidal_search(request):
     query = request.query.get("query", "")
     limit = int(request.query.get("limit", 20))
 
-    # Return fake response matching shape expected by TidalClient
     return web.json_response({
         "items": [
             {
@@ -32,7 +30,7 @@ async def tidal_search(request):
                 "artists": [{"name": "Four Tet"}],
                 "album": {
                     "title": "Looking at Your Pager",
-                    "cover": "fake_cover_id" # TIDAL image URL needs processing
+                    "cover": "fake_cover_id"  # See ADR-007: TIDAL cover field is a raw ID, not a URL
                 },
                 "duration": 180,
                 "isrc": "US1234567890"
@@ -48,7 +46,6 @@ async def spotify_token(request):
     })
 
 async def spotify_search(request):
-    # Verify auth
     auth = request.headers.get("Authorization")
     if not auth or not auth.startswith("Bearer fake_spotify_token"):
         return web.json_response({"error": "Unauthorized"}, status=401)

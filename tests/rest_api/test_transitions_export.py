@@ -80,7 +80,6 @@ def test_transitions_export_conforms_to_schema(mocker, bpm_diff, harmonic_compat
     assert data["transitions"][0]["bpm_diff"] == bpm_diff
     assert data["transitions"][0]["harmonic_compatible"] is harmonic_compatible
 
-    # Load and validate with JSON Schema
     schema_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../contracts/transitions.v1.json'))
     with open(schema_path, "r", encoding="utf-8") as f:
         schema = json.load(f)

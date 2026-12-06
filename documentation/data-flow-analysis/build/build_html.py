@@ -34,12 +34,10 @@ gaps = data["gaps"]
 sister_tasks = data["sister_tasks"]
 modules = data["proposed_modules"]
 
-# Load SVGs
 def load_svg(filename):
     path = os.path.join(BASE_DIR, filename)
     with open(path, "r", encoding="utf-8") as f:
         content = f.read()
-    # Strip xml declaration if present
     if content.startswith("<?xml"):
         content = content.split("?>", 1)[1].strip()
     return content
@@ -49,7 +47,7 @@ svg_usr = load_svg("user-journey-operational-flow.svg")
 svg_loop = load_svg("production-execution-closed-loop.svg")
 svg_enh = load_svg("enhanced-architecture-connections-and-gaps.svg")
 
-# Load fonts and base64 encode them for 100% offline self-containment
+# See ADR-082: base64-inline fonts for offline self-containment
 def get_font_base64(path):
     with open(path, "rb") as f:
         return base64.b64encode(f.read()).decode("utf-8")
@@ -58,7 +56,6 @@ sora_b64 = get_font_base64("design-system/fonts/sora-latin-wght-normal.woff2")
 inter_b64 = get_font_base64("design-system/fonts/inter-latin-wght-normal.woff2")
 mono_b64 = get_font_base64("design-system/fonts/jetbrains-mono-latin-wght-normal.woff2")
 
-# Read tokens.css, bundle.css, bundle.js
 with open("design-system/tokens.css", "r", encoding="utf-8") as f:
     tokens_css = f.read()
 

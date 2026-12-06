@@ -4,7 +4,7 @@ import logging
 try:
     from services.common.metadata.camelot import to_camelot
 except ImportError:
-    # Fallback for testing standalone if needed, though we expect sys.path to be set
+    # See ADR-067: standalone fallback stub when services.common is not on sys.path
     def to_camelot(key_str):
         return None
 
@@ -21,15 +21,8 @@ def _fold_bpm(bpm: float) -> float:
     """Fold half- and double-time BPMs into the typical dance music range (70-180)."""
     if bpm <= 0:
         return bpm
-    # The requirement specifies 70 to 180 as typical range.
-    # House/techno priors (115-150) mean if it's 87.1, it should fold to 174.2 if it's drum&bass,
-    # but the logic given is "fold half and double time into 70 to 180".
-    # Since 87 is > 70 and < 180, a generic loop won't double it unless we tweak the bounds.
-    # The requirement specifically says:
-    # "Fold half- and double-time readings into a genre range (house 100-140, techno 115-160, UKG/bass 120-150, d&b 160-180)."
-    # If the reading is 87, and we are expecting 174 (d&b), 87 is typically considered half-time for d&b.
-    # Let's adjust the simple fold loop to prioritize the 100-180 range.
-    while bpm < 100: # 100 is the lowest end of the dance-music prior (house)
+    # See ADR-067: fold below 100 BPM (not 70) so half-time D&B (~87 BPM) doubles into 160-180
+    while bpm < 100:
         bpm *= 2
     while bpm > 180:
         bpm /= 2
@@ -49,7 +42,6 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
                'method': str, 'method_version': str}
                or None values if analysis fails/is empty.
     """
-    # Guard against silence or very short audio
     if len(samples) == 0 or np.all(samples == 0):
         return {
             'bpm': None, 'raw_bpm': None, 'bpm_confidence': None, 'key_camelot': None,
@@ -58,14 +50,11 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
         }
 
     if samples.ndim > 1:
-        # Convert stereo to mono by averaging channels
         samples = np.mean(samples, axis=1)
 
-    # Convert to single precision float for Essentia if it's not already
     samples = samples.astype(np.float32)
 
-    # Resample to 44100 if necessary, as RhythmExtractor2013 requires 44100 Hz
-    # and Essentia algorithms generally expect 44100 Hz
+    # See ADR-067: Essentia RhythmExtractor2013 requires 44100 Hz float32 mono input
     if sample_rate != 44100:
         resample = es.Resample(inputSampleRate=sample_rate, outputSampleRate=44100)
         samples = resample(samples)
@@ -76,23 +65,19 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
         'method': 'essentia_edma_rhythm2013', 'method_version': '1.0'
     }
 
-    # If clip is very short (< 5 seconds), confidence should be low
     low_confidence = len(samples) < 5 * 44100
 
     if not HAS_ESSENTIA:
-        # LIBROSA FALLBACK
         try:
-            # Resample to 22050 for Librosa standard if needed
             if sample_rate != 22050:
                 samples = librosa.resample(samples, orig_sr=sample_rate, target_sr=22050)
                 sample_rate = 22050
 
-            # Key extraction (CQT chroma with Krumhansl-Schmuckler)
             chroma = librosa.feature.chroma_cqt(y=samples, sr=sample_rate)
             chroma_vals = np.sum(chroma, axis=1)
 
-            # Simple Krumhansl profiles
-            maj_profile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88] # Using Krumhansl as simple baseline, but for 'EDM-weighted' one might boost the bass. We'll leave K-S.
+            # See ADR-067: librosa fallback uses Krumhansl-Schmuckler profiles instead of EDMA
+            maj_profile = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
             min_profile = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
 
             best_corr = -1
@@ -100,13 +85,11 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
             pitch_classes = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 
             for i in range(12):
-                # Major
                 corr_maj = np.corrcoef(chroma_vals, np.roll(maj_profile, i))[0, 1]
                 if corr_maj > best_corr:
                     best_corr = corr_maj
                     best_key = f"{pitch_classes[i]} major"
 
-                # Minor
                 corr_min = np.corrcoef(chroma_vals, np.roll(min_profile, i))[0, 1]
                 if corr_min > best_corr:
                     best_corr = corr_min
@@ -121,9 +104,7 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
             logger.error(f"Librosa key error: {e}")
 
         try:
-            # BPM extraction
             onset_env = librosa.onset.onset_strength(y=samples, sr=sample_rate)
-            # Apply tempo prior for dance music using beat_track
             bpm, _ = librosa.beat.beat_track(onset_envelope=onset_env, sr=sample_rate, start_bpm=128.0)
             if isinstance(bpm, np.ndarray):
                 bpm = bpm[0]
@@ -140,7 +121,6 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
         return result
 
     try:
-        # Key extraction
         key_extractor = es.KeyExtractor(profileType='edma')
         key, scale, key_strength = key_extractor(samples)
 
@@ -155,7 +135,6 @@ def analyse(samples: np.ndarray, sample_rate: float) -> dict:
         logger.error(f"Error during key extraction: {e}")
 
     try:
-        # BPM extraction
         rhythm_extractor = es.RhythmExtractor2013(method="multifeature")
         bpm, ticks, confidence, estimates, bpm_intervals = rhythm_extractor(samples)
 

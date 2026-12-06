@@ -30,13 +30,13 @@ class Candidate:
 @dataclass(frozen=True)
 class Existing:
     value: Any
-    source: Optional[str] = None     # None = legacy value of unknown origin (weakest)
+    source: Optional[str] = None  # See ADR-083: None source marks weakest legacy value of unknown origin
 
 
 @dataclass(frozen=True)
 class Resolution:
     field: str
-    action: str                      # set | keep_existing | none
+    action: str
     value: Any = None
     source: Optional[str] = None
     alternatives: Tuple[Candidate, ...] = field(default_factory=tuple)
@@ -62,7 +62,7 @@ def comparable(value: Any) -> Any:
     return value
 
 
-DURATION_TOLERANCE_MS = 2000   # providers report the same recording within a fraction of a second
+DURATION_TOLERANCE_MS = 2000  # See ADR-083: treat sub-second provider duration differences as identical
 
 
 def same(field: str, a: Any, b: Any) -> bool:

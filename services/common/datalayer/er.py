@@ -21,9 +21,9 @@ from . import identity
 from .errors import CatalogError
 
 METHOD, MODEL_VERSION = 'rules', 'v1'
-AUTO_THRESHOLD, REVIEW_THRESHOLD = 0.995, 0.85   # near-identical text only; a one-letter difference is a review item
+AUTO_THRESHOLD, REVIEW_THRESHOLD = 0.995, 0.85  # See ADR-083: ER auto-matches near-identical text only; skips oversized partitions and separates remixes/re-recordings
 CHECKPOINT = 'er_shadow_tracks'
-MAX_TRACKS_PER_ARTIST = 400   # larger partitions are skipped and reported rather than compared pairwise
+MAX_TRACKS_PER_ARTIST = 400
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class Thresholds:
 @dataclass(frozen=True)
 class Decision:
     score: float
-    decision: str                      # auto_match | review | reject
+    decision: str
     reasons: Tuple[str, ...] = field(default_factory=tuple)
     features: Dict[str, Any] = field(default_factory=dict)
 
@@ -60,13 +60,13 @@ def score_tracks(a: Dict[str, Any], b: Dict[str, Any], thresholds: Thresholds = 
     if is_placeholder_artist(a['artist_name']) or is_placeholder_artist(b['artist_name']):
         return Decision(0.0, 'reject', ('placeholder_artist',), f)
     if not f['version_equal']:
-        return Decision(round(0.5 * f['title_sim'], 4), 'reject', ('version_differs',), f)   # remix != original
+        return Decision(round(0.5 * f['title_sim'], 4), 'reject', ('version_differs',), f)
     if f['duration'] == 'beyond':
         return Decision(round(0.5 * f['title_sim'], 4), 'reject', ('duration_beyond_guard',), f)
     if f['isrc'] == 'equal':
         return Decision(1.0, 'auto_match', ('isrc_equal',), f)
     if f['isrc'] == 'conflict':
-        reasons.append('isrc_conflict')   # two recordings of one song (re-release, remaster) are not the same recording
+        reasons.append('isrc_conflict')
     score = round(0.6 * f['title_sim'] + 0.4 * f['artist_sim'], 4)
     if f['title_sim'] < 0.8 or f['artist_sim'] < 0.8:
         return Decision(score, 'reject', tuple(reasons) + ('text_below_floor',), f)

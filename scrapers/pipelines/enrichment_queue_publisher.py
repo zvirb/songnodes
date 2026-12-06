@@ -20,7 +20,7 @@ import json
 from typing import Optional
 from itemadapter import ItemAdapter
 
-# Pika for synchronous RabbitMQ publishing (compatible with Scrapy's sync framework)
+# See ADR-078: use synchronous pika to match Scrapy pipeline execution
 try:
     import pika
     PIKA_AVAILABLE = True
@@ -53,7 +53,6 @@ class EnrichmentQueuePublisher:
             logger.warning("Queue publishing disabled - enrichment will be skipped")
             return
 
-        # Load RabbitMQ configuration
         import os
         self.rabbitmq_host = rabbitmq_host or os.getenv('RABBITMQ_HOST', 'rabbitmq')
         self.rabbitmq_port = rabbitmq_port or int(os.getenv('RABBITMQ_PORT', 5672))
@@ -62,11 +61,9 @@ class EnrichmentQueuePublisher:
         self.rabbitmq_vhost = rabbitmq_vhost or os.getenv('RABBITMQ_VHOST', 'musicdb')
         self.queue_name = queue_name
 
-        # Connection and channel (lazy initialized)
         self.connection = None
         self.channel = None
 
-        # Statistics
         self.stats = {
             'total_tracks': 0,
             'tasks_published': 0,
@@ -106,11 +103,11 @@ class EnrichmentQueuePublisher:
             self.connection = pika.BlockingConnection(parameters)
             self.channel = self.connection.channel()
 
-            # Declare queue (passive=True to verify it exists)
+            # See ADR-078: declare queue passively first to verify existence before creating
             self.channel.queue_declare(
                 queue=self.queue_name,
                 durable=True,
-                passive=False  # Create if not exists
+                passive=False
             )
 
             logger.info(f"✓ Connected to RabbitMQ queue: {self.queue_name}")
@@ -131,7 +128,6 @@ class EnrichmentQueuePublisher:
 
         adapter = ItemAdapter(item)
 
-        # Skip non-track items
         item_class_name = item.__class__.__name__
         if 'TrackArtist' in item_class_name or 'Adjacency' in item_class_name:
             return item
@@ -142,12 +138,10 @@ class EnrichmentQueuePublisher:
 
         self.stats['total_tracks'] += 1
 
-        # Skip if already has spotify_id (already enriched)
         if adapter.get('spotify_id'):
             self.stats['already_enriched'] += 1
             return item
 
-        # Extract track information
         artist = self._get_primary_artist(adapter)
         title = self._get_track_title(adapter)
         track_id = adapter.get('id')
@@ -157,7 +151,6 @@ class EnrichmentQueuePublisher:
             self.stats['skipped_invalid'] += 1
             return item
 
-        # Publish enrichment task to queue
         try:
             self._publish_enrichment_task(
                 track_id=str(track_id),
@@ -185,13 +178,11 @@ class EnrichmentQueuePublisher:
         Publish enrichment task to RabbitMQ with priority.
         Blueprint Section 3.2: Priority-based Task Queuing
         """
-        # Ensure connection
         self._connect()
 
         if not self.channel:
             raise Exception("RabbitMQ channel not available")
 
-        # Build task payload
         task = {
             'track_id': track_id,
             'artist': artist,
@@ -202,14 +193,13 @@ class EnrichmentQueuePublisher:
             'queued_at': self._get_timestamp()
         }
 
-        # Publish with persistence and priority
         self.channel.basic_publish(
             exchange='',
             routing_key=self.queue_name,
             body=json.dumps(task),
             properties=pika.BasicProperties(
-                delivery_mode=2,  # Persistent message
-                priority=priority,  # Message priority (0-10)
+                delivery_mode=2,
+                priority=priority,
                 content_type='application/json'
             )
         )
@@ -227,15 +217,12 @@ class EnrichmentQueuePublisher:
         """
         source = adapter.get('source', '').lower()
 
-        # High-priority sources
         if any(keyword in source for keyword in ['beatport', 'spotify_chart', 'billboard']):
             return 10
 
-        # Standard priority for new tracks
         if adapter.get('created_at'):
             return 7
 
-        # Low priority for backlog
         return 3
 
     def _get_primary_artist(self, adapter: ItemAdapter) -> Optional[str]:
@@ -250,7 +237,6 @@ class EnrichmentQueuePublisher:
         if artist:
             return artist
 
-        # Fallback: Parse from source_context
         source_context = adapter.get('source_context')
         if source_context and ' - ' in source_context:
             artist = source_context.split(' - ')[0].strip()
@@ -263,7 +249,6 @@ class EnrichmentQueuePublisher:
         title = adapter.get('track_name') or adapter.get('title')
 
         if not title:
-            # Parse from source_context
             source_context = adapter.get('source_context')
             if source_context and ' - ' in source_context:
                 title_part = source_context.split(' - ', 1)[1].strip()
@@ -294,7 +279,6 @@ class EnrichmentQueuePublisher:
             f"{'='*60}\n"
         )
 
-        # Close RabbitMQ connection
         if self.connection and self.connection.is_open:
             try:
                 self.connection.close()

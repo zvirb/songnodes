@@ -1,7 +1,3 @@
-/**
- * FilterTabs Component
- * Sort order for recommendations using Design System SegmentedControl
- */
 
 import React from 'react';
 import type { SortOption } from './types';

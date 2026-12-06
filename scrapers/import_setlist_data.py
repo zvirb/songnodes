@@ -16,14 +16,12 @@ from datetime import datetime
 from typing import Dict, List, Any
 from pipelines.persistence_pipeline import PersistencePipeline
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Setlist data to import
 SETLIST_DATA = {
   "setlists": [
     {
@@ -473,7 +471,6 @@ class SetlistDataImporter:
     """Processes setlist data and imports it into the database pipeline"""
 
     def __init__(self):
-        # Database configuration
         self.db_config = {
             'host': os.getenv('DATABASE_HOST') or os.getenv('POSTGRES_HOST') or 'postgres',
             'port': int(os.getenv('DATABASE_PORT') or os.getenv('POSTGRES_PORT') or 5432),
@@ -482,14 +479,12 @@ class SetlistDataImporter:
             'password': os.getenv('DATABASE_PASSWORD') or os.getenv('POSTGRES_PASSWORD'),
         }
 
-        # Initialize the database pipeline
         self.db_pipeline = PersistencePipeline(self.db_config)
 
     def convert_setlist_to_pipeline_items(self, setlist: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Convert a setlist to database pipeline items"""
         items = []
 
-        # Create playlist item
         playlist_item = {
             'item_type': 'playlist',
             'name': setlist['setlist_name'],
@@ -505,9 +500,7 @@ class SetlistDataImporter:
         }
         items.append(playlist_item)
 
-        # Process tracks and create adjacencies
         for i, track in enumerate(setlist['tracks']):
-            # Create artist item
             artist_item = {
                 'item_type': 'artist',
                 'artist_name': track['artist'],
@@ -515,7 +508,6 @@ class SetlistDataImporter:
             }
             items.append(artist_item)
 
-            # Create track item
             track_item = {
                 'item_type': 'track',
                 'track_name': track['title'],
@@ -530,18 +522,17 @@ class SetlistDataImporter:
             }
             items.append(track_item)
 
-            # Create adjacency for consecutive tracks (n tracks = n-1 edges)
             if i < len(setlist['tracks']) - 1:
                 next_track = setlist['tracks'][i + 1]
 
-                # Create adjacency for ALL consecutive tracks (removed same-artist filter)
+                # See ADR-086: create consecutive adjacencies for all consecutive tracks including same-artist pairs
                 adjacency_item = {
                     'item_type': 'track_adjacency',
                     'track1_name': track['title'],
                     'track1_artist': track['artist'],
                     'track2_name': next_track['title'],
                     'track2_artist': next_track['artist'],
-                    'distance': 1,  # Always 1 for consecutive tracks
+                    'distance': 1,
                     'occurrence_count': 1,
                     'source_context': f"{setlist['event_name']}:{setlist['setlist_name']}",
                     'source_url': setlist['source_url'],
@@ -558,38 +549,31 @@ class SetlistDataImporter:
 
         logger.info(f"Starting import of {len(setlist_data['setlists'])} setlists")
 
-        # Process each setlist
         for setlist in setlist_data['setlists']:
             logger.info(f"Processing setlist: {setlist['setlist_name']}")
 
-            # Convert to pipeline items
             items = self.convert_setlist_to_pipeline_items(setlist)
 
-            # Count adjacencies
             adjacency_count = len([item for item in items if item.get('item_type') == 'track_adjacency'])
             track_count = len([item for item in items if item.get('item_type') == 'track'])
 
             logger.info(f"  - {track_count} tracks, {adjacency_count} adjacencies (should be {track_count-1})")
 
-            # Create mock spider for pipeline
             class MockSpider:
                 name = "setlist_data_importer"
 
             mock_spider = MockSpider()
 
-            # Process items through pipeline
             for item in items:
                 await self.db_pipeline.process_item(item, mock_spider)
 
             total_items += len(items)
             total_adjacencies += adjacency_count
 
-        # Flush all remaining batches
         await self.db_pipeline.flush_all_batches()
 
         logger.info(f"✓ Import complete: {total_items} total items, {total_adjacencies} adjacencies")
 
-        # Show final statistics
         await self.db_pipeline.show_statistics()
 
     async def close(self):
@@ -613,7 +597,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    # This should only be called through the orchestrator
+    # See ADR-086: script is intended for orchestrator execution only
     logger.error("❌ This script should only be executed through the orchestrator service!")
     logger.info("💡 Use the orchestrator API to submit scraping tasks instead.")
     sys.exit(1)

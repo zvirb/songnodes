@@ -23,19 +23,17 @@ const useUnifiedTracksStore = create<UnifiedTracksStore>((set) => ({
   targetTracks: [],
   isLoading: false,
   error: null,
-  source: 'backend', // will be updated
+  source: 'backend',
   isInitialized: false,
   setInitialized: (isInitialized) => set({ isInitialized }),
   setTracks: (tracks, targets, source) => set({ tracks, targetTracks: targets, source }),
   setError: (error) => set({ error }),
   setLoading: (isLoading) => set({ isLoading }),
   updateTrackTargetState: (id, isTarget, priority) => set((state) => {
-    // Update track in tracks array
     const updatedTracks = state.tracks.map(t =>
       t.id === id ? { ...t, isTarget, targetPriority: priority } : t
     );
 
-    // Update targetTracks array
     const updatedTargets = [...state.targetTracks];
     const targetIdx = updatedTargets.findIndex(t => t.id === id);
 
@@ -74,7 +72,6 @@ export function useUnifiedTracks(): UseUnifiedTracks {
       try {
         targets = await fetchTargetTracks();
       } catch (err) {
-        // Backend empty or unreachable
       }
 
       try {
@@ -85,8 +82,7 @@ export function useUnifiedTracks(): UseUnifiedTracks {
         throw new Error('Failed to load library data: ' + (err instanceof Error ? err.message : String(err)), { cause: err });
       }
 
-      // Hydrate library tracks with local target state or backend target state
-      // Match by artist + title since IDs might differ between backend and library
+      // See ADR-062: match backend and library tracks by artist and title when IDs differ
       const targetMap = new Map<string, UnifiedTrack>();
       targets.forEach(t => targetMap.set(`${t.artist.toLowerCase()}|${t.title.toLowerCase()}`, t));
 
@@ -115,14 +111,11 @@ export function useUnifiedTracks(): UseUnifiedTracks {
         };
       });
 
-      // The targetTracks list should include both the ones loaded from backend
-      // and any from the library that are locally marked as targets
       const allTargetsMap = new Map<string, UnifiedTrack>();
       targets.forEach(t => allTargetsMap.set(t.id, t));
 
       hydratedTracks.forEach(t => {
         if (t.isTarget) {
-          // If we have a matching ID, use that
           if (!allTargetsMap.has(t.id)) {
             allTargetsMap.set(t.id, t);
           }
@@ -137,24 +130,21 @@ export function useUnifiedTracks(): UseUnifiedTracks {
     }
   }, [setLoading, setError, setTracks]);
 
-  // Auto-initialize on first mount
   useEffect(() => {
     if (!isInitialized && tracks.length === 0 && !isLoading && !error) {
       setInitialized(true);
       refresh().catch(err => console.error("Auto-init failed", err));
     }
-  }, [isInitialized, setInitialized, tracks.length, isLoading, error, refresh]); // Only run on mount or when state changes to empty
+  }, [isInitialized, setInitialized, tracks.length, isLoading, error, refresh]);
 
   const setTrackAsTarget = (id: string, priority: TargetPriority = 'medium') => {
     const track = tracks.find(t => t.id === id);
     if (!track) return;
 
-    // Optimistic UI update
     updateTrackTargetState(id, true, priority);
 
-    // Async sync
     syncTargetTrack(id, { title: track.title, artist: track.artist, mix: track.mix }, true, priority).catch(err => {
-      // Sync failed, but we keep the local state (handled by adapter)
+      // See ADR-062: keep optimistic local target state when backend sync fails
       console.warn('Failed to sync target to backend, saved locally', err);
     });
   };
@@ -166,14 +156,12 @@ export function useUnifiedTracks(): UseUnifiedTracks {
 
     const trackData = track || targetTrack;
 
-    // Check if we have a backend ID to delete by checking the target list
-    // A target loaded from backend has its UUID as the ID
+    // See ADR-062: backend target records use backend UUIDs while library items match by artist and title
     let targetId: string | undefined;
 
     if (targetTrack?.source === 'backend') {
       targetId = targetTrack.id;
     } else if (track) {
-      // Find matching backend target by artist/title
       const matchKey = `${track.artist.toLowerCase()}|${track.title.toLowerCase()}`;
       const backendTarget = targetTracks.find(t => t.source === 'backend' && `${t.artist.toLowerCase()}|${t.title.toLowerCase()}` === matchKey);
       if (backendTarget) {
@@ -181,13 +169,11 @@ export function useUnifiedTracks(): UseUnifiedTracks {
       }
     }
 
-    // Optimistic UI update
     updateTrackTargetState(id, false, null);
     if (targetId && targetId !== id) {
        updateTrackTargetState(targetId, false, null);
     }
 
-    // Async sync
     syncTargetTrack(
       id,
       { title: trackData!.title, artist: trackData!.artist, mix: trackData!.mix },

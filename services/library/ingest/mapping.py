@@ -2,10 +2,6 @@
 from typing import Dict, Any, List
 
 def map_track(row: Dict[str, Any]) -> Dict[str, Any]:
-    # Need to translate dj_library.sqlite's track representation
-    # to what upsert_track needs.
-    # In SQLite fixture: id, created_at, updated_at
-    # The real data might have more.
     return {
         'track_id': row.get('id'),
         'artist': row.get('artist', 'Unknown'),

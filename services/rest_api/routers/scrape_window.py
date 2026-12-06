@@ -26,7 +26,7 @@ UPSERT_SQL = """
 
 
 def get_pool():
-    # The application owns pool lifecycle; resolve it after startup.
+    # See ADR-085: resolve app-owned DB pool lazily after startup
     from main import db_pool
     if db_pool is None:
         raise HTTPException(status_code=503, detail='Database pool not initialized')
@@ -49,7 +49,7 @@ class ScrapeWindowUpdate(BaseModel):
         if value is None:
             return None
         try:
-            # fromisoformat also takes "20261201"; only the dashed date-only form is accepted.
+            # See ADR-085: accept dashed YYYY-MM-DD dates only
             if len(value) == 10:
                 date.fromisoformat(value)
                 return value
@@ -75,7 +75,7 @@ async def get_scrape_window():
             return as_window(await conn.fetchrow(WINDOW_SQL))
         except Exception as error:
             if is_missing_table(error):
-                return ScrapeWindow()  # no table means no window, as the scheduler reads it
+                return ScrapeWindow()  # See ADR-085: missing scrape_window table means no window, matching scheduler
             raise
 
 

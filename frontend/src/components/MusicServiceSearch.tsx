@@ -96,7 +96,6 @@ const MusicServiceSearch: React.FC<Props> = ({ onAddToTargets }) => {
           console.error(`Error searching ${service}:`, err);
 
           let errMsg = err.message || 'Search failed';
-          // Check if err has detail from our custom API throwing
           if (err.detail && err.detail.message) {
             errMsg = err.detail.message;
           } else if (err.response && err.response.data && err.response.data.detail) {

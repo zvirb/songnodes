@@ -39,13 +39,13 @@ def build_all(F, D, OUT):
     figs = diagrams.build(F) + charts.build(F)
     for f in figs:
         if f["kind"] == "chart" and hasattr(charts, "recompute"):
-            charts.recompute(F, f)                     # gate: every chart value recomputes from findings.json
+            charts.recompute(F, f)  # See ADR-082: recompute every chart value from findings.json
     keep = {f["file"] for f in figs if f.get("file")}
-    for old in OUT.glob("*.svg"):              # generated figures no longer in the registry (renamed or split into panels)
+    for old in OUT.glob("*.svg"):
         if old.name not in keep:
             old.unlink()
     css = D["svg_css"] + "\n" + figure_css()
-    for f in figs:   # copy that quotes code is entity-escaped (render.copy_safe); standalone files are XML, inline copies HTML
+    for f in figs:  # See ADR-082: standalone SVGs are XML-escaped while inline copies are HTML-escaped
         if f.get("file"):
             xml = re.sub(r">([^<]*)", lambda m: ">" + render.copy_safe(m.group(1), html_doc=False), f["svg"])
             (OUT / f["file"]).write_text('<?xml version="1.0" encoding="UTF-8"?>\n' + standalone(xml, css), encoding="utf-8")

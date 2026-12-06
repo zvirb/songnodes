@@ -6,12 +6,10 @@ import { DiscoveryBanner } from './DiscoveryBanner';
 import { LibraryTrack } from '../data';
 import { useUnifiedTracks } from '../../../hooks/useUnifiedTracks';
 
-// Mock dependencies
 vi.mock('../../../hooks/useUnifiedTracks', () => ({
   useUnifiedTracks: vi.fn(),
 }));
 
-// Mock SN icon for Banner
 vi.mock('../../../lib/songnodes', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../lib/songnodes')>();
   return {

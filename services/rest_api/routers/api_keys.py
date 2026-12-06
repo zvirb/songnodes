@@ -19,7 +19,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/api-keys", tags=["API Keys"])
 
-# Get database pool from app state (injected by main.py)
 async def get_db_pool():
     """Dependency to get database pool"""
     from main import db_pool
@@ -30,8 +29,8 @@ async def get_db_pool():
         )
     return db_pool
 
-# Rate limiting for API key testing (5 tests per minute per service)
-_test_rate_limits = {}  # service_name -> list of timestamps
+# See ADR-085: in-memory 5/min per-service rate limit on key tests
+_test_rate_limits = {}
 
 def check_rate_limit(service_name: str) -> bool:
     """Check if rate limit allows testing"""
@@ -39,23 +38,17 @@ def check_rate_limit(service_name: str) -> bool:
     if service_name not in _test_rate_limits:
         _test_rate_limits[service_name] = []
 
-    # Remove timestamps older than 60 seconds
     _test_rate_limits[service_name] = [
         ts for ts in _test_rate_limits[service_name]
         if now - ts < 60
     ]
 
-    # Check if limit exceeded
     if len(_test_rate_limits[service_name]) >= 5:
         return False
 
-    # Add current timestamp
     _test_rate_limits[service_name].append(now)
     return True
 
-# ===========================================
-# REQUEST/RESPONSE MODELS
-# ===========================================
 
 class APIKeyCreate(BaseModel):
     """Request model for creating/updating an API key"""
@@ -78,7 +71,6 @@ class APIKeyCreate(BaseModel):
 
     @validator('key_name')
     def validate_key_name(cls, v):
-        # Remove whitespace
         return v.strip()
 
 class APIKeyResponse(BaseModel):
@@ -118,9 +110,6 @@ class APIKeyRequirement(BaseModel):
     documentation_url: str
     display_order: int
 
-# ===========================================
-# ENDPOINTS
-# ===========================================
 
 @router.get("/requirements", response_model=List[APIKeyRequirement])
 async def get_api_key_requirements(pool = Depends(get_db_pool)):
@@ -211,10 +200,8 @@ async def create_or_update_api_key(
     """
     try:
         async with pool.acquire() as conn:
-            # Get encryption secret from environment
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
 
-            # Store encrypted API key
             query = """
             SELECT store_api_key($1, $2, $3, $4, $5) as key_id
             """
@@ -227,7 +214,6 @@ async def create_or_update_api_key(
                 encryption_secret
             )
 
-            # Fetch the created/updated key
             fetch_query = """
             SELECT id, service_name, key_name,
                    get_masked_api_key(service_name, key_name) as masked_value,
@@ -299,7 +285,6 @@ async def test_api_key(
     service_name = test_request.service_name.lower()
     key_name = test_request.key_name
 
-    # Check rate limit
     if not check_rate_limit(service_name):
         raise HTTPException(
             status_code=429,
@@ -308,7 +293,6 @@ async def test_api_key(
 
     try:
         async with pool.acquire() as conn:
-            # Get the decrypted API key
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key($1, $2, $3) as key_value"
             result = await conn.fetchrow(query, service_name, key_name, encryption_secret)
@@ -321,12 +305,10 @@ async def test_api_key(
 
             api_key_value = result['key_value']
 
-            # Test the API key based on service
             test_result = await _test_api_key_by_service(
                 service_name, key_name, api_key_value, conn
             )
 
-            # Update test result in database
             update_query = """
             SELECT update_api_key_test_result($1, $2, $3, $4)
             """
@@ -353,9 +335,6 @@ async def test_api_key(
         logger.error(f"Failed to test API key: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to test API key")
 
-# ===========================================
-# API KEY TESTING FUNCTIONS
-# ===========================================
 
 async def _test_api_key_by_service(
     service_name: str,
@@ -400,9 +379,7 @@ async def _test_api_key_by_service(
 async def _test_spotify_key(client_id: str, key_name: str, conn: asyncpg.Connection) -> Dict[str, Any]:
     """Test Spotify OAuth credentials"""
     try:
-        # Need both client_id and client_secret
         if key_name == 'client_id':
-            # Get the client_secret
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key('spotify', 'client_secret', $1) as secret"
             result = await conn.fetchrow(query, encryption_secret)
@@ -416,7 +393,6 @@ async def _test_spotify_key(client_id: str, key_name: str, conn: asyncpg.Connect
 
             client_secret = result['secret']
         else:
-            # key_name is client_secret, get client_id
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key('spotify', 'client_id', $1) as client_id"
             result = await conn.fetchrow(query, encryption_secret)
@@ -431,7 +407,6 @@ async def _test_spotify_key(client_id: str, key_name: str, conn: asyncpg.Connect
             client_secret = client_id
             client_id = result['client_id']
 
-        # Test OAuth token endpoint
         auth_str = f"{client_id}:{client_secret}"
         auth_bytes = auth_str.encode('utf-8')
         auth_base64 = base64.b64encode(auth_bytes).decode('utf-8')
@@ -569,9 +544,7 @@ async def _test_discogs_key(token: str) -> Dict[str, Any]:
 async def _test_lastfm_key(key_value: str, key_name: str) -> Dict[str, Any]:
     """Test Last.fm API key or validate shared secret"""
     try:
-        # If testing shared_secret, just validate format (32 hex characters)
         if key_name == 'shared_secret':
-            # Shared secret is a 32-character hexadecimal string
             if not key_value or len(key_value) != 32:
                 return {
                     'valid': False,
@@ -579,7 +552,6 @@ async def _test_lastfm_key(key_value: str, key_name: str) -> Dict[str, Any]:
                     'error': 'Incorrect length'
                 }
 
-            # Check if it's hexadecimal
             try:
                 int(key_value, 16)
             except ValueError:
@@ -595,7 +567,6 @@ async def _test_lastfm_key(key_value: str, key_name: str) -> Dict[str, Any]:
                 'details': {'note': 'Shared secret is used for signing authenticated requests'}
             }
 
-        # Test API key with actual API call
         params = {
             'method': 'chart.getTopTracks',
             'api_key': key_value,
@@ -661,7 +632,6 @@ async def _test_musicbrainz_user_agent(user_agent: str) -> Dict[str, Any]:
             'error': 'Missing version separator (/)'
         }
 
-    # Check for contact information (email or URL in parentheses)
     if '(' not in user_agent or ')' not in user_agent:
         return {
             'valid': False,
@@ -669,7 +639,6 @@ async def _test_musicbrainz_user_agent(user_agent: str) -> Dict[str, Any]:
             'error': 'Missing contact information. Format: AppName/Version (email or URL)'
         }
 
-    # Extract contact info
     contact_start = user_agent.find('(')
     contact_end = user_agent.find(')')
     if contact_start >= contact_end:
@@ -681,7 +650,6 @@ async def _test_musicbrainz_user_agent(user_agent: str) -> Dict[str, Any]:
 
     contact_info = user_agent[contact_start+1:contact_end].strip()
 
-    # Validate contact info contains email or URL
     has_email = '@' in contact_info and '.' in contact_info
     has_url = 'http://' in contact_info or 'https://' in contact_info or contact_info.startswith('+http')
 
@@ -692,7 +660,6 @@ async def _test_musicbrainz_user_agent(user_agent: str) -> Dict[str, Any]:
             'error': 'No valid email or URL found in contact info'
         }
 
-    # Test with actual MusicBrainz API
     try:
         headers = {
             'User-Agent': user_agent,
@@ -717,7 +684,7 @@ async def _test_musicbrainz_user_agent(user_agent: str) -> Dict[str, Any]:
                         'error': 'MusicBrainz rejected the User-Agent'
                     }
                 else:
-                    # Even if we get other errors, the User-Agent format is likely valid
+                    # See ADR-085: accept valid MusicBrainz User-Agent format when network or non-auth errors occur
                     return {
                         'valid': True,
                         'message': 'MusicBrainz User-Agent format appears valid',
@@ -725,7 +692,6 @@ async def _test_musicbrainz_user_agent(user_agent: str) -> Dict[str, Any]:
                     }
 
     except Exception as e:
-        # If we can't connect, assume format is valid if it has the right structure
         return {
             'valid': True,
             'message': 'MusicBrainz User-Agent format appears valid',
@@ -741,7 +707,6 @@ async def _test_setlistfm_key(api_key: str) -> Dict[str, Any]:
         }
 
         async with aiohttp.ClientSession() as session:
-            # Test with a simple artist search
             async with session.get(
                 'https://api.setlist.fm/rest/1.0/search/artists?artistName=Coldplay&p=1&sort=relevance',
                 headers=headers,
@@ -781,9 +746,7 @@ async def _test_setlistfm_key(api_key: str) -> Dict[str, Any]:
 async def _test_reddit_key(client_id: str, key_name: str, conn: asyncpg.Connection) -> Dict[str, Any]:
     """Test Reddit OAuth credentials"""
     try:
-        # Need both client_id and client_secret
         if key_name == 'client_id':
-            # Get the client_secret
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key('reddit', 'client_secret', $1) as secret"
             result = await conn.fetchrow(query, encryption_secret)
@@ -797,7 +760,6 @@ async def _test_reddit_key(client_id: str, key_name: str, conn: asyncpg.Connecti
 
             client_secret = result['secret']
         else:
-            # key_name is client_secret, get client_id
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key('reddit', 'client_id', $1) as client_id"
             result = await conn.fetchrow(query, encryption_secret)
@@ -812,7 +774,6 @@ async def _test_reddit_key(client_id: str, key_name: str, conn: asyncpg.Connecti
             client_secret = client_id
             client_id = result['client_id']
 
-        # Test OAuth token endpoint
         auth = aiohttp.BasicAuth(client_id, client_secret)
         data = {
             'grant_type': 'client_credentials',
@@ -862,9 +823,7 @@ async def _test_reddit_key(client_id: str, key_name: str, conn: asyncpg.Connecti
 async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.Connection) -> Dict[str, Any]:
     """Test 1001tracklists login credentials"""
     try:
-        # Need both username and password
         if key_name == 'username':
-            # Get the password
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key('1001tracklists', 'password', $1) as password"
             result = await conn.fetchrow(query, encryption_secret)
@@ -878,7 +837,6 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
 
             password = result['password']
         else:
-            # key_name is password, get username
             encryption_secret = os.getenv('API_KEY_ENCRYPTION_SECRET')
             query = "SELECT get_api_key('1001tracklists', 'username', $1) as username"
             result = await conn.fetchrow(query, encryption_secret)
@@ -893,14 +851,12 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
             password = username
             username = result['username']
 
-        # Test login endpoint
         login_data = {
             'username': username,
             'password': password
         }
 
         async with aiohttp.ClientSession() as session:
-            # First, get the login page to get any CSRF tokens if needed
             async with session.get(
                 'https://www.1001tracklists.com/login.php',
                 timeout=aiohttp.ClientTimeout(total=15)
@@ -912,7 +868,6 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
                         'error': 'Could not access login page'
                     }
 
-            # Attempt login
             headers = {
                 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36',
                 'Referer': 'https://www.1001tracklists.com/login.php'
@@ -925,10 +880,7 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
                 allow_redirects=False,
                 timeout=aiohttp.ClientTimeout(total=15)
             ) as response:
-                # Successful login typically redirects (302/303) or returns 200
-                # Failed login usually returns 200 with error message or stays on same page
 
-                # Check if we got redirected (successful login)
                 if response.status in [302, 303, 301]:
                     location = response.headers.get('Location', '')
                     if 'login' not in location.lower():
@@ -938,10 +890,8 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
                             'details': {'username': username}
                         }
 
-                # Check response content for error messages
                 text = await response.text()
 
-                # Common error indicators
                 error_indicators = [
                     'invalid username',
                     'invalid password',
@@ -957,7 +907,6 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
                         'error': 'Username or password incorrect'
                     }
 
-                # If we're still on the login page, credentials are likely invalid
                 if 'login' in text.lower() and 'password' in text.lower():
                     return {
                         'valid': False,
@@ -965,7 +914,6 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
                         'error': 'Login failed - remained on login page'
                     }
 
-                # If we got here and status is 200, assume success
                 if response.status == 200:
                     return {
                         'valid': True,
@@ -998,9 +946,7 @@ async def _test_1001tracklists_key(username: str, key_name: str, conn: asyncpg.C
 async def _test_getsongbpm_key(api_key: str) -> Dict[str, Any]:
     """Test GetSongBPM API key"""
     try:
-        # Test with a well-known song (Daft Punk - One More Time)
-        # Same host, query and header as the enrichment provider (services/common/providers/getsongbpm.py);
-        # the key goes in a header, never in the URL.
+        # See ADR-085: GetSongBPM test mirrors provider host and sends key in header only
         params = {
             'type': 'both',
             'lookup': 'song:One More Time artist:Daft Punk'
@@ -1016,7 +962,6 @@ async def _test_getsongbpm_key(api_key: str) -> Dict[str, Any]:
                 if response.status == 200:
                     data = await response.json()
 
-                    # Check if we got valid results
                     if data.get('search'):
                         return {
                             'valid': True,
@@ -1076,7 +1021,7 @@ def _safe_error(text: str, api_key: str) -> str:
     text = text or ""
     if api_key:
         text = text.replace(api_key, "[redacted]")
-    # Redact before truncating so a key can never survive half-cut at the limit.
+    # See ADR-085: redact secrets before truncating so half-cut keys cannot survive
     return text[:_ERROR_MAX_CHARS]
 
 

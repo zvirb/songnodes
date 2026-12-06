@@ -7,9 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_SPOTIFY_CLIENT_ID?: string;
   readonly VITE_TIDAL_CLIENT_ID?: string;
   readonly VITE_PROMETHEUS_URL?: string;
-  // Visibility gate only; keep off until milestone-6 routing is validated.
+  // See ADR-006: keep VITE_ENABLE_WAVE_ROUTING off until milestone-6 validation
   readonly VITE_ENABLE_WAVE_ROUTING?: string;
-  // Add more env variables as needed
 }
 
 interface ImportMeta {

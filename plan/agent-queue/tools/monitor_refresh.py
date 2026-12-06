@@ -18,8 +18,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 MEL = ZoneInfo('Australia/Melbourne')
-HOME = Path(__file__).resolve().parent.parent          # plan/agent-queue
-BATCH_PREFIX = ('wave-',)                                # tasks imported by a chat session in one batch
+HOME = Path(__file__).resolve().parent.parent
+BATCH_PREFIX = ('wave-',)
 
 
 def runtime_state():
@@ -123,7 +123,7 @@ def main():
         locks.append([res[0] if res else '', 'held', parse(c['started']).isoformat(), c['agent'], f"for {', '.join(short(i) for i in c['tasks'])}", '; '.join(res)])
     write(out / 'locks.csv', ['folder', 'state', 'since', 'holder', 'note', 'folders'], locks)
 
-    # method (a): task states; method (b): terminal events plus tasks never completed
+    # See ADR-074: cross-check task state counts against terminal event counts
     done_a = sum(t['state'] == 'Done' for t in tasks)
     done_b = len({short(i) for e in s['events'] if e['outcome'] == 'completed' for i in e['tasks']})
     open_a = sum(group_of(t) == 'incomplete' for t in tasks)

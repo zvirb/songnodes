@@ -55,12 +55,10 @@ class DiscogsEnrichmentPipeline:
         """Load Discogs API key from environment or database"""
         import os
 
-        # Try environment first
         key = os.getenv('DISCOGS_TOKEN')
         if key:
             return key
 
-        # Try loading from database (centralized API key management)
         try:
             from common.secrets_manager import get_secret
             key = get_secret('DISCOGS_TOKEN', required=False)
@@ -75,23 +73,19 @@ class DiscogsEnrichmentPipeline:
         """Process item and enrich with Discogs data if label/catalog available"""
         adapter = ItemAdapter(item)
 
-        # Only process tracks (not setlists, artists, etc.)
         item_type = adapter.get('item_type')
         if item_type and item_type != 'track':
             return item
 
-        # Check if track has label and catalog number (MixesDB bridge data)
         label = adapter.get('record_label') or adapter.get('label_name')
         catalog = adapter.get('catalog_number') or adapter.get('catno')
 
         if not (label and catalog):
-            # No bridge data available
             return item
 
         self.stats['tracks_with_catalog'] += 1
         logger.debug(f"Track has catalog data: {label} - {catalog}")
 
-        # Attempt Discogs enrichment
         try:
             discogs_data = self._search_discogs_by_catalog(
                 label_name=label,
@@ -101,7 +95,6 @@ class DiscogsEnrichmentPipeline:
             )
 
             if discogs_data:
-                # Enrich item with Discogs data
                 self._enrich_item_with_discogs(adapter, discogs_data)
                 self.stats['discogs_matches_found'] += 1
                 self.stats['tracks_enriched'] += 1
@@ -142,8 +135,6 @@ class DiscogsEnrichmentPipeline:
         import requests
         from urllib.parse import urlencode
 
-        # Build highly targeted search query
-        # Priority: catalog number (most specific identifier)
         query_parts = [catalog_number]
         if label_name:
             query_parts.append(label_name)
@@ -152,8 +143,8 @@ class DiscogsEnrichmentPipeline:
 
         params = {
             'q': query,
-            'type': 'release',  # Search releases, not masters
-            'per_page': 10  # Limit results
+            'type': 'release',  # See ADR-078: search Discogs releases rather than masters
+            'per_page': 10
         }
 
         headers = {
@@ -176,16 +167,12 @@ class DiscogsEnrichmentPipeline:
             if not results:
                 return None
 
-            # Find best match (exact catalog number match)
             for result in results:
                 result_catno = result.get('catno', '').strip()
-                # Exact match on catalog number
                 if result_catno.lower() == catalog_number.lower():
-                    # Fetch full release details
                     release_id = result.get('id')
                     return self._fetch_release_details(release_id)
 
-            # If no exact match, return top result (if it contains the catalog in label info)
             top_result = results[0]
             if catalog_number.lower() in top_result.get('catno', '').lower():
                 release_id = top_result.get('id')
@@ -229,17 +216,14 @@ class DiscogsEnrichmentPipeline:
         - Official release date
         - ISRC codes (if available in tracklist)
         """
-        # Add Discogs release ID
         adapter['discogs_id'] = discogs_data.get('id')
 
-        # Extract genres and styles
         genres = discogs_data.get('genres', [])
         styles = discogs_data.get('styles', [])
 
         if genres and not adapter.get('genre'):
             adapter['genre'] = genres[0] if genres else None
 
-        # Store detailed taxonomy in metadata
         metadata = json.loads(adapter.get('metadata', '{}'))
         metadata['discogs'] = {
             'release_id': discogs_data.get('id'),
@@ -250,26 +234,21 @@ class DiscogsEnrichmentPipeline:
             'format': discogs_data.get('formats', [{}])[0].get('name') if discogs_data.get('formats') else None
         }
 
-        # Extract ISRC from tracklist if available
         tracklist = discogs_data.get('tracklist', [])
         track_title = adapter.get('track_name', '').lower()
 
         for track in tracklist:
             if track.get('title', '').lower() in track_title or track_title in track.get('title', '').lower():
-                # Found matching track
                 if 'extraartists' in track:
                     metadata['discogs']['track_credits'] = track['extraartists']
-                # Note: ISRC not typically in public Discogs data, but check anyway
                 break
 
-        # Extract release-level credits (producers, etc.)
         extraartists = discogs_data.get('extraartists', [])
         if extraartists:
             metadata['discogs']['release_credits'] = extraartists
 
         adapter['metadata'] = json.dumps(metadata)
 
-        # Update external URLs
         external_urls = json.loads(adapter.get('external_urls', '{}'))
         external_urls['discogs'] = discogs_data.get('uri')
         adapter['external_urls'] = json.dumps(external_urls)

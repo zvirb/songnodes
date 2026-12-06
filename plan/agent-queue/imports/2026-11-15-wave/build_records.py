@@ -19,7 +19,6 @@ def rec(code, typ, prio, desc, resources, criteria, deps=(), role='frontend', so
                 source=source or 'plan/agent-queue/imports/2026-11-15-wave/build_records.py', code=code)
 
 out = []
-# ---- A. outstanding implementation found in the wider project ----
 out += [
  rec('OT-AX1', 'deviation', 1, 'AX1: make /sources/targets and /pipeline pass axe WCAG 2.2 AA (contrast, button names, replace truncate/300px last-error cell) in dark, light and booth',
      ['file:'+FE+'components/TargetTracksManager.tsx', 'file:'+FE+'components/TargetTracksManager.css', 'file:'+FE+'components/MusicServiceSearch.tsx', 'file:'+FE+'pages/ScraperProgressPage.tsx', 'file:'+FE+'pages/ScraperProgressPage.css'],
@@ -40,7 +39,6 @@ out += [
      ['file:'+FE+'features/pathfinder/PathfinderPage.tsx'],
      ['Source: TODO-ARCHITECTURAL-IMPROVEMENTS.md standing-rule violations (sn-fe-paths R2)', 'Reproduce first on the current page (PF01 #603 changed it)', DS_CRIT]),
 ]
-# ---- B. design checks, one per route ----
 routes = [('home','/','pages/HomePage.tsx'),('graph','/graph','pages/GraphPage.tsx'),('paths','/paths','features/pathfinder/PathfinderPage.tsx'),
  ('harmony','/harmony','features/camelot/CamelotPage.tsx'),('library','/library','features/musicLibrary/LibraryPage.tsx'),('library-buy','/library/buy','features/musicLibrary/BuyListPage.tsx'),
  ('library-review','/library/review','features/musicLibrary/ReviewQueuePage.tsx'),('sets','/sets','features/musicLibrary/SetBuilderPage.tsx'),('sources-targets','/sources/targets','pages/ModulePages.tsx'),
@@ -56,7 +54,6 @@ for slug, path, page in routes:
          'Full display matrix: dark, light and booth themes x 390 and 1440 widths x m and xl text sizes; axe WCAG 2.2 AA where browsers are available (else record not run with the reason)',
          'Run scripts/check_design_system.py --check --strict and frontend/tests/e2e/design-rules.spec.ts for this route where possible',
          'Report each confirmed deviation with rule, card, file:line, matrix occurrences and a ready-to-import follow-up record (origin design-check:<slug>:<rule>) for the planner; report false positives with evidence; zero findings is a valid result']))
-# ---- C. checks of features apparently already implemented ----
 fc = [
  ('search-history','UX1, UX2, UX7','search history and favourite queries persist, list, reuse and clear'),
  ('autocomplete','UX3, UX4, UX5, UX6','lexicon autocomplete in the search field, crate filter and pathfinder fields (keyboard selection, no results state)'),
@@ -102,7 +99,6 @@ for slug, codes, what in be:
         [f'Read the briefs/PRs for {codes}; write pytest checks at tests/feature_checks/test_{slug}.py against the code as merged (services/ and scrapers/ are read-only)',
          'Parts that need the live stack are marked skip with the reason; the e2e rebuild task runs them live',
          'Run pytest for the new file and record the result; failures stay as xfail with reason and a ready-to-import fix record in tests/feature-checks/FC-' + slug + '.md']))
-# ---- D. invented new features ----
 nf = [
  ('NF1-energy-wave-target', 'Energy-wave target curve on /sets: pick a target shape (warm-up, build, peak, wave, cool-down) and see each slot\'s energy against it with deviation badges and a set-level fit score',
   ['file:'+FE+'features/setBuilder/energyWave.ts','file:'+FE+'features/setBuilder/energyWave.test.ts','file:'+FE+'features/setBuilder/EnergyWaveTarget.tsx','file:'+FE+'features/musicLibrary/SetBuilderPage.tsx'], []),
@@ -152,7 +148,6 @@ if len(sys.argv) > 2 and sys.argv[1] == '--phase':
     for r in recs: r.pop('code')
     (HERE / 'records-2.json').write_text(json.dumps(recs, indent=1), encoding='utf8'); print(len(recs), 'phase-2 records')
 else:
-    # resolve intra-wave deps after phase 1 add: keep only phase-1 records without deps first
     first = [r for r in out if not r['dependencies']]; later = [r for r in out if r['dependencies']]
     for r in out: r.pop('code')
     (HERE / 'records-1.json').write_text(json.dumps(first, indent=1), encoding='utf8')

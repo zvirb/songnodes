@@ -39,7 +39,7 @@ class EnrichmentConfigLoader:
         self.db_session_factory = db_session_factory
         self.config: Dict[str, Dict] = {}
         self.last_reload: Optional[float] = None
-        self._reload_interval = 300  # 5 minutes default
+        self._reload_interval = 300
 
     async def load_configuration(self) -> None:
         """Load configuration from metadata_enrichment_config table"""
@@ -65,7 +65,6 @@ class EnrichmentConfigLoader:
                 new_config = {}
 
                 for row in rows:
-                    # Build priorities list (filter out NULL providers)
                     priorities = []
 
                     if row.priority_1_provider:
@@ -136,7 +135,6 @@ class EnrichmentConfigLoader:
         config = self.config.get(field_name, {})
         priorities = config.get('priorities', [])
 
-        # Filter out None providers (already done in load_configuration, but defensive)
         return [(p, c) for p, c in priorities if p is not None and c is not None]
 
     def get_all_configured_fields(self) -> List[str]:

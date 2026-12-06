@@ -7,7 +7,6 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-# Import to_camelot from pipeline.djlib.camelot if available, else fall back to common metadata
 try:
     from pipeline.djlib.camelot import to_camelot
 except ImportError:
@@ -49,7 +48,6 @@ def analyze_preview(preview_url: str) -> Optional[Dict[str, Any]]:
             logger.warning("Downloaded audio file is empty")
             return None
 
-        # 1. Try Essentia first if available
         try:
             import essentia.standard as es
             import numpy as np
@@ -77,7 +75,6 @@ def analyze_preview(preview_url: str) -> Optional[Dict[str, Any]]:
         except (ImportError, Exception) as es_err:
             logger.debug(f"Essentia extraction failed or unavailable, falling back to librosa: {es_err}")
 
-        # 2. Fallback to Librosa if available
         try:
             import librosa
             import numpy as np

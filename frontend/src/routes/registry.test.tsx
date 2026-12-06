@@ -6,7 +6,6 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { render, screen, act, waitFor } from '@testing-library/react';
 import React, { Suspense } from 'react';
 
-// Use types safely instead of 'any' to appease oxlint
 globalThis.window.SongNodes = {
   format: {
     dateOnly: (d: string) => d,

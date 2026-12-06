@@ -43,10 +43,10 @@ class ExtractionResult(BaseModel):
 class OllamaConfig(BaseModel):
     """Configuration for Ollama connection"""
     base_url: str = Field(default_factory=_default_ollama_url)
-    default_model: str = "llama3.2:3b"  # Fast, capable 3B parameter model
+    default_model: str = "llama3.2:3b"
     timeout: int = 120
     max_retries: int = 3
-    temperature: float = 0.1  # Low temperature for consistent extraction
+    temperature: float = 0.1  # See ADR-060: keep temperature low (0.1) for deterministic JSON extraction
     top_p: float = 0.9
 
 
@@ -264,10 +264,8 @@ class OllamaExtractor:
         model = model or self.config.default_model
 
         try:
-            # Select appropriate prompt template
             prompt_template = custom_prompt or self._get_prompt_template(extraction_type)
 
-            # Format prompt with context
             prompt = self._format_prompt(prompt_template, raw_text, context)
 
             logger.info(
@@ -277,12 +275,10 @@ class OllamaExtractor:
                 text_length=len(raw_text)
             )
 
-            # Call Ollama API
             extracted_data, tokens = await self._call_ollama(model, prompt)
 
             processing_time = int((time.time() - start_time) * 1000)
 
-            # Calculate confidence score based on completeness
             confidence = self._calculate_confidence(extracted_data, extraction_type)
 
             logger.info(
@@ -337,20 +333,18 @@ class OllamaExtractor:
                         "options": {
                             "temperature": self.config.temperature,
                             "top_p": self.config.top_p,
-                            "num_predict": 2048,  # Max tokens to generate
+                            "num_predict": 2048,
                         },
-                        "format": "json"  # Request JSON output
+                        "format": "json"
                     }
                 )
 
                 response.raise_for_status()
                 result = response.json()
 
-                # Extract response text
                 response_text = result.get("response", "")
                 tokens = result.get("eval_count", 0)
 
-                # Parse JSON from response
                 extracted_data = self._parse_json_response(response_text)
 
                 return extracted_data, tokens
@@ -366,7 +360,6 @@ class OllamaExtractor:
                 if attempt == self.config.max_retries - 1:
                     raise
 
-                # Exponential backoff
                 await asyncio.sleep(2 ** attempt)
 
             except json.JSONDecodeError as e:
@@ -377,23 +370,21 @@ class OllamaExtractor:
 
     def _parse_json_response(self, response_text: str) -> Dict[str, Any]:
         """Parse JSON from Ollama response, handling markdown code blocks"""
-        # Remove markdown code blocks if present
         text = response_text.strip()
 
         if text.startswith("```json"):
-            text = text[7:]  # Remove ```json
+            text = text[7:]
         elif text.startswith("```"):
-            text = text[3:]  # Remove ```
+            text = text[3:]
 
         if text.endswith("```"):
-            text = text[:-3]  # Remove trailing ```
+            text = text[:-3]
 
         text = text.strip()
 
         try:
             return json.loads(text)
         except json.JSONDecodeError:
-            # Try to find JSON in the response
             import re
             json_match = re.search(r'\{.*\}', text, re.DOTALL)
             if json_match:
@@ -421,13 +412,11 @@ class OllamaExtractor:
         context: Optional[Dict[str, Any]]
     ) -> str:
         """Format prompt template with raw text and context"""
-        # Truncate raw_text if too long (keep first 8000 chars)
         if len(raw_text) > 8000:
             raw_text = raw_text[:8000] + "\n\n[Content truncated...]"
 
         prompt = template.format(raw_text=raw_text)
 
-        # Add context if provided
         if context:
             context_str = "\n\nADDITIONAL CONTEXT:\n"
             for key, value in context.items():
@@ -450,7 +439,6 @@ class OllamaExtractor:
         if not extracted_data:
             return 0.0
 
-        # Count non-empty fields
         total_fields = 0
         filled_fields = 0
 
@@ -469,7 +457,7 @@ class OllamaExtractor:
         count_fields(extracted_data)
 
         if total_fields == 0:
-            return 0.5  # Some data extracted, but structure unclear
+            return 0.5
 
         confidence = filled_fields / total_fields
         return round(confidence, 2)

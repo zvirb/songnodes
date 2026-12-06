@@ -102,11 +102,9 @@ export const ReviewQueuePage: React.FC = () => {
         throw new Error(errData.detail || 'Failed to save override');
       }
 
-      // Update local item
       setItems((prev) =>
         prev
           .map((it) => (it.track_id === track.track_id ? { ...it, ...patch } : it))
-          // If energy was set, the track is resolved and leaves the review queue
           .filter((it) => patch.energy_score === undefined || it.track_id !== track.track_id)
       );
 
@@ -274,7 +272,6 @@ export const ReviewQueuePage: React.FC = () => {
         }
       />
 
-      {/* Toolbar: filter chips and search */}
       <div
         style={{
           display: 'flex',
@@ -343,7 +340,6 @@ export const ReviewQueuePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Table or Loading/Empty state */}
       {loading ? (
         <LoadingPanel message="Loading review queue tracks…" rows={5} />
       ) : error ? (

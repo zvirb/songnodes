@@ -25,7 +25,6 @@ from typing import Optional, Dict, Any
 
 logger = logging.getLogger(__name__)
 
-# Docker Secrets directory
 SECRETS_DIR = Path("/run/secrets")
 
 
@@ -55,13 +54,11 @@ def get_secret(
     Raises:
         ValueError: If required=True and secret not found
     """
-    # Determine secret file name
     if secret_file_name is None:
         secret_file_name = key.lower()
 
     secret_path = SECRETS_DIR / secret_file_name
 
-    # 1. Try Docker Secret
     if secret_path.exists():
         try:
             with open(secret_path, 'r') as f:
@@ -72,18 +69,15 @@ def get_secret(
         except Exception as e:
             logger.warning(f"Failed to read Docker Secret '{key}': {e}")
 
-    # 2. Try environment variable
     value = os.getenv(key)
     if value:
         logger.debug(f"Loaded secret '{key}' from environment variable")
         return value
 
-    # 3. Use default
     if default is not None:
         logger.debug(f"Using default value for secret '{key}'")
         return default
 
-    # 4. Handle required secrets
     if required:
         raise ValueError(
             f"Required secret '{key}' not found in Docker Secrets or environment variables. "
@@ -140,11 +134,9 @@ def get_database_url(
     """
     config = get_database_config(host_override, port_override)
 
-    # Determine driver
     if async_driver and '+' not in driver:
         driver = f"{driver}+asyncpg"
 
-    # Determine host (use connection pool if specified)
     host = "db-connection-pool" if use_connection_pool else config["host"]
     port = 6432 if use_connection_pool else config["port"]
 
@@ -230,7 +222,6 @@ def validate_secrets() -> bool:
     return True
 
 
-# Convenience exports
 __all__ = [
     'get_secret',
     'get_database_config',

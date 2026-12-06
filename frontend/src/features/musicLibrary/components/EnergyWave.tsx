@@ -1,22 +1,14 @@
-/**
- * EnergyWave inside a ChartFrame (design-system EnergyWave): one bar per slot in --energy-N,
- * the target wave dashed, the Building band shaded, problem transitions flagged above the bar,
- * one tab stop with arrow-key navigation, a tooltip, and "View as table".
- */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SN, EnergyBar, CompatPill } from '../../../lib/songnodes';
 import type { CompatLevel } from '../../../lib/songnodes';
 
 export interface WaveSlot {
-  /** Energy of the track in the slot, null for an empty slot. */
   e: number | null;
   tgt: number;
   name: string | null;
-  /** Energy verdict of the move into this slot. */
   step: { level: CompatLevel; label: string } | null;
 }
 
-/** Verdict glyphs from the bundle (SongNodes.GLYPH is not in the typed helper surface yet). */
 const GLYPH = (SN as unknown as { GLYPH: Record<string, string> }).GLYPH;
 
 export const EnergyWave: React.FC<{ title: React.ReactNode; titleId: string; sub: string; slots: WaveSlot[]; desc: string; empty?: React.ReactNode }> = ({ title, titleId, sub, slots, desc, empty }) => {

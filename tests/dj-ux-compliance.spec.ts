@@ -1,21 +1,14 @@
 import { test, expect, Page } from '@playwright/test';
 
-/**
- * DJ UI/UX Compliance Test Suite
- * Based on The DJ's Co-Pilot and UI_UX_GUIDE principles
- * Tests visual hierarchy, cognitive load, and Nielsen's heuristics
- */
 
 test.describe('DJ Interface UX Compliance', () => {
   let page: Page;
 
   test.beforeEach(async ({ page: p }) => {
     page = p;
-    // Set viewport to club display size (1920x1080)
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto('http://localhost:3006');
 
-    // Wait for initial render
     await page.waitForTimeout(2000);
   });
 
@@ -26,14 +19,12 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check Now Playing deck grouping
       const nowPlayingSection = await page.locator('.now-playing-section');
       const nowPlayingBox = await nowPlayingSection.boundingBox();
 
       expect(nowPlayingBox).toBeTruthy();
       console.log('✓ Now Playing elements are grouped together');
 
-      // Check BPM, Key, Energy are visually grouped
       const metricsGrid = await page.locator('.now-playing-deck >> css=div[style*="grid-template-columns: repeat(3"]');
       expect(await metricsGrid.isVisible()).toBeTruthy();
       console.log('✓ Key metrics (BPM, Key, Energy) are grouped in grid');
@@ -45,7 +36,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check primary focus on Now Playing
       const nowPlayingDeck = await page.locator('.now-playing-deck');
       const deckStyles = await nowPlayingDeck.evaluate(el => {
         const styles = window.getComputedStyle(el);
@@ -61,13 +51,11 @@ test.describe('DJ Interface UX Compliance', () => {
     });
 
     test('3. Visual Information Hierarchy', async () => {
-      // Take screenshot with annotations
       await page.screenshot({
         path: 'screenshots/ux-test-hierarchy.png',
         fullPage: true
       });
 
-      // Measure font sizes to verify hierarchy
       const h2Size = await page.locator('.now-playing-deck h2').evaluate(
         el => window.getComputedStyle(el).fontSize
       );
@@ -78,9 +66,9 @@ test.describe('DJ Interface UX Compliance', () => {
         el => window.getComputedStyle(el).fontSize
       );
 
-      expect(parseInt(h2Size)).toBeGreaterThan(20); // Track name is large
-      expect(parseInt(bpmSize)).toBeGreaterThan(30); // Critical metrics are huge
-      expect(parseInt(labelSize)).toBeLessThan(14); // Labels are small
+      expect(parseInt(h2Size)).toBeGreaterThan(20);
+      expect(parseInt(bpmSize)).toBeGreaterThan(30);
+      expect(parseInt(labelSize)).toBeLessThan(14);
 
       console.log('✓ Font hierarchy: Track > Metrics > Labels');
     });
@@ -93,7 +81,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check for color-coded indicators
       const harmonicIndicators = await page.locator('.harmonic-indicator');
       const count = await harmonicIndicators.count();
 
@@ -104,7 +91,6 @@ test.describe('DJ Interface UX Compliance', () => {
           return div ? window.getComputedStyle(div).backgroundColor : '';
         });
 
-        // Check if using semantic colors (green/yellow/red)
         expect(bgColor).toMatch(/rgb/);
         console.log(`✓ Harmonic indicators use color coding: ${bgColor}`);
       }
@@ -116,7 +102,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check energy meter is visual bars, not text
       const energyMeter = await page.locator('.energy-meter-horizontal, .energy-meter-vertical').first();
       const hasBars = await energyMeter.locator('div[style*="flex: 1"]').count();
 
@@ -130,7 +115,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Count recommendations in Intelligent Browser
       const recommendations = await page.locator('.recommendation-card');
       const recCount = await recommendations.count();
 
@@ -145,7 +129,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check if reasons are shown for recommendations
       const reasonTags = await page.locator('.recommendation-card span[style*="background"]');
       const hasReasons = await reasonTags.count() > 0;
 
@@ -161,7 +144,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check contrast ratios
       const textElement = await page.locator('.now-playing-deck h2').first();
       const textColor = await textElement.evaluate(el =>
         window.getComputedStyle(el).color
@@ -177,8 +159,7 @@ test.describe('DJ Interface UX Compliance', () => {
       });
 
       console.log(`✓ Text color: ${textColor}, Background: ${bgColor}`);
-      // White text on dark background should have good contrast
-      expect(textColor).toContain('255'); // White or near-white text
+      expect(textColor).toContain('255');
     });
 
     test('9. Large touch targets (Fitts\' Law)', async () => {
@@ -187,12 +168,11 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check button/clickable sizes
       const recommendationCard = await page.locator('.recommendation-card').first();
       const cardBox = await recommendationCard.boundingBox();
 
       if (cardBox) {
-        expect(cardBox.height).toBeGreaterThanOrEqual(44); // Minimum 44px
+        expect(cardBox.height).toBeGreaterThanOrEqual(44);
         console.log(`✓ Touch targets are ${cardBox.height}px tall (min 44px)`);
       }
     });
@@ -203,7 +183,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check minimum font sizes for club environment
       const criticalText = await page.locator('.now-playing-deck span[style*="font-size: 36px"]');
       const criticalFontSize = await criticalText.evaluate(el =>
         window.getComputedStyle(el).fontSize
@@ -221,14 +200,12 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check for playing status indicator
       const statusIndicator = await page.locator('text=/PLAYING|PAUSED/');
       const hasStatus = await statusIndicator.isVisible();
 
       expect(hasStatus).toBeTruthy();
       console.log('✓ System status (PLAYING/PAUSED) is clearly visible');
 
-      // Check for time remaining
       const timeRemaining = await page.locator('span[style*="font-variant-numeric"]');
       const hasTime = await timeRemaining.count() > 0;
 
@@ -242,7 +219,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check for mode toggle
       const modeToggle = await page.locator('button:has-text("Performer"), button:has-text("Librarian")');
       const canToggleMode = await modeToggle.isVisible();
 
@@ -256,7 +232,6 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check for visual indicators instead of text
       const visualElements = await page.locator('.energy-meter-horizontal, .harmonic-indicator');
       const visualCount = await visualElements.count();
 
@@ -270,11 +245,9 @@ test.describe('DJ Interface UX Compliance', () => {
         fullPage: true
       });
 
-      // Check that interface isn't cluttered
       const mainContent = await page.locator('main');
       const mainBox = await mainContent.boundingBox();
 
-      // Check for proper spacing (padding)
       const hasPadding = await mainContent.evaluate(el => {
         const styles = window.getComputedStyle(el);
         return parseInt(styles.padding) > 0;
@@ -289,10 +262,8 @@ test.describe('DJ Interface UX Compliance', () => {
     test('15. Sub-100ms response times', async () => {
       const startTime = Date.now();
 
-      // Click a recommendation
       await page.locator('.recommendation-card').first().click();
 
-      // Wait for UI update
       await page.waitForTimeout(100);
 
       const responseTime = Date.now() - startTime;
@@ -306,7 +277,6 @@ test.describe('DJ Interface UX Compliance', () => {
     });
 
     test('16. Smooth transitions', async () => {
-      // Toggle between modes and check for smooth transition
       await page.click('button:has-text("Performer"), button:has-text("Librarian")');
       await page.waitForTimeout(300);
 
@@ -334,7 +304,6 @@ test.describe('DJ Interface UX Compliance', () => {
     });
 
     test('18. Keyboard navigation support', async () => {
-      // Test tab navigation
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
@@ -349,7 +318,6 @@ test.describe('DJ Interface UX Compliance', () => {
   });
 
   test.afterAll(async () => {
-    // Generate UX compliance report
     console.log('\n📊 UX COMPLIANCE REPORT');
     console.log('========================');
     console.log('✅ Gestalt Principles: PASSED');

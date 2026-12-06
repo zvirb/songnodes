@@ -18,7 +18,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
-# Configure structured logging
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -39,7 +38,6 @@ structlog.configure(
 
 logger = structlog.get_logger()
 
-# Import secrets manager for unified credential management
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -51,7 +49,6 @@ except ImportError as e:
     logger.warning("Falling back to environment variables")
     ResourceMonitor = None
 
-# Prometheus metrics
 CONNECTION_POOL_ACTIVE = Gauge('pgbouncer_active_connections_total', 'Active connections in pool', ['database'])
 CONNECTION_POOL_WAITING = Gauge('pgbouncer_waiting_connections_total', 'Waiting connections in pool', ['database'])
 CONNECTION_POOL_USED = Gauge('pgbouncer_used_connections_total', 'Used connections in pool', ['database'])
@@ -92,7 +89,7 @@ class PoolManager:
     async def initialize(self):
         """Initialize connection pools"""
         try:
-            # Admin connection to PgBouncer (smaller pool to avoid conflicts)
+            # See ADR-015: keep PgBouncer admin pool small to avoid connection conflicts
             self._admin_pool = await asyncpg.create_pool(
                 host=self.pgbouncer_host,
                 port=self.pgbouncer_port,
@@ -104,10 +101,9 @@ class PoolManager:
                 command_timeout=10
             )
             
-            # Small delay to prevent concurrent connection issues
+            # See ADR-015: stagger app pool creation after admin pool to avoid startup races
             await asyncio.sleep(0.1)
             
-            # Application connection through PgBouncer
             self._app_pool = await asyncpg.create_pool(
                 host=self.pgbouncer_host,
                 port=self.pgbouncer_port,
@@ -119,7 +115,6 @@ class PoolManager:
                 command_timeout=30
             )
 
-            # Initialize resource monitor
             if ResourceMonitor:
                 self._resource_monitor = ResourceMonitor(
                     service_name="db-connection-pool",
@@ -147,7 +142,6 @@ class PoolManager:
             raise HTTPException(status_code=503, detail="Admin pool not initialized")
         
         try:
-            # Use a timeout to prevent hanging connections
             async with asyncio.timeout(5):
                 async with self._admin_pool.acquire() as conn:
                     rows = await conn.fetch("SHOW POOLS")
@@ -170,7 +164,6 @@ class PoolManager:
                         )
                         stats.append(stat)
                         
-                        # Update Prometheus metrics
                         CONNECTION_POOL_ACTIVE.labels(database=stat.database).set(stat.cl_active)
                         CONNECTION_POOL_WAITING.labels(database=stat.database).set(stat.cl_waiting)
                         CONNECTION_POOL_USED.labels(database=stat.database).set(stat.sv_used)
@@ -191,13 +184,11 @@ class PoolManager:
         health_status = {"status": "healthy", "timestamp": time.time()}
         
         try:
-            # Check pools are available
             if not self._admin_pool:
                 raise Exception("Admin pool not available")
             if not self._app_pool:
                 raise Exception("Application pool not available")
             
-            # Simple connectivity test for application pool only
             async with self._app_pool.acquire() as conn:
                 result = await conn.fetchval("SELECT 1")
                 if result != 1:
@@ -255,13 +246,10 @@ class PoolManager:
             logger.error("Failed to reload configuration", error=str(e))
             raise HTTPException(status_code=500, detail=f"Failed to reload configuration: {str(e)}")
 
-# Global pool manager instance
 pool_manager = PoolManager()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
-    # Validate secrets on startup
     try:
         if not validate_secrets():
             logger.error("❌ Required secrets missing - exiting")
@@ -271,10 +259,8 @@ async def lifespan(app: FastAPI):
 
     await pool_manager.initialize()
     yield
-    # Shutdown
     await pool_manager.close()
 
-# FastAPI application
 app = FastAPI(
     title="Database Connection Pool Manager",
     description="Monitoring and management for PgBouncer connection pooling",
@@ -282,10 +268,9 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for non-security-conscious app
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -298,16 +283,12 @@ async def health_check():
     from fastapi.responses import JSONResponse
 
     try:
-        # Check resource thresholds first (memory, DB pool)
         if pool_manager._resource_monitor and ResourceMonitor:
             try:
-                # Check system memory
                 memory_check = pool_manager._resource_monitor.check_memory()
 
-                # Check database pool
                 pool_check = pool_manager._resource_monitor.check_database_pool()
 
-                # If any critical threshold exceeded, return 503
                 if memory_check.get("status") == "critical" or pool_check.get("status") == "critical":
                     return JSONResponse(
                         status_code=503,
@@ -323,27 +304,22 @@ async def health_check():
                         }
                     )
             except HTTPException as he:
-                # Resource threshold exceeded - return 503
                 raise he
 
-        # Get base health check
         health_response = await pool_manager.health_check()
 
-        # Add resource monitoring checks
         if pool_manager._resource_monitor:
             health_response['resources'] = {
                 'memory': pool_manager._resource_monitor.check_memory(),
                 'database_pool': pool_manager._resource_monitor.check_database_pool()
             }
 
-        # Return 503 if unhealthy
         if health_response.get("status") == "unhealthy":
             return JSONResponse(status_code=503, content=health_response)
 
         return health_response
 
     except HTTPException:
-        # Re-raise 503 errors from resource checks
         raise
     except Exception as e:
         logger.error("Health check failed", error=str(e))
@@ -364,7 +340,6 @@ async def get_pool_stats():
     return {"pools": stats, "timestamp": time.time()}
 
 from fastapi.responses import JSONResponse, PlainTextResponse
-# ... (rest of the file)
 @app.get("/metrics")
 async def get_metrics():
     """Prometheus metrics endpoint"""
@@ -389,7 +364,6 @@ async def get_detailed_pool_info():
     try:
         stats = await pool_manager.get_pool_stats()
         
-        # Calculate utilization metrics
         pool_info = []
         for stat in stats:
             total_connections = stat.sv_active + stat.sv_idle + stat.sv_used

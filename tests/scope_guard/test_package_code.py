@@ -34,7 +34,6 @@ def briefs(tmp_path):
     ('PLAN2: Next wave briefs', 'plan2-next-wave', 'PLAN2'),
     ('DSQ1A: Design system 1.7.0 answers', 'dsq1-design-answers', 'DSQ1A'),
     ('G1: Scope guard', 'g1-scope-guard', 'G1'),
-    # older fallbacks still work: a code later in the title, or only in the branch
     ('Restore work for G1 scope guard', 'misc', 'G1'),
     ('Scope guard follow-up', 'g1-follow-up', 'G1'),
 ])
@@ -45,11 +44,11 @@ def test_work_package_codes(briefs, title, branch, code):
 
 
 @pytest.mark.parametrize('title, branch', [
-    ('fix(deps): bump vite', 'dependabot/npm_and_yarn/vite-7'),  # lower-case conventional commit
-    ('PLAN2B: More briefs', 'plan2b-more'),                     # code-shaped but no brief
-    ('JOBDATES: no such brief', 'jobdates-x'),                   # JOBDATE brief must not match JOBDATES
-    ('WIP: tidy up', 'wip-tidy'),                                 # upper-case prefix, no brief
-    ('Fix: something', 'fix-something'),                          # mixed case prefix
+    ('fix(deps): bump vite', 'dependabot/npm_and_yarn/vite-7'),
+    ('PLAN2B: More briefs', 'plan2b-more'),
+    ('JOBDATES: no such brief', 'jobdates-x'),
+    ('WIP: tidy up', 'wip-tidy'),
+    ('Fix: something', 'fix-something'),
     ('fix some stuff', 'fix-branch'),
 ])
 def test_not_a_work_package(briefs, title, branch):

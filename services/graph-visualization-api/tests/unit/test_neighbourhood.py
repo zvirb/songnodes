@@ -65,13 +65,13 @@ def edge_row(source, target, count):
 @pytest.mark.asyncio
 async def test_neighbourhood_reads_only_the_ball_and_reports_the_anchor():
     session = AsyncMock()
-    session.scalar.side_effect = [ANCHOR, 1264, 1264]  # anchor exists, edge total, library size
+    session.scalar.side_effect = [ANCHOR, 1264, 1264]
     level_one = [(ANCHOR, NEAR, 3)]
     nodes = MagicMock(); nodes.__iter__.return_value = [track_row(NEAR, 'Near'), track_row(ANCHOR, 'Anchor')]
     edges = MagicMock(); edges.__iter__.return_value = [edge_row(ANCHOR, NEAR, 3)]
     session.execute.side_effect = [level_one, [], nodes, edges]
     result = await neighbourhood(session, f'song_{ANCHOR}', steps=2, max_nodes=200)
-    assert [n['title'] for n in result['nodes']] == ['Anchor', 'Near']  # in the order taken
+    assert [n['title'] for n in result['nodes']] == ['Anchor', 'Near']
     assert result['metadata']['anchor'] == f'song_{ANCHOR}'
     assert result['metadata']['capped'] is False
     assert result['metadata']['library_nodes'] == 1264

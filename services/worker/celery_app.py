@@ -67,7 +67,7 @@ def dsn() -> str:
 def touch_heartbeat() -> None:
     try:
         HEARTBEAT.touch()
-    except OSError:  # a read-only filesystem must not stop job processing
+    except OSError:  # See ADR-002: read-only filesystem must not stop job processing
         logger.warning('could not write heartbeat file %s', HEARTBEAT)
 
 

@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../services/rest_api')))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../services')))
 
-import main  # noqa: E402,F401  (loads before routers.catalog_writes, which imports from it)
+# See ADR-066: import main first for side-effect registration and circular-import ordering
+import main  # noqa: E402,F401
 import routers.jobs as jobs  # noqa: E402
 
 NOW = datetime(2026, 10, 4, 1, 0, tzinfo=timezone.utc)

@@ -22,7 +22,7 @@ from build_rs_prompts import AGENTS, REPO, SLOT, brief  # noqa: E402
 
 PY_DEFAULT, PY_SPACY = "3.15", "3.14"
 NODE = "26"
-COMPILE_ON_315 = {"annoy", "pyyaml", "ruamel.yaml.clib"}  # no cp315 wheel on PyPI (checked 26 Oct): needs a compiler in the build stage
+COMPILE_ON_315 = {"annoy", "pyyaml", "ruamel.yaml.clib"}  # See ADR-075: install build compiler for packages lacking cp315 PyPI wheels
 PY_CHECKS = ("`docker build` the image(s) you own from the repo root exactly as compose.dev.yaml or the Dockerfile's comments do; "
              "inside the image, import the service's entry module; run the service's tests (`python -m pytest` in its folder) if it has any. "
              "Report failures in files you do not own; do not fix them.")
@@ -81,7 +81,7 @@ def froms(paths):
     return out
 
 
-P = []  # (wave, code, slug, title, deps, job, context, owned, do, done, checks)
+P = []
 
 
 def py_pkg(wave, code, slug, folder, dockerfiles, live, extra_owned=(), pyver=PY_DEFAULT, note=""):
@@ -124,7 +124,6 @@ def node_pkg(wave, code, slug, folder, dockerfiles):
               "`docker build` succeeds; `node --version` in the image prints v26.", "`npm ci && npm test` (if a test script exists) in the folder; `docker build` of each owned Dockerfile."))
 
 
-# ---- wave "up": the running stack and shared infrastructure ----
 py_pkg("up", "U1", "rest_api_py315", "services/rest_api", ["services/rest_api/Dockerfile"], True,
        note="annoy (used by the route finder) has only a cp310 wheel and is compiled from source on any newer Python. neo4j 5 to 6 is a major bump, but no rest_api code imports neo4j on main (checked 26 Oct).")
 py_pkg("up", "U2", "graph_api_py315", "services/graph-visualization-api", ["services/graph-visualization-api/Dockerfile"], True)
@@ -171,7 +170,6 @@ P.append(("4", "U8", "actions_latest", "Pin every GitHub Action to its latest re
           "Every `uses:` line ends in a 40-character SHA and a version comment; CI runs on the PR.",
           "`python -c \"import yaml,glob; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]\"`; the PR's own CI run."))
 
-# ---- wave "up-legacy": images not in the running stack ----
 legacy = [
     ("U9", "api_gateway_internal", "services/api-gateway-internal", ["services/api-gateway-internal/Dockerfile"]),
     ("U10", "audio_analysis", "services/audio-analysis", ["services/audio-analysis/Dockerfile"]),

@@ -9,7 +9,6 @@ import asyncio
 from typing import Optional
 from datetime import datetime
 
-# Mock classes for testing
 class MockUser:
     def __init__(self, user_id: int, email: str):
         self.id = user_id
@@ -46,7 +45,6 @@ async def test_authentication_scenarios():
     print("Testing WebSocket Authentication Integration")
     print("=" * 50)
     
-    # Test 1: Valid token with matching user_id
     print("\n1. Valid token with matching user_id:")
     websocket = MockWebSocket()
     current_user = await mock_get_current_user_ws(websocket, "valid_token_123")
@@ -59,17 +57,15 @@ async def test_authentication_scenarios():
         print("❌ Authentication failed")
         await websocket.close(code=1008, reason="Unauthorized: User ID mismatch")
     
-    # Test 2: Valid token with mismatched user_id
     print("\n2. Valid token with mismatched user_id:")
     websocket = MockWebSocket()
     current_user = await mock_get_current_user_ws(websocket, "valid_token_123")
-    user_id = "999"  # Different from token user_id
+    user_id = "999"
     
     if current_user and str(current_user.id) != user_id:
         print(f"❌ User ID mismatch: authenticated={current_user.id}, requested={user_id}")
         await websocket.close(code=1008, reason="Unauthorized: User ID mismatch")
     
-    # Test 3: Invalid token
     print("\n3. Invalid token:")
     websocket = MockWebSocket()
     current_user = await mock_get_current_user_ws(websocket, "invalid_token")
@@ -79,7 +75,6 @@ async def test_authentication_scenarios():
         print(f"❌ Authentication required for user_id: {user_id}")
         await websocket.close(code=1008, reason="Authentication required")
     
-    # Test 4: Anonymous access
     print("\n4. Anonymous access:")
     websocket = MockWebSocket()
     current_user = await mock_get_current_user_ws(websocket, None)
@@ -89,7 +84,6 @@ async def test_authentication_scenarios():
         print("✅ Anonymous access allowed")
         authenticated_user_id = user_id
     
-    # Test 5: Welcome message format
     print("\n5. Welcome message format:")
     current_user = MockUser(123, "test@example.com")
     room_id = "general"

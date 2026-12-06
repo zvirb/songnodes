@@ -28,68 +28,48 @@ Usage:
 from typing import Optional, List, Dict
 
 
-# Spotify Pitch Class Notation (0-11)
-# 0=C, 1=C#, 2=D, 3=D#, 4=E, 5=F, 6=F#, 7=G, 8=G#, 9=A, 10=A#, 11=B
 
-# Spotify to Camelot Wheel Mapping
-# Format: (pitch_class, mode) -> Camelot Key
-# Mode: 0 = Minor (A), 1 = Major (B)
 SPOTIFY_TO_CAMELOT = {
-    # C Major / A Minor (8B / 5A)
-    (0, 1): '8B',  # C Major
-    (0, 0): '5A',  # C Minor
+    (0, 1): '8B',
+    (0, 0): '5A',
 
-    # C# Major / A# Minor (3B / 12A)
-    (1, 1): '3B',  # C# Major (Db Major)
-    (1, 0): '12A',  # C# Minor (Db Minor)
+    (1, 1): '3B',
+    (1, 0): '12A',
 
-    # D Major / B Minor (10B / 7A)
-    (2, 1): '10B',  # D Major
-    (2, 0): '7A',  # D Minor
+    (2, 1): '10B',
+    (2, 0): '7A',
 
-    # D# Major / C Minor (5B / 2A)
-    (3, 1): '5B',  # D# Major (Eb Major)
-    (3, 0): '2A',  # D# Minor (Eb Minor)
+    (3, 1): '5B',
+    (3, 0): '2A',
 
-    # E Major / C# Minor (12B / 9A)
-    (4, 1): '12B',  # E Major
-    (4, 0): '9A',  # E Minor
+    (4, 1): '12B',
+    (4, 0): '9A',
 
-    # F Major / D Minor (7B / 4A)
-    (5, 1): '7B',  # F Major
-    (5, 0): '4A',  # F Minor
+    (5, 1): '7B',
+    (5, 0): '4A',
 
-    # F# Major / D# Minor (2B / 11A)
-    (6, 1): '2B',  # F# Major (Gb Major)
-    (6, 0): '11A',  # F# Minor (Gb Minor)
+    (6, 1): '2B',
+    (6, 0): '11A',
 
-    # G Major / E Minor (9B / 6A)
-    (7, 1): '9B',  # G Major
-    (7, 0): '6A',  # G Minor
+    (7, 1): '9B',
+    (7, 0): '6A',
 
-    # G# Major / F Minor (4B / 1A)
-    (8, 1): '4B',  # G# Major (Ab Major)
-    (8, 0): '1A',  # G# Minor (Ab Minor)
+    (8, 1): '4B',
+    (8, 0): '1A',
 
-    # A Major / F# Minor (11B / 8A)
-    (9, 1): '11B',  # A Major
-    (9, 0): '8A',  # A Minor
+    (9, 1): '11B',
+    (9, 0): '8A',
 
-    # A# Major / G Minor (6B / 3A)
-    (10, 1): '6B',  # A# Major (Bb Major)
-    (10, 0): '3A',  # A# Minor (Bb Minor)
+    (10, 1): '6B',
+    (10, 0): '3A',
 
-    # B Major / G# Minor (1B / 10A)
-    (11, 1): '1B',  # B Major
-    (11, 0): '10A',  # B Minor
+    (11, 1): '1B',
+    (11, 0): '10A',
 }
 
-# Reverse mapping: Camelot -> (pitch_class, mode)
 CAMELOT_TO_SPOTIFY = {v: k for k, v in SPOTIFY_TO_CAMELOT.items()}
 
-# Traditional key names mapping
 KEY_NAMES_TO_SPOTIFY = {
-    # Major keys
     'C': (0, 1), 'Cmaj': (0, 1), 'C major': (0, 1),
     'C#': (1, 1), 'Db': (1, 1), 'C#maj': (1, 1), 'Dbmaj': (1, 1),
     'D': (2, 1), 'Dmaj': (2, 1), 'D major': (2, 1),
@@ -103,7 +83,6 @@ KEY_NAMES_TO_SPOTIFY = {
     'A#': (10, 1), 'Bb': (10, 1), 'A#maj': (10, 1), 'Bbmaj': (10, 1),
     'B': (11, 1), 'Bmaj': (11, 1), 'B major': (11, 1),
 
-    # Minor keys
     'Cm': (0, 0), 'C minor': (0, 0), 'Cmin': (0, 0),
     'C#m': (1, 0), 'Dbm': (1, 0), 'C#min': (1, 0), 'Dbmin': (1, 0),
     'Dm': (2, 0), 'D minor': (2, 0), 'Dmin': (2, 0),
@@ -131,14 +110,12 @@ def get_camelot_key(spotify_key: int = None, spotify_mode: int = None, key_name:
     Returns:
         Camelot key string (e.g., "8B") or None
     """
-    # Convert from key name if provided
     if key_name:
-        key_name_clean = key_name.strip().replace(' ', ' ')  # Normalize spaces
+        key_name_clean = key_name.strip().replace(' ', ' ')
         spotify_tuple = KEY_NAMES_TO_SPOTIFY.get(key_name_clean)
         if spotify_tuple:
             spotify_key, spotify_mode = spotify_tuple
 
-    # Validate inputs
     if spotify_key is None or spotify_mode is None:
         return None
 
@@ -148,7 +125,6 @@ def get_camelot_key(spotify_key: int = None, spotify_mode: int = None, key_name:
     if spotify_mode not in (0, 1):
         return None
 
-    # Lookup Camelot key
     return SPOTIFY_TO_CAMELOT.get((spotify_key, spotify_mode))
 
 
@@ -165,7 +141,6 @@ def get_compatible_keys(camelot_key: str) -> List[str]:
     if not camelot_key or len(camelot_key) < 2:
         return []
 
-    # Parse Camelot key
     try:
         number = int(camelot_key[:-1])
         letter = camelot_key[-1].upper()
@@ -177,16 +152,13 @@ def get_compatible_keys(camelot_key: str) -> List[str]:
 
     compatible = []
 
-    # Rule 1: Same key (perfect match)
     compatible.append(camelot_key)
 
-    # Rule 2: +/- 1 step (energy shift)
     prev_number = 12 if number == 1 else number - 1
     next_number = 1 if number == 12 else number + 1
     compatible.append(f"{prev_number}{letter}")
     compatible.append(f"{next_number}{letter}")
 
-    # Rule 3: Relative major/minor (mood shift)
     opposite_letter = 'B' if letter == 'A' else 'A'
     compatible.append(f"{number}{opposite_letter}")
 
@@ -214,34 +186,30 @@ def get_key_compatibility_score(key1: str, key2: str) -> float:
     compatible_keys = get_compatible_keys(key1)
 
     if key2 == key1:
-        return 1.0  # Perfect match
+        return 1.0
     elif key2 in compatible_keys:
-        # Check if it's +/-1 step or relative
-        if key2[-1] != key1[-1]:  # Different letter (relative major/minor)
+        if key2[-1] != key1[-1]:
             return 0.8
-        else:  # Same letter (+/-1 step)
+        else:
             return 0.8
     else:
-        # Calculate distance on the wheel
         try:
             num1 = int(key1[:-1])
             num2 = int(key2[:-1])
             letter1 = key1[-1]
             letter2 = key2[-1]
 
-            # Different mode (A vs B)
             if letter1 != letter2:
                 return 0.3
 
-            # Same mode, calculate circular distance
             dist = min(abs(num1 - num2), 12 - abs(num1 - num2))
 
             if dist == 2:
-                return 0.5  # Acceptable
+                return 0.5
             elif dist == 3:
-                return 0.3  # Mediocre
+                return 0.3
             else:
-                return 0.0  # Poor
+                return 0.0
 
         except (ValueError, IndexError):
             return 0.0
@@ -258,7 +226,6 @@ def convert_key_format(key_str: str, output_format: str = 'camelot') -> Optional
     Returns:
         Converted key or None
     """
-    # Try to parse as Camelot
     if len(key_str) >= 2 and key_str[-1].upper() in ('A', 'B'):
         try:
             number = int(key_str[:-1])
@@ -279,7 +246,6 @@ def convert_key_format(key_str: str, output_format: str = 'camelot') -> Optional
         except ValueError:
             pass
 
-    # Try to parse as traditional
     spotify_tuple = KEY_NAMES_TO_SPOTIFY.get(key_str)
     if spotify_tuple:
         if output_format == 'spotify':
@@ -292,7 +258,6 @@ def convert_key_format(key_str: str, output_format: str = 'camelot') -> Optional
     return None
 
 
-# Convenience function for pipeline integration
 def enrich_with_camelot_key(item: Dict) -> Dict:
     """
     Add Camelot key to item based on musical key or Spotify key/mode.
@@ -303,7 +268,6 @@ def enrich_with_camelot_key(item: Dict) -> Dict:
     Returns:
         Item with camelot_key field added
     """
-    # Try Spotify key/mode first (most reliable)
     spotify_key = item.get('key')
     spotify_mode = item.get('mode')
 
@@ -313,7 +277,6 @@ def enrich_with_camelot_key(item: Dict) -> Dict:
             item['camelot_key'] = camelot
             return item
 
-    # Fallback to musical_key field
     musical_key = item.get('musical_key')
     if musical_key:
         camelot = get_camelot_key(key_name=musical_key)

@@ -27,11 +27,9 @@ def validate_config(config_file: Path) -> bool:
     print(f"{'='*70}")
 
     try:
-        # Load YAML
         with open(config_file, 'r') as f:
             config = yaml.safe_load(f)
 
-        # Check required top-level fields
         required_fields = ['source_name', 'source_type', 'base_url', 'selectors']
         missing_fields = [f for f in required_fields if f not in config]
 
@@ -41,7 +39,6 @@ def validate_config(config_file: Path) -> bool:
 
         print(f"✅ Required fields present")
 
-        # Check selectors
         selectors = config.get('selectors', {})
         recommended_selectors = [
             'tracklist_container', 'track_row', 'track_title',
@@ -56,14 +53,12 @@ def validate_config(config_file: Path) -> bool:
         if missing_selectors:
             print(f"  ⚠️  Missing ({len(missing_selectors)}): {', '.join(missing_selectors)}")
 
-        # Check regex patterns
         regex_patterns = config.get('regex_patterns', {})
         if regex_patterns:
             print(f"\n✅ Regex patterns defined: {', '.join(regex_patterns.keys())}")
         else:
             print(f"\n⚠️  No regex patterns defined")
 
-        # Check data mapping
         data_mapping = config.get('data_mapping', {})
         if data_mapping:
             print(f"\n✅ Data mapping present")
@@ -76,7 +71,6 @@ def validate_config(config_file: Path) -> bool:
         else:
             print(f"\n⚠️  No data mapping defined")
 
-        # Check validation rules
         validation = config.get('validation', {})
         if validation:
             print(f"\n✅ Validation rules defined")
@@ -87,7 +81,6 @@ def validate_config(config_file: Path) -> bool:
         else:
             print(f"\n⚠️  No validation rules defined")
 
-        # Check rate limiting
         rate_limiting = config.get('rate_limiting', {})
         if rate_limiting:
             print(f"\n✅ Rate limiting configured")
@@ -96,14 +89,12 @@ def validate_config(config_file: Path) -> bool:
         else:
             print(f"\n⚠️  No rate limiting configured")
 
-        # Check pagination
         pagination = config.get('pagination', {})
         if pagination.get('enabled', False):
             print(f"\n✅ Pagination enabled (max_pages: {pagination.get('max_pages', 'unlimited')})")
         else:
             print(f"\n⚠️  Pagination disabled")
 
-        # Check metadata
         metadata = config.get('metadata', {})
         if metadata:
             print(f"\n✅ Metadata present")
@@ -128,12 +119,9 @@ def main():
     """Validate all or specific configuration files."""
     config_dir = Path(__file__).parent
 
-    # Get list of config files to validate
     if len(sys.argv) > 1:
-        # Validate specific files
         config_files = [config_dir / arg for arg in sys.argv[1:]]
     else:
-        # Validate all YAML files except SCHEMA.yaml
         config_files = [f for f in config_dir.glob('*.yaml') if f.name != 'SCHEMA.yaml']
 
     print(f"\n🔍 Validating {len(config_files)} configuration file(s)...")
@@ -147,7 +135,6 @@ def main():
 
         results.append(validate_config(config_file))
 
-    # Summary
     print(f"\n{'='*70}")
     print(f"VALIDATION SUMMARY")
     print(f"{'='*70}")
@@ -156,7 +143,6 @@ def main():
     print(f"❌ Invalid: {len(results) - sum(results)}")
     print(f"{'='*70}\n")
 
-    # Exit with error code if any failed
     sys.exit(0 if all(results) else 1)
 
 

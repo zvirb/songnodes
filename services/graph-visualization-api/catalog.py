@@ -126,7 +126,7 @@ async def edges(session, node_ids=None, limit=30000, offset=0):
     )"""
     if node_ids is not None:
         params['ids'] = [track_uuid(value) for value in node_ids]
-        # Both endpoints must be present; [] means an empty subgraph, never all edges.
+        # See ADR-058: require both edge endpoints in node_ids so empty list yields empty subgraph
         condition += ' AND e.from_track_id = ANY(CAST(:ids AS uuid[])) AND e.to_track_id = ANY(CAST(:ids AS uuid[]))'
     base = f'FROM silver_track_transitions e JOIN silver_enriched_tracks t ON t.id = e.from_track_id WHERE {condition}'
     total = await session.scalar(text(f'SELECT count(*) {base}'), params)
@@ -224,7 +224,7 @@ async def links_within(session, anchor, steps, ball_limit=50000):
                     seen.add(track)
                     reached.append(track)
         frontier = reached
-    # Tracks on the edge of the ball keep only the links read so far; that never adds a track beyond `steps`.
+    # See ADR-058: frontier tracks keep only discovered links and never expand beyond steps
     for track in seen:
         adjacency.setdefault(track, [])
     return adjacency
@@ -261,7 +261,7 @@ async def neighbourhood(session, center=None, steps=3, max_nodes=200):
 
 
 async def search(session, query, limit=20, offset=0):
-    # Literal substring search for the baseline; typo-tolerant search belongs to milestone 5.
+    # See ADR-058: baseline search uses literal substring matching until milestone 5
     query = query.strip()
     if not query:
         raise HTTPException(status_code=422, detail="Search query must not be blank")

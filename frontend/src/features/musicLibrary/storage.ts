@@ -1,7 +1,4 @@
-/**
- * Per-device storage for the music library pages. Every read and write is wrapped: storage can be
- * blocked (private windows, previews) and the pages must still work from memory.
- */
+// See ADR-080: wrap storage access so blocked storage degrades gracefully to in-memory
 import type { LibraryTrack } from './data';
 import { sanitiseDraft, type Draft } from './setBuilder';
 
@@ -15,29 +12,22 @@ export function lsGet<T>(key: string, fallback: T): T {
 }
 
 export function lsSet(key: string, value: unknown): void {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked: keep in memory */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
-/** Library filters and sort (12-inputs: `sn-filters-<page>`). */
 export const FILTERS_KEY = 'sn-filters-library';
-/** The set being built; Library's add-to-set writes here too. */
 export const DRAFT_KEY = 'sn-set-draft';
 
 export const readDraft = (): Draft => sanitiseDraft(lsGet<unknown>(DRAFT_KEY, null));
 export const writeDraft = (d: Draft) => lsSet(DRAFT_KEY, d);
 
-/** A banner dismissal sticks until the condition's count changes. */
 export const bannerKey = (page: string) => `sn-banner-keyed-${page}`;
 
-/** Normalise keys once at the edge so every view and the builder read Camelot codes. */
 export function normaliseTracks(tracks: LibraryTrack[], camelot: (k: string | null | undefined) => string | null): LibraryTrack[] {
   return tracks.map((t) => ({ ...t, k: t.k ? camelot(t.k) : null, tags: t.tags || [], src: t.src || [] }));
 }
 
-/**
- * The pipeline writes run stamps in Melbourne local time without a zone ("2026-10-23T20:27:14").
- * Read them as Melbourne time, whichever zone the browser is in.
- */
+// See ADR-080: parse zoneless pipeline run timestamps as Australia/Melbourne local time
 export function melbourneStamp(s: string | null | undefined, timeOf: (d: Date) => string): Date | null {
   if (!s) return null;
   if (/[zZ]|[+-]\d\d:?\d\d$/.test(s)) { const d = new Date(s); return Number.isNaN(d.getTime()) ? null : d; }
@@ -53,7 +43,6 @@ export function melbourneStamp(s: string | null | undefined, timeOf: (d: Date) =
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Download a JSON file without leaving the page. */
 export function downloadJson(filename: string, data: unknown): void {
   const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

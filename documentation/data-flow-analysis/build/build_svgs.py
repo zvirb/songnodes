@@ -11,7 +11,6 @@ import os
 SVG_DIR = "documentation/data-flow-analysis"
 os.makedirs(SVG_DIR, exist_ok=True)
 
-# Common SVG Defs & Styles using SongNodes Design System Tokens
 SVG_COMMON_DEFS = """
   <defs>
     <style>
@@ -74,7 +73,6 @@ SVG_COMMON_DEFS = """
   </defs>
 """
 
-# 1. System Architecture & End-to-End Data Flow
 def generate_system_architecture():
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1100" width="100%" height="100%">
   <title>SongNodes: System Architecture, Storage Hubs &amp; Data Flow</title>
@@ -462,7 +460,6 @@ def generate_system_architecture():
     print("Wrote system-architecture-data-flow.svg")
 
 
-# 2. User Journey & Operational Flow (Swimlanes per Persona)
 def generate_user_journey():
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1100" width="100%" height="100%">
   <title>SongNodes: Persona Operational Journeys &amp; Data Handoffs</title>
@@ -812,7 +809,6 @@ def generate_user_journey():
     print("Wrote user-journey-operational-flow.svg")
 
 
-# 3. Production Execution Closed-Loop Architecture
 def generate_closed_loop():
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1100" width="100%" height="100%">
   <title>SongNodes: Production Execution Closed-Loop Architecture</title>
@@ -961,7 +957,6 @@ def generate_closed_loop():
     print("Wrote production-execution-closed-loop.svg")
 
 
-# 4. Enhanced Architecture: Connections, Critical Gaps & Proposed Modules
 def generate_enhanced_architecture():
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1100" width="100%" height="100%">
   <title>SongNodes: Architecture Enhancements, Critical Gaps &amp; Proposed Modules</title>

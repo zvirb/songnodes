@@ -19,7 +19,7 @@ import sys
 from typing import Dict, Optional
 from pathlib import Path
 
-# Add common module to path
+# See ADR-041: add services/ parent to sys.path for sibling common imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from common.secrets_manager import get_rabbitmq_config
@@ -30,7 +30,6 @@ logger = logging.getLogger(__name__)
 class RabbitMQSetup:
     """Configure RabbitMQ for DLQ system"""
 
-    # Message TTL: 30 days (in milliseconds)
     MESSAGE_TTL = 30 * 24 * 60 * 60 * 1000
 
     def __init__(self, config: Optional[Dict] = None):
@@ -88,7 +87,6 @@ class RabbitMQSetup:
             return False
 
         try:
-            # 1. Declare DLQ Exchange (topic type for flexible routing)
             self.channel.exchange_declare(
                 exchange='enrichment.dlq.exchange',
                 exchange_type='topic',
@@ -99,40 +97,37 @@ class RabbitMQSetup:
             )
             logger.info("✓ Created exchange: enrichment.dlq.exchange")
 
-            # 2. Declare Main DLQ Queue (with 30-day TTL)
             self.channel.queue_declare(
                 queue='enrichment.dlq.queue',
                 durable=True,
                 arguments={
                     'x-message-ttl': self.MESSAGE_TTL,
-                    'x-max-length': 100000,  # Max 100k messages
-                    'x-overflow': 'drop-head',  # Drop oldest when full
-                    'x-queue-type': 'quorum',  # Quorum queue for data safety
+                    'x-max-length': 100000,
+                    'x-overflow': 'drop-head',
+                    'x-queue-type': 'quorum',
                     'x-description': 'Main DLQ for failed enrichments (30-day retention)'
                 }
             )
             logger.info("✓ Created queue: enrichment.dlq.queue (30-day TTL)")
 
-            # 3. Declare Retry Queue (for manual replay)
             self.channel.queue_declare(
                 queue='enrichment.dlq.retry',
                 durable=True,
                 arguments={
-                    'x-message-ttl': 24 * 60 * 60 * 1000,  # 24 hours
+                    'x-message-ttl': 24 * 60 * 60 * 1000,
                     'x-max-length': 10000,
-                    'x-overflow': 'reject-publish',  # Reject new when full
+                    'x-overflow': 'reject-publish',
                     'x-queue-type': 'quorum',
                     'x-description': 'Retry queue for DLQ replay operations'
                 }
             )
             logger.info("✓ Created queue: enrichment.dlq.retry (24-hour TTL)")
 
-            # 4. Declare Analysis Queue (for error pattern analysis)
             self.channel.queue_declare(
                 queue='enrichment.dlq.analysis',
                 durable=True,
                 arguments={
-                    'x-message-ttl': 7 * 24 * 60 * 60 * 1000,  # 7 days
+                    'x-message-ttl': 7 * 24 * 60 * 60 * 1000,
                     'x-max-length': 50000,
                     'x-overflow': 'drop-head',
                     'x-queue-type': 'quorum',
@@ -141,8 +136,6 @@ class RabbitMQSetup:
             )
             logger.info("✓ Created queue: enrichment.dlq.analysis (7-day TTL)")
 
-            # 5. Bind Main DLQ Queue to Exchange
-            # Route all enrichment failures (*.enrichment.failed)
             self.channel.queue_bind(
                 exchange='enrichment.dlq.exchange',
                 queue='enrichment.dlq.queue',
@@ -150,7 +143,6 @@ class RabbitMQSetup:
             )
             logger.info("✓ Bound enrichment.dlq.queue to *.enrichment.failed")
 
-            # 6. Bind specific error types for analysis
             error_types = [
                 'spotify.enrichment.failed',
                 'musicbrainz.enrichment.failed',
@@ -185,15 +177,13 @@ class RabbitMQSetup:
             return False
 
         try:
-            # Check exchange exists
             self.channel.exchange_declare(
                 exchange='enrichment.dlq.exchange',
                 exchange_type='topic',
                 durable=True,
-                passive=True  # Check only, don't create
+                passive=True
             )
 
-            # Check queues exist
             queues = [
                 'enrichment.dlq.queue',
                 'enrichment.dlq.retry',
@@ -299,22 +289,18 @@ def main():
     setup = RabbitMQSetup()
 
     try:
-        # Connect to RabbitMQ
         if not setup.connect():
             logger.error("Failed to connect to RabbitMQ")
             sys.exit(1)
 
-        # Setup DLQ infrastructure
         if not setup.setup_dlq_infrastructure():
             logger.error("Failed to setup DLQ infrastructure")
             sys.exit(1)
 
-        # Verify setup
         if not setup.verify_setup():
             logger.error("Failed to verify DLQ infrastructure")
             sys.exit(1)
 
-        # Show stats
         stats = setup.get_queue_stats()
         logger.info("Queue Statistics:")
         for queue, count in stats.items():

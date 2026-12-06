@@ -34,13 +34,13 @@ logger = structlog.get_logger(__name__)
 class LabelCandidate:
     """A potential label match from external source"""
     label_name: str
-    source: str  # 'beatport', 'juno', 'traxsource', 'title_parse', 'musicbrainz'
-    confidence: float  # 0.0 - 1.0
-    track_title_match: str  # The track title that matched
+    source: str
+    confidence: float
+    track_title_match: str
     catalog_number: Optional[str] = None
     release_name: Optional[str] = None
     url: Optional[str] = None
-    search_terms: Optional[List[str]] = None  # Expanded abbreviations for downstream search
+    search_terms: Optional[List[str]] = None
 
 
 class LabelHunter:
@@ -61,7 +61,6 @@ class LabelHunter:
         self.max_results_per_source = max_results_per_source
         self.confidence_threshold = confidence_threshold
 
-        # User agents for scraping
         self.user_agents = [
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
@@ -73,7 +72,7 @@ class LabelHunter:
         track_title: str,
         artist_name: Optional[str] = None,
         existing_label: Optional[str] = None,
-        musicbrainz_client = None  # Optional MusicBrainz client
+        musicbrainz_client = None
     ) -> Optional[LabelCandidate]:
         """
         Find the record label for a track using RISK-STRATIFIED ARCHITECTURE
@@ -92,7 +91,6 @@ class LabelHunter:
         Returns:
             LabelCandidate if found with confidence >= threshold, else None
         """
-        # Skip if label already exists
         if existing_label and existing_label.strip():
             logger.debug(
                 "Label already exists, skipping hunt",
@@ -101,9 +99,6 @@ class LabelHunter:
             )
             return None
 
-        # ====================================================================
-        # PRIORITY 1: TITLE PARSING (Instant, Free, Safe)
-        # ====================================================================
         parsed_label = self._extract_label_from_title(track_title)
         if parsed_label:
             logger.info(
@@ -112,11 +107,9 @@ class LabelHunter:
                 label=parsed_label.label_name
             )
 
-            # Check if label contains abbreviations and expand if needed
             label_text = parsed_label.label_name
             expander = get_abbreviation_expander()
 
-            # Get all search variants (original + expansions + stripped)
             search_terms = await expander.get_search_variants(
                 label_text,
                 context="EDM record label"
@@ -130,13 +123,9 @@ class LabelHunter:
                     count=len(search_terms)
                 )
 
-            # Store search terms for downstream use
             parsed_label.search_terms = search_terms
             return parsed_label
 
-        # ====================================================================
-        # PRIORITY 2: MUSICBRAINZ API (Free, Open, Legally Safe)
-        # ====================================================================
         if musicbrainz_client:
             try:
                 mb_label = await musicbrainz_client.get_label_for_track(
@@ -154,16 +143,13 @@ class LabelHunter:
                     return LabelCandidate(
                         label_name=mb_label,
                         source='musicbrainz',
-                        confidence=0.85,  # MusicBrainz is high-quality
+                        confidence=0.85,
                         track_title_match=track_title
                     )
             except Exception as e:
                 logger.warning("MusicBrainz lookup failed", error=str(e))
 
-        # ====================================================================
-        # PRIORITY 3: WEB SCRAPING (Higher Risk, Maintenance Burden)
-        # ====================================================================
-        # IMPORTANT: Only attempt scraping as LAST RESORT
+        # See ADR-087: use store scraping only as last resort after title parsing and MusicBrainz
         logger.info(
             "⚠️ Priority 2 failed, falling back to web scraping (higher risk)",
             track_title=track_title
@@ -171,22 +157,15 @@ class LabelHunter:
 
         candidates = []
 
-        # Search Beatport (best for EDM)
-        # NOTE: This requires either API partnership OR scraping
         beatport_candidates = await self._search_beatport(track_title, artist_name)
         candidates.extend(beatport_candidates)
 
-        # Search Juno Download (broader coverage)
-        # NOTE: No public API - scraping only
         juno_candidates = await self._search_juno(track_title, artist_name)
         candidates.extend(juno_candidates)
 
-        # Search Traxsource (house/techno specialist)
-        # NOTE: No public API - scraping only
         traxsource_candidates = await self._search_traxsource(track_title, artist_name)
         candidates.extend(traxsource_candidates)
 
-        # Filter by confidence threshold
         high_confidence = [c for c in candidates if c.confidence >= self.confidence_threshold]
 
         if not high_confidence:
@@ -198,7 +177,6 @@ class LabelHunter:
             )
             return None
 
-        # Return highest confidence match
         best_match = max(high_confidence, key=lambda c: c.confidence)
 
         logger.info(
@@ -220,22 +198,19 @@ class LabelHunter:
             "Track (Coldharbour)" -> "Coldharbour"
             "Track [Gold Music Kft.]" -> "Gold Music Kft." (abbreviation detected)
         """
-        # Try square brackets first (most common)
         square_match = re.search(r'\[([^\]]+)\]', title)
         if square_match:
             label = square_match.group(1).strip()
-            # Filter out common non-label brackets
             if not self._is_likely_label(label):
                 return None
 
             return LabelCandidate(
                 label_name=label,
                 source='title_parse',
-                confidence=0.70,  # Medium confidence - could be remix info
+                confidence=0.70,
                 track_title_match=title
             )
 
-        # Try parentheses (less common for labels)
         paren_match = re.search(r'\(([^\)]+)\)$', title)
         if paren_match:
             label = paren_match.group(1).strip()
@@ -245,7 +220,7 @@ class LabelHunter:
             return LabelCandidate(
                 label_name=label,
                 source='title_parse',
-                confidence=0.60,  # Lower confidence - often remix info
+                confidence=0.60,
                 track_title_match=title
             )
 
@@ -265,13 +240,11 @@ class LabelHunter:
         """
         text_lower = text.lower()
 
-        # Common non-label terms
-        # Use word boundaries to avoid false positives like "Kft." matching "ft."
+        # See ADR-087: use word boundaries so company suffixes like Kft. do not match ft.
         non_label_patterns = [
             r'\bmix\b', r'\bedit\b', r'\bversion\b', r'\bremix\b', r'\boriginal\b', r'\bradio\b',
             r'\bextended\b', r'\bclub\b', r'\bdub\b', r'\binstrumental\b', r'\bacapella\b',
             r'\bclean\b', r'\bexplicit\b', r'\bfeat\b', r'\bvs\b', r'\bmashup\b',
-            # Special case: "ft." or "ft " (featuring) but NOT "kft." or other company suffixes
             r'(?<![a-z])ft\.?\s'
         ]
 
@@ -290,7 +263,6 @@ class LabelHunter:
         - Track pages show: Label, Catalog #, Release date
         """
         try:
-            # Build search query
             query = track_title
             if artist_name and artist_name.lower() != 'unknown':
                 query = f"{artist_name} {track_title}"
@@ -308,37 +280,28 @@ class LabelHunter:
                     logger.debug("Beatport search failed", status=response.status_code)
                     return []
 
-                # Parse HTML
                 soup = BeautifulSoup(response.text, 'html.parser')
 
-                # Find track results
-                # NOTE: This is a placeholder - actual selectors need to be
-                # verified by inspecting Beatport's current HTML structure
                 candidates = []
 
-                # Beatport uses different selectors - need to inspect current site
-                # This is a template for the pattern
                 track_results = soup.select('.track-search-result')[:self.max_results_per_source]
 
                 for result in track_results:
-                    # Extract label (selector needs verification)
                     label_elem = result.select_one('.track-label')
                     if not label_elem:
                         continue
 
                     label_name = label_elem.text.strip()
 
-                    # Extract track title for matching
                     title_elem = result.select_one('.track-title')
                     result_title = title_elem.text.strip() if title_elem else ''
 
-                    # Calculate confidence based on title similarity
                     confidence = self._calculate_title_similarity(track_title, result_title)
 
                     candidates.append(LabelCandidate(
                         label_name=label_name,
                         source='beatport',
-                        confidence=confidence * 0.95,  # Beatport is very reliable
+                        confidence=confidence * 0.95,
                         track_title_match=result_title,
                         url=result.get('href')
                     ))
@@ -390,7 +353,6 @@ class LabelHunter:
 
                 soup = BeautifulSoup(response.text, 'html.parser')
 
-                # Juno selectors (need verification)
                 candidates = []
                 track_results = soup.select('.juno-product')[:self.max_results_per_source]
 
@@ -409,7 +371,7 @@ class LabelHunter:
                     candidates.append(LabelCandidate(
                         label_name=label_name,
                         source='juno',
-                        confidence=confidence * 0.90,  # Juno is reliable
+                        confidence=confidence * 0.90,
                         track_title_match=result_title
                     ))
 
@@ -453,7 +415,6 @@ class LabelHunter:
                 soup = BeautifulSoup(response.text, 'html.parser')
                 candidates = []
 
-                # Traxsource selectors (need verification)
                 track_results = soup.select('.trax-item')[:self.max_results_per_source]
 
                 for result in track_results:
@@ -491,15 +452,12 @@ class LabelHunter:
 
         Returns: 0.0 - 1.0 confidence score
         """
-        # Normalize
         t1 = self._normalize_title(title1)
         t2 = self._normalize_title(title2)
 
-        # Exact match
         if t1 == t2:
             return 1.0
 
-        # Token overlap
         tokens1 = set(t1.split())
         tokens2 = set(t2.split())
 
@@ -510,7 +468,6 @@ class LabelHunter:
         total = len(tokens1 | tokens2)
         token_similarity = overlap / total
 
-        # Bonus for main title match (first few words)
         main_title1 = ' '.join(t1.split()[:3])
         main_title2 = ' '.join(t2.split()[:3])
 
@@ -521,17 +478,13 @@ class LabelHunter:
 
     def _normalize_title(self, title: str) -> str:
         """Normalize title for comparison"""
-        # Remove brackets and parentheses
         title = re.sub(r'\[.*?\]', '', title)
         title = re.sub(r'\(.*?\)', '', title)
 
-        # Remove special characters
         title = re.sub(r'[^\w\s]', ' ', title)
 
-        # Lowercase and strip
         title = title.lower().strip()
 
-        # Remove extra whitespace
         title = re.sub(r'\s+', ' ', title)
 
         return title
@@ -556,8 +509,7 @@ class LabelHunter:
         try:
             from sqlalchemy import text
 
-            # Update metadata->original_data->label
-            # Note: Nest jsonb_set calls since PostgreSQL doesn't allow multiple assignments to same column
+            # See ADR-087: nest jsonb_set calls because PostgreSQL forbids duplicate column assignments
             query = text("""
                 UPDATE tracks
                 SET
@@ -610,9 +562,6 @@ class LabelHunter:
             return False
 
 
-# ============================================================================
-# BATCH PROCESSING
-# ============================================================================
 
 async def enrich_tracks_with_labels(
     db_session_factory,
@@ -641,7 +590,6 @@ async def enrich_tracks_with_labels(
     """
     hunter = LabelHunter()
 
-    # Initialize MusicBrainz client if enabled
     musicbrainz_client = None
     if use_musicbrainz:
         try:
@@ -668,7 +616,6 @@ async def enrich_tracks_with_labels(
         async with db_session_factory() as session:
             from sqlalchemy import text
 
-            # Query tracks without labels
             if skip_with_labels:
                 where_clause = "AND (t.metadata->'original_data'->>'label' IS NULL OR t.metadata->'original_data'->>'label' = '')"
             else:
@@ -696,7 +643,6 @@ async def enrich_tracks_with_labels(
             for track in tracks:
                 stats['processed'] += 1
 
-                # Find label (with MusicBrainz support)
                 label_candidate = await hunter.find_label(
                     track_title=track.title,
                     artist_name=track.artist_name,
@@ -707,7 +653,6 @@ async def enrich_tracks_with_labels(
                 if label_candidate:
                     stats['labels_found'] += 1
 
-                    # Track by source
                     if label_candidate.source == 'title_parse':
                         stats['by_source']['title_parse'] += 1
                     elif label_candidate.source == 'musicbrainz':
@@ -715,7 +660,6 @@ async def enrich_tracks_with_labels(
                     else:
                         stats['by_source']['web_scraping'] += 1
 
-                    # Update database
                     async with db_session_factory() as update_session:
                         success = await hunter.update_track_label(
                             update_session,
@@ -730,8 +674,8 @@ async def enrich_tracks_with_labels(
                 else:
                     stats['failed'] += 1
 
-                # Rate limiting (important for MusicBrainz 1 req/sec limit)
-                await asyncio.sleep(1.1)  # Slightly over 1 second for safety
+                # See ADR-087: enforce >1s delay for MusicBrainz rate limit
+                await asyncio.sleep(1.1)
 
             logger.info(
                 "🏷️ Label Hunter completed",

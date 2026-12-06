@@ -2,19 +2,12 @@ import React from 'react';
 import { SN, StatusPill } from '../lib/songnodes';
 
 export interface ServiceStatusProps {
-  /** The connected service. */
   service: 'Spotify' | 'TIDAL' | 'Beatport';
-  /** Connection state. */
   state: 'connected' | 'expired' | 'not-connected' | 'error';
-  /** Account name when connected. */
   account?: string;
-  /** Expiry as an ISO date or timestamp number. */
   expiresAt?: string | number;
-  /** What happened and what to do next (expired, error). */
   detail?: string;
-  /** Connect or reconnect handler. */
   onConnect?: () => void;
-  /** Disconnect handler. */
   onDisconnect?: () => void;
   className?: string;
 }

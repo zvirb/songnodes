@@ -15,7 +15,6 @@ export function getLocalTargets(): Record<string, LocalTargetState> {
       return JSON.parse(data);
     }
   } catch (e) {
-    // Storage unavailable or corrupted
   }
   return {};
 }
@@ -24,7 +23,6 @@ export function saveLocalTargets(targets: Record<string, LocalTargetState>): voi
   try {
     localStorage.setItem(TARGET_TRACKS_KEY, JSON.stringify(targets));
   } catch (e) {
-    // Storage unavailable
   }
 }
 
@@ -33,7 +31,7 @@ export async function syncTargetTrack(
   track: { title: string; artist: string; mix: string | null },
   isTarget: boolean,
   priority: TargetPriority | null,
-  targetId?: string // backend track_id for deletions if known
+  targetId?: string
 ): Promise<void> {
   const localTargets = getLocalTargets();
   const searchTerms = track.mix ? [track.mix] : [];
@@ -64,16 +62,10 @@ export async function syncTargetTrack(
       throw e;
     }
   } else {
-    // If removing target, ideally we delete by target_id.
-    // If we only have the library ID, this requires a search or track mapping.
-    // Assuming backend target ID is available as `id` if it was from backend source,
-    // or passed via `targetId`
 
     const idToDelete = targetId || id;
 
     try {
-      // Try to delete via target-tracks API if it's a UUID format
-      // Simple regex to check if it might be a UUID (backend track_id)
       const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idToDelete);
 
       if (isUUID) {

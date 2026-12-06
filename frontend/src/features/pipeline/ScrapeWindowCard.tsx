@@ -1,11 +1,4 @@
-/**
- * Scheduled-scrape window on /pipeline (DS24C).
- *
- * The owner picks the Melbourne calendar days (both included) on which the hourly target scrape may queue jobs.
- * GET/PUT /api/v1/scrape/window (DS24B) stores {starts_on, ends_on, updated_at}; both null means every day and one
- * null end is open. Manual scrapes are never limited. The page's one primary button is "Queue scrape", so Save is
- * a default button and Clear is quiet.
- */
+// See ADR-052: Melbourne inclusive window semantics, null bounds, and secondary Save button
 import React, { useEffect, useId, useState } from 'react';
 import { SN } from '../../lib/songnodes';
 import { API_BASE_URL } from '../../lib/apiBase';
@@ -21,7 +14,6 @@ export interface ScrapeWindow {
 
 const WINDOW_URL = `${API_BASE_URL || ''}/api/v1/scrape/window`;
 
-/** The API's error as a sentence: a string detail, the first validation message, or the HTTP status. */
 async function errorOf(response: Response, action: string): Promise<string> {
   let detail: unknown;
   try {
@@ -34,7 +26,6 @@ async function errorOf(response: Response, action: string): Promise<string> {
   return `Could not ${action} the scrape window (HTTP ${response.status}).`;
 }
 
-/** "Scheduled scrapes run from Tue 1 – Thu 31 Dec 2026", open-ended, or every day. */
 export function windowSentence(starts: string | null, ends: string | null): string {
   if (starts && ends) return `Scheduled scrapes run from ${SN.format.range(starts, ends)}.`;
   if (starts) return `Scheduled scrapes run from ${SN.format.range(starts, starts)}, with no end date.`;
@@ -42,7 +33,6 @@ export function windowSentence(starts: string | null, ends: string | null): stri
   return 'Scheduled scrapes run every day.';
 }
 
-/** Pill (glyph plus word through SN.status) for today in Melbourne, and why it is paused. */
 function stateOf(starts: string | null, ends: string | null, today: string): { raw: string; label: string; note: string } {
   if (!starts && !ends) return { raw: 'healthy', label: 'Every day', note: '' };
   if (starts && today < starts) return { raw: 'disabled', label: 'Paused', note: `Paused until ${SN.format.dateOnly(starts)}.` };
@@ -78,7 +68,7 @@ export const ScrapeWindowCard: React.FC = () => {
     };
     void load();
     return () => controller.abort();
-    // `attempt` is the retry key: "Try again" bumps it to load once more.
+    // See ADR-052: attempt state counter triggers retry re-fetch in useEffect
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [attempt]);
 

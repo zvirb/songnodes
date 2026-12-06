@@ -862,7 +862,9 @@ PR: https://github.com/zvirb/songnodes/pull/232 (merged 2026-10-27), branch ds5-
 <!-- SLOT:C2 BEGIN -->
 ### C2: Remove one-off agent scripts from the repo root
 - Start: 2026-10-26
-- Action: Verified via git grep that all 15 root scratch scripts (ix16.sh, ix_*.py, patch_*.py) are unreferenced outside plan/status docs, deleted them, and added /patch_*.py and /fix_*.py to .gitignore.
+- Action: Verified via git grep that all 15 root scratch scripts (
+ix16.sh, 
+ix_*.py, patch_*.py) are unreferenced outside plan/status docs, deleted them, and added /patch_*.py and /fix_*.py to .gitignore.
 - End: 2026-10-26
 <!-- SLOT:C2 END -->
 
@@ -2615,14 +2617,20 @@ Next: wave `up` (U1–U5) is meant to go with wave 1. Send it in the next run, o
 ### DS26: Integrate design system rule framework, linters and governance tooling
 - Start: 2026-11-04 (branch design_system_update off origin/main 2fb709c3).
 - Scope: Import normative rule sheets, machine-checkable rules (
-ules/), reference linter (linters/), conformance fixtures (ixtures/), ADR decision records (history/), DTCG tokens and reference catalogs (	okens/, 
+ules/), reference linter (linters/), conformance fixtures (
+ixtures/), ADR decision records (history/), DTCG tokens and reference catalogs (	okens/, 
 eference/), agent router (INDEX.md), and build/validation scripts (source/agentconf/) from the latest design-system distribution, preserving 1.9.1 tokens, bundle and music domain updates.
 - Changed:
   - Added design-system/INDEX.md, design-system/rules/ (1,691 rules across 20 topic sheets, 
 ules.yaml, 
-ules.schema.yaml, sources.yaml, TRACEABILITY.md, rag/batch1.yaml, rag/batch1.history.yaml), design-system/linters/ (check.py, eslint.config.json, stylelint.config.json), design-system/fixtures/ (iolations.html, iolations.expected.json), design-system/history/ (CHANGELOG.md, decisions/ADR-001.md..ADR-030.md, lint-baseline.json, 
+ules.schema.yaml, sources.yaml, TRACEABILITY.md, 
+rag/batch1.yaml, 
+rag/batch1.history.yaml), design-system/linters/ (check.py, eslint.config.json, stylelint.config.json), design-system/fixtures/ (
+iolations.html, 
+iolations.expected.json), design-system/history/ (CHANGELOG.md, decisions/ADR-001.md..ADR-030.md, lint-baseline.json, 
 ormative-history.yaml, open-questions.md, 
-unbooks/agent-audit.md), design-system/reference/ (components.md, 	okens.md), design-system/tokens/tokens.json (W3C DTCG format compiled from 1.9.1 tokens), and design-system/source/agentconf/ (uild_agentconf.py, alidate.py with UTF-8 file handling and sys.executable).
+unbooks/agent-audit.md), design-system/reference/ (components.md, 	okens.md), design-system/tokens/tokens.json (W3C DTCG format compiled from 1.9.1 tokens), and design-system/source/agentconf/ (uild_agentconf.py, 
+alidate.py with UTF-8 file handling and sys.executable).
   - Preserved all version 1.9.1 tokens, CSS/JS bundles, TypeScript declarations, and 1.7.0–1.9.1 documentation updates.
 - Checks run:
   - python design-system/source/agentconf/build_agentconf.py: 1691 rules; 0 errors.
@@ -3485,3 +3493,398 @@ Nothing for Markus. Twelve tasks are Ready in the agent queue: WQ00230 to WQ0024
 5. Not committed, not pushed.
 6. Next: the scheduled runs build WQ00230, WQ00234 and WQ00232 first (priority 1 or a dependency of one).
 <!-- SLOT:IR END -->
+
+<!-- SLOT:CMT1 BEGIN -->
+### CMT1 — Comment ratchet cleanup for `frontend/src/routes` + regression lint check (completed 2026-12-02)
+- Scope: Cleaned up audited comments in `frontend/src/routes/{registry.tsx,registry.test.tsx}` (5 deleted: 3 tautologies, 1 stale, 1 excuse after filing https://github.com/zvirb/songnodes/issues/17; 0 moved to ADR; 1 `@vitest-environment jsdom` pragma left in place and allowlisted) and added Phase 3 comment-ratchet enforcement (`scripts/check_comments.py`, `scripts/comment-ratchet-modules.txt`, `.github/workflows/comment-ratchet.yml`, `tests/unit/test_check_comments.py`, `CONTRIBUTING.md`).
+- Separate flags (not refactored in this PR): `STATIC_ROUTES` line 15 in `frontend/src/routes/registry.tsx` still lists `{ path: '/paths', element: <PlannedModulePage mod="paths" /> }` (unconditionally overridden at runtime by `frontend/src/features/pathfinder/route.tsx`); pre-existing `frontend/src/components/ds/index.test.tsx` node-env `document is not defined` failure untouched; pre-existing `services/common/refmb/test_refmb.py::test_no_other_migrations_create_ref_mb` Windows `grep` failure untouched.
+- Checks passed: `python -m pytest tests/unit/test_check_comments.py -v -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check` (exit 0), `python3 scripts/check_design_system.py --check` (exit 0), `npx tsc --noEmit -p .` (0 errors), `npx oxlint src` (0 errors, 1,369 warnings), `npx vitest run src/routes/registry.test.tsx` (1 passed).
+- Next task: Phase 1 comment audit of Module #2 (`contracts/`).
+<!-- SLOT:CMT1 END -->
+
+<!-- SLOT:CMT2 BEGIN -->
+### CMT2 — Comment ratchet cleanup for `contracts/` and `tests/contracts/` (completed 2026-12-02)
+- Scope: Cleaned up all 19 audited comments across `contracts/` and `tests/contracts/` (18 tautologies deleted; 1 Decision Record in `tests/contracts/test_normalise.py` line 6 moved to `docs/adr/ADR-001-contract-test-sys-path-bootstrap.md` with `# See ADR-001: keep repo-root sys.path bootstrap independent of PYTHONPATH`; 0 left in place; 0 excuses / 0 issues filed) and added `contracts` + `tests/contracts` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 4 Python files (exit 0), `python -m pytest tests/contracts tests/unit/test_check_comments.py -v -p no:cacheprovider --no-cov` (11 passed: 4 in `tests/contracts`, 7 in `tests/unit/test_check_comments.py`), `python3 scripts/check_comments.py --check` (exit 0).
+- Next task: Phase 1 comment audit of Module #3 (`services/reference_data/`).
+<!-- SLOT:CMT2 END -->
+
+<!-- SLOT:CMT3 BEGIN -->
+### CMT3 — Comment ratchet registration for `services/graph-projection` and `tests/graph_projection` (completed 2026-12-02)
+- Scope: Audited `services/graph-projection/cli.py` (0 comments) and `tests/graph_projection/test_graph_projection.py` (0 comments); 0 deleted / 0 moved / 0 left in place. Added `services/graph-projection` and `tests/graph_projection` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/graph-projection/cli.py tests/graph_projection/test_graph_projection.py` (exit 0), `python -m pytest tests/graph_projection tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (9 passed), `python3 scripts/check_comments.py --check` (exit 0).
+- Next task: `CMT4` (`services/reference_data/` and `tests/resolver/`).
+<!-- SLOT:CMT3 END -->
+
+<!-- SLOT:CMT4 BEGIN -->
+### CMT4 — Comment ratchet cleanup for `services/reference_data` and `tests/resolver` (completed 2026-12-02)
+- Scope: Deleted 1 tautology comment (`services/reference_data/resolver/loader.py` line 59), left 1 `# noqa: E402` pragma in place (`services/reference_data/resolver/resolver.py` line 14), confirmed `tests/resolver/` has 0 comments (1 deleted / 0 moved / 1 left), and added `services/reference_data` + `tests/resolver` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/reference_data/resolver/loader.py services/reference_data/resolver/resolver.py` (exit 0), `python -m pytest tests/resolver tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed; `tests/resolver` has 0 collected tests), `python3 scripts/check_comments.py --check` (exit 0).
+- Next task: `CMT5` (`services/worker/`).
+<!-- SLOT:CMT4 END -->
+
+<!-- SLOT:CMT5 BEGIN -->
+### CMT5 — Comment ratchet cleanup for `services/worker` (completed 2026-12-02)
+- Scope: Moved Decision Record in `services/worker/celery_app.py` line 70 to `docs/adr/ADR-002-worker-heartbeat-readonly-filesystem.md` (`# See ADR-002: read-only filesystem must not stop job processing`), left 3 `# noqa: E402` pragmas in place, confirmed `services/worker/migrate.py` has 0 comments (0 deleted / 1 moved / 3 left), and added `services/worker` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/worker/celery_app.py services/worker/migrate.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt4-reference-data-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT6` (`frontend/src` root entrypoints).
+<!-- SLOT:CMT5 END -->
+
+<!-- SLOT:CMT6 BEGIN -->
+### CMT6 — Comment ratchet cleanup for `frontend/src/{App.tsx,main.tsx,vite-env.d.ts}` (completed 2026-12-02)
+- Scope: Deleted 8 comments (4 tautology/stale JSDoc lines + 3 stale routing lines in `App.tsx`; 2 tautology lines in `main.tsx`; 1 tautology line in `vite-env.d.ts`), moved 4 Decision Records to `docs/adr/ADR-003..006` with one-line ADR pointers, left 1 `/// <reference types="vite/client" />` directive in place (8 deleted / 4 moved / 1 left), and added all 3 entrypoints to `scripts/comment-ratchet-modules.txt`.
+- Separate flag (not refactored): `frontend/src/App.tsx` lines 34–37 slice a leading `/` while the stale deleted comment previously claimed absolute paths were passed unchanged.
+- Checks passed: `tsc --noEmit -p .` (0 errors), `oxlint src/App.tsx src/main.tsx src/vite-env.d.ts` (0 errors, 8 warnings), `npx vitest run src/routes/registry.test.tsx` (1 passed), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt5-worker-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT7` (`tests/library_reconcile/`).
+<!-- SLOT:CMT6 END -->
+
+<!-- SLOT:CMT7 BEGIN -->
+### CMT7 — Comment ratchet cleanup for `tests/library_reconcile` (completed 2026-12-02)
+- Scope: Deleted all 6 comments in `tests/library_reconcile/test_reconcile_cli.py` (3 stale scratchpad lines 16–18 and 3 tautologies lines 25, 28, 32), confirmed `test_reconcile_match.py` has 0 comments (6 deleted / 0 moved / 0 left), and added `tests/library_reconcile` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/library_reconcile tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (9 passed), `python3 scripts/check_comments.py --check --diff cmt6-frontend-entrypoints-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT8` (`tests/fakes/`).
+<!-- SLOT:CMT7 END -->
+
+<!-- SLOT:CMT8 BEGIN -->
+### CMT8 — Comment ratchet cleanup for `tests/fakes` (completed 2026-12-02)
+- Scope: Deleted 3 tautology comments in `tests/fakes/fake_music_services.py` (lines 17, 25, 51), moved Decision Record on line 35 to `docs/adr/ADR-007-fake-tidal-cover-id-shape.md` (`# See ADR-007: TIDAL cover field is a raw ID, not a URL`) (3 deleted / 1 moved / 0 left), and added `tests/fakes` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/fakes/fake_music_services.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt7-tests-library-reconcile-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT9` (`tests/library_model/`).
+<!-- SLOT:CMT8 END -->
+
+<!-- SLOT:CMT9 BEGIN -->
+### CMT9 — Comment ratchet cleanup for `tests/library_model` (completed 2026-12-02)
+- Scope: Deleted 6 comments across `tests/library_model/{test_reconcile_view_sql.py,test_saved_sets_outbox.py}` (3 tautologies + 3-line excuse above `pass` in `test_apply_migrations_if_postgres_available` after filing https://github.com/zvirb/songnodes/issues/26) (6 deleted / 0 moved / 0 left), and added `tests/library_model` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `PYTHONPATH=services python -m pytest tests/library_model tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (12 passed: 5 + 7), `python3 scripts/check_comments.py --check --diff cmt8-tests-fakes-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT10` (`tests/live/`).
+<!-- SLOT:CMT9 END -->
+
+<!-- SLOT:CMT10 BEGIN -->
+### CMT10 — Comment ratchet cleanup for `tests/live` (completed 2026-12-02)
+- Scope: Moved Decision Record in `tests/live/test_provider_contracts.py` line 51 to `docs/adr/ADR-008-tidal-array-style-live-probe.md` (`# See ADR-008: probe both comma and repeat array encodings for API drift`), left 2 `# noqa: E402` pragmas on lines 18–19 in place (0 deleted / 1 moved / 2 left), and added `tests/live` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/live/test_provider_contracts.py` (exit 0), `python -m pytest tests/live tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed, 4 skipped), `python3 scripts/check_comments.py --check --diff cmt9-tests-library-model-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT11` (`scrapers/parser_configs/`).
+<!-- SLOT:CMT10 END -->
+
+<!-- SLOT:CMT11 BEGIN -->
+### CMT11 — Comment ratchet cleanup for `scrapers/parser_configs` (completed 2026-12-02)
+- Scope: Deleted all 14 tautology comments in `scrapers/parser_configs/validate_configs.py` (lines 30, 34, 44, 59, 66, 79, 90, 99, 106, 131, 133, 136, 150, 159), kept line-1 `#!/usr/bin/env python3` in place (14 deleted / 0 moved / 1 left), and added `scrapers/parser_configs` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile scrapers/parser_configs/validate_configs.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt10-tests-live-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT12` (`scraper-orchestrator/`).
+<!-- SLOT:CMT11 END -->
+
+<!-- SLOT:CMT12 BEGIN -->
+### CMT12 — Comment ratchet cleanup for `scraper-orchestrator` (completed 2026-12-02)
+- Scope: Deleted 17 tautology comments in `scraper-orchestrator/enrich_existing_tracks.py`, moved Decision Record on line 54 to `docs/adr/ADR-009-standalone-enricher-spider-stub.md` (`# See ADR-009: Scrapy EnrichmentPipeline interface requires a spider stub with .name`) (17 deleted / 1 moved / 0 left), and added `scraper-orchestrator` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile scraper-orchestrator/enrich_existing_tracks.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt11-scrapers-parser-configs-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT13` (`tests/ai_proxy/`).
+<!-- SLOT:CMT12 END -->
+
+<!-- SLOT:CMT13 BEGIN -->
+### CMT13 — Comment ratchet cleanup for `tests/ai_proxy` (completed 2026-12-02)
+- Scope: Deleted 10 tautology comments in `tests/ai_proxy/test_ai_proxy.py`, moved Decision Record on line 8 to `docs/adr/ADR-010-ai-proxy-test-sys-path-bootstrap.md` (`# See ADR-010: keep services/rest_api and services on sys.path for CI imports`) (10 deleted / 1 moved / 0 left), and added `tests/ai_proxy` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/ai_proxy tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (19 passed: 12 + 7), `python3 scripts/check_comments.py --check --diff cmt12-scraper-orchestrator-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT14` (`tests/library_importer/`).
+<!-- SLOT:CMT13 END -->
+
+<!-- SLOT:CMT14 BEGIN -->
+### CMT14 — Comment ratchet cleanup for `tests/library_importer` (completed 2026-12-02)
+- Scope: Deleted 7 tautology comments across `tests/library_importer/{test_import_evidence_fields.py,test_import_library.py}`, moved Decision Record on lines 135–136 of `test_import_library.py` to `docs/adr/ADR-011-asyncpg-timestamptz-requires-datetime.md` (`# See ADR-011: asyncpg rejects ISO text for timestamptz parameters`), left 1 `# noqa: F401` pragma in `test_library_ingest_handler.py` in place (7 deleted / 1 moved / 1 left), and added `tests/library_importer` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `PYTHONPATH=services python -m pytest tests/library_importer tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (16 passed: 9 + 7), `python3 scripts/check_comments.py --check --diff cmt13-tests-ai-proxy-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT15` (`tests/scope_guard/`).
+<!-- SLOT:CMT14 END -->
+
+<!-- SLOT:CMT15 BEGIN -->
+### CMT15 — Comment ratchet cleanup for `tests/scope_guard` (completed 2026-12-02)
+- Scope: Deleted all 19 tautology comments across `tests/scope_guard/{test_package_code.py,test_scope_guard.py}` (6 in `test_package_code.py`, 13 in `test_scope_guard.py`; 19 deleted / 0 moved / 0 left), and added `tests/scope_guard` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/scope_guard tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (33 passed: 26 + 7), `python3 scripts/check_comments.py --check --diff cmt14-tests-library-importer-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT16` (`tests/fixtures/`).
+<!-- SLOT:CMT15 END -->
+
+<!-- SLOT:CMT16 BEGIN -->
+### CMT16 — Comment ratchet cleanup for `tests/fixtures` (completed 2026-12-02)
+- Scope: Deleted all 12 tautology comments in `tests/fixtures/test_data.py` (lines 97, 168, 227, 265, 272–274 inline, 280, 354, 372–374 inline; 12 deleted / 0 moved / 0 left), and added `tests/fixtures` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/fixtures/test_data.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt15-tests-scope-guard-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT17` (`services/gold_layer_processor.py`).
+<!-- SLOT:CMT16 END -->
+
+<!-- SLOT:CMT17 BEGIN -->
+### CMT17 — Comment ratchet cleanup for `services/gold_layer_processor.py` (completed 2026-12-02)
+- Scope: Deleted all 20 comments in `services/gold_layer_processor.py` (19 tautologies + 1 inline excuse `# Simple proxy` on line 215 after filing https://github.com/zvirb/songnodes/issues/35) (20 deleted / 0 moved / 0 left), and added `services/gold_layer_processor.py` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/gold_layer_processor.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt16-tests-fixtures-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT18` (`docs/` scripts).
+<!-- SLOT:CMT17 END -->
+
+<!-- SLOT:CMT18 BEGIN -->
+### CMT18 — Comment ratchet cleanup for `docs/` scripts (completed 2026-12-02)
+- Scope: Deleted 8 tautology section comments in `docs/design-system/gen_code_reference.py`, moved 4 Decision Records to `docs/adr/ADR-012-design-system-standalone-literal-replace.md` and `docs/adr/ADR-013-design-system-code-ref-token-and-ts-parsing.md` (`# See ADR-012:` / `# See ADR-013:` pointers), left 2 `#!/usr/bin/env python3` shebangs in place (8 deleted / 4 moved / 2 left), and added `docs` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile docs/design-system/build_standalone.py docs/design-system/gen_code_reference.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt17-gold-layer-processor-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT19` (`tests/performance/`).
+<!-- SLOT:CMT18 END -->
+
+<!-- SLOT:CMT19 BEGIN -->
+### CMT19 — Comment ratchet cleanup for `tests/performance` (completed 2026-12-02)
+- Scope: Deleted 23 comments in `tests/performance/load_tests.py` (22 tautologies + 1 excuse `# This could be logged to a metrics system` on line 317 after filing https://github.com/zvirb/songnodes/issues/38), moved 3 Decision Records on expected non-200 status codes to `docs/adr/ADR-014-load-test-acceptable-status-codes.md` (lines 76, 131, 397) (23 deleted / 3 moved / 0 left), and added `tests/performance` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/performance/load_tests.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt18-docs-scripts-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT20` (`services/db-connection-pool/`).
+<!-- SLOT:CMT19 END -->
+
+<!-- SLOT:CMT20 BEGIN -->
+### CMT20 — Comment ratchet cleanup for `services/db-connection-pool` (completed 2026-12-02)
+- Scope: Deleted 27 comments in `services/db-connection-pool/main.py` (25 tautologies, 1 stale LLM artifact `# ... (rest of the file)`, 1 CORS excuse on line 288 after filing https://github.com/zvirb/songnodes/issues/40), moved 2 Decision Records on PgBouncer admin pool sizing and startup delay (lines 95, 107) to `docs/adr/ADR-015-pgbouncer-dual-pool-startup-delay.md` (27 deleted / 2 moved / 0 left), and added `services/db-connection-pool` to `scripts/comment-ratchet-modules.txt`.
+- Separate flag (not refactored): `services/db-connection-pool/main.py` has a mid-file import `from fastapi.responses import JSONResponse, PlainTextResponse` right above `/metrics`.
+- Checks passed: `python -m py_compile services/db-connection-pool/main.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt19-tests-performance-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT21` (`scrapers/scripts/`).
+<!-- SLOT:CMT20 END -->
+
+<!-- SLOT:CMT21 BEGIN -->
+### CMT21 — Comment ratchet cleanup for `scrapers/scripts` (completed 2026-12-02)
+- Scope: Deleted all 32 tautology comments in `scrapers/scripts/verify_isrc_uniqueness.py`, kept line-1 `#!/usr/bin/env python3` shebang in place (32 deleted / 0 moved / 1 left), and added `scrapers/scripts` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile scrapers/scripts/verify_isrc_uniqueness.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt20-db-connection-pool-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT22` (`tests/enrichment_local/`).
+<!-- SLOT:CMT21 END -->
+
+<!-- SLOT:CMT22 BEGIN -->
+### CMT22 — Comment ratchet cleanup for `tests/enrichment_local` (completed 2026-12-02)
+- Scope: Deleted 10 tautology comments across `tests/enrichment_local/{replay/run.py,test_provider.py,test_web_call_log.py}`, left 4 `# noqa: E402` pragmas in `test_web_call_log.py` lines 47–50 in place (10 deleted / 0 moved / 4 left), and added `tests/enrichment_local` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `PYTHONPATH=services python -m pytest tests/enrichment_local tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (16 passed: 9 + 7), `python3 scripts/check_comments.py --check --diff cmt21-scrapers-scripts-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT23` (`frontend/src/features/camelot/`).
+<!-- SLOT:CMT22 END -->
+
+<!-- SLOT:CMT23 BEGIN -->
+### CMT23 — Comment ratchet cleanup for `frontend/src/features/camelot` (completed 2026-12-02)
+- Scope: Deleted 32 tautology comments across `camelot.test.tsx` (5), `camelotLogic.test.ts` (20), and `camelotLogic.ts` (7 comment blocks/lines), moved Decision Record on `CamelotPage.tsx` lines 117–118 to `docs/adr/ADR-016-datatable-scrollable-region-focusable.md` (`{/* See ADR-016: keep tabIndex=0 and aria-label on scrollable tablebox for axe */}`), left 2 `/** @vitest-environment jsdom */` pragmas in place (32 deleted / 1 moved / 2 left), and added `frontend/src/features/camelot` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `npx tsc --noEmit -p .` (0 errors), `npx oxlint src/features/camelot` (0 errors), `npx vitest run src/features/camelot` (13 passed: 9 + 4), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt22-tests-enrichment-local-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT24` (`frontend/src/features/pathfinder/`).
+<!-- SLOT:CMT23 END -->
+
+<!-- SLOT:CMT24 BEGIN -->
+### CMT24 — Comment ratchet cleanup for `frontend/src/features/pathfinder` (completed 2026-12-02)
+- Scope: Deleted 13 comments across `PathfinderPage.test.tsx` (3 tautologies) and `PathfinderPage.tsx` (9 tautologies + 1 inline excuse `// approximate mapping` on line 43 after filing https://github.com/zvirb/songnodes/issues/45), moved Decision Record on `PathfinderPage.tsx` line 91 to `docs/adr/ADR-017-pathfinder-strip-song-prefix-for-track-matching.md` (`// See ADR-017: normalize song_ prefix across unified and pathfinder track IDs`), left 4 bare tooling pragmas in place (`// @vitest-environment jsdom` and 3 `/* eslint-disable ... */` rule directives) and allowlisted those bare pragmas in `scripts/check_comments.py` + `tests/unit/test_check_comments.py` (13 deleted / 1 moved / 4 left), and added `frontend/src/features/pathfinder` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `npx tsc --noEmit -p .` (0 errors), `npx oxlint src/features/pathfinder` (0 errors), `npx vitest run src/features/pathfinder` (7 passed), `python3 scripts/check_design_system.py --check` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov` (7 passed), `python3 scripts/check_comments.py --check --diff cmt23-frontend-camelot-comment-ratchet...HEAD` (exit 0).
+- Next task: `CMT25` (`services/gold-to-operational-etl/`).
+<!-- SLOT:CMT24 END -->
+
+<!-- SLOT:CMT25 BEGIN -->
+### CMT25 — Comment ratchet cleanup for `services/gold-to-operational-etl` (completed 2026-12-02)
+- Scope: Deleted 14 tautology comments in `services/gold-to-operational-etl/gold_to_operational_etl.py`, moved 2 Decision Records to `docs/adr/ADR-018-etl-reject-placeholder-artist-names.md` (`# See ADR-018: reject placeholder artist names instead of creating fake rows`) and `docs/adr/ADR-019-etl-half-batch-size-for-adjacencies.md` (`# See ADR-019: halve batch size for multi-join adjacency inserts`), left line-1 `#!/usr/bin/env python3` shebang in place (14 deleted / 2 moved / 1 left), and added `services/gold-to-operational-etl` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/gold-to-operational-etl/gold_to_operational_etl.py` (exit 0), `python -m pytest tests/unit/test_check_comments.py -q` (passed), `python scripts/check_comments.py --check` (exit 0), `python scripts/check_comments.py --check --diff cmt24-frontend-pathfinder-comment-ratchet` (exit 0), `python scripts/scope_guard.py --title "CMT25: clean comments in services/gold-to-operational-etl" --base cmt24-frontend-pathfinder-comment-ratchet` (exit 0).
+- Next task: `CMT26` (`frontend/src/features/auth/`).
+<!-- SLOT:CMT25 END -->
+
+<!-- SLOT:CMT26 BEGIN -->
+### CMT26 — Comment ratchet cleanup for `frontend/src/features/auth` (completed 2026-12-02)
+- Scope: Deleted 1 tautology comment in `frontend/src/features/auth/AuthContext.tsx` (L135), moved 3 workaround comments (L39, L53, L163) to `docs/adr/ADR-020-auth-swallow-storage-and-logout-errors.md` (`// See ADR-020: ...`), left 1 `/** @vitest-environment jsdom */` pragma in `LoginPage.test.tsx` in place (1 deleted / 3 moved / 1 left), and added `frontend/src/features/auth` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx vitest run src/features/auth && npx oxlint src/features/auth` (8 passed, 0 lint errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt25-gold-to-operational-etl-comment-ratchet...HEAD`, `python scripts/scope_guard.py --title "CMT26: clean comments in frontend/src/features/auth" --base cmt25-gold-to-operational-etl-comment-ratchet --head HEAD --branch cmt26-frontend-auth-comment-ratchet`.
+- Next task: `CMT27` (repo-root scripts: `analyze-adjacency-problem.js`, `assign_proper_artists.py`, `commitlint.config.js`).
+<!-- SLOT:CMT26 END -->
+
+<!-- SLOT:CMT27 BEGIN -->
+### CMT27 — Comment ratchet cleanup for repo-root scripts (`analyze-adjacency-problem.js`, `assign_proper_artists.py`, `commitlint.config.js`) (completed 2026-12-02)
+- Scope: Deleted 65 tautology comments across `analyze-adjacency-problem.js` (7), `assign_proper_artists.py` (21), and `commitlint.config.js` (37), moved the diagnostic threshold Decision Record in `analyze-adjacency-problem.js` (L69–71) to `docs/adr/ADR-021-adjacency-diagnostic-degree-threshold.md` (`// See ADR-021: sequential adjacency diagnostic treats per-track degree <= 2 as healthy`), left line-1 `#!/usr/bin/env python3` shebang in `assign_proper_artists.py` in place (65 deleted / 3 lines moved into 1 pointer & ADR / 1 left), and added all three files to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile assign_proper_artists.py`, `node --check analyze-adjacency-problem.js`, `node --check commitlint.config.js`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt26-frontend-auth-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT28` (`frontend/src/shell/`).
+<!-- SLOT:CMT27 END -->
+
+<!-- SLOT:CMT28 BEGIN -->
+### CMT28 — Comment ratchet cleanup for `frontend/src/shell` (completed 2026-12-02)
+- Scope: Deleted 9 tautology comments across `AppShell.tsx` (4), `PageParts.tsx` (4), and `PreferencesPanel.tsx` (1); moved 2 Decision Records to `docs/adr/ADR-022-single-app-shell-toast-region.md` (`AppShell.tsx` JSX ToastRegion pointer) and `docs/adr/ADR-023-credits-footer-test-mock-resolved-empty.md` (`CreditsFooter.test.tsx` L61–62 consolidated pointer); left 3 tooling pragmas (`// eslint-disable-next-line react-hooks/exhaustive-deps` and 2 `// @vitest-environment jsdom`) in place (9 deleted / 3 lines moved into 2 pointers & ADRs / 3 left); added `frontend/src/shell` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/shell && npx tsc --noEmit -p . && npx vitest run src/shell` (6 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt27-root-scripts-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT29` (`tests/utils/`).
+<!-- SLOT:CMT28 END -->
+
+<!-- SLOT:CMT29 BEGIN -->
+### CMT29 — Comment ratchet cleanup for `tests/utils` (completed 2026-12-02)
+- Scope: Deleted 23 comments in `tests/utils/generate_test_report.py` (21 tautologies, 1 stale comment `# Parse coverage to make recommendations` at L254 flagged for dead/unparsed coverage logic, and 1 excuse at L170 after filing https://github.com/zvirb/songnodes/issues/51), left line-1 `#!/usr/bin/env python3` shebang in place (23 deleted / 0 moved / 1 left), and added `tests/utils` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile tests/utils/generate_test_report.py`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt28-frontend-shell-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT30` (`frontend/src/features/trackDetail/`).
+<!-- SLOT:CMT29 END -->
+
+<!-- SLOT:CMT30 BEGIN -->
+### CMT30 — Comment ratchet cleanup for `frontend/src/features/trackDetail` (completed 2026-12-02)
+- Scope: Deleted all 22 tautology comments across `TrackDetailPage.test.tsx` (3) and `TrackDetailPage.tsx` (19), left 1 `/** @vitest-environment jsdom */` pragma in `TrackDetailPage.test.tsx` in place (22 deleted / 0 moved / 1 left), and added `frontend/src/features/trackDetail` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/trackDetail && npx tsc --noEmit -p . && npx vitest run src/features/trackDetail` (2 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt29-tests-utils-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT31` (`services/health-monitor/`).
+<!-- SLOT:CMT30 END -->
+
+<!-- SLOT:CMT31 BEGIN -->
+### CMT31 — Comment ratchet cleanup for `services/health-monitor` (completed 2026-12-02)
+- Scope: Deleted 24 comments in `services/health-monitor/health-check.js` (23 tautologies + 1 stale comment `// Check external services if any` at L404 flagged for returning hardcoded `none configured`), moved POSIX `df -h` runtime constraint Decision Record (L414) to `docs/adr/ADR-024-health-monitor-posix-df-disk-check.md` (`// See ADR-024: getDiskUsage assumes POSIX df -h in container runtime`) (24 deleted / 1 moved / 0 left), and added `services/health-monitor` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `node --check services/health-monitor/health-check.js`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt30-frontend-trackdetail-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT32` (`services/library/`).
+<!-- SLOT:CMT31 END -->
+
+<!-- SLOT:CMT32 BEGIN -->
+### CMT32 — Comment ratchet cleanup for `services/library` (completed 2026-12-02)
+- Scope: Cleaned 24 comment lines across 5 files in `services/library`: deleted 17 comment lines (tautologies, stale `# bulk insert tracks` at `model/library_db.py` L20 flagged for row-by-row insert loop, and excuses in `importer/__main__.py` L38 after filing https://github.com/zvirb/songnodes/issues/55 and `ingest/mapping.py` L5–8 after filing https://github.com/zvirb/songnodes/issues/56), moved 7 comment lines into 5 ADRs (`ADR-025` through `ADR-029`) with single-line `# See ADR-NNN: ...` pointers (17 deleted / 7 lines moved into 5 pointers & ADRs / 0 left), and added `services/library` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 5 edited files, `PYTHONPATH=services python -m pytest tests/library_reconcile tests/library_model tests/library_importer -q` (16 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt31-health-monitor-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT33` (`tests/unit/`).
+<!-- SLOT:CMT32 END -->
+
+<!-- SLOT:CMT33 BEGIN -->
+### CMT33 — Comment ratchet cleanup for `tests/unit` (completed 2026-12-02)
+- Scope: Deleted 10 tautology comments across `test_1001tracklists_spider.py` (1) and `test_mixesdb_spider.py` (9), moved 5 comment lines into 4 ADRs (`ADR-030` through `ADR-033`) with single-line `# See ADR-NNN: ...` pointers in `tests/unit/scrapers/conftest.py` and `test_1001tracklists_spider.py` (10 deleted / 5 lines moved / 0 left), and added `tests/unit` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/unit -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt32-services-library-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT34` (`shared/`).
+<!-- SLOT:CMT33 END -->
+
+<!-- SLOT:CMT34 BEGIN -->
+### CMT34 — Comment ratchet cleanup for `shared` (completed 2026-12-02)
+- Scope: Deleted all 72 disallowed comment blocks/lines across `shared/metrics/fastapi_metrics.py` (26 tautologies), `shared/metrics/node-metrics.js` (25 tautologies), and `shared/templates/base_fastapi_service.py` (20 tautologies + 1 excuse `# Configure appropriately for production` at L102 after filing https://github.com/zvirb/songnodes/issues/58) (72 deleted / 0 moved / 0 left), and added `shared` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile shared/metrics/fastapi_metrics.py shared/templates/base_fastapi_service.py`, `node --check shared/metrics/node-metrics.js`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt33-tests-unit-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT35` (`sql/`).
+<!-- SLOT:CMT34 END -->
+
+<!-- SLOT:CMT35 BEGIN -->
+### CMT35 — Comment ratchet cleanup for `sql` (completed 2026-12-02)
+- Scope: Deleted 24 tautology comments across `sql/migrations/run_migrations.py` (5) and `sql/performance-test.py` (19), left line-1 `#!/usr/bin/env python3` shebangs in both files in place (24 deleted / 0 moved / 2 left), and added `sql` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile sql/migrations/run_migrations.py sql/performance-test.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt34-shared-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT36` (`frontend/src/examples/`).
+<!-- SLOT:CMT35 END -->
+
+<!-- SLOT:CMT36 BEGIN -->
+### CMT36 — Comment ratchet cleanup for `frontend/src/examples` (completed 2026-12-02)
+- Scope: Deleted 115 comments across `GraphVisualizationEnhanced.example.tsx` (70: tautologies, section banners, checklist block, and commented-out `// scheduleFrameUpdate();` at L104/L141) and `spatialIndexUsage.example.tsx` (45: tautologies and section banners); moved both reference-only file header notices into `docs/adr/ADR-034-frontend-example-files-reference-only.md` with single-line `// See ADR-034: ...` pointers (115 deleted / 2 header blocks moved / 0 left); added `frontend/src/examples` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/examples && npx tsc --noEmit -p .` (0 errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt35-sql-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT37` (`frontend/src/features/setBuilder/`).
+<!-- SLOT:CMT36 END -->
+
+<!-- SLOT:CMT37 BEGIN -->
+### CMT37 — Comment ratchet cleanup for `frontend/src/features/setBuilder` (completed 2026-12-02)
+- Scope: Deleted 20 comments across `ExportDialog.test.tsx` (4 tautologies), `SendToTidalDialog.tsx` (1 excuse after filing https://github.com/zvirb/songnodes/issues/62), `exporters.ts` (4 excuse lines after filing https://github.com/zvirb/songnodes/issues/63), `transitions.test.ts` (1 tautology), and `transitions.ts` (10 tautologies); moved `reorder.ts` L3 into `docs/adr/ADR-035-setbuilder-reorder-keeps-targets-at-position.md` (`// See ADR-035: swap tracks and locks while keeping slot targets anchored to position`); left 4 bare pragmas in place (`@vitest-environment jsdom` in `ExportDialog.test.tsx` + `sendToTidal.test.ts` and 2 `// @ts-ignore` in `sendToTidal.test.ts`) and allowlisted bare `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`@ts-check` directives in `scripts/check_comments.py` + `tests/unit/test_check_comments.py` (20 deleted / 1 moved / 4 left); added `frontend/src/features/setBuilder` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/setBuilder && npx tsc --noEmit -p . && npx vitest run src/features/setBuilder` (5 files, 15 passed), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt36-frontend-examples-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT38` (`services/serato-integration/`).
+<!-- SLOT:CMT37 END -->
+
+<!-- SLOT:CMT38 BEGIN -->
+### CMT38 — Comment ratchet cleanup for `services/serato-integration` (completed 2026-12-02)
+- Scope: Cleaned comments across `batch_import.py` and `serato_parser.py`: deleted 59 comment lines (51 tautologies, 1 stale range comment `# Convert to key name (Serato uses 0-25 for keys)` at `serato_parser.py` L270 flagged against `0-23` minor/major logic, and 7 excuse comments across `Markers2` CUE/LOOP stubs L152–156 after filing https://github.com/zvirb/songnodes/issues/65 and `SeratoDatabaseParser.parse` L461–463 after filing https://github.com/zvirb/songnodes/issues/66); moved 9 comment lines into `docs/adr/ADR-036-serato-import-requires-pg-trgm-fuzzy-match.md` and `docs/adr/ADR-037-serato-binary-tag-and-key-encoding.md` with 7 `# See ADR-NNN: ...` pointers; left line-1 `#!/usr/bin/env python3` shebang in `batch_import.py` in place (59 deleted / 9 lines moved / 1 left); added `services/serato-integration` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/serato-integration/batch_import.py services/serato-integration/serato_parser.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt37-frontend-setbuilder-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT39` (`tests/security/`).
+<!-- SLOT:CMT38 END -->
+
+<!-- SLOT:CMT39 BEGIN -->
+### CMT39 — Comment ratchet cleanup for `tests/security` (completed 2026-12-02)
+- Scope: Deleted 13 tautology comments across `test_rest_auth.py` (11) and `test_youtube_api_security.py` (2); moved 3 comment lines in `test_rest_auth.py` (L8 and L103–104) to `docs/adr/ADR-038-security-test-rest-api-sys-path-bootstrap.md` and `docs/adr/ADR-039-x-api-token-precedence-over-authorization-header.md` with single-line `# See ADR-NNN: ...` pointers; left 3 `# noqa: E402` pragmas in `test_music_auth_security.py` and `test_tidal_playlists_security.py` in place (13 deleted / 3 lines moved / 3 left); added `tests/security` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m pytest tests/security -q -p no:cacheprovider --no-cov` (40 passed), `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt38-serato-integration-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT40` (`frontend/src/types/`).
+<!-- SLOT:CMT39 END -->
+
+<!-- SLOT:CMT40 BEGIN -->
+### CMT40 — Comment ratchet cleanup for `frontend/src/types` (completed 2026-12-02)
+- Scope: Deleted 142 tautology/misaligned comments across `dj.ts` (31), `index.ts` (50, including stale `// DJ cue points for track navigation` at L52 on `metadata`), `pathfinding.ts` (59), and `unifiedTrack.ts` (2); moved 3 API/boundary contract notes (`StoredTrackMetadata`, `APIKeyRequirement`, `ServerPathResult`) to `docs/adr/ADR-040-frontend-type-boundary-contracts.md` with single-line `// See ADR-040: ...` pointers (142 deleted / 3 moved / 0 left); added `frontend/src/types` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/types && npx tsc --noEmit -p .` (0 errors), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt39-tests-security-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT41` (`services/dlq-manager/`).
+<!-- SLOT:CMT40 END -->
+
+<!-- SLOT:CMT41 BEGIN -->
+### CMT41 — Comment ratchet cleanup for `services/dlq-manager` (completed 2026-12-02)
+- Scope: Deleted 67 tautology comments across `services/dlq-manager/main.py` (46) and `services/dlq-manager/rabbitmq_setup.py` (21); moved parent `sys.path` bootstrap (`main.py` L34, `rabbitmq_setup.py` L22) and non-destructive `basic_get(auto_ack=False)` + `basic_nack(requeue=True)` peek semantics (`main.py` L190) into `docs/adr/ADR-041-dlq-manager-sys-path-and-peek-semantics.md` with 3 `# See ADR-041: ...` pointers (67 deleted / 3 moved / 0 left); added `services/dlq-manager` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile services/dlq-manager/main.py services/dlq-manager/rabbitmq_setup.py`, `python -m pytest tests/unit/test_check_comments.py -q -p no:cacheprovider --no-cov`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt40-frontend-types-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT42` (next smallest unratcheted modules: `frontend/src/features/aiSetlists`, `services/websocket-api`, `services/nlp-processor`, `services/api-gateway-internal`, etc.).
+<!-- SLOT:CMT41 END -->
+
+<!-- SLOT:CMT42 BEGIN -->
+### CMT42 — Comment ratchet cleanup for `frontend/src/features/aiSetlists` (completed 2026-12-02)
+- Scope: Deleted 24 comments across `AISetlistsPage.tsx` (4), `api/config.ts` (1 Excuse, Refs #72), `api/dedupe.ts` (5), `api/importRun.ts` (1), `api/parser.ts` (4), `api/prompt.ts` (4), `api/proxyRun.ts` (1), `components/ui.tsx` (1 Excuse, Refs #73 + 1 Tautology), and `tests/aiSetlists.test.ts` (2); moved 3 decision/contract blocks (`dedupe.ts`, `importRun.ts`, `proxyRun.ts`) into `docs/adr/ADR-042-ai-setlists-import-and-proxy-contracts.md` with single-line `// See ADR-042: ...` pointers (24 deleted / 3 moved / 0 left); added `frontend/src/features/aiSetlists` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/aiSetlists && npx tsc --noEmit -p . && npx vitest run src/features/aiSetlists` (14 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt41-dlq-manager-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT43` (`services/websocket-api`).
+<!-- SLOT:CMT42 END -->
+
+<!-- SLOT:CMT43 BEGIN -->
+### CMT43 — Comment ratchet cleanup for `services/websocket-api` (completed 2026-12-02)
+- Scope: Deleted 76 disallowed comment lines (61 tautology + 6 excuse lines in `main.py` [Refs #75, Refs #76], 7 tautologies in `test_authentication.py`, 2 tautologies in `tests/conftest.py`, plus 2 subsumed lines of the cgroup-v1 guard); moved cgroup v1 `memory.limit_in_bytes < 1024**4` guard (`main.py` L391–393) and `ws_max_connections = 1000` cap (`main.py` L434) into `docs/adr/ADR-043-websocket-api-cgroup-memory-limit-and-connection-cap.md` with 2 `# See ADR-043: ...` pointers; left L1 `#!/usr/bin/env python3` shebang in `test_authentication.py` in place (76 deleted / 4 lines moved (2 pointers) / 1 left); added `services/websocket-api` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): `auth_status` check (`main.py` L430) is always `"enabled"` due to the fallback definition, and `UnifiedWorkflow/app` path lookup (L27) references a legacy sibling directory.
+- Checks passed: `python -m py_compile services/websocket-api/main.py services/websocket-api/test_authentication.py services/websocket-api/tests/conftest.py`, `python services/websocket-api/test_authentication.py`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt42-frontend-aisetlists-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT44` (`services/nlp-processor`).
+<!-- SLOT:CMT43 END -->
+
+<!-- SLOT:CMT44 BEGIN -->
+### CMT44 — Comment ratchet cleanup for `services/nlp-processor` (completed 2026-12-02)
+- Scope: Deleted 101 disallowed comments across `download_models.py` (1 stale + 1 tautology), `main.py` (59 tautologies), and `tracklist_extractor.py` (40 tautologies + 2 subsumed lines); moved spaCy/Ollama memory cleanup and `ID - ID` enrichment-skip decisions into `docs/adr/ADR-044-nlp-processor-memory-cleanup-and-id-track-handling.md` (8 pointers) and Helm default port alignment into `docs/adr/ADR-045-nlp-processor-default-port-helm-alignment.md` (1 pointer); left L1 `#!/usr/bin/env python3` in `download_models.py` in place (101 deleted / 11 lines moved (9 pointers) / 1 left); added `services/nlp-processor` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): stale `en_core_web_sm-3.7.0` / `en_core_web_md-3.7.0` pins in `download_models.py` vs `spacy==3.8.18` in `services/nlp-processor/requirements.txt`.
+- Checks passed: `python -m py_compile` on all 7 `.py` files in `services/nlp-processor`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt43-websocket-api-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT45` (`services/api-gateway-internal`).
+<!-- SLOT:CMT44 END -->
+
+<!-- SLOT:CMT45 BEGIN -->
+### CMT45 — Comment ratchet cleanup for `services/api-gateway-internal` (completed 2026-12-02)
+- Scope: Deleted 65 disallowed comments across `adapters/acousticbrainz.py` (2), `adapters/base.py` (9), `adapters/discogs.py` (1), `adapters/lastfm.py` (1 tautology + 2 excuse lines, Refs #79), `adapters/musicbrainz.py` (2), `adapters/spotify.py` (2 tautologies + 2 excuse lines, Refs #79), and `main.py` (40 tautologies + 4 excuse lines, Refs #80, Refs #81); moved `sys.path` bootstrap (`main.py` L38, `adapters/{lastfm,musicbrainz,spotify}.py` L15), Spotify `[result]` list wrapping (`adapters/spotify.py` L90), plaintext internal Tempo OTLP (`main.py` L83), MusicBrainz 1 req/s limit (`main.py` L199), and non-fatal startup cache warming (`main.py` L256) into `docs/adr/ADR-046-api-gateway-internal-runtime-constraints.md` with 8 `# See ADR-046: ...` pointers (65 deleted / 8 moved / 0 left); added `services/api-gateway-internal` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 9 `.py` files in `services/api-gateway-internal`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt44-nlp-processor-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT46` (`services/data-validator`).
+<!-- SLOT:CMT45 END -->
+
+<!-- SLOT:CMT46 BEGIN -->
+### CMT46 — Comment ratchet cleanup for `services/data-validator` (completed 2026-12-02)
+- Scope: Deleted 108 disallowed comments in `services/data-validator/main.py` (107 tautologies + 1 excuse at L61, Refs #83); moved `statement_cache_size=0` PgBouncer transaction-pooling constraint (`main.py` L1113) into `docs/adr/ADR-047-data-validator-pgbouncer-statement-cache.md` with `# See ADR-047: disable asyncpg statement cache for PgBouncer transaction pooling` (108 deleted / 1 moved / 0 left); added `services/data-validator` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 5 `.py` files in `services/data-validator`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt45-api-gateway-internal-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: Wave 7 next smallest unratcheted modules.
+<!-- SLOT:CMT46 END -->
+
+<!-- SLOT:CMT47 BEGIN -->
+### CMT47 — Comment ratchet cleanup for `scrapers/tests` (completed 2026-12-02)
+- Scope: Deleted 46 disallowed comment lines (+2 subsumed lines of the 3-line savepoint comment folded into the pointer) across `conftest.py` (14 tautologies + 2 excuse lines, Refs #85), `test_1001tracklists_spider.py` (1), `test_bronze_batch_bad_row.py` (8 tautologies + 2 subsumed), `test_bronze_playlist_identity.py` (1), `test_bronze_raw_json_object.py` (2), `test_mixesdb_api_search.py` (1), `test_persistence_bronze_every_track.py` (3), `test_persistence_pipeline.py` (6), `test_remix_type_kept.py` (2), `test_scrape_counts_agree.py` (5), and `test_scrape_progress.py` (1); moved 8 comment lines into `docs/adr/ADR-048-scraper-test-doubles-and-postgres-semantics.md` (5 pointers) and `docs/adr/ADR-033-scrapy-playwright-uses-pagemethod-not-coroutines.md` (1 pointer in `test_1001tracklists_search.py` L40); left 4 `# noqa` pragmas in place (46 deleted / 8 lines moved (6 pointers) / 4 left); added `scrapers/tests` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 14 `.py` files in `scrapers/tests`, `python -m pytest scrapers/tests -q -p no:cacheprovider --no-cov` (47 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt46-data-validator-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT48` (`scrapers/utils`).
+<!-- SLOT:CMT47 END -->
+
+<!-- SLOT:CMT48 BEGIN -->
+### CMT48 — Comment ratchet cleanup for `scrapers/utils` (completed 2026-12-02)
+- Scope: Deleted 142 tautology comments across `memory_monitor.py` (10), `playwright_helpers.py` (64), `processors.py` (44), and `remix_parser.py` (24); moved allowlist-before-blocklist and route-first constraints in `playwright_helpers.py` into `docs/adr/ADR-049-playwright-request-blocking-order-and-allowlist.md` (2 pointers) and local `artist_name_cleaner` import, `KNOWN_LABELS`-first precedence, and Unicode remixer matching into `docs/adr/ADR-050-scraper-processors-and-remix-parser-rules.md` (3 pointers) (142 deleted / 5 moved / 0 left); added `scrapers/utils` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 5 `.py` files in `scrapers/utils`, `python -m pytest scrapers/tests/test_1001tracklists_search.py scrapers/tests/test_1001tracklists_spider.py -q -p no:cacheprovider --no-cov` (6 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt47-scrapers-tests-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT49` (`frontend/src/features/pipeline`).
+<!-- SLOT:CMT48 END -->
+
+<!-- SLOT:CMT49 BEGIN -->
+### CMT49 — Comment ratchet cleanup for `frontend/src/features/pipeline` (completed 2026-12-02)
+- Scope: Deleted 24 comments across `jobStages.ts` (3), `RunMonitor.tsx` (5), `RunsPage.tsx` (3 JSX comments), `ScrapeJobStages.tsx` (1), `ScrapeWindowCard.test.tsx` (1), `ScrapeWindowCard.tsx` (3), `usePipelineTelemetry.test.ts` (1), and `usePipelineTelemetry.ts` (7); moved 16 decision/contract comments into `docs/adr/ADR-051-pipeline-telemetry-and-stage-contracts.md` (14 pointers) and `docs/adr/ADR-052-scrape-window-calendar-and-button-hierarchy.md` (2 pointers); left 5 tooling pragmas (`@vitest-environment jsdom` and `oxlint-disable-next-line`) in place (24 deleted / 16 moved / 5 left); added `frontend/src/features/pipeline` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/features/pipeline && npx tsc --noEmit -p . && npx vitest run src/features/pipeline` (4 files, 30 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt48-scrapers-utils-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT50` (`frontend/src/store`).
+<!-- SLOT:CMT49 END -->
+
+<!-- SLOT:CMT50 BEGIN -->
+### CMT50 — Comment ratchet cleanup for `frontend/src/store` (completed 2026-12-02)
+- Scope: Deleted 76 disallowed comment lines (+7 subsumed lines folded into `ADR-053` pointers) in `useStore.ts` (74 tautologies + 2 excuse lines on unfiltered `filteredNodes`/`filteredEdges`, Refs #89); moved permanent-labels/edges, exploded-position `> 5000` guard, Zustand persist v6 / compatibility shims, GR1 camera non-persistence, and `Object.assign` merge workaround across `useStore.ts` and `useStore.persist.test.ts` into `docs/adr/ADR-053-zustand-store-persistence-and-camera-reset.md` (11 pointers); left `/** @vitest-environment jsdom */` in `useStore.persist.test.ts` in place (76 deleted (+7 subsumed) / 19 lines moved (11 pointers) / 1 left); added `frontend/src/store` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): dead `setTimeout` persistence check in `setConnectionStatus` (`useStore.ts`) computes unused `hasCreds`.
+- Checks passed: `cd frontend && npx oxlint src/store && npx tsc --noEmit -p . && npx vitest run src/store` (2 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt49-frontend-pipeline-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT51` (`pipeline`).
+<!-- SLOT:CMT50 END -->
+
+<!-- SLOT:CMT51 BEGIN -->
+### CMT51 — Comment ratchet cleanup for `pipeline` (completed 2026-12-02)
+- Scope: Deleted 15 disallowed comments (+2 subsumed lines of the NFKD note in `djlib/normalise.py`) across `djlib/cover_art_archive.py` (2), `djlib/dsp_analyzer.py` (3), `djlib/normalise.py` (1 tautology + 2 subsumed), `djlib/ref_mb_resolver.py` (2), `run_weekly.py` (2), `test_cover_art_archive.py` (1), `test_db_artwork.py` (1), and `test_dsp_analyzer.py` (1 stale + 2 tautologies); moved in-place SQLite column upgrade (`build_db.py` L47), NFKD ASCII folding (`djlib/normalise.py` L17–19), `_PASSWORD_FILE_PATH` non-secret path convention (`djlib/ref_mb_resolver.py` L16), and script `sys.path` bootstrap (`run_weekly.py` L11) into `docs/adr/ADR-054-pipeline-schema-normalisation-and-bootstrap.md` (4 pointers) (15 deleted / 6 lines moved (4 pointers) / 0 left); added `pipeline` to `scripts/comment-ratchet-modules.txt`. Flags (no refactor): `PLAN_9_PREVIEW_URL` in `pipeline/test_dsp_analyzer.py` is an expired signed Deezer preview URL returning HTTP 403 (`test_analyze_preview_live_plan_9` fails at baseline and after cleanup).
+- Checks passed: `python -m py_compile` on all 14 `.py` files in `pipeline`, `python -m pytest pipeline -k "not test_analyze_preview_live_plan_9" -q -p no:cacheprovider --no-cov` (51 passed, 1 skipped), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt50-frontend-store-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: Wave 8 next smallest unratcheted modules.
+<!-- SLOT:CMT51 END -->
+
+<!-- SLOT:CMT52 BEGIN -->
+### CMT52 — Comment ratchet cleanup for root `tests/` files (completed 2026-12-02)
+- Scope: Deleted 57 tautology comments across `tests/conftest.py` (12), `tests/dj-ux-compliance.spec.ts` (33), `tests/test_agent_queue.py` (6), `tests/test_check_design_system.py` (2), and `tests/validate_test_framework.py` (4); moved dual-store parametrization, `main` vs branch `queue.db` ownership, Queue Monitor SQLite table checks, atomic `rule` view generation, and intra-feature relative import disambiguation into `docs/adr/ADR-055-agent-queue-and-import-test-invariants.md` with 5 `# See ADR-055: ...` pointers (`test_agent_queue.py` [4], `test_check_feature_imports.py` [1]); left L1 `#!/usr/bin/env python3` in `validate_test_framework.py` in place (57 deleted / 5 moved / 1 left); added all 7 exact root `tests/` file paths to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 6 root `tests/*.py` files, `python -m pytest tests/test_check_design_system.py tests/test_check_feature_imports.py -q -p no:cacheprovider --no-cov` (22 passed), `python -m pytest tests/test_agent_queue.py -k "not test_rule_refusals_leave_governance_unchanged and not test_rule_failed_write_restores_governance and not test_state_json_written_outside_the_tool_is_refused_then_adopted" -q -p no:cacheprovider --no-cov`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt51-pipeline-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT53` (`frontend/src/services`).
+<!-- SLOT:CMT52 END -->
+
+<!-- SLOT:CMT53 BEGIN -->
+### CMT53 — Comment ratchet cleanup for `frontend/src/services` (completed 2026-12-02)
+- Scope: Deleted 109 disallowed comments (+6 subsumed lines folded into pointers) across `aiService.ts` (19), `api.ts` (61), `apiKeyService.ts` (17), `trackSyncAdapter.ts` (5 tautologies + 4 excuse lines, Refs #93), `unifiedTrackService.test.ts` (4), and `unifiedTrackService.ts` (4 tautologies + 1 stale); moved honest metadata/AI proxy/key isolation decisions (`aiService.ts`, `apiKeyService.ts`) into `docs/adr/ADR-056-frontend-ai-and-api-key-security-contracts.md` (5 pointers) and API security/relative-URL serialization/Fuse.js search fallback/target-track schema contracts (`api.ts`, `unifiedTrackService.ts`) into `docs/adr/ADR-057-frontend-api-client-security-and-search-fallback.md` (8 pointers) (109 deleted (+6 subsumed) / 19 lines moved (13 pointers) / 0 left); added `frontend/src/services` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `cd frontend && npx oxlint src/services && npx tsc --noEmit -p . && npx vitest run src/services` (4 files, 45 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt52-tests-root-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT54` (`services/graph-visualization-api`).
+<!-- SLOT:CMT53 END -->
+
+<!-- SLOT:CMT54 BEGIN -->
+### CMT54 — Comment ratchet cleanup for `services/graph-visualization-api` (completed 2026-12-02)
+- Scope: Deleted 131 disallowed comments (+3 subsumed lines folded into pointers) across `main.py` (112, including commented-out `bulk_insert_nodes` SQL L419–449 and stale cache-bust lines L1001–1002), `tests/integration/test_performance.py` (6), `tests/unit/test_catalog.py` (2), `tests/unit/test_main.py` (2 tautologies + 2 excuse lines, Refs #95), `tests/unit/test_neighbourhood.py` (2), and `validate_service.py` (8); moved catalog subgraph/frontier/baseline-search invariants (`catalog.py`) and asyncpg URL rewrite, no-`pg_trgm`, view-backed `bulk_insert_nodes`, CORS origins, `REPEATABLE READ` snapshot isolation, cgroup-v1 sentinel guard, and detail-modal envelope (`main.py`) into `docs/adr/ADR-058-graph-api-catalog-invariants-and-runtime-guards.md` with 10 `# See ADR-058: ...` pointers; left 3 `#!/usr/bin/env python3` shebangs in place (131 deleted (+3 subsumed) / 13 lines moved (10 pointers) / 3 left); added `services/graph-visualization-api` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 12 `.py` files in `services/graph-visualization-api`, `$env:PYTHONPATH="services;services\graph-visualization-api"; python -m pytest services/graph-visualization-api/tests/unit -q -p no:cacheprovider --no-cov` (18 passed), `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt53-frontend-services-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT55` (`tests/integration`).
+<!-- SLOT:CMT54 END -->
+
+<!-- SLOT:CMT55 BEGIN -->
+### CMT55 — Comment ratchet cleanup for `tests/integration` (completed 2026-12-02)
+- Scope: Deleted 60 disallowed comments (+3 subsumed lines folded into pointers) across `conftest.py` (1 subsumed), `scenarios/{evidence,identity,ingest,outbox,outbox_restore,projection,resolution,worker}.py` (46 + 1 subsumed), and `test_dev_{catalog_writes,datalayer_api,worker,workflows}.py` (13); moved integration safety guards, outbox restore txid regression, catalog read contract assertions, LIFO `remove_orphans` cleanup ordering, and source-before-derived worker teardown into `docs/adr/ADR-059-integration-test-safety-and-cleanup-invariants.md` with 16 `# See ADR-059: ...` pointers; left `# noqa: E731` in `test_dev_datalayer_api.py` L42 in place (60 deleted (+3 subsumed) / 19 lines moved (16 pointers) / 1 left); added `tests/integration` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 20 `.py` files in `tests/integration`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt54-graph-visualization-api-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: `CMT56` (`services/browser-collector`).
+<!-- SLOT:CMT55 END -->
+
+<!-- SLOT:CMT56 BEGIN -->
+### CMT56 — Comment ratchet cleanup for `services/browser-collector` (completed 2026-12-02)
+- Scope: Deleted 135 tautology comments (+7 subsumed lines folded into pointers) across `common/__init__.py` (1), `common/secrets_manager.py` (9), `examples/example_usage.py` (24), `human_browser_navigator.py` (31 + 6 subsumed), `main.py` (51 + 1 subsumed), and `ollama_extractor.py` (19); moved stealth blink flag, Chrome 141+ headful-only Chrome launch, `networkidle` waiting, `browser_semaphore` OOM guard, memory-only `ResourceMonitor` init, and low `0.1` Ollama temperature into `docs/adr/ADR-060-browser-collector-playwright-and-concurrency-constraints.md` with 7 `# See ADR-060: ...` pointers (135 deleted (+7 subsumed) / 14 lines moved (7 pointers) / 0 left); added `services/browser-collector` to `scripts/comment-ratchet-modules.txt`.
+- Checks passed: `python -m py_compile` on all 10 `.py` files in `services/browser-collector`, `python -m pytest tests/unit/test_check_comments.py -q`, `python scripts/check_comments.py --check`, `python scripts/check_comments.py --check --diff cmt55-tests-integration-comment-ratchet...HEAD`, `python scripts/scope_guard.py ...`.
+- Next task: Wave 9 next smallest unratcheted modules.
+<!-- SLOT:CMT56 END -->

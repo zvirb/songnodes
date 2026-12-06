@@ -37,8 +37,8 @@ class FakeConn:
     """Records bronze inserts; answers playlist lookups like Postgres would."""
 
     def __init__(self):
-        self.bronze_playlists = {}  # playlist_name -> id
-        self.bronze_tracks = {}  # (source, source_url, source_track_id) -> row
+        self.bronze_playlists = {}
+        self.bronze_tracks = {}
 
     def transaction(self):
         return _AsyncCtx()
@@ -147,5 +147,4 @@ async def test_every_positioned_track_reaches_bronze(mock_db_config, mock_spider
         expected = [(pos, artist, title) for pos, (artist, title) in enumerate(tracks, start=1)]
         assert sorted(positions[playlist_id]) == expected, f'{name}: bronze rows incomplete'
 
-    # Standalone EnhancedTrackItems carry no playlist context, so no extra rows.
     assert len(conn.bronze_tracks) == sum(len(t) for t in PLAYLISTS.values())

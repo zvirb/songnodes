@@ -1,6 +1,6 @@
 import { UnifiedTrack, TargetPriority } from '../types/unifiedTrack';
 import { LibraryTrack, loadLibrary } from '../features/musicLibrary/data';
-import { SN } from '../lib/songnodes'; // .tsx extension is not needed in import
+import { SN } from '../lib/songnodes';
 
 const BASE_URL = import.meta.env.BASE_URL;
 
@@ -11,10 +11,10 @@ export async function fetchTargetTracks(): Promise<UnifiedTrack[]> {
   const rawData = await res.json();
 
   return rawData.map((t: any) => ({
-    id: t.track_id, // UUID from target_tracks table
+    id: t.track_id,
     artist: t.artist,
     title: t.title,
-    mix: null, // target_tracks table doesn't have a mix column currently
+    mix: null, // See ADR-057: target_tracks has no mix column; preserve mix as null
     durationSec: null,
     bpm: null,
     key: null,
@@ -40,12 +40,10 @@ export async function fetchLibraryTracks(): Promise<{ tracks: UnifiedTrack[], so
 export function fromLibraryRow(track: LibraryTrack): UnifiedTrack {
   let bpmVal: number | null = null;
   if (track.bpm != null && !isNaN(track.bpm) && track.bpm > 0) {
-    // Normalise to 1 decimal place
     bpmVal = Math.round(track.bpm * 10) / 10;
   }
 
-  // Use a fallback normalization regex if SN isn't available during testing, but we import SN above
-  // The system requires SN.camelot for standard Camelot formatting
+  // See ADR-057: normalize Camelot keys exclusively through SN.camelot
   const keyVal = track.k ? (SN?.camelot ? SN.camelot(track.k) : null) : null;
 
   return {
@@ -60,7 +58,7 @@ export function fromLibraryRow(track: LibraryTrack): UnifiedTrack {
     genre: track.g,
     label: track.lbl,
     source: 'library-fixture',
-    isTarget: false, // Will be hydrated from local storage or backend targets
+    isTarget: false,
     targetPriority: null,
     tidalUrl: track.tidal
   };

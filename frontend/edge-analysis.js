@@ -1,9 +1,7 @@
-// Quick analysis of node/edge relationship issue
 async function analyzeGraphData() {
   console.log('🔍 Analyzing graph data relationships...');
 
   try {
-    // Fetch nodes and edges separately (same as frontend does)
     const [nodesResponse, edgesResponse] = await Promise.all([
       fetch('http://localhost:8088/api/graph/nodes?limit=500').then(r => r.json()),
       fetch('http://localhost:8088/api/graph/edges?limit=500').then(r => r.json())
@@ -16,11 +14,9 @@ async function analyzeGraphData() {
     console.log(`   Nodes: ${nodes.length}`);
     console.log(`   Edges: ${edges.length}`);
 
-    // Create node ID set
     const nodeIds = new Set(nodes.map(n => n.id));
     console.log(`   Unique node IDs: ${nodeIds.size}`);
 
-    // Analyze edges
     const validEdges = [];
     const invalidEdges = [];
 
@@ -37,7 +33,6 @@ async function analyzeGraphData() {
     console.log(`   Invalid edges (missing nodes): ${invalidEdges.length}`);
     console.log(`   Edge validity rate: ${(validEdges.length / edges.length * 100).toFixed(1)}%`);
 
-    // Analyze which nodes have no edges
     const connectedNodes = new Set();
     validEdges.forEach(edge => {
       connectedNodes.add(edge.source);
@@ -50,7 +45,6 @@ async function analyzeGraphData() {
     console.log(`   Isolated nodes (no edges): ${isolatedNodes.length}`);
     console.log(`   Node connectivity rate: ${(connectedNodes.size / nodes.length * 100).toFixed(1)}%`);
 
-    // Show some example isolated nodes
     if (isolatedNodes.length > 0) {
       console.log(`\n📋 Example isolated nodes:`);
       isolatedNodes.slice(0, 5).forEach((node, i) => {
@@ -58,7 +52,6 @@ async function analyzeGraphData() {
       });
     }
 
-    // Show some example invalid edges
     if (invalidEdges.length > 0) {
       console.log(`\n🔴 Example invalid edges (referencing missing nodes):`);
       invalidEdges.slice(0, 3).forEach((edge, i) => {
@@ -84,7 +77,6 @@ async function analyzeGraphData() {
   }
 }
 
-// Run the analysis
 analyzeGraphData().then(result => {
   if (result) {
     console.log('\n✅ Analysis complete!');

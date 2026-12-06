@@ -19,7 +19,6 @@ describe('MusicServiceSearch', () => {
   });
 
   it('shows detail.message error when one service fails', async () => {
-    // Spotify succeeds, Tidal fails with a 424 message
     vi.mocked(api.get).mockImplementation(async (url) => {
       if (url === '/music-search/spotify') {
         return { data: { tracks: [] } };
@@ -58,31 +57,25 @@ describe('MusicServiceSearch', () => {
     const button = screen.getAllByRole('button', { name: /search/i })[0];
     fireEvent.click(button);
 
-    // After search, we need to clear to see recent chips
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith('/music-search/spotify', expect.objectContaining({ q: 'Mall Grab' }));
     });
 
-    // clear input
     fireEvent.change(input, { target: { value: '' } });
 
-    // Check if the chip is rendered
     await waitFor(() => {
       expect(screen.getByText('Mall Grab')).not.toBeNull();
     });
 
-    // click the chip
     const chip = screen.getByRole('button', { name: 'Mall Grab' });
     fireEvent.click(chip);
 
     await waitFor(() => {
-      // should execute search again
-      expect(api.get).toHaveBeenCalledTimes(4); // 2 from first (both), 2 from second (both)
+      expect(api.get).toHaveBeenCalledTimes(4);
     });
   });
 
   it('clears recent searches when Clear history is clicked', async () => {
-    // Add something to recent by searching
     vi.mocked(api.get).mockImplementation(async (url) => {
       return { data: { tracks: [] } };
     });
@@ -104,7 +97,6 @@ describe('MusicServiceSearch', () => {
       expect(screen.getByText('Dusky')).not.toBeNull();
     });
 
-    // Click clear history
     const clearBtn = screen.getByRole('button', { name: /Clear history/i });
     fireEvent.click(clearBtn);
 

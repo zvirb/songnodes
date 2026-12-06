@@ -19,11 +19,9 @@ import aio_pika
 from aio_pika import Connection, Channel, Exchange
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
 
-# Import UnifiedWorkflow authentication dependencies
 try:
     import sys
     import pathlib
-    # Add UnifiedWorkflow to Python path
     unified_workflow_path = pathlib.Path(__file__).parent.parent.parent / "UnifiedWorkflow" / "app"
     if unified_workflow_path.exists():
         sys.path.insert(0, str(unified_workflow_path))
@@ -32,7 +30,6 @@ try:
     from shared.database.models._models import User
 except ImportError as e:
     logging.warning(f"Could not import UnifiedWorkflow authentication: {e}")
-    # Fallback authentication function
     async def get_current_user_ws(websocket: WebSocket, token: Annotated[str | None, Query()] = None) -> Optional[object]:
         return None
     
@@ -41,11 +38,9 @@ except ImportError as e:
             self.id = "fallback"
             self.email = "fallback@example.com"
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Import secrets manager for unified credential management
 try:
     import sys
     sys.path.insert(0, '/app/common')
@@ -54,7 +49,6 @@ try:
 except ImportError as e:
     logger.error(f"❌ Failed to import secrets_manager: {e}")
     logger.warning("Falling back to environment variables")
-    # Define fallback functions if secrets_manager not available
     def get_redis_config():
         raise NameError("secrets_manager not available")
     def get_rabbitmq_config():
@@ -63,13 +57,11 @@ except ImportError as e:
         logger.warning("validate_secrets not available - skipping validation")
         return True
 
-# Prometheus metrics
 WS_CONNECTIONS = Gauge('websocket_connections', 'Active WebSocket connections')
 WS_MESSAGES = Counter('websocket_messages_total', 'Total WebSocket messages', ['type', 'direction'])
 WS_ERRORS = Counter('websocket_errors_total', 'WebSocket errors', ['error_type'])
 REDIS_OPERATIONS = Counter('redis_operations_total', 'Redis operations', ['operation', 'status'])
 
-# Data Models
 class WebSocketMessage(BaseModel):
     type: str
     data: Dict[str, Any]
@@ -81,8 +73,8 @@ class ConnectionManager:
     
     def __init__(self):
         self.active_connections: Dict[str, WebSocket] = {}
-        self.user_rooms: Dict[str, Set[str]] = {}  # user_id -> set of room_ids
-        self.room_users: Dict[str, Set[str]] = {}  # room_id -> set of user_ids
+        self.user_rooms: Dict[str, Set[str]] = {}
+        self.room_users: Dict[str, Set[str]] = {}
         
     async def connect(self, websocket: WebSocket, user_id: str, room_id: str = "general"):
         """Connect a user to a room"""
@@ -91,7 +83,6 @@ class ConnectionManager:
         connection_id = f"{user_id}_{room_id}_{id(websocket)}"
         self.active_connections[connection_id] = websocket
         
-        # Add user to room
         if user_id not in self.user_rooms:
             self.user_rooms[user_id] = set()
         self.user_rooms[user_id].add(room_id)
@@ -102,7 +93,6 @@ class ConnectionManager:
         
         logger.info(f"User {user_id} connected to room {room_id}")
         
-        # Notify room about new connection
         await self.broadcast_to_room(room_id, {
             "type": "user_joined",
             "data": {"user_id": user_id, "room_id": room_id},
@@ -116,12 +106,10 @@ class ConnectionManager:
         if connection_id in self.active_connections:
             del self.active_connections[connection_id]
             
-            # Extract user and room from connection_id
             parts = connection_id.split('_')
             if len(parts) >= 2:
                 user_id, room_id = parts[0], parts[1]
                 
-                # Remove user from room
                 if room_id in self.room_users and user_id in self.room_users[room_id]:
                     self.room_users[room_id].remove(user_id)
                     if not self.room_users[room_id]:
@@ -134,7 +122,6 @@ class ConnectionManager:
                 
                 logger.info(f"User {user_id} disconnected from room {room_id}")
                 
-                # Notify room about disconnection
                 await self.broadcast_to_room(room_id, {
                     "type": "user_left",
                     "data": {"user_id": user_id, "room_id": room_id},
@@ -192,7 +179,6 @@ class WebSocketService:
     async def startup(self):
         """Initialize connections"""
         logger.info("🚀 Starting WebSocket service initialization...")
-        # Redis connection - use secrets_manager if available
         try:
             redis_config = get_redis_config()
             redis_host = redis_config['host']
@@ -206,7 +192,6 @@ class WebSocketService:
             logger.warning("⚠️ Using fallback Redis config from environment")
 
         try:
-            # Create connection pool for Redis with 2025 best practices
             pool = redis.ConnectionPool(
                 host=redis_host,
                 port=redis_port,
@@ -214,7 +199,6 @@ class WebSocketService:
                 max_connections=50,
                 decode_responses=True
             )
-            # Create Redis client from connection pool
             self.redis_client = redis.Redis(connection_pool=pool)
             ping_result = await self.redis_client.ping()
             if ping_result:
@@ -224,7 +208,6 @@ class WebSocketService:
         except Exception as e:
             logger.error(f"❌ Failed to connect to Redis: {e}")
         
-        # RabbitMQ connection - use secrets_manager if available
         try:
             rabbitmq_config = get_rabbitmq_config()
             rabbitmq_host = rabbitmq_config['host']
@@ -250,7 +233,6 @@ class WebSocketService:
             )
             logger.info("RabbitMQ connection established")
             
-            # Start consuming messages
             asyncio.create_task(self.consume_messages())
             
         except Exception as e:
@@ -268,7 +250,6 @@ class WebSocketService:
         if not self.rabbitmq_channel or not self.exchange:
             return
         
-        # Declare queue for WebSocket events
         queue = await self.rabbitmq_channel.declare_queue(
             "websocket_events", auto_delete=True
         )
@@ -294,7 +275,6 @@ class WebSocketService:
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
         
-        # Determine which room to broadcast to based on routing key
         if routing_key.startswith("scraper."):
             await self.manager.broadcast_to_room("scraper_updates", message)
         elif routing_key.startswith("graph."):
@@ -302,16 +282,12 @@ class WebSocketService:
         elif routing_key.startswith("data."):
             await self.manager.broadcast_to_room("data_updates", message)
         else:
-            # Broadcast to general room for unknown events
             await self.manager.broadcast_to_room("general", message)
 
-# Global service instance
 websocket_service = WebSocketService()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
-    # Validate secrets on startup
     try:
         if not validate_secrets():
             logger.error("❌ Required secrets missing - service may not function correctly")
@@ -327,10 +303,8 @@ async def lifespan(app: FastAPI):
         traceback.print_exc()
 
     yield
-    # Shutdown
     await websocket_service.shutdown()
 
-# Create FastAPI app
 app = FastAPI(
     title="SongNodes WebSocket API",
     description="Real-time WebSocket API for music data visualization",
@@ -338,7 +312,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware - configurable for security
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:3006').split(',')
 app.add_middleware(
     CORSMiddleware,
@@ -348,9 +321,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# =============================================================================
-# Container-Aware Memory Monitoring
-# =============================================================================
 
 def get_container_memory_usage() -> float:
     """
@@ -366,7 +336,6 @@ def get_container_memory_usage() -> float:
     from pathlib import Path
 
     try:
-        # Try cgroup v2 first (newer Docker versions)
         memory_current = Path("/sys/fs/cgroup/memory.current")
         memory_max = Path("/sys/fs/cgroup/memory.max")
 
@@ -380,7 +349,6 @@ def get_container_memory_usage() -> float:
         pass
 
     try:
-        # Fall back to cgroup v1 (older Docker versions)
         usage_file = Path("/sys/fs/cgroup/memory/memory.usage_in_bytes")
         limit_file = Path("/sys/fs/cgroup/memory/memory.limit_in_bytes")
 
@@ -388,14 +356,12 @@ def get_container_memory_usage() -> float:
             current = int(usage_file.read_text().strip())
             limit = int(limit_file.read_text().strip())
 
-            # Sanity check: limit shouldn't be absurdly high
-            # (some systems report very large limits for "unlimited")
-            if limit < (1024 ** 4):  # Less than 1TB = reasonable limit
+            # See ADR-043: ignore cgroup v1 unlimited sentinel values (>= 1 TiB)
+            if limit < (1024 ** 4):
                 return (current / limit) * 100
     except (FileNotFoundError, ValueError, PermissionError):
         pass
 
-    # Not in container or cgroup unavailable, fall back to host memory
     import psutil
     return psutil.virtual_memory().percent
 
@@ -414,7 +380,6 @@ async def health_check():
     Raises 503 Service Unavailable if resource thresholds exceeded.
     """
     try:
-        # Check container memory (cgroup-aware)
         memory_percent = get_container_memory_usage()
         if memory_percent > 85:
             raise HTTPException(
@@ -422,16 +387,13 @@ async def health_check():
                 detail=f"Memory usage critical: {memory_percent:.1f}% (threshold: 85%)"
             )
 
-        # Check Redis status
         redis_status = "connected" if websocket_service.redis_client else "disconnected"
         rabbitmq_status = "connected" if websocket_service.rabbitmq_connection else "disconnected"
 
-        # Check if UnifiedWorkflow authentication is available
         auth_status = "enabled" if 'get_current_user_ws' in globals() else "fallback"
 
-        # Check WebSocket connection count (warn if approaching limit)
         ws_connections = len(websocket_service.manager.active_connections)
-        ws_max_connections = 1000  # From CLAUDE.md memory leak prevention
+        ws_max_connections = 1000  # See ADR-043: cap tracked WebSocket connections at 1000
         ws_usage = ws_connections / ws_max_connections
 
         return {
@@ -469,7 +431,6 @@ async def health_check():
             }
         }
     except HTTPException:
-        # Re-raise 503 errors
         raise
     except Exception as e:
         logger.error(f"Health check failed: {e}")
@@ -496,7 +457,6 @@ async def get_stats():
 @app.get("/metrics")
 async def metrics():
     """Prometheus metrics endpoint"""
-    # Update connection count
     WS_CONNECTIONS.set(len(websocket_service.manager.active_connections))
 
     from fastapi.responses import Response
@@ -511,7 +471,6 @@ async def public_websocket_endpoint(websocket: WebSocket):
     connection_id = await websocket_service.manager.connect(websocket, user_id, room_id)
     
     try:
-        # Send welcome message
         welcome_message = {
             "type": "welcome",
             "data": {
@@ -525,7 +484,6 @@ async def public_websocket_endpoint(websocket: WebSocket):
         }
         await websocket.send_text(json.dumps(welcome_message))
         
-        # Listen for messages
         while True:
             data = await websocket.receive_text()
             try:
@@ -534,7 +492,6 @@ async def public_websocket_endpoint(websocket: WebSocket):
                 message.user_id = user_id
                 message.timestamp = datetime.now(timezone.utc)
                 
-                # Handle different message types
                 await websocket_service.handle_message(message, connection_id)
                 
             except ValidationError as e:
@@ -560,23 +517,19 @@ async def websocket_endpoint(
 ):
     """Main WebSocket endpoint with JWT authentication"""
     
-    # Authenticate user via JWT
     try:
         current_user = await get_current_user_ws(websocket, token)
         
-        # Validate user_id matches authenticated user
         if current_user and str(current_user.id) != user_id:
             logger.error(f"User ID mismatch: authenticated={current_user.id}, requested={user_id}")
             await websocket.close(code=1008, reason="Unauthorized: User ID mismatch")
             return
         
-        # If no authenticated user but user_id provided, deny access
         if not current_user and user_id != "anonymous":
             logger.error(f"Authentication required for user_id: {user_id}")
             await websocket.close(code=1008, reason="Authentication required")
             return
             
-        # Use authenticated user ID if available, otherwise use provided user_id for anonymous access
         authenticated_user_id = str(current_user.id) if current_user else user_id
         
         logger.info(f"WebSocket connection authenticated for user: {authenticated_user_id}")
@@ -589,7 +542,6 @@ async def websocket_endpoint(
     connection_id = await websocket_service.manager.connect(websocket, authenticated_user_id, room_id)
     
     try:
-        # Send welcome message
         welcome_message = {
             "type": "welcome",
             "data": {
@@ -603,7 +555,6 @@ async def websocket_endpoint(
         }
         await websocket.send_text(json.dumps(welcome_message))
         
-        # Listen for messages
         while True:
             data = await websocket.receive_text()
             try:
@@ -635,7 +586,6 @@ async def websocket_endpoint(
 async def handle_websocket_message(message: WebSocketMessage, room_id: str):
     """Handle incoming WebSocket messages"""
     if message.type == "chat":
-        # Broadcast chat message to room
         broadcast_message = {
             "type": "chat",
             "data": {
@@ -648,7 +598,6 @@ async def handle_websocket_message(message: WebSocketMessage, room_id: str):
         await websocket_service.manager.broadcast_to_room(room_id, broadcast_message)
 
     elif message.type == "graph_interaction":
-        # Handle graph visualization interactions
         broadcast_message = {
             "type": "graph_interaction",
             "data": {
@@ -662,12 +611,10 @@ async def handle_websocket_message(message: WebSocketMessage, room_id: str):
         await websocket_service.manager.broadcast_to_room("graph_updates", broadcast_message)
 
     elif message.type == "subscribe":
-        # Handle subscription requests
         channel = message.data.get("channel", "general")
         await handle_subscription_request(message, room_id, channel)
 
     elif message.type == "graph_node_update":
-        # Handle node position/property updates
         broadcast_message = {
             "type": "graph_node_update",
             "data": {
@@ -681,7 +628,6 @@ async def handle_websocket_message(message: WebSocketMessage, room_id: str):
         await websocket_service.manager.broadcast_to_room("graph_updates", broadcast_message)
 
     elif message.type == "graph_edge_update":
-        # Handle edge updates
         broadcast_message = {
             "type": "graph_edge_update",
             "data": {
@@ -694,7 +640,6 @@ async def handle_websocket_message(message: WebSocketMessage, room_id: str):
         await websocket_service.manager.broadcast_to_room("graph_updates", broadcast_message)
 
     elif message.type == "scraper_control":
-        # Handle scraper control messages
         if websocket_service.rabbitmq_channel and websocket_service.exchange:
             control_message = {
                 "user_id": message.user_id,
@@ -708,7 +653,6 @@ async def handle_websocket_message(message: WebSocketMessage, room_id: str):
                 routing_key="scraper.control"
             )
 
-    # Store message in Redis for message history
     if websocket_service.redis_client:
         try:
             message_key = f"ws_messages:{room_id}"
@@ -721,7 +665,6 @@ async def handle_websocket_message(message: WebSocketMessage, room_id: str):
             await websocket_service.redis_client.lpush(
                 message_key, json.dumps(message_data)
             )
-            # Keep only last 1000 messages
             await websocket_service.redis_client.ltrim(message_key, 0, 999)
         except Exception as e:
             logger.error(f"Failed to store message in Redis: {e}")
@@ -731,7 +674,6 @@ async def handle_subscription_request(message: WebSocketMessage, room_id: str, c
     user_id = message.user_id
 
     if channel == "graph_updates":
-        # Subscribe user to graph updates room
         await websocket_service.manager.broadcast_to_room("graph_updates", {
             "type": "subscription_confirmed",
             "data": {
@@ -742,13 +684,11 @@ async def handle_subscription_request(message: WebSocketMessage, room_id: str, c
             "timestamp": datetime.now(timezone.utc).isoformat()
         })
 
-        # Send initial graph data if requested
         node_ids = message.data.get("nodeIds", [])
         if node_ids:
             await send_graph_snapshot(user_id, node_ids)
 
     elif channel == "live_data":
-        # Subscribe to live scraper data
         await websocket_service.manager.broadcast_to_room("data_updates", {
             "type": "subscription_confirmed",
             "data": {
@@ -762,13 +702,11 @@ async def handle_subscription_request(message: WebSocketMessage, room_id: str, c
 async def send_graph_snapshot(user_id: str, node_ids: list = None):
     """Send current graph state to a specific user"""
     try:
-        # This would typically fetch from your graph database
-        # For now, send a simulated response
         snapshot = {
             "type": "graph_snapshot",
             "data": {
-                "nodes": [],  # Fetch from database
-                "edges": [],  # Fetch from database
+                "nodes": [],
+                "edges": [],
                 "metadata": {
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                     "node_count": 0,
@@ -842,8 +780,6 @@ async def broadcast_nodes_removed(node_ids: list):
 async def broadcast_message(
     room_id: str, 
     message: WebSocketMessage,
-    # Note: For HTTP endpoints, would need full get_current_user implementation
-    # For now, this endpoint requires manual authentication
 ):
     """HTTP endpoint to broadcast messages to a room
     

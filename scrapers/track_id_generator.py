@@ -28,13 +28,10 @@ def normalize_string(text: str) -> str:
     if not text:
         return ""
 
-    # Lowercase
     text = text.lower()
 
-    # Remove punctuation and special characters (keep spaces)
     text = re.sub(r'[^\w\s]', '', text)
 
-    # Normalize whitespace
     text = re.sub(r'\s+', ' ', text).strip()
 
     return text
@@ -53,7 +50,6 @@ def extract_remix_type(track_name: str) -> Optional[str]:
         "Strobe (VIP Mix)" → "vip"
         "Strobe" → None (original)
     """
-    # Pattern mapping: regex → standardized type
     remix_patterns = {
         r'\(.*?original\s+mix\)': 'original',
         r'\(.*?extended\s+mix\)': 'extended',
@@ -75,7 +71,7 @@ def extract_remix_type(track_name: str) -> Optional[str]:
         if re.search(pattern, track_lower):
             return remix_type
 
-    return None  # Original version
+    return None
 
 
 def generate_track_id(
@@ -115,44 +111,37 @@ def generate_track_id(
         >>> generate_track_id("Strobe", "deadmau5")  # Case insensitive
         'a1b2c3d4e5f6g7h8'  # Same as above
     """
-    # Normalize all components
     norm_title = normalize_string(title)
     norm_artist = normalize_string(primary_artist)
 
-    # Handle featured artists (sorted for consistency)
+    # See ADR-086: sort featured and remixer lists for deterministic cross-source SHA-256 track IDs
     featured_str = ""
     if featured_artists:
         norm_featured = sorted([normalize_string(a) for a in featured_artists if a])
         if norm_featured:
             featured_str = f"feat_{' '.join(norm_featured)}"
 
-    # Handle remixers (sorted for consistency)
     remixer_str = ""
     if is_remix and remixer_artists:
         norm_remixers = sorted([normalize_string(a) for a in remixer_artists if a])
         if norm_remixers:
             remixer_str = f"remix_{' '.join(norm_remixers)}"
 
-    # Build ID string components
     components = [norm_artist, norm_title]
 
     if featured_str:
         components.append(featured_str)
 
-    # Add remix type or remixer to distinguish versions
     if remix_type:
         components.append(f"type_{remix_type}")
     elif remixer_str:
         components.append(remixer_str)
 
-    # Add mashup flag
     if is_mashup:
         components.append("mashup")
 
-    # Join with :: separator
     id_string = "::".join(components)
 
-    # Generate stable hash (first 16 chars of SHA-256)
     hash_object = hashlib.sha256(id_string.encode('utf-8'))
     track_id = hash_object.hexdigest()[:16]
 
@@ -177,10 +166,8 @@ def generate_track_id_from_parsed(parsed_track: Dict) -> str:
     Returns:
         16-character track ID
     """
-    # Extract primary artist (use first if multiple)
     primary_artist = parsed_track.get('primary_artists', [''])[0] if parsed_track.get('primary_artists') else ''
 
-    # Auto-detect remix type from track name if not provided
     track_name = parsed_track.get('track_name', '')
     remix_type = extract_remix_type(track_name)
 
@@ -225,15 +212,12 @@ def are_same_track_different_version(
     norm_artist_1 = normalize_string(artist_1)
     norm_artist_2 = normalize_string(artist_2)
 
-    # Same title and artist?
     if norm_title_1 == norm_title_2 and norm_artist_1 == norm_artist_2:
-        # Different remix types?
         return remix_type_1 != remix_type_2
 
     return False
 
 
-# Utility function for bulk ID generation
 def generate_track_ids_batch(tracks: List[Dict]) -> List[Dict]:
     """
     Generate track IDs for a batch of tracks.
@@ -263,17 +247,15 @@ def generate_track_ids_batch(tracks: List[Dict]) -> List[Dict]:
 
 
 if __name__ == "__main__":
-    # Test cases
     logging.basicConfig(level=logging.DEBUG)
 
     print("=" * 60)
     print("TRACK ID GENERATION TESTS")
     print("=" * 60)
 
-    # Test 1: Same track, different sources
     id1 = generate_track_id("Strobe", "Deadmau5")
-    id2 = generate_track_id("Strobe", "deadmau5")  # Different case
-    id3 = generate_track_id("Strobe", "Deadmau5")  # Exact duplicate
+    id2 = generate_track_id("Strobe", "deadmau5")
+    id3 = generate_track_id("Strobe", "Deadmau5")
 
     print("\n1. SAME TRACK, DIFFERENT SOURCES:")
     print(f"   'Strobe' by 'Deadmau5': {id1}")
@@ -281,7 +263,6 @@ if __name__ == "__main__":
     print(f"   'Strobe' by 'Deadmau5': {id3}")
     print(f"   All match: {id1 == id2 == id3}")
 
-    # Test 2: Different remixes
     id_original = generate_track_id("Strobe", "Deadmau5", remix_type=None)
     id_extended = generate_track_id("Strobe", "Deadmau5", remix_type="extended")
     id_radio = generate_track_id("Strobe", "Deadmau5", remix_type="radio")
@@ -292,7 +273,6 @@ if __name__ == "__main__":
     print(f"   Radio:    {id_radio}")
     print(f"   All different: {len({id_original, id_extended, id_radio}) == 3}")
 
-    # Test 3: Remixer attribution
     id_orig = generate_track_id("Strobe", "Deadmau5")
     id_remix = generate_track_id("Strobe", "Deadmau5",
                                   remixer_artists=["Chris Lake"],
@@ -303,7 +283,6 @@ if __name__ == "__main__":
     print(f"   Chris Lake Remix:  {id_remix}")
     print(f"   Different: {id_orig != id_remix}")
 
-    # Test 4: Featured artists
     id_solo = generate_track_id("Don't You Worry Child", "Swedish House Mafia")
     id_feat = generate_track_id("Don't You Worry Child", "Swedish House Mafia",
                                  featured_artists=["John Martin"])
@@ -313,7 +292,6 @@ if __name__ == "__main__":
     print(f"   feat.:    {id_feat}")
     print(f"   Different: {id_solo != id_feat}")
 
-    # Test 5: Version detection
     same_version = are_same_track_different_version(
         "Strobe", "Deadmau5", None,
         "Strobe", "Deadmau5", "extended"

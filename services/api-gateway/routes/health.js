@@ -4,7 +4,6 @@ const logger = require('../utils/logger');
 
 const router = express.Router();
 
-// Basic health check
 router.get('/', async (req, res) => {
   const healthStatus = {
     status: 'healthy',
@@ -18,7 +17,6 @@ router.get('/', async (req, res) => {
   res.json(healthStatus);
 });
 
-// Detailed health check
 router.get('/detailed', async (req, res) => {
   const checks = {
     api_gateway: { status: 'healthy', responseTime: 0 },
@@ -30,7 +28,6 @@ router.get('/detailed', async (req, res) => {
   const redisStart = Date.now();
 
   try {
-    // Check Redis connection
     await redisClient.ping();
     checks.redis = {
       status: 'healthy',
@@ -44,7 +41,6 @@ router.get('/detailed', async (req, res) => {
     };
   }
 
-  // Check downstream services
   const services = [
     { name: 'rest-api', url: 'http://rest-api:8082/health' },
     { name: 'websocket-api', url: 'http://websocket-api:8083/health' }
@@ -75,7 +71,6 @@ router.get('/detailed', async (req, res) => {
 
   checks.api_gateway.responseTime = Date.now() - startTime;
 
-  // Determine overall status
   const overallStatus = Object.values(checks).every(check => 
     typeof check.status === 'string' ? check.status === 'healthy' : 
     Object.values(check).every(subCheck => subCheck.status === 'healthy')
@@ -94,10 +89,8 @@ router.get('/detailed', async (req, res) => {
   res.status(statusCode).json(healthResponse);
 });
 
-// Readiness check (for Kubernetes)
 router.get('/ready', async (req, res) => {
   try {
-    // Check if Redis is available
     await redisClient.ping();
     
     res.json({
@@ -113,7 +106,6 @@ router.get('/ready', async (req, res) => {
   }
 });
 
-// Liveness check (for Kubernetes)
 router.get('/live', (req, res) => {
   res.json({
     status: 'alive',
@@ -122,7 +114,6 @@ router.get('/live', (req, res) => {
   });
 });
 
-// Metrics endpoint
 router.get('/metrics', async (req, res) => {
   try {
     const metrics = {
@@ -141,7 +132,6 @@ router.get('/metrics', async (req, res) => {
       architecture: process.arch
     };
 
-    // Add Redis metrics if available
     try {
       const redisInfo = await redisClient.info();
       metrics.redis = {

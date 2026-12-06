@@ -20,7 +20,6 @@ import argparse
 from typing import Optional, Dict, Any, List
 from datetime import datetime
 
-# Add common directory to path for secrets manager
 sys.path.insert(0, '/app/common')
 try:
     from secrets_manager import get_database_config
@@ -28,7 +27,6 @@ try:
 except ImportError:
     SECRETS_AVAILABLE = False
 
-# Configure logging
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -112,12 +110,11 @@ class UnknownArtistEnricher:
             Enrichment result dict or None if failed
         """
         try:
-            # Call enrichment service
             payload = {
                 "track_id": track_id,
                 "artist_name": artist_hint,
                 "track_title": track_title,
-                "priority": 10,  # High priority for manual enrichment
+                "priority": 10,
                 "force_refresh": False
             }
 
@@ -158,24 +155,19 @@ class UnknownArtistEnricher:
         try:
             metadata = enrichment_result.get('metadata_acquired', {})
 
-            # Extract artist name from Spotify ID or other sources
-            # The enrichment service should have found the artist
             if 'artist_name' not in metadata and 'spotify_id' not in metadata:
                 logger.warning(f"No artist found for track {track_id}")
                 return False
 
-            # Build update fields
             set_clauses = []
             params = []
             param_num = 1
 
-            # Update artist_name if found
             if 'artist_name' in metadata and metadata['artist_name']:
                 set_clauses.append(f"artist_name = ${param_num}")
                 params.append(metadata['artist_name'])
                 param_num += 1
 
-            # Update other metadata fields
             if 'spotify_id' in metadata and metadata['spotify_id']:
                 set_clauses.append(f"spotify_id = ${param_num}")
                 params.append(metadata['spotify_id'])
@@ -205,10 +197,8 @@ class UnknownArtistEnricher:
                 logger.warning(f"No metadata to update for track {track_id}")
                 return False
 
-            # Add updated_at timestamp
             set_clauses.append("updated_at = NOW()")
 
-            # Execute update
             query = f"""
                 UPDATE silver_enriched_tracks
                 SET {', '.join(set_clauses)}
@@ -253,7 +243,6 @@ class UnknownArtistEnricher:
 
         try:
             async with self.pool.acquire() as conn:
-                # Query Unknown Artist tracks
                 query = """
                     SELECT id, track_title, artist_name
                     FROM silver_enriched_tracks
@@ -275,7 +264,6 @@ class UnknownArtistEnricher:
                     logger.warning("No Unknown Artist tracks found!")
                     return
 
-                # Process tracks
                 for idx, track in enumerate(tracks, 1):
                     track_id = str(track['id'])
                     track_title = track['track_title']
@@ -284,7 +272,6 @@ class UnknownArtistEnricher:
 
                     self.stats['tracks_processed'] += 1
 
-                    # Enrich track
                     self.stats['enrichments_attempted'] += 1
                     result = await self.enrich_track(track_id, track_title)
 
@@ -302,24 +289,21 @@ class UnknownArtistEnricher:
                     else:
                         self.stats['enrichments_failed'] += 1
 
-                    # Update Silver layer if enrichment found artist
                     if status in ['completed', 'partial']:
                         async with conn.transaction():
                             if await self.update_track_metadata(conn, track_id, result):
                                 self.stats['tracks_updated'] += 1
 
-                    # Rate limiting
                     if idx % 10 == 0:
                         logger.info(
                             f"Progress: {idx}/{total_tracks} tracks, "
                             f"{self.stats['tracks_updated']} updated"
                         )
-                        await asyncio.sleep(2)  # Respect rate limits
+                        await asyncio.sleep(2)
 
         finally:
             await self.close()
 
-        # Report statistics
         duration = (datetime.now() - start_time).total_seconds()
 
         logger.info("="*80)
@@ -359,7 +343,6 @@ async def main():
     try:
         stats = await enricher.run(limit=args.limit)
 
-        # Exit with error code if there were errors
         if stats['errors'] > 0:
             logger.error(f"Enrichment completed with {stats['errors']} errors")
             sys.exit(1)

@@ -151,7 +151,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       }
     >
       <div className="ai-assistant-modal">
-        {/* Availability Gatekeeping Prompt */}
         {checkingAvailability ? (
           <LoadingPanel message="Checking AI API key status..." rows={2} />
         ) : !availability?.available ? (
@@ -180,7 +179,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
           </div>
         ) : (
           <>
-            {/* Track Comparison Header */}
             <div className="ai-assistant-modal__track-comparison">
               <div className="ai-assistant-modal__track-card">
                 <span className="ai-assistant-modal__track-role">Source Track (Deck A)</span>
@@ -217,7 +215,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               </div>
             </div>
 
-            {/* Provider and Controls */}
             <div className="ai-assistant-modal__provider-bar">
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Bot size={16} aria-hidden="true" style={{ color: 'var(--brand)' }} />
@@ -232,7 +229,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               />
             </div>
 
-            {/* Custom Instructions Field */}
             <div className="sn-field">
               <label htmlFor="ai-custom-instructions" className="label">
                 Custom Mixing Focus or Cue Notes (Optional)
@@ -247,7 +243,6 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               />
             </div>
 
-            {/* Tabs for Analysis and History */}
             <Tabs
               label="AI Views"
               idBase="ai-modal"

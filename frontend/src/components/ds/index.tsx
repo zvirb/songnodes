@@ -1,13 +1,3 @@
-/**
- * Centralized React design-system component bridge for SongNodes.
- *
- * Provides standard, accessible primitives (buttons, badges/pills, inputs,
- * dialogs, cards, typography, tabs, overflow menus, toast notifications,
- * empty/error/loading panels).
- *
- * Markup follows design-system/components specs and classes (`sn-*`).
- * Styling binds strictly to tokens.css and bundle.css without inline style overrides.
- */
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { MoreHorizontal, CircleCheck, X, Trash2, AlertTriangle, Search, Lock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -18,9 +8,6 @@ const ICON = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const;
 
 export type ModuleKey = 'graph' | 'library' | 'sets' | 'paths' | 'harmony' | 'sources' | 'pipeline' | 'services';
 
-/* ------------------------------------------------------------------ */
-/* Button                                                             */
-/* ------------------------------------------------------------------ */
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   kind?: 'primary' | 'secondary' | 'quiet' | 'module' | 'danger' | 'danger-quiet';
@@ -145,9 +132,6 @@ export const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(({
 });
 TextLink.displayName = 'TextLink';
 
-/* ------------------------------------------------------------------ */
-/* Badges & Status Pills                                              */
-/* ------------------------------------------------------------------ */
 
 export type CompatLevelDS = 'perfect' | 'compatible' | 'possible' | 'clash' | 'unknown';
 
@@ -157,7 +141,6 @@ export interface CompatibilityBadgeProps extends React.HTMLAttributes<HTMLSpanEl
   outline?: boolean;
 }
 
-/** Glyph (● ◐ ○ ✕ ?) comes from CSS via data-compat; words carry verdict. */
 export const CompatibilityBadge = React.forwardRef<HTMLSpanElement, CompatibilityBadgeProps>(({
   level,
   label,
@@ -270,9 +253,6 @@ export const KeyBadge = React.forwardRef<HTMLSpanElement, KeyBadgeProps>(({
 });
 KeyBadge.displayName = 'KeyBadge';
 
-/* ------------------------------------------------------------------ */
-/* SegmentedControl (WAI-ARIA radio group)                            */
-/* ------------------------------------------------------------------ */
 
 export interface SegOption<V extends string> {
   value: V;
@@ -381,9 +361,6 @@ export function SegmentedControl<V extends string>({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Inputs (TextField, SearchField, SelectField, Checkbox)             */
-/* ------------------------------------------------------------------ */
 
 export interface TextFieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   label: string;
@@ -775,9 +752,6 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({
 });
 Switch.displayName = 'Switch';
 
-/* ------------------------------------------------------------------ */
-/* Typography & Section Headings                                      */
-/* ------------------------------------------------------------------ */
 
 export interface TitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
   lead?: string;
@@ -865,9 +839,6 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(({
 });
 Text.displayName = 'Text';
 
-/* ------------------------------------------------------------------ */
-/* Cards                                                              */
-/* ------------------------------------------------------------------ */
 
 export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   variant?: 'neutral' | 'tonal' | 'media' | 'list' | 'link';
@@ -933,9 +904,6 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(({
 });
 Card.displayName = 'Card';
 
-/* ------------------------------------------------------------------ */
-/* Tabs (WAI-ARIA tabs, automatic activation)                          */
-/* ------------------------------------------------------------------ */
 
 export interface TabsProps<T extends string> extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange'> {
   label: string;
@@ -1053,9 +1021,6 @@ export const TabPanel = React.forwardRef<HTMLDivElement, TabPanelProps>(({
 });
 TabPanel.displayName = 'TabPanel';
 
-/* ------------------------------------------------------------------ */
-/* OverflowMenu (WAI-ARIA menu button)                                */
-/* ------------------------------------------------------------------ */
 
 export interface OverflowItem {
   id: string;
@@ -1237,9 +1202,6 @@ export const OverflowMenu = React.forwardRef<HTMLDivElement, OverflowMenuProps>(
 });
 OverflowMenu.displayName = 'OverflowMenu';
 
-/* ------------------------------------------------------------------ */
-/* ConfirmDialog & Dialog (APG alertdialog / native <dialog>)         */
-/* ------------------------------------------------------------------ */
 
 export interface ConfirmDialogProps extends React.DialogHTMLAttributes<HTMLDialogElement> {
   open: boolean;
@@ -1415,15 +1377,11 @@ export const Dialog = React.forwardRef<HTMLDialogElement, DialogProps>(({
 });
 Dialog.displayName = 'Dialog';
 
-/* ------------------------------------------------------------------ */
-/* Toast: one region, one visible, queue of 3, 4 s (8 s with action)  */
-/* ------------------------------------------------------------------ */
 
 interface ToastMsg { id: number; text: React.ReactNode; action?: { label: string; onClick: () => void } }
 const TOAST_EVENT = 'sn-toast';
 let toastSeq = 0;
 
-/** Show a short past-tense confirmation ("Queue cleared: 42 tasks"). Never for errors that need action. */
 export function showToast(text: React.ReactNode, action?: ToastMsg['action']) {
   window.dispatchEvent(new CustomEvent<ToastMsg>(TOAST_EVENT, { detail: { id: ++toastSeq, text, action } }));
 }
@@ -1495,9 +1453,6 @@ export const ToastRegion = React.forwardRef<HTMLDivElement, React.HTMLAttributes
 });
 ToastRegion.displayName = 'ToastRegion';
 
-/* ------------------------------------------------------------------ */
-/* Empty / error / loading panels                                     */
-/* ------------------------------------------------------------------ */
 
 export interface EmptyPanelProps extends React.HTMLAttributes<HTMLDivElement> {
   icon: LucideIcon;
@@ -1581,7 +1536,6 @@ export interface LoadingPanelProps extends React.HTMLAttributes<HTMLDivElement> 
   rows?: number;
 }
 
-/** Skeleton rows plus a status line; message shows after 1 s (data-slow). */
 export const LoadingPanel = React.forwardRef<HTMLDivElement, LoadingPanelProps>(({
   message,
   rows = 6,
@@ -1614,9 +1568,6 @@ export const LoadingPanel = React.forwardRef<HTMLDivElement, LoadingPanelProps>(
 });
 LoadingPanel.displayName = 'LoadingPanel';
 
-/* ------------------------------------------------------------------ */
-/* Domain Atoms: TrackEnergy & KeyCompat                              */
-/* ------------------------------------------------------------------ */
 
 export interface TrackEnergyProps extends React.HTMLAttributes<HTMLSpanElement> {
   energy?: number | null;
@@ -1655,7 +1606,6 @@ export interface KeyCompatProps extends React.HTMLAttributes<HTMLSpanElement> {
   outline?: boolean;
 }
 
-/** Verdict for a key move: SN.compat on two Camelot codes; unknown when either is missing. */
 export const KeyCompat = React.forwardRef<HTMLSpanElement, KeyCompatProps>(({
   from,
   to,

@@ -63,9 +63,6 @@ def duo_env(monkeypatch):
     }
 
 
-# ============================================================================
-# Password Hashing and Verification Unit Tests
-# ============================================================================
 
 def test_password_hashing_and_verification():
     raw_pw = "UltraSecurePassword2026!"
@@ -104,13 +101,11 @@ def test_verify_user_credentials_env(duo_env, monkeypatch):
     assert verify_user_credentials("dj_test", "wrong_password") is False
     assert verify_user_credentials("unknown_user", "correct_horse_battery_staple") is False
 
-    # Test with password hash
     pw_hash = hash_password("hashed_secret")
     monkeypatch.setenv("AUTH_PASSWORD_HASH", pw_hash)
     assert verify_user_credentials("dj_test", "hashed_secret") is True
     assert verify_user_credentials("dj_test", "wrong_secret") is False
 
-    # Test with AUTH_USERS JSON mapping
     users_dict = {
         "alice": "alice_secret",
         "bob": hash_password("bob_secret"),
@@ -122,9 +117,6 @@ def test_verify_user_credentials_env(duo_env, monkeypatch):
     assert verify_user_credentials("bob", "wrong") is False
 
 
-# ============================================================================
-# Session Token Unit Tests
-# ============================================================================
 
 def test_create_and_verify_session_token(duo_env):
     user_info = {
@@ -148,9 +140,6 @@ def test_verify_session_token_expired(duo_env):
         verify_session_token(token, secret_key="test-secret")
 
 
-# ============================================================================
-# POST /api/v1/auth/login Endpoint Tests
-# ============================================================================
 
 def test_login_success(client, duo_env):
     response = client.post(
@@ -163,7 +152,6 @@ def test_login_success(client, duo_env):
     assert "session_id" in data
     assert len(data["session_id"]) > 10
 
-    # Validate generated Duo OIDC authorization URL structure
     parsed = urllib.parse.urlparse(data["duo_auth_url"])
     assert parsed.scheme == "https"
     assert parsed.netloc == "api-test.duosecurity.com"
@@ -193,13 +181,9 @@ def test_login_missing_fields(client, duo_env):
     assert response.status_code == 422
 
 
-# ============================================================================
-# GET /api/v1/auth/duo/callback Endpoint Tests
-# ============================================================================
 
 @patch("routers.user_auth.httpx.AsyncClient.post", new_callable=AsyncMock)
 def test_duo_callback_success(mock_post, client, duo_env):
-    # Step 1: Perform login to generate state and nonce
     login_resp = client.post(
         "/api/v1/auth/login",
         json={"username": "dj_test", "password": "correct_horse_battery_staple"},
@@ -210,7 +194,6 @@ def test_duo_callback_success(mock_post, client, duo_env):
     state = query["state"][0]
     nonce = query["nonce"][0]
 
-    # Create Duo mock id_token with matching nonce
     id_token_payload = {
         "sub": "dj_test",
         "preferred_username": "dj_test",
@@ -227,7 +210,6 @@ def test_duo_callback_success(mock_post, client, duo_env):
         algorithm="HS256",
     )
 
-    # Mock Duo token endpoint
     mock_post.return_value = httpx.Response(
         status_code=200,
         json={
@@ -238,7 +220,6 @@ def test_duo_callback_success(mock_post, client, duo_env):
         },
     )
 
-    # Step 2: Call callback endpoint with authorization code and state
     callback_resp = client.get(
         "/api/v1/auth/duo/callback",
         params={"state": state, "code": "valid_duo_auth_code_xyz"},
@@ -250,7 +231,6 @@ def test_duo_callback_success(mock_post, client, duo_env):
     assert callback_data["user"]["username"] == "dj_test"
     assert callback_data["user"]["auth_method"] == "duo_universal_prompt"
 
-    # Verify HTTP-only session cookie is set
     assert COOKIE_NAME in callback_resp.cookies
     session_cookie = callback_resp.cookies[COOKIE_NAME]
     payload = verify_session_token(session_cookie, secret_key=duo_env["jwt_secret"])
@@ -330,7 +310,6 @@ def test_duo_callback_nonce_mismatch(mock_post, client, duo_env):
     query = urllib.parse.parse_qs(urllib.parse.urlparse(login_resp.json()["duo_auth_url"]).query)
     state = query["state"][0]
 
-    # Token with wrong nonce
     mock_id_token = jwt.encode(
         {"sub": "dj_test", "nonce": "completely_wrong_nonce", "exp": int(time.time()) + 300},
         duo_env["client_secret"],
@@ -366,9 +345,6 @@ def test_duo_callback_token_endpoint_failure(mock_post, client, duo_env):
     assert "Duo token exchange failed" in resp.json()["detail"]
 
 
-# ============================================================================
-# GET /api/v1/auth/me Endpoint Tests
-# ============================================================================
 
 def test_me_cloudflare_access_header(client):
     response = client.get(
@@ -431,9 +407,6 @@ def test_me_invalid_session_cookie(client, duo_env):
     assert "Invalid session token" in response.json()["detail"]
 
 
-# ============================================================================
-# POST /api/v1/auth/logout Endpoint Tests
-# ============================================================================
 
 def test_logout(client, duo_env):
     session_token = create_session_token(
@@ -446,7 +419,6 @@ def test_logout(client, duo_env):
     assert response.status_code == 200
     assert response.json()["authenticated"] is False
 
-    # Check response set-cookie header deletes the cookie (Max-Age=0 or expires in past)
     set_cookie_header = response.headers.get("set-cookie", "")
     assert COOKIE_NAME in set_cookie_header
     assert 'max-age=0' in set_cookie_header.lower() or 'expires=' in set_cookie_header.lower()

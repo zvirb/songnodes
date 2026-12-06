@@ -11,7 +11,6 @@ class Logger {
       debug: 3
     };
     
-    // Ensure logs directory exists
     this.logDir = path.join(__dirname, '../logs');
     if (!fs.existsSync(this.logDir)) {
       fs.mkdirSync(this.logDir, { recursive: true });
@@ -51,10 +50,8 @@ class Logger {
 
     const formattedMessage = this.formatMessage(level, message, data);
     
-    // Always write to console
     console[level === 'debug' ? 'log' : level](formattedMessage);
     
-    // Write to file in production
     if (process.env.NODE_ENV === 'production') {
       this.writeToFile(level, formattedMessage);
     }
@@ -76,7 +73,6 @@ class Logger {
     this.log('debug', message, data);
   }
 
-  // Security audit logging
   audit(action, user, details = {}) {
     this.info(`AUDIT: ${action}`, {
       action,
@@ -87,7 +83,6 @@ class Logger {
     });
   }
 
-  // Performance logging
   performance(operation, duration, details = {}) {
     this.info(`PERFORMANCE: ${operation} took ${duration}ms`, {
       operation,
@@ -97,7 +92,6 @@ class Logger {
     });
   }
 
-  // Security incident logging
   security(incident, severity, details = {}) {
     this.error(`SECURITY: ${incident}`, {
       incident,

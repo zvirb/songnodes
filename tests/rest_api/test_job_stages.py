@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../services/rest_api')))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../services')))
 
-import main  # noqa: E402,F401  (routers.catalog_writes imports from main; load it first)
+# See ADR-066: import main first for side-effect registration and circular-import ordering
+import main  # noqa: E402,F401
 import routers.jobs as jobs_router  # noqa: E402
 
 T0 = datetime(2026, 11, 1, 10, 0, 0, tzinfo=timezone.utc)
@@ -141,7 +142,7 @@ def test_running_without_an_answer_from_the_scraper_has_no_progress(stages):
     response = stages([scrape(status='running', attempts=1, started=5)], progress=(None, jobs_router.NO_ANSWER))
     step = by_key(response)['scrape']
     assert step['progress'] is None and step['detail'] == jobs_router.NO_ANSWER
-    assert response.json()['last_progress_at'] == '2026-11-01T10:00:05Z'  # the claim: the page can call it stalled
+    assert response.json()['last_progress_at'] == '2026-11-01T10:00:05Z'
 
 
 def test_succeeded_with_ingest_and_projection(stages):
@@ -238,7 +239,7 @@ async def test_fetch_scrape_progress_reads_the_scraper(monkeypatch):
     answers.update(status=200, body=body)
     progress, why = await jobs_router.fetch_scrape_progress(str(SCRAPE_ID), at(5))
     assert why is None and progress == {'pages': 3, 'playlists': 1, 'tracks': 12, 'updated_at': at(41)}
-    assert await jobs_router.fetch_scrape_progress(str(SCRAPE_ID), at(30)) == (None, jobs_router.NO_RECORD)  # older attempt
+    assert await jobs_router.fetch_scrape_progress(str(SCRAPE_ID), at(30)) == (None, jobs_router.NO_RECORD)
     answers.update(status=404)
     assert await jobs_router.fetch_scrape_progress(str(SCRAPE_ID), at(5)) == (None, jobs_router.NO_RECORD)
     answers.update(error=True)
