@@ -1,4 +1,4 @@
-<!-- @dsCard group="Music" height=459 subtitle="Running-order rows: slot number, energy with target, track, BPM and key, lock/move/remove; transition strips; spare suggestions; locked, now and empty slots" -->
+<!-- @dsCard group="Music" height=459 subtitle="Running-order rows: slot number, energy with target, track, BPM and key, lock and move, then icon actions with Tooltips (remove, replace, find similar, copy); transition strips; spare suggestions; locked, now and empty slots" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>SetSlot — preview</title></head>
@@ -40,7 +40,13 @@
       '<span class="sn-set-slot__data"><span class="sn-bpm"><b>' + s.b + "</b></span>" + S.html.key(s.k) + "</span>" +
       '<span class="sn-set-slot__act">' + btn(s.locked ? "lock" : "lock-open", "Lock slot " + n, ' aria-pressed="' + !!s.locked + '" data-act="lock" data-i="' + i + '"') +
       btn("arrow-up", "Move slot " + n + " up", ' data-act="up" data-i="' + i + '"' + (i === 0 || s.locked ? " disabled" : "")) + btn("arrow-down", "Move slot " + n + " down", ' data-act="down" data-i="' + i + '"' + (i === slots.length - 1 || s.locked ? " disabled" : "")) +
-      btn("x", "Remove " + S.esc(name) + " from slot " + n, ' data-act="remove" data-i="' + i + '"' + (s.locked ? " disabled" : "")) + "</span></li>";
+      S.rowActions([   /* the slot repeats down the running order: its actions are icons with Tooltips (lock and move are its own controls) */
+        { id: "remove", act: "remove-" + i, name: "Remove from the set", icon: "x", state: s.locked ? "unavailable" : undefined,
+          tip: s.locked ? "Not available: unlock slot " + n + " first." : "Remove from the set: slot " + n + " empties; Undo in the toast puts " + name + " back." },
+        { id: "replace", act: "replace-" + i, name: "Replace…", icon: "refresh-cw", tip: "Replace…: pick another track for slot " + n + "." },
+        { id: "similar", act: "similar-" + i, name: "Find similar tracks", icon: "scan-search", tip: "Find similar tracks: tracks near " + s.b + " BPM in or next to " + s.k + "." },
+        { id: "copy", act: "copy-" + i, name: "Copy artist and title", icon: "copy", tip: "Copy artist and title: copies “" + name + "”." }
+      ], { row: "slot " + n + ", " + name, id: "ss" + i }) + "</span></li>";
     if (s.spares) h += '<li><div class="sn-set-slot__spares"><span class="sn-set-slot__spares-label">Spares for slot ' + n + ":</span>" + s.spares.map(function (sp) {
       return '<button class="sn-set-slot__spare" type="button" aria-label="Swap in ' + S.esc(sp[0]) + '"><span>' + S.esc(sp[0]) + '</span><span class="sn-mono sn-dim">' + sp[1] + "</span>" + S.html.key(sp[2]) + "</button>"; }).join("") + "</div></li>";
     return h;
@@ -51,9 +57,13 @@
     document.getElementById("list").innerHTML = h;
   }
   render();
+  S.suggestionTips();
   document.getElementById("list").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-act]"); if (!b || b.disabled) return;
-    var i = +b.getAttribute("data-i"), a = b.getAttribute("data-act"), s = slots[i], live = document.getElementById("live"), focusSel = null;
+    var i = +b.getAttribute("data-i"), a = b.getAttribute("data-act"), m = /^(\w+)-(\d+)$/.exec(a), live = document.getElementById("live"), focusSel = null;
+    if (m) { a = m[1]; i = +m[2]; }
+    var s = slots[i];
+    if (a === "replace" || a === "similar" || a === "copy") { live.textContent = b.getAttribute("aria-label").replace(/:.*/, "") + " chosen for slot " + (i + 1); return; }
     if (a === "lock") { s.locked = !s.locked; live.textContent = "Slot " + (i + 1) + (s.locked ? " locked" : " unlocked"); focusSel = '[data-act="lock"][data-i="' + i + '"]'; }
     if (a === "up" || a === "down") { var j = a === "up" ? i - 1 : i + 1; if (slots[j].locked) { live.textContent = "Slot " + (j + 1) + " is locked"; return; } slots[i] = slots[j]; slots[j] = s; live.textContent = s.a + " – " + s.t + " moved to slot " + (j + 1); focusSel = '[data-act="' + a + '"][data-i="' + j + '"]'; }
     if (a === "remove") { slots.splice(i, 1); live.textContent = "Slot " + (i + 1) + " removed"; }

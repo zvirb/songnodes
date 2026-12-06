@@ -1,11 +1,15 @@
 # DateField
 
-Date entry in en-AU order (day, month, year) as three short boxes, shown back as "Sat 24 Oct 2026", with range presets such as "Last 7 days" for filters like "Last heard between". The range variant has a calendar button that opens `DateRange` (1.3.0).
+DateField is en-AU three-box date entry, with a range variant, presets and calendar button.
 
-## When to use / not use
-Use three-field entry for dates people know (release date, a show date) and for date ranges in filters. Use the native `type="date"` (`sn-date-field__native`) in dense desktop forms where a picker helps, always with the readable date shown underneath because browsers display it in their own locale. For relative times ("3 h ago") use text, not a field.
+## When to use
 
-## Anatomy & markup
+- **INP-281** DateField three-box entry shall be used for dates people know and for date ranges in filters; relative times shall be text, not a field. *Review: Review date inputs against the use rules.*
+- **INP-282** In DateField, the native `type="date"` (`sn-date-field__native`) shall be used only in dense desktop forms and always with the readable date shown underneath.
+- **INP-297** A span shall be picked with the DateField range and its calendar button, not a free-standing date picker. *Review: Review pages for free-standing date pickers for spans.*
+
+## Markup
+
 ```html
 <fieldset class="sn-date-field">
   <legend class="sn-date-field__legend">Released on</legend>
@@ -18,10 +22,41 @@ Use three-field entry for dates people know (release date, a show date) and for 
   <span class="sn-date-field__shown">Sat 24 Oct 2026</span>
 </fieldset>
 ```
-Range: an outer fieldset ("Last heard between") with `sn-date-field__presets` (`sn-chip` buttons, `aria-pressed`), then `sn-date-field__range` holding "From" and "To" groups.
 
-### Calendar button (range variant, 1.3.0)
-The typed boxes stay the main path; the calendar is a visible second way in (imported from BeanAlliance v4.17.3, where the hint said "pick it on the calendar" and the calendar had no visible entry).
+Range: an outer fieldset with `sn-date-field__presets` (`sn-chip` buttons, `aria-pressed`), then `sn-date-field__range` holding From and To groups.
+
+- **INP-283** A DateField shall be a `fieldset.sn-date-field` with a legend, a help line, and Day, Month and Year boxes each with a visible label, `inputmode="numeric"` and maxlength 2, 2 and 4.
+- **INP-475** A DateField shall show the entered date back as "Ddd D Mon YYYY" ("Sat 24 Oct 2026") in `sn-date-field__shown`, linked to the inputs with `aria-describedby`.
+
+## Calendar button
+
+- **INP-285** In DateField, the range variant's calendar button shall be `sn-btn sn-btn--icon sn-date-field__pick` with the `calendar` icon, placed after the To group level with the boxes, `control-md` tall (44px on touch).
+- **INP-286** In DateField, the calendar button shall have `aria-label` and `title` "Pick the dates on the calendar", `aria-haspopup="dialog"`, `aria-controls` the popover and `aria-expanded="true"` only while it is open.
+- **INP-287** In DateField, pressing the calendar button shall open DateRange under the fieldset with focus on the grid (From, else today).
+- **INP-288** In DateField, Escape, the close button or the outcome button shall close the popover and return focus to the calendar button; a click outside shall close it without moving focus.
+- **INP-289** In DateField, typed dates shall show in the months and picked dates shall fill the boxes and readable dates; a preset pressed in either place shall be pressed in both.
+- **INP-291** From a DateField the DateRange outcome button shall read "Use these dates" and only close the popover.
+
+## States
+
+- **INP-290** Picking a day, typing a date in the DateField or pressing Clear shall unpress the active DateRange preset.
+- **INP-293** A DateField error shall be an `sn-field__error` under the legend, with `aria-invalid` and a 2px `status-bad` border only on the wrong part.
+
+## Content
+
+- **INP-295** The DateField month box shall accept both "9" and "09".
+- **INP-296** A DateField shall not use US month-first order or a "dd/mm/yyyy" placeholder as the only hint.
+
+## Accessibility
+
+- **INP-284** DateField boxes shall not use `type="number"` and shall not auto-advance between boxes.
+
+## Responsive
+
+- **INP-294** The DateField Day, Month and Year boxes shall stay on one line at every width; From and To groups shall stack below 480px with the calendar button after the To group.
+
+## Range with calendar button
+
 ```html
 <fieldset class="sn-date-field sn-date-field--calendar">
   <legend class="sn-date-field__legend">Last heard between</legend>
@@ -34,27 +69,9 @@ The typed boxes stay the main path; the calendar is a visible second way in (imp
   <div class="sn-popover sn-date-range" id="dr" hidden>…DateRange…</div>
 </fieldset>
 ```
-- `sn-btn sn-btn--icon` with the `calendar` icon, after the To group, level with the boxes; `control-md` (44px on touch). The `Tooltip` / `title` repeats the name.
-- Pressing it opens `DateRange` under the fieldset with **focus on the grid** (From, else today). Escape, the close button or the outcome button closes it and returns focus to the calendar button; a click outside closes it without moving focus.
-- Two-way: typed dates show in the months (`set`), and picked dates fill the boxes and their readable dates. A preset pressed in either place is pressed in both; typing or picking a day unpresses it.
-- The outcome reads "Use these dates", is the popover's filled primary (DR-044) and only closes the popover: the boxes already hold the dates. The popover stays open through both picks until then (DR-045).
-- The field's own chip row keeps Last 7 days · Last 30 days · This year and the page's spans. Week presets (Last week · This week · Next week) show in the popover only, never mirrored in the chip row (DR-046).
 
-## States
-Error: `sn-field__error` under the legend, `aria-invalid` and a 2px `status-bad` border only on the wrong part. Presets: the active preset is pressed; typing a date or picking one on the calendar unpresses it. Calendar button: `aria-expanded="true"` while the popover is open.
+## Presets
 
-## Content rules
-Presets: "Last 7 days" (today and the 6 days before), "Last 30 days", "This year" (1 Jan to today). Dates shown "Sat 24 Oct 2026". Errors (GOV.UK): "Released on must be a real date. September has 30 days."; "Released on must include a month"; "The From date must be on or before the To date." Date-only values have no time zone: format them from their parts, not through `SongNodes.format` (which converts instants to Melbourne time).
+- **INP-292** The DateField chip row shall hold Last 7 days, Last 30 days, This year and the page's spans, and shall never show the week presets.
 
-## Accessibility
-The calendar button's name is its `aria-label` ("Pick the dates on the calendar"); the grid follows `DateRange` (APG date picker keys). Fieldset + legend, a visible label per box, `inputmode="numeric"` (not `type="number"`), no auto-advance between boxes. The readable date is linked with `aria-describedby`.
-
-## Responsive
-The three boxes stay on one line at every width; From and To stack below about 480px, and the calendar button follows the To group. Below 480px the calendar opens as a full-width bottom sheet with one month (see `DateRange`).
-
-## Do / don't
-- Do accept "9" and "09" for months.
-- Don't use a US month-first order or a placeholder like "dd/mm/yyyy" as the only hint.
-
-## In SongNodes / in the music library
-New: SongNodes has no date filter yet. The calendar button replaces any free-standing date picker for a span (scrape history and "Recently scraped data" will need one). In the Naarm Set Builder: "Last heard between" in the filter rail and the crate's Last heard column filter.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

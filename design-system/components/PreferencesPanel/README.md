@@ -1,13 +1,13 @@
 # PreferencesPanel
 
-Per-device display preferences, applied live as you choose: theme (System, Dark, Light, Booth), text size, row density and reduce motion.
+Per-device display preferences applied live: theme, text size, row density, motion and single-key shortcuts.
 
 ## When to use
-- Opened from the drawer footer ("Preferences") or Services › Preferences. One panel; never scatter these settings elsewhere.
-- Not for account or service settings (Spotify, TIDAL, API keys live in Services).
 
-## Anatomy and markup
-Panel (`radius-sheet`, `shadow-2`) → head → four sets → footer ("Saved on this device only", Reset to defaults).
+- **PLT-095** Display preferences (theme, text size, density, motion) shall be set only in PreferencesPanel, reached from the drawer footer "Preferences", the AppHeader More menu "Display preferences" and the Settings display page.
+
+## Markup
+
 ```html
 <section class="sn-preferences-panel" aria-labelledby="pp-title">
   <div class="sn-preferences-panel__head"><h2 class="sn-title title-m" id="pp-title">Preferences</h2>…x…</div>
@@ -17,43 +17,73 @@ Panel (`radius-sheet`, `shadow-2`) → head → four sets → footer ("Saved on 
         <button class="sn-preferences-panel__theme" role="radio" aria-checked="true" data-value="system">…monitor… <span>System</span><span class="sn-preferences-panel__check" aria-hidden="true">✓</span></button>
         …Dark (moon), Light (sun), Booth (headphones)…</div></div>
     <!-- Text size: SegmentedControl --block S/M/L/XL; Row density: --block Comfortable/Compact -->
-    <fieldset class="sn-preferences-panel__set"><legend>Reduce motion</legend>…two sn-check radios…</fieldset>
+    <fieldset class="sn-preferences-panel__set"><legend>Motion</legend>
+      <label class="sn-check"><input type="radio" name="motion" value="system" checked> <span>Follow this device’s setting</span></label>
+      <label class="sn-check"><input type="radio" name="motion" value="reduce"> <span>Reduce motion</span></label>
+      <label class="sn-check"><input type="radio" name="motion" value="full"> <span>Full motion</span></label></fieldset>
+    <div class="sn-preferences-panel__set"><ul class="sn-switch-list"><li class="sn-switch">…label "Single-key shortcuts", help…
+      <button type="button" role="switch" class="sn-switch__control" aria-checked="true" aria-labelledby="lbl-singlekey">…On…</button></li></ul></div>
   </div>
   <div class="sn-preferences-panel__foot"><span>Saved on this device only</span><button class="sn-btn sn-btn--quiet sn-btn--sm">Reset to defaults</button></div>
 </section>
 ```
 
+## Anatomy
+
+- **PLT-086** PreferencesPanel shall use radius-sheet and shadow-2, with a head, sets for theme, text size, density, motion and single-key shortcuts, and a footer holding "Saved on this device only" and "Reset to defaults".
+- **PLT-087** Theme options shall be tiles System (monitor), Dark (moon), Light (sun) and Booth (headphones) in a radiogroup.
+- **PLT-088** Text size shall be a block SegmentedControl S/M/L/XL and Row density a block SegmentedControl Comfortable/Compact.
+- **PLT-089** The Motion preference shall be three native sn-check radios in a fieldset with legend 'Motion': Follow this device's setting (the default), Reduce motion and Full motion.
+
 ## Behaviour
-- Theme → `SongNodes.prefs.setTheme("system"|"dark"|"light"|"booth")`. System follows the OS.
-- Text size → `prefs.setTextSize("s"|"m"|"l"|"xl")` (scales `html` font-size; booth adds its own step).
-- Density → `prefs.setDensity("comfortable"|"compact")` (40px or 32px rows).
-- Reduce motion → `prefs.setMotion("reduce"|"system")` (`html[data-motion="reduce"]`, stored as `sn-motion`); "Follow this device's setting" removes it.
-- **When browser storage refuses the write** (a private window, blocked site data, a full quota) the choice still takes effect for this visit: `prefs` keeps the value in memory, reads it before storage until the page is closed, and logs the refusal once for each setting at warn (`SongNodes.diag.warn("storage", …)` when Diagnostics is on the page, `console.warn` otherwise). The next visit opens on the defaults. The panel never reads or writes storage itself, and it shows no banner or toast for this: the footer line reads "Kept for this visit only" instead of "Saved on this device only" (`prefs.keptForVisit()` lists the settings held in memory). A later write that storage accepts clears the memory copy. Dismissed warnings (`SongNodes.dismissal`) follow the same rule.
-- Everything applies on choice and is announced ("Theme set to Light"); there is no Save button.
+
+- **PLT-090** Reduce motion shall set html[data-motion='reduce'], Full motion shall set html[data-motion='full'], both stored as sn-motion, and 'Follow this device's setting' shall remove the attribute and the stored value.
+- **PLT-091** While a setting is held only for the visit, the footer shall read 'Kept for this visit only' instead of 'Saved on this device only'.
+- **PLT-092** prefs shall read the in-memory value before storage until the page is closed, and a later accepted write shall clear the memory copy.
+- **PLT-094** A setting shall not be wrapped in a page's own try/catch, and storage shall not be re-read after a change.
 
 ## States
-Selected theme tile: `brand-soft` fill, `brand` border and a ✓ (not colour alone). Reset returns to System, M, Comfortable, follow device.
 
-## Content rules
-Option names as listed; help lines explain the effect in numbers ("32px rows instead of 40px"). Booth help says who it is for.
+- **PLT-093** The selected theme tile shall have brand-soft fill, brand border and a ✓.
+- **PLT-096** Reset to defaults shall return to System theme, M text size, Comfortable density and follow-device motion.
+
+## Content
+
+- **WRT-157** Preference help lines shall explain the effect in numbers (e.g. '32px rows instead of 40px'). *Review: Reviewer checks help lines state numeric effects.*
+- **WRT-158** The Booth option's help shall say who it is for. *Review: Reviewer checks Booth help names its audience.*
 
 ## Accessibility
-Theme, text size and density are radio groups with arrow-key selection; reduce motion uses native radios in a fieldset. Each change is announced in a status message. Text size options have full names ("Extra large") as accessible names.
+
+- **A11Y-250** Theme, text size and density shall be radio groups with arrow-key selection.
+- **A11Y-251** Text size options shall have full names as accessible names (e.g. 'Extra large').
 
 ## Responsive
-Panel width `min(440px, 100%)`; on phones it fills the screen as a sheet. Theme tiles stay 4-up down to 320px.
 
-## Do / don't
-- Do apply `prefs.init()` inline in `<head>` so the stored theme shows before first paint. `init()` only reads: it never writes a setting back, so opening a page logs no refusal nobody caused.
-- Don't wrap a setting in a `try`/`catch` of your own or re-read storage after a change: that is how a refused theme choice used to snap back.
-- Don't sync these to the account; they are per device on purpose (a booth laptop differs from a phone).
+- **LAY-182** PreferencesPanel width shall be min(440px, 100%) and on phones it shall fill the screen as a sheet.
+- **LAY-183** Theme tiles shall stay 4-up down to 320px width.
 
-## In SongNodes
-Replaces the theme toggle and display options in `SettingsPanel.tsx`; connection and API-key parts of that panel move to Services.
+## Settings API
 
-## In the music library
-Same panel; compact density suits the crate table on a laptop.
+| Setting | Call | Values |
+|---|---|---|
+| Theme | `SongNodes.prefs.setTheme` | `system`, `dark`, `light`, `booth` |
+| Text size | `prefs.setTextSize` | `s`, `m`, `l`, `xl` |
+| Density | `prefs.setDensity` | `comfortable` (40px rows), `compact` (32px rows) |
+| Motion | `prefs.setMotion` | `system` (no attribute), `reduce`, `full` (`html[data-motion]`, key `sn-motion`) |
+| Single-key shortcuts | `prefs.setSingleKey(on)`, `prefs.singleKeyOn()`, `prefs.singleKeyBlocked(event)` | on (default), off (`html[data-single-key="off"]`, key `sn-single-key`) |
+| Held for visit | `prefs.keptForVisit()` | settings held in memory |
 
-## Differs from beanAlliance
-- beanAlliance keeps a refused Theme and Reduce motion choice for the visit inside its Menu's View group; SongNodes has no Menu, so the rule sits in `SongNodes.prefs` and covers all four settings (theme with booth, text size, density, motion) and dismissed warnings.
-- The footer line changes its words when a setting is held for the visit only; beanAlliance says nothing on the page.
+## Storage refused
+
+- **PLT-077** A refused view setting shall not be shown as a banner or a toast and shall not be retried; the next visit shall open on the defaults. *Review: With storage blocked no message appears on the first screen; the Preferences footer reads "Kept for this visit only".*
+- **PLT-079** `SongNodes.prefs.init` shall only read: opening a page shall not write a setting back to storage.
+
+## Motion
+
+- **NAV-237** The More menu shall offer the same three Motion choices as PreferencesPanel: Follow this device's setting, Reduce motion and Full motion.
+
+## Usage
+
+- **PLT-085** PreferencesPanel shall not hold account or service settings (Spotify, TIDAL, API keys).
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

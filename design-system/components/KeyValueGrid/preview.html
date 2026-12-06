@@ -54,8 +54,8 @@
     try { navigator.clipboard && navigator.clipboard.writeText(b.getAttribute("data-copy")).catch(function () {}); } catch (e) {}
     var old = b.parentNode.querySelector(".sn-key-value-grid__copied"); if (old) old.remove();
     b.insertAdjacentHTML("afterend", '<span class="sn-key-value-grid__copied" aria-hidden="true">Copied</span>');
-    document.getElementById("live").textContent = b.getAttribute("aria-label").replace("Copy", "Copied");
-    setTimeout(function () { var c = b.parentNode.querySelector(".sn-key-value-grid__copied"); if (c) c.remove(); }, 1600);
+    document.getElementById("live").textContent = b.getAttribute("aria-label").replace(/^Copy /, "") + " copied";
+    setTimeout(function () { var c = b.parentNode.querySelector(".sn-key-value-grid__copied"); if (c) c.remove(); }, 2000);
   });
 </script>
 </body>

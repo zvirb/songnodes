@@ -8,7 +8,6 @@
 .sn-page-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; }
 @media (min-width: 1100px) { .sn-page-report { grid-template-columns: var(--rail-w) minmax(0, 1fr); } }
 .sn-page-report__body { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
-.sn-page-report__body > .sn-page__section { scroll-margin-top: calc(var(--header-h) + var(--space-4)); }
 .sn-report-toc { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
 @media (min-width: 1100px) { .sn-report-toc { position: sticky; top: calc(var(--header-h) + var(--space-4)); max-height: calc(100vh - var(--header-h) - var(--space-8)); overflow: auto; } }
 .sn-report-toc__title { margin: 0; color: var(--fg-3); }

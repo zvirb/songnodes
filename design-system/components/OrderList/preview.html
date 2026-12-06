@@ -1,0 +1,68 @@
+<!-- @dsCard group="Inputs" height=820 subtitle="A short fixed list whose order is the setting: handle, rank, words, Move up and Move down; at an end, held row with landing line, ghost" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>OrderList — preview</title>
+<style>
+  .pv-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-6); align-items: start; }
+  #held { padding-top: var(--space-4); }
+  .pv-col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-preview__label">Try it: Move up and Move down, or focus a handle and press Space (arrow keys move, Enter or Space drops, Escape cancels)</div>
+  <div class="pv-states">
+    <div class="pv-col">
+      <h3 class="sn-title title-s" id="ol-t">Weigh first</h3>
+      <ol class="sn-order-list" id="list" aria-labelledby="ol-t"></ol>
+    </div>
+    <div class="pv-col" inert>
+      <span class="body-s">Held: the row left behind is dimmed, the line shows the landing</span>
+      <ol class="sn-order-list" id="held" aria-label="Weigh first, while dragging"></ol>
+    </div>
+    <div class="pv-col" inert>
+      <span class="body-s">Held: the ghost carries the name only</span>
+      <div><span class="sn-drag-ghost sn-drag-ghost--static"><span class="sn-drag-ghost__name">Energy fit</span></span></div>
+    </div>
+  </div>
+  <p class="sn-sr" id="ol-help">Space picks up, arrow keys move, Enter or Space drops, Escape cancels. Move up and Move down do the same one step at a time.</p>
+  <div class="sn-sr" aria-live="polite" id="say"></div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes, say = document.getElementById("say");
+  var items = [{ k: "key", n: "Key match" }, { k: "energy", n: "Energy fit" }, { k: "bpm", n: "BPM fit" }];
+  function btn(dir, name, off) {
+    return '<button type="button" class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" data-dir="' + dir + '" aria-label="Move ' + dir + ": " + name + '"' + (off ? ' aria-disabled="true"' : "") + ">" + S.icon("arrow-" + dir, { size: 18 }) + "</button>";
+  }
+  function rows(list, o) {
+    o = o || {};
+    return list.map(function (it, i) {
+      return '<li class="sn-order-list__row' + (o.origin === i ? " sn-drag-origin" : "") + '" data-key="' + it.k + '"><button type="button" class="sn-drag-handle" aria-label="Move ' + it.n + '" aria-describedby="ol-help">' + S.icon("grip-vertical", { size: 16 }) + '</button>' +
+        '<span class="sn-order-list__n" aria-hidden="true">' + (i + 1) + '</span><span class="sn-order-list__label">' + it.n + '</span>' +
+        '<span class="sn-order-list__btns">' + btn("up", it.n, i === 0) + btn("down", it.n, i === list.length - 1) + "</span></li>";
+    }).join("");
+  }
+  var listEl = document.getElementById("list");
+  function render() { listEl.innerHTML = rows(items); }
+  render();
+  listEl.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dir]"); if (!b || b.getAttribute("aria-disabled") === "true") return;
+    var li = b.closest("li"), i = [].indexOf.call(listEl.children, li), j = b.dataset.dir === "up" ? i - 1 : i + 1, it = items[i];
+    items.splice(i, 1); items.splice(j, 0, it); render();
+    var order = items.map(function (x) { return x.n; }).join(", ");
+    say.textContent = ""; setTimeout(function () { say.textContent = it.n + " moved to " + (j + 1) + " of " + items.length + ". Order: " + order + "."; }, 30);
+    var f = listEl.children[j].querySelector('[data-dir="' + b.dataset.dir + '"]');
+    if (f.getAttribute("aria-disabled") === "true") f = listEl.children[j].querySelector("[data-dir]:not([aria-disabled])");
+    f.focus();
+  });
+  var h = items.slice(); h.splice(2, 0, h.splice(1, 1)[0]);
+  var held = document.getElementById("held");
+  held.innerHTML = rows([items[0], items[1], items[2]], { origin: 1 });
+  var line = document.createElement("li"); line.className = "sn-drop-line"; line.setAttribute("aria-hidden", "true");
+  line.innerHTML = '<span class="sn-drop-text">Drop to move to 1</span>';
+  held.insertBefore(line, held.children[0]);
+})();
+</script>
+</body>
+</html>

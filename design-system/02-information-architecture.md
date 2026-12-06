@@ -1,86 +1,102 @@
 # Information architecture
 
-How SongNodes and the music library are divided into pages, how those pages are reached, and which source wins when two sources or two designs disagree.
+How pages are divided, reached, permissioned and retired, and which source or design wins.
 
 ## What counts as one page
 
-A page does one job, has one primary action and belongs to one module.
-
-- One job: a sentence of the form "Use this page to … ". If it needs "and", split it or move the second job into a `SideSheet`.
-- One primary action: one `Button` with `.sn-btn--primary` per view (see 03-colour). Everything else is secondary, quiet or a row action.
-- One module: the page header band, drawer row and links to it all use that module's colour and icon. A page never mixes two module hues in its chrome.
-- A view that inspects one item from a list (track, edge, job) is a `SideSheet` over the list, with a deep-linkable URL; it becomes `TrackDetailPage` only when opened directly.
-- A question that blocks progress (confirm, name a set, choose a playlist) is a `Dialog` or `ConfirmDialog`. Nothing else is modal.
-- Tabs (`Tabs`) only switch views of the same object on the same page (Track detail: Overview, Audio analysis, Sources). Tabs never act as site navigation; site navigation is the `NavDrawer`.
+- **IA-002** Each page shall have a single job that can be stated as one sentence of the form 'Use this page to …' without the word 'and'. *Review: Page job sentence contains no 'and'; otherwise the second job is moved to a SideSheet.*
+- **IA-004** Each page shall belong to exactly one module, and its header band, drawer row and links to it shall use that module's colour and icon.
+- **IA-005** A page shall not mix two module hues in its chrome.
+- **IA-006** A view that inspects one item from a list (track, edge, job) shall be a SideSheet over the list with a deep-linkable URL.
+- **IA-007** TrackDetailPage shall be used only when a track is opened directly. *Review: TrackDetailPage rendered only on direct /track/:id navigation.*
+- **IA-008** A question that blocks progress (confirm, name a set, choose a playlist) shall be a Dialog or ConfirmDialog.
+- **IA-009** Only Dialog, ConfirmDialog, MediaViewer, CommandPalette, ShortcutSheet, the open NavDrawer, and a SideSheet or FilterRail sheet on phones shall be modal; nothing else shall be.
+- **PAT-153** The Track detail Tabs shall be Overview, Audio analysis and Sources, in that order.
 
 ## Page inventory
 
-Owner of every surface: Markus. Status: live (exists today, to be restyled), planned (no UI yet), retired (remove).
+- **IA-001** HomePage shall be the only page at / in both products: a launcher of LauncherCards with no primary action, whose figures are teasers that link into modules rather than a monitoring dashboard.
+- **IA-012** Pages with status retired shall be removed from the production build. *Review: Retired routes in the inventory are absent from the build output.*
+- **IA-013** The Graph module shall provide Graph (/graph), Graph filters (/graph?filters=open), Edge detail (/graph?edge=:id), Graph stats (/graph/stats) and 3D graph (/graph/3d) pages with the primary actions and patterns listed in the page inventory.
+- **IA-014** The Library module shall provide Library (/library) and Track detail (/library?track=:id, /track/:id) pages, with Edit track as a Dialog opened from Track detail, and the primary actions and patterns listed in the page inventory.
+- **IA-015** The Harmony and Paths modules shall provide Key & mood (/harmony) and Pathfinder (/paths) pages with the primary actions and patterns listed in the page inventory.
+- **IA-016** The Sets module shall provide Saved sets (/sets), Set builder (/sets/:id), Send to TIDAL/Spotify (/sets/:id?send=tidal) and Set print (/sets/:id/print) pages with the primary actions and patterns listed in the page inventory.
+- **IA-017** The Sources module shall provide Target tracks (/sources/targets), Import tracklist (/sources/import) and Artist attribution (/sources/attribution) pages with the primary actions and patterns listed in the page inventory.
+- **IA-018** The Pipeline module shall provide Monitoring (/pipeline), Jobs (/pipeline/jobs), Validation (/pipeline/validation) and Data quality review (/pipeline/review) pages with the primary actions and patterns listed in the page inventory.
+- **IA-019** The Services module shall provide Settings (/settings) and Sign-in return (/callback/spotify, /oauth/callback) pages with the primary actions and patterns listed in the page inventory.
+- **IA-020** Not found and server error pages shall be static ErrorPage builds (404.html, 50x.html) offering a way home as a plain link "Go to Home", with no buttons.
+- **IA-024** The Onboarding overlay, Mobile track explorer and Classic interface shall be retired and replaced as listed (first-run EmptyState and ShortcutSheet; LibraryPage reflow below bp-tablet; Graph and Library with RetiredPageNotice). *Review: No onboarding overlay or mobile track explorer component exists; classic route renders RetiredPageNotice.*
+- **IA-025** Debug and demo pages (test-credentials.html, debug-storage.html, fix-structure.html, setlist-demo.html, visualization-controls-demo.html, test-component-structure.html, DesignTrendsShowcase) shall be removed from the production build and nginx shall return 404 for them.
+- **IA-026** Third-party tools (Swagger UI, GraphiQL, Grafana) shall not be restyled, shall be admin only, and shall be linked from Monitoring with .sn-link--ext.
+- **IA-027** The music library shall provide Library (#/library), Set builder (#/set), Saved sets (#/sets), Weekly run report (#/run/<date>), Radio plays by day (#/plays/<date>) and Set print (#/set/print) pages with the primary actions and patterns listed in the page inventory.
+- **IA-067** Each Settings item shall have its own deep-linkable route /settings/:settingId (streaming-services, api-keys, display-preferences, data-storage, about-system).
+- **IA-069** The Target tracks page shall offer per-track priority and archive controls and JSON import and export of target tracks.
+- **RAC-073** The Data quality review page shall offer Approve, Reject and Skip for each low-confidence match.
+- **RSP-053** Graph filters shall render as a FilterRail at desktop widths and as a SideSheet on phone widths.
 
-### SongNodes
+## Permissions
 
-| Page | Module | Route | Purpose | Primary action | Status | Pattern |
-|---|---|---|---|---|---|---|
-| Home | – | `/` | Jump into a module; see what changed | – (launcher) | planned | `HomePage`, `LauncherCard` |
-| Graph | graph | `/graph` | Play mode: browse neighbours of the now-playing track (replaces DJ Interface PLAY) | Set as now playing | live | `GraphExplorerPage` |
-| Graph filters | graph | `/graph?filters=open` | Narrow nodes and edges by type, year, genre, BPM | Apply filters | live | `FilterRail` (desktop), `SideSheet` (phone); replaces `GraphFilterPanel` modal |
-| Edge detail | graph | `/graph?edge=:id` | Why two tracks are connected | Focus in graph | live | `SideSheet`; replaces `EdgeDetailsModal` |
-| Graph stats | graph | `/graph/stats` | Graph metrics, distributions, CSV/JSON export | Export CSV | live | `MonitoringPage` layout; replaces `StatsPanel` |
-| Library | library | `/library` | Plan mode: search and filter the track list (replaces DJ Interface PLAN left column) | Add to set | live | `LibraryPage` |
-| Track detail | library | `/library?track=:id`, `/track/:id` | Analysis, key, sources, IDs for one track (replaces `TrackDetailsModal` and the "Track analysis" tab) | Add to set | live | `SideSheet` / `TrackDetailPage` |
-| Edit track | library | `/track/:id/edit` | Correct metadata | Save changes | live | `Dialog`; replaces `EditTrackModal` and `TrackEditModal` |
-| Key & mood | harmony | `/harmony` | Camelot wheel, key distribution, mood flow (replaces "Key & mood" tab) | Filter library by key | live | `MatrixPage`, `CamelotWheel` |
-| Pathfinder | paths | `/paths` | Route from a start to a finish track via waypoints (replaces "Pathfinder" tab and `PathBuilder`) | Find route | live | `GraphExplorerPage` + `SideSheet` |
-| Saved sets | sets | `/sets` | All saved sets | New set | live | `LibraryPage` (list of `SetCard`) |
-| Set builder | sets | `/sets/:id` | Order a set, check transitions, export (replaces `SetlistBuilder`) | Save set | live | `SetBuilderPage` |
-| Send to TIDAL / Spotify | sets | `/sets/:id?send=tidal` | Push a set to a playlist (replaces "TIDAL" and "Spotify" tabs) | Send to TIDAL | live | `SideSheet` |
-| Set print | sets | `/sets/:id/print` | Booth printout of the running order | Print | planned | `PrintSheet` |
-| Target tracks | sources | `/sources/targets` | Tracks SongNodes is hunting for; priority, archive, import/export JSON | Add target track | live | `LibraryPage`; replaces `TargetTracksManager` and the "Targets" tab |
-| Import tracklist | sources | `/sources/import` | Paste or upload a tracklist and match it | Import tracks | live | page with `TracklistPaste`; replaces `TracklistImporter` modal |
-| Artist attribution | sources | `/sources/attribution` | Fix tracks with missing or wrong artists | Save attribution | live | `LibraryPage`; replaces `ArtistAttributionManager` modal |
-| Monitoring | pipeline | `/pipeline` | Recently scraped data, pipeline progress, scraper and proxy health | Run scrapers now | planned | `MonitoringPage` |
-| Jobs | pipeline | `/pipeline/jobs` | Scraper, enrichment and audio-analysis jobs with status | Retry failed | planned | `LogPage` |
-| Validation | pipeline | `/pipeline/validation` | Validation findings by severity | Open track | planned | `LogPage` |
-| Data quality review | pipeline | `/pipeline/review` | Approve, reject or skip low-confidence matches | Approve | live | `LibraryPage` (queue) ; replaces `DataQualityReview` |
-| Settings | services | `/settings`, `/settings/:settingId` | Connect Spotify/TIDAL, API keys, theme, display preferences, data storage | Save settings | live | `SettingsPage` (card grid & individual sub-routes); replaces `SettingsPanel`, `APIKeyManager` overlays |
-| Sign-in return | services | `/callback/spotify`, `/oauth/callback` | Finish a service connection, then return | Back to settings | live | `AuthCallbackPage`; replaces `OAuthCallback` |
-| Not found / server error | – | nginx `404.html`, `50x.html` | Explain and offer a way home | Go to home | live | `ErrorPage` (static build) |
-| Quick search | library | any page, Ctrl/Cmd K or / | Find a track, artist or page | Open result | live | `CommandPalette`; replaces `QuickSearch` |
-| Shortcuts | – | any page, ? | List keyboard shortcuts | – | planned | `ShortcutSheet` |
-| Context menu | graph | right-click / long-press | Node, edge, empty-canvas actions | – | live | `ContextMenu`; replaces `ContextMenu.tsx` and `RadialMenu` |
-| Onboarding overlay | – | – | Replaced by first-run `EmptyState` on Home and the `ShortcutSheet` | – | retired | – |
-| Mobile track explorer | – | – | Replaced by `LibraryPage` reflow below `bp-tablet` | – | retired | – |
-| Classic interface | – | `/` when DJ mode off | Replaced by Graph and Library | – | retired | `RetiredPageNotice` |
-| Debug and demo pages | – | `test-credentials.html`, `debug-storage.html`, `fix-structure.html`, `setlist-demo.html`, `visualization-controls-demo.html`, `test-component-structure.html`, `DesignTrendsShowcase` | Developer scaffolding | – | retired | remove from the production build; nginx returns 404 |
-| Swagger UI (FastAPI `/docs`) | pipeline | third-party | API reference | – | live | not restyled; admin only; linked from Monitoring with `.sn-link--ext` |
-| GraphiQL | pipeline | third-party | GraphQL explorer | – | live | as above |
-| Grafana | pipeline | `/monitoring/` (nginx) | Metrics dashboards | – | live | as above |
+- **IA-028** Capabilities a role can never use shall be hidden from that role (e.g. a viewer with a shared link never sees 'Clear queue', API keys or Pipeline in the drawer).
+- **IA-029** Actions the person cannot perform right now shall be disabled with an explanatory helper text (e.g. 'Connect TIDAL in Settings to send sets') and a TextLink to the resolving page in the Services colour.
+- **IA-031** Read-only views shall carry a 'View only' StatusPill with data-status="info" next to the page title.
+- **IA-032** Read-only views shall drop every edit control rather than disabling them.
+- **IA-033** Admin-only surfaces (Monitoring, Jobs, third-party tools) shall live under Pipeline and shall be hidden for non-admins.
 
-### Music library
+## Retirement and redirects
 
-| Page | Module | Route | Purpose | Primary action | Status | Pattern |
-|---|---|---|---|---|---|---|
-| Library | library | `#/library` | The crate: filter by Pillar, Energy tier, Rotation, Heard on, Tags | Build set from crate | live (Naarm Set Builder) | `LibraryPage` |
-| Set builder | sets | `#/set` | Shape, length, genre mix, build, edit running order | Build set | live | `SetBuilderPage` |
-| Saved sets | sets | `#/sets` | Sets saved on this device and queued for the weekly run | New set | live | `SetCard` list |
-| Weekly run report | sources | `#/run/2026-10-25` | What the weekly run added, changed and pushed to TIDAL | Review new tracks | planned | `WeeklyGridPage` |
-| Radio plays by day | sources | `#/plays/2026-10-24` | Plays per show for one day (PBS, 3RRR, triple j) | Add to library | planned | `DailyViewPage` |
-| Set print | sets | `#/set/print` | Printable running order | Print | planned | `PrintSheet` |
+- **IA-034** Every retired route shall keep working for 90 days and shall render RetiredPageNotice, with no countdown and no automatic redirect.
+- **IA-035** RetiredPageNotice shall say what moved and where in one or two sentences, give one TextLink to the new place in the destination module colour, and show the date it moved and the date the redirect becomes permanent.
+- **IA-036** After 90 days a retired route shall return a 301 to the new route if one exists, otherwise 410 via ErrorPage.
+- **IA-037** Old in-app state shall map to routes as follows: mode play to /graph?mode=play; mode plan to /graph?mode=plan; rightPanelTab analysis to /library?track=:id; keymood to /harmony; pathfinder to /paths; tidal to /sets/:id?send=tidal; spotify to /sets/:id?send=spotify; targets to /sources/targets; leftPanel search to /library with SearchField focused; leftPanel setlist to /sets; classic interface to /graph.
+- **IA-068** The Spotify connection setting shall live at /settings/streaming-services.
 
-## Permissions in the interface
+## SongNodes page inventory
 
-- Hide what a role can never do. A viewer with a shared link never sees "Clear queue", API keys or Pipeline in the drawer.
-- Disable and explain what the person can't do right now: "Send to TIDAL" is disabled with helper text "Connect TIDAL in Settings to send sets" and a `TextLink` to Settings (Services colour). Use `aria-disabled="true"` so it stays focusable and announces the reason via `aria-describedby`.
-- Read-only views carry a "View only" `StatusPill` (`data-status="info"`) next to the page title and drop every edit control rather than disabling dozens of them.
-- Admin-only surfaces (Monitoring, Jobs, third-party tools) live under Pipeline and are hidden for non-admins.
+| Page | Module | Route | Primary action | Pattern |
+|---|---|---|---|---|
+| Home | – | `/` | – (launcher) | `HomePage`, `LauncherCard` |
+| Graph | graph | `/graph` | Set as now playing | `GraphExplorerPage` |
+| Graph filters | graph | `/graph?filters=open` | Apply filters | `FilterRail` (desktop), `SideSheet` (phone) |
+| Edge detail | graph | `/graph?edge=:id` | Focus in graph | `SideSheet` |
+| Graph stats | graph | `/graph/stats` | Export CSV | `MonitoringPage` layout |
+| 3D graph | graph | `/graph/3d` | Set as now playing | `GraphExplorerPage` canvas drawn per `GraphStyles` 3D page |
+| Library | library | `/library` | Add to set | `LibraryPage` |
+| Track detail | library | `/library?track=:id`, `/track/:id` | Add to set | `SideSheet` / `TrackDetailPage` |
+| Edit track | library | – (opened from Track detail) | Save changes | `Dialog` |
+| Key & mood | harmony | `/harmony` | Filter library by key | `MatrixPage`, `CamelotWheel` |
+| Pathfinder | paths | `/paths` | Find route | `GraphExplorerPage` + `SideSheet` |
+| Saved sets | sets | `/sets` | New set | `LibraryPage` (list of `SetCard`) |
+| Set builder | sets | `/sets/:id` | Save set | `SetBuilderPage` |
+| Send to TIDAL / Spotify | sets | `/sets/:id?send=tidal` | Send to TIDAL | `SideSheet` |
+| Set print | sets | `/sets/:id/print` | Print | `PrintSheet` |
+| Target tracks | sources | `/sources/targets` | Add target track | `LibraryPage` |
+| Import tracklist | sources | `/sources/import` | Import tracks | page with `TracklistPaste` |
+| Artist attribution | sources | `/sources/attribution` | Save attribution | `LibraryPage` |
+| Monitoring | pipeline | `/pipeline` | Run scrapers now | `MonitoringPage` |
+| Jobs | pipeline | `/pipeline/jobs` | Retry failed | `LogPage` |
+| Validation | pipeline | `/pipeline/validation` | Open track | `LogPage` |
+| Data quality review | pipeline | `/pipeline/review` | Approve | `LibraryPage` (queue) |
+| Settings | services | `/settings`, `/settings/:settingId` | Save settings | `SettingsPage` |
+| Sign-in return | services | `/callback/spotify`, `/oauth/callback` | Back to settings | `AuthCallbackPage` |
+| Not found / server error | – | `404.html`, `50x.html` | Go to home | `ErrorPage` (static) |
+| Quick search | library | Ctrl/Cmd K or / | Open result | `CommandPalette` |
+| Shortcuts | – | ? | – | `ShortcutSheet` |
+| Context menu | graph | right-click / long-press | – | `ContextMenu` |
 
-## Page retirement and redirects
+## Music library page inventory
 
-- Every retired route keeps working for 90 days and renders `RetiredPageNotice`: what moved, where, one `TextLink` in the destination module colour, and the date the redirect becomes permanent.
-- After 90 days: a 301 to the new route if there is one, otherwise 410 via `ErrorPage`.
-- Old in-app state maps to routes:
+| Page | Module | Route | Primary action | Pattern |
+|---|---|---|---|---|
+| Library | library | `#/library` | Build set from crate | `LibraryPage` |
+| Set builder | sets | `#/set` | Build set | `SetBuilderPage` |
+| Saved sets | sets | `#/sets` | New set | `SetCard` list |
+| Weekly run report | sources | `#/run/<date>` | Review new tracks | `WeeklyGridPage` |
+| Radio plays by day | sources | `#/plays/<date>` | Add to library | `DailyViewPage` |
+| Set print | sets | `#/set/print` | Print | `PrintSheet` |
 
-| Old state (DJInterface / App.tsx) | New route |
+## Old state to route map
+
+| Old state | New route |
 |---|---|
 | `mode = 'play'` | `/graph` |
 | `mode = 'plan'` | `/library` |
@@ -88,43 +104,35 @@ Owner of every surface: Markus. Status: live (exists today, to be restyled), pla
 | `rightPanelTab = 'keymood'` | `/harmony` |
 | `rightPanelTab = 'pathfinder'` | `/paths` |
 | `rightPanelTab = 'tidal'` | `/sets/:id?send=tidal` |
-| `rightPanelTab = 'spotify'` | `/sets/:id?send=spotify` (connection: `/settings/streaming-services`) |
+| `rightPanelTab = 'spotify'` | `/sets/:id?send=spotify` |
 | `rightPanelTab = 'targets'` | `/sources/targets` |
 | `leftPanel = 'search'` | `/library` with `SearchField` focused |
 | `leftPanel = 'setlist'` | `/sets` |
-| Classic interface (`djModeEnabled = false`) | `/graph` |
+| `djModeEnabled = false` | `/graph` |
 
-## Module and section identity
+## Module identity
 
-- Colour, icon and name always appear together: drawer row, `LauncherCard`, `PageHeader` band, `Breadcrumbs`. Never the colour alone, never the icon alone in navigation.
-- Use the module table in the brief (`SongNodes.modules`); labels are exactly "Graph", "Library", "Set builder", "Pathfinder", "Key & mood", "Sources", "Pipeline", "Services".
-- A link carries the colour of where it goes, not where it is.
+- **IA-038** Module colour, icon and name shall always appear together (drawer row, LauncherCard, PageHeader band, Breadcrumbs), and neither colour alone nor icon alone shall stand for a module.
+- **IA-040** Module labels shall be exactly 'Graph', 'Library', 'Set builder', 'Pathfinder', 'Key & mood', 'Sources', 'Pipeline' and 'Services', taken from SongNodes.modules.
 
-## Content imported from other sources
+## Imported content
 
-| Data | Authoritative source | Others |
-|---|---|---|
-| Track identity (artist, title, ISRC, duration) | SongNodes DB (after enrichment) | Spotify, TIDAL, Beatport, MusicBrainz are inputs |
-| Adjacency, similarity, graph edges | SongNodes DB | 1001tracklists, MixesDB, Setlist.fm are inputs |
-| Pillar, Rotation, Tags, energy-check flag, Heard on | Music library ledger | – |
-| Energy, BPM, key | Ledger value when hand-set, else SongNodes audio analysis, else Mixed In Key import | show which in `SourceBadge` |
-| Availability, TIDAL ID, playlist state | TIDAL | – |
-| Spotify ID, Spotify availability | Spotify | – |
+- **IA-042** Track identity (artist, title, ISRC, duration) shall take its authoritative value from the SongNodes DB after enrichment, with Spotify, TIDAL, Beatport and MusicBrainz as inputs only. *Review: Displayed identity fields resolve from SongNodes DB values.*
+- **IA-043** Adjacency, similarity and graph edges shall take their authoritative value from the SongNodes DB, with 1001tracklists, MixesDB and Setlist.fm as inputs only. *Review: Displayed graph relations resolve from SongNodes DB values.*
+- **IA-044** Pillar, Rotation, Tags, energy-check flag and Heard on shall take their authoritative value from the music library ledger. *Review: Displayed values resolve from the ledger.*
+- **IA-045** Energy, BPM and key shall take the ledger value when hand-set, else SongNodes audio analysis, else Mixed In Key import, and the source shall be shown in SourceBadge. *Review: Resolver precedence ledger > audio analysis > Mixed In Key; SourceBadge present.*
+- **IA-046** Availability, TIDAL ID and playlist state shall take their authoritative value from TIDAL. *Review: Displayed values resolve from TIDAL data.*
+- **IA-047** Spotify ID and Spotify availability shall take their authoritative value from Spotify. *Review: Displayed values resolve from Spotify data.*
+- **IA-048** Wherever imported data is shown, its source shall be shown as the sources table specifies: a SourceBadge, or IDs only for metadata sources.
+- **IA-049** Wherever imported data is shown, its age shall be shown in a FreshnessStamp.
+- **IA-050** When two sources disagree, the authoritative value shall be shown and the others listed in a Disclosure labelled 'Other sources'.
 
-- Wherever imported data is shown, show its source (`SourceBadge`) and its age (`FreshnessStamp`). When two sources disagree, show the authoritative value and list the others in a `Disclosure` "Other sources".
+## Design conflicts
 
-## Conflicts between source designs
+- **IA-051** When two designs disagree, the decision order shall be: Markus's choices page, then this design system, then SongNodes styles/tokens.css, then the Naarm Set Builder artifact, then inline iOS-palette styles in components. *Review: Conflict resolution follows the stated precedence.*
+- **IA-052** Brand colour shall be Lavender brand and the Play/Plan switch shall be a SegmentedControl in neutral surfaces, not green, blue or iOS-coloured mode buttons.
+- **IA-055** Energy shall be drawn with EnergyBar in rows and EnergyWave for sets and paths, both using energy-1…10 tokens.
+- **IA-057** Modal and overlay layers shall use the z-index scale: drawer 40, overlay 50, dialog 60, popover 70, toast 80, tooltip 90.
+- **IA-058** Fonts shall be Sora, Inter and JetBrains Mono, with the system font stack used only as their fallback, and Monaco shall not be used.
 
-Decision order when two designs disagree: Markus's choices page > this system > SongNodes `styles/tokens.css` > the Naarm Set Builder artifact > inline iOS-palette styles in components.
-
-| Conflict | Found in | Resolution |
-|---|---|---|
-| Brand colour: Matrix green `#00ff41` vs blue `#44aaff` vs iOS `#7ED321` / `#4A90E2` mode buttons | `styles/tokens.css`, `DJInterface.tsx` | Lavender `brand`; Play/Plan is a `SegmentedControl` in neutral surfaces |
-| Three Camelot tables | `utils/camelotData.ts` (1A = C major, wrong), `CamelotWheel.tsx` inline, `utils/harmonic.ts` | Standard mapping in `harmonic.ts` and `SongNodes.camelot` (1A = A♭ minor, 8A = A minor, 8B = C major); delete the others |
-| Two compatibility palettes | `utils/harmonicUtils.ts` (Tailwind green/yellow/orange/red, ✓✓ ✓ ~ ✗), `HarmonicCompatibility.tsx` (`#7ED321` `#F5A623` `#FFA500` `#D0021B`) | `compat-*` tokens with ● ◐ ○ ✕ and words via `CompatibilityBadge` |
-| Three energy drawings | `EnergyMeter.tsx` bars, `PathBuilder.tsx` curve, `SetlistBuilder/AnalyticsPanel.tsx` chart | `EnergyBar` in rows, `EnergyWave` for sets and paths, both on `energy-1…10` |
-| Per-key colours and "mood" words | `camelotData.ts`, `CamelotWheel.tsx` | `key-1a…key-12b`; mood words removed (not data) |
-| Emoji icons | header, tabs, toasts, alerts | Lucide icons plus words |
-| Modal z-indexes 1000, 2000, 9999, 10000, 10001 | 14 components, `useToast.tsx` | `z-*` scale: drawer 40, overlay 50, dialog 60, popover 70, toast 80, tooltip 90 |
-| System font stack, Monaco mono | `styles/tokens.css` | Sora, Inter, JetBrains Mono (04-typography) |
-| `alert()` / `confirm()` | `DJInterface.tsx` clear queue | `ConfirmDialog` + `Toast` |
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

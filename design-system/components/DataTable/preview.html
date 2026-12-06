@@ -1,4 +1,4 @@
-<!-- @dsCard group="Data" height=616 subtitle="The crate table: sort with tiebreak, sticky header, numeric alignment, select-all, row actions, grouping, flagged and now rows, density, column chooser, loading/empty/error; keyboard row navigation (focus the table, J/K); stacked cards on phones" -->
+<!-- @dsCard group="Data" height=616 subtitle="The crate table: sort with tiebreak, sticky header, numeric alignment, select-all, row actions, grouping, flagged and now rows, density, decision views (Choose columns), loading/empty/error; keyboard row navigation (focus the table, J/K); stacked cards on phones" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>DataTable — preview</title></head>
@@ -16,12 +16,9 @@
         <div class="sn-seg" role="group" aria-label="Row density" id="density">
           <button type="button" aria-pressed="true" data-v="comfortable">Comfortable</button><button type="button" aria-pressed="false" data-v="compact">Compact</button>
         </div>
-        <div class="sn-data-table__chooser">
-          <button class="sn-btn sn-btn--sm" type="button" id="cols-btn" aria-expanded="false" aria-controls="cols-pop"></button>
-          <div class="sn-data-table__chooser-pop" id="cols-pop" hidden></div>
-        </div>
       </div>
     </div>
+    <div id="views"></div>
     <div class="sn-tablebox sn-data-table__box" id="box">
       <table class="sn-table">
         <caption>Crate · 12 of 1,284 tracks · <span class="sn-sr">Column headers with buttons are sortable.</span><span aria-hidden="true">Sort by any column header</span></caption>
@@ -82,18 +79,19 @@
     return '<div class="sn-track-cell"><span class="sn-track-cell__title">' + (x.now ? '<span class="sn-track-cell__now">' + S.icon("audio-waveform", { size: 14 }) + "<span>Now</span></span>" : "") +
       '<span class="sn-track-cell__name" title="' + S.esc(x.a + " – " + x.t) + '"><span class="sn-track-cell__artist">' + S.esc(x.a) + " –</span> " + S.esc(x.t) + '</span></span><span class="sn-track-cell__meta">' + meta + "</span></div>";
   }
-  function visCols() { return COLS.filter(function (c) { return st.vis[c.id]; }); }
+  function visCols() { return COLS; }   /* every column is drawn; DecisionViews hides the optional ones in place (data-part, hidden) */
   function sorted() {
     var c = COLS.filter(function (x) { return x.id === st.sort; })[0], m = st.dir === "ascending" ? 1 : -1;
     var tb = function (x) { return (x.a + " " + x.t).toLowerCase(); };
     return T.slice().sort(function (p, q) { var a = c.sort(p), b = c.sort(q); if (a < b) return -m; if (a > b) return m; return tb(p) < tb(q) ? -1 : tb(p) > tb(q) ? 1 : 0; });
   }
-  function head() {
+  function head() { drawHead(); if (typeof views !== "undefined" && views) views.refresh(); }
+  function drawHead() {
     var allIds = T.map(function (x) { return x.id; }), n = allIds.filter(function (i) { return st.sel[i]; }).length;
     var h = '<th scope="col" class="sn-data-table__sel"><input type="checkbox" id="all" aria-label="Select all 12 tracks"' + (n === T.length ? " checked" : "") + (st.state !== "data" ? " disabled" : "") + "></th>";
     visCols().forEach(function (c) {
       var sorted = st.sort === c.id;
-      h += '<th scope="col"' + (c.num ? ' class="num"' : "") + (c.sort ? " data-sortable" : "") + (sorted ? ' aria-sort="' + st.dir + '"' : "") + (c.title ? ' title="' + c.title + '"' : "") + ">" +
+      h += '<th scope="col"' + (c.fixed ? "" : ' data-part="' + c.id + '"') + (c.num ? ' class="num"' : "") + (c.sort ? " data-sortable" : "") + (sorted ? ' aria-sort="' + st.dir + '"' : "") + (c.title ? ' title="' + c.title + '"' : "") + ">" +
         (c.sort ? '<button type="button" data-sort="' + c.id + '">' + c.label + "</button>" : c.label) + "</th>";
     });
     h += '<th scope="col" class="sn-data-table__actions"><span class="sn-sr">Actions</span></th>';
@@ -106,9 +104,17 @@
     var cells = '<td class="sn-data-table__sel"><input type="checkbox" data-id="' + x.id + '" aria-label="Select ' + S.esc(x.a + " – " + x.t) + '"' + (st.sel[x.id] ? " checked" : "") + "></td>";
     visCols().forEach(function (c) {
       if (c.id === "track") cells += '<td class="sn-data-table__track">' + trackCell(x) + "</td>";
-      else cells += "<td" + (c.num ? ' class="num"' : "") + ' data-label="' + c.label + '">' + c.cell(x) + "</td>";
+      else cells += "<td" + (c.num ? ' class="num"' : "") + ' data-part="' + c.id + '" data-label="' + c.label + '">' + c.cell(x) + "</td>";
     });
-    cells += '<td class="sn-data-table__actions"><button class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" aria-label="Add ' + S.esc(x.a + " – " + x.t) + ' to set">' + S.icon("plus") + '</button><button class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ' + S.esc(x.a + " – " + x.t) + '">' + S.icon("ellipsis-vertical") + "</button></td>";
+    var nm = x.a + " – " + x.t;
+    cells += '<td class="sn-data-table__actions">' + S.rowActions([
+      { id: "add", name: "Add to set", icon: "plus", tip: "Add to set: puts " + nm + " in the next free slot of Peak time Friday." },
+      { id: "play", name: "Preview", icon: "play", tip: "Preview: plays 30 seconds from the drop.", pressed: false },
+      { id: "graph", name: "Find in graph", icon: "locate-fixed", tip: "Find in graph: centres the graph on " + nm + "." },
+      { id: "edit", name: "Edit key and energy…", icon: "pencil", tip: "Edit key and energy…: opens the editor for this track." },
+      { id: "similar", name: "Find similar tracks", icon: "scan-search" }, { id: "copy", name: "Copy artist and title", icon: "copy" },
+      { id: "remove", name: "Remove from the library…", danger: true }
+    ], { row: nm, id: "dt-r" + x.id }) + "</td>";
     return "<tr data-rid=\"" + x.id + "\"" + (st.sel[x.id] ? " data-selected" : "") + (x.check ? " data-flag" : "") + (x.now ? " data-now" : "") + (st.activeId === String(x.id) ? " data-active" : "") + ">" + cells + "</tr>";
   }
   function stateRow(kind) {
@@ -119,7 +125,8 @@
       : ["Tracks didn't load", "The library service didn't answer within 10 seconds. Your filters are kept. Try again, or check Pipeline for the API status.", '<button class="sn-btn sn-btn--sm" type="button">' + S.icon("refresh-cw") + "Try again</button>"];
     return '<tr class="sn-data-table__state" data-state="' + kind + '"><td colspan="' + span + '"><div class="sn-data-table__state-inner"' + (kind === "error" ? ' role="alert"' : "") + '><span class="sn-data-table__state-title">' + m[0] + "</span><span>" + m[1] + "</span>" + m[2] + "</div></td></tr>";
   }
-  function body() {
+  function body() { drawBody(); if (typeof views !== "undefined" && views) views.refresh(); }
+  function drawBody() {
     var box = $("box"); box.setAttribute("aria-busy", st.state === "loading" ? "true" : "false");
     if (st.state !== "data") { $("body").innerHTML = stateRow(st.state); return; }
     var rows = sorted(), h = "";
@@ -135,14 +142,14 @@
     } else h = rows.map(row).join("");
     $("body").innerHTML = h;
   }
-  function chooser() {
-    var f = function (title, def) { return "<fieldset><legend>" + title + "</legend>" + COLS.filter(function (c) { return !!c.def === def; }).map(function (c) {
-      return '<label class="sn-check"><input type="checkbox" data-col="' + c.id + '"' + (st.vis[c.id] ? " checked" : "") + (c.fixed ? " disabled" : "") + "> " + c.label + (c.fixed ? ' <span class="sn-dim">(always shown)</span>' : "") + "</label>"; }).join("") + "</fieldset>"; };
-    $("cols-pop").innerHTML = f("Shown by default", true) + f("Optional", false) + '<button class="sn-btn sn-btn--quiet sn-btn--sm" type="button" id="cols-reset">Reset to default</button>';
-    var n = visCols().length; $("cols-btn").innerHTML = S.icon("sliders-horizontal") + "Columns <span class=\"sn-dim sn-mono\">" + n + "/" + COLS.length + "</span>";
-  }
-  function render() { head(); body(); chooser(); }
+  var views = S.decisionViews($("views"), { page: "ds-preview-crate", scope: $("dt"),
+    views: [{ id: "mix", label: "Mix the next track", hide: ["p", "r", "h", "last", "label", "y", "src", "links"] },
+            { id: "rotation", label: "Plan rotation", hide: ["b", "k", "label", "dur", "y", "links"] },
+            { id: "tidy", label: "Fix missing data", hide: ["p", "r", "h", "last", "src", "links"] }],
+    parts: COLS.filter(function (c) { return !c.fixed; }).map(function (c) { return { id: c.id, label: c.label, optional: !c.def }; }) });
+  function render() { head(); body(); views.refresh(); }
   render();
+  S.suggestionTips(); S.rowMenus(function (act, it) { $("announce").textContent = it.textContent.trim() + " chosen"; });
 
   // Keyboard row navigation (1.2.0): focus the table box, then J/K or arrows; Enter, X.
   var kbox = $("box");
@@ -176,18 +183,11 @@
     var t = ev.target;
     if (t.id === "all") { T.forEach(function (x) { st.sel[x.id] = t.checked; }); render(); $("all").focus(); }
     else if (t.hasAttribute("data-id")) { var id = t.getAttribute("data-id"); st.sel[id] = t.checked; head(); t.closest("tr").toggleAttribute("data-selected", t.checked); }
-    else if (t.hasAttribute("data-col")) { st.vis[t.getAttribute("data-col")] = t.checked; var col = t.getAttribute("data-col"); head(); body(); var n = visCols().length; $("cols-btn").innerHTML = S.icon("sliders-horizontal") + "Columns <span class=\"sn-dim sn-mono\">" + n + "/" + COLS.length + "</span>"; }
   });
   function seg(id, fn) { $(id).addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); fn(b.getAttribute("data-v")); }); }
   seg("group", function (v) { st.group = v; body(); });
   seg("density", function (v) { st.density = v; $("dt").setAttribute("data-density", v); });
   seg("state", function (v) { st.state = v; head(); body(); });
-  var pop = $("cols-pop"), btn = $("cols-btn");
-  function closePop(focus) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); if (focus) btn.focus(); }
-  btn.addEventListener("click", function () { var open = pop.hidden; pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) pop.querySelector("input:not([disabled])").focus(); });
-  pop.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closePop(true); });
-  pop.addEventListener("click", function (ev) { if (ev.target.id === "cols-reset") { COLS.forEach(function (c) { st.vis[c.id] = !!c.def; }); render(); pop.hidden = false; } });
-  document.addEventListener("click", function (ev) { if (!pop.hidden && !ev.target.closest(".sn-data-table__chooser")) closePop(false); });
 })();
 </script>
 </body>

@@ -64,7 +64,7 @@
     document.getElementById("tp-sum").innerHTML = rows.length ?
       '<span>' + rows.length + ' lines:</span>' + S.html.pill("ok", c.matched + " in library") + S.html.pill("info", c.new + " new") + (c.unparsed ? '<span class="sn-pill" data-status="warn">' + c.unparsed + ' not read</span>' : "") : "";
     document.getElementById("tp-out").innerHTML = rows.length ?
-      '<div class="sn-tablebox sn-tracklist-paste__table"><table class="sn-table"><thead><tr><th class="num">Line</th><th>Track</th><th>Status</th></tr></thead><tbody>' +
+      '<div class="sn-tablebox sn-tracklist-paste__table" tabindex="0" role="region" aria-label="Parsed lines"><table class="sn-table"><thead><tr><th class="num">Line</th><th>Track</th><th>Status</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr data-row="' + r.status + '"><td class="num sn-tracklist-paste__line">' + r.n + '</td><td>' +
           (r.status === "unparsed" ? '<div class="sn-tracklist-paste__track"><span class="sn-tracklist-paste__raw">' + S.esc(r.raw.trim()) + '</span><span>' + S.esc(r.why) + '</span></div>'

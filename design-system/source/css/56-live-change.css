@@ -1,0 +1,54 @@
+/* LiveChange (LIV rules; port of the LedgerSchedule LiveChange block by source/port_live_css.py, tokens only).
+   SongNodes fit: nothing loops but the spinner and the skeleton (08-motion), so the waiting border's dashes and the generating
+   placeholder stand still; 00-core.css already collapses every animation under both reduced-motion triggers. */
+.sn-lc-remote,.sn-lc-pending{--sn-lc-c:var(--status-info)}
+.sn-lc-failed{--sn-lc-c:var(--status-warn)}
+.sn-lc-remote,.sn-lc-failed{outline:var(--live-mark-w) solid var(--sn-lc-c);outline-offset:calc(var(--live-mark-w)*-1);transition:outline-color var(--live-glide-max) var(--ease-exit)}
+.sn-lc-out{--sn-lc-c:transparent}
+tr.sn-lc-remote:not(:focus-visible),tr.sn-lc-failed:not(:focus-visible){outline-width:0}
+tr.sn-lc-remote>td,tr.sn-lc-failed>td{box-shadow:inset 0 var(--live-mark-w) 0 var(--sn-lc-c),inset 0 calc(var(--live-mark-w)*-1) 0 var(--sn-lc-c);transition:box-shadow var(--live-glide-max) var(--ease-exit)}
+tr.sn-lc-remote>td:first-child,tr.sn-lc-failed>td:first-child{box-shadow:inset 0 var(--live-mark-w) 0 var(--sn-lc-c),inset 0 calc(var(--live-mark-w)*-1) 0 var(--sn-lc-c),inset var(--live-mark-w) 0 0 var(--sn-lc-c)}
+tr.sn-lc-remote>td:last-child,tr.sn-lc-failed>td:last-child{box-shadow:inset 0 var(--live-mark-w) 0 var(--sn-lc-c),inset 0 calc(var(--live-mark-w)*-1) 0 var(--sn-lc-c),inset calc(var(--live-mark-w)*-1) 0 0 var(--sn-lc-c)}
+tr.sn-lc-out>td{--sn-lc-c:transparent}
+/* waiting on the server (LVC-014): the dashes stand still */
+.sn-lc-pending:not(tr),tr.sn-lc-pending>td{background-image:linear-gradient(90deg,var(--sn-lc-c) 50%,transparent 0),linear-gradient(90deg,var(--sn-lc-c) 50%,transparent 0);background-repeat:repeat-x;background-size:calc(var(--dash)*2) var(--live-mark-w);background-position:0 0,0 100%}
+.sn-lc-pending:not(tr),tr.sn-lc-pending>td:first-child,tr.sn-lc-pending>td:last-child{background-image:linear-gradient(90deg,var(--sn-lc-c) 50%,transparent 0),linear-gradient(90deg,var(--sn-lc-c) 50%,transparent 0),linear-gradient(0deg,var(--sn-lc-c) 50%,transparent 0),linear-gradient(0deg,var(--sn-lc-c) 50%,transparent 0);background-repeat:repeat-x,repeat-x,repeat-y,repeat-y;background-size:calc(var(--dash)*2) var(--live-mark-w),calc(var(--dash)*2) var(--live-mark-w),var(--live-mark-w) calc(var(--dash)*2),var(--live-mark-w) calc(var(--dash)*2);background-position:0 0,0 100%,0 0,100% 0}
+tr.sn-lc-pending>td:first-child{background-size:calc(var(--dash)*2) var(--live-mark-w),calc(var(--dash)*2) var(--live-mark-w),var(--live-mark-w) calc(var(--dash)*2),0 0}
+tr.sn-lc-pending>td:last-child{background-size:calc(var(--dash)*2) var(--live-mark-w),calc(var(--dash)*2) var(--live-mark-w),0 0,var(--live-mark-w) calc(var(--dash)*2)}
+/* the tag: who and when, across the item's top edge, never over its own line of text */
+.sn-lc-host{position:relative}
+.sn-lc-tag{position:absolute;top:0;right:var(--space-2);transform:translateY(-50%);z-index:var(--z-sticky);height:var(--control-sm);padding:0 var(--space-1);display:inline-flex;align-items:center;border:1px solid var(--status-info);border-radius:var(--radius-pill);background:var(--surface-3);color:var(--status-info);font-family:var(--font-body);font-size:0.75rem;font-weight:600;line-height:1;white-space:nowrap;pointer-events:none;transition:opacity var(--live-glide-max) var(--ease-exit)}
+td.sn-lc-host>.sn-lc-tag{right:auto;left:var(--space-2)}
+.sn-lc-tag.failed{border-color:var(--status-warn);color:var(--status-warn)}
+.sn-lc-tag.pending{border-style:dashed}
+.sn-lc-tag.gone{border-color:var(--line-strong);color:var(--fg-2)}
+/* LIV-029: a move whose wait was shown, confirmed: "Saved" with a check, quiet colours, for live-mark-hold */
+.sn-lc-tag.done{gap:var(--space-1);border-color:var(--line-strong);color:var(--fg-2)}
+.sn-lc-tag>.sn-icon{flex:none;width:1em;height:1em}
+.sn-lc-out .sn-lc-tag{opacity:0}
+/* an item being generated (LVC-019 to LVC-025): bars in the item's own shape, a light band sweeping left to right */
+.sn-lc-gen{cursor:progress}
+.sn-lc-gen>*,.sn-lc-gen td>*{pointer-events:none}
+.sn-lc-bar{position:relative;overflow:hidden;display:block;height:var(--live-bar-h);width:100%;border-radius:var(--radius-pill);background:var(--line-strong)}
+.sn-lc-bar.w3{width:72%}.sn-lc-bar.w2{width:48%}.sn-lc-bar.w1{width:30%}
+.sn-lc-bar.end{margin-left:auto}
+.sn-lc-bar+.sn-lc-bar{margin-top:var(--space-1)}
+.sn-lc-bar.lg{height:calc(var(--live-bar-h)*1.5)}
+td>.sn-lc-bar{display:inline-block;vertical-align:middle}td>.sn-lc-bar.end{display:block}
+td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
+.sn-lc-genfail .sn-lc-failline{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);color:var(--status-bad);font-size:0.8125rem}
+.sn-lc-genfail .sn-lc-failline .sn-btn{color:var(--fg)}
+/* a deleted item (LVC-026 to LVC-030): grey, held, then gone */
+.sn-lc-gone{filter:grayscale(1);background:var(--surface-2)}
+.sn-lc-gone,.sn-lc-gone :not(.sn-lc-tag){color:var(--fg-3);border-color:var(--line)}
+.sn-lc-gone img,.sn-lc-gone svg,.sn-lc-gone .ph:not(.sn-lc-tag .ph){opacity:.42}
+.sn-lc-say{margin:0}
+@media print{.sn-lc-tag{display:none}.sn-lc-remote,.sn-lc-failed,.sn-lc-pending{outline-width:0}tr.sn-lc-remote>td,tr.sn-lc-failed>td,tr.sn-lc-pending>td,.sn-lc-pending:not(tr){box-shadow:none;background-image:none}.sn-lc-gone{display:none}}
+
+/* SongNodes fit (LVC-022): each placeholder bar takes exactly one text line, so a generating row is as tall as the filled one */
+.sn-lc-gen > td > .sn-lc-bar { display: block; margin-block: calc((1lh - var(--live-bar-h)) / 2); }
+.sn-lc-gen > td > .sn-lc-bar + .sn-lc-bar { margin-top: 0; }
+
+/* LIV-021: a placeholder that knows its content's shape reserves the height of the row it becomes. .sn-lc-shape holds the
+   expected text, invisible; each wrapped line shows one still bar, so on a phone the placeholder wraps exactly like the filled row. */
+.sn-lc-shape { color: transparent; user-select: none; -webkit-user-select: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: var(--radius-pill); background-image: linear-gradient(var(--line-strong), var(--line-strong)); background-repeat: no-repeat; background-size: 100% var(--live-bar-h); background-position: 0 50%; }

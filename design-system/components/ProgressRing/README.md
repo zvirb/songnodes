@@ -1,10 +1,9 @@
 # ProgressRing
 
-A compact completion ring for summaries on cards and in rows: how much of a goal is done (target tracks found 72%, library keyed 48%). Neutral like ProgressBar; health, if any, is a separate pill.
+A compact neutral ring showing how much of a goal is done.
 
-**Use** on hub and module cards, beside a list row, or in a stat tile where a bar would not fit. **Don't** use for a running job with stages or an estimate (ProgressBar), for energy or confidence (those are levels, not completion), or as a spinner.
+## Markup
 
-## Anatomy
 ```html
 <span class="sn-progress-ring sn-progress-ring--40" role="progressbar" aria-label="Library keyed"
       aria-valuemin="0" aria-valuemax="100" aria-valuenow="48" aria-valuetext="48%, 616 of 1,284 tracks">
@@ -18,26 +17,33 @@ A compact completion ring for summaries on cards and in rows: how much of a goal
   <span class="sn-progress-ring__text"><b>Library keyed</b><span>616 of 1,284 tracks</span></span>
 </span>
 ```
-r = (size − stroke) ÷ 2, circumference C = 2πr, `stroke-dashoffset` = C × (1 − value). The SVG is rotated −90° so the arc starts at 12 o'clock and runs clockwise. Round caps; at 0% omit the fill circle.
+
+r = (size − stroke) ÷ 2; C = 2πr; `stroke-dashoffset` = C × (1 − value).
+
+## Anatomy
+
+- **DATA-255** `ProgressRing` geometry shall use r = (size − stroke) ÷ 2 and `stroke-dashoffset` = 2πr × (1 − value), with the SVG rotated −90° so the arc starts at 12 o'clock and runs clockwise.
+- **DATA-256** A `ProgressRing` arc shall have round caps, and at 0% the fill circle shall be omitted.
 
 ## Sizes
+
 | Size | Stroke | Centre value | Use |
 |---|---|---|---|
-| 24 | 3 | none; percent goes in the text beside it ("72% · 36 of 50") | list rows, table cells, inline |
-| 40 | 4 | number only, data font 11px ("48") | cards |
-| 64 | 6 | number + % ("72%"), data font 14px | hub tiles, empty-state progress |
+| 24 | 3 | none; percent in the text beside | list rows, table cells, inline |
+| 40 | 4 | number only, data font 11px | cards |
+| 64 | 6 | number + %, data font 14px | hub tiles, empty-state progress |
 
-Track `progress-track`, fill `progress-fill`. In a tonal card the label inherits `--m-ink`.
+- **DATA-257** `ProgressRing` sizes shall be 24 (stroke 3, no centre value), 40 (stroke 4, number only in data font 11px) and 64 (stroke 6, number and % in data font 14px).
+- **DATA-258** At size 24 the `ProgressRing` percent shall go in the text beside it ("72% · 36 of 50").
 
-## Held scale (1.14.0): a set against its length
-In the set builder the ring shows minutes planned against the set length. The full circle is the set length and nothing else: it changes only when the person changes the length, never because a track joined or left the set, so the ring is not redrawn fuller when the plan shrinks. Size 64 only, class `sn-progress-ring--held`.
+## Held scale
 
 | Part | Drawn as | Words |
 |---|---|---|
-| Planned | `__fill` from 12 o'clock, square ends, capped at the full circle | "1 h 32 min of 2 h planned" |
-| Still to fill | the open `__track` | "28 min still to fill · 5 slots empty" |
-| Removed since the last save | a cut-out after the fill: `__removed` in the card's ground with two dashed `__removed-edge` arcs (`line-strong`, `dash` / `dash-gap`), never a status colour | "2 tracks removed since the last save (11 min)" |
-| Over the set length | the full circle; the centre figure passes 100% ("107%") | "8 min over the set length" |
+| Planned | `__fill` from 12 o'clock, square ends, capped at full circle | "1 h 32 min of 2 h planned" |
+| Still to fill | open `__track` | "28 min still to fill · 5 slots empty" |
+| Removed since last save | `__removed` in card ground + two dashed `__removed-edge` arcs (`line-strong`, `dash` / `dash-gap`) | "2 tracks removed since the last save (11 min)" |
+| Over length | full circle; figure passes 100% | "8 min over the set length" |
 
 ```html
 <span class="sn-progress-ring sn-progress-ring--64 sn-progress-ring--held" role="progressbar" aria-label="Warm-up opener: set length filled"
@@ -48,40 +54,53 @@ In the set builder the ring shows minutes planned against the set length. The fu
       <circle class="sn-progress-ring__track" cx="32" cy="32" r="29" stroke-width="6"/>
       <circle class="sn-progress-ring__fill" cx="32" cy="32" r="29" stroke-width="6" stroke-dasharray="123.50 182.21"/>
       <circle class="sn-progress-ring__removed" cx="32" cy="32" r="29" stroke-width="6" stroke-dasharray="22.27 182.21" stroke-dashoffset="-123.50"/>
-      <path class="sn-progress-ring__removed-edge" d="…outer edge of the cut-out…"/><path class="sn-progress-ring__removed-edge" d="…inner edge…"/>
+      <path class="sn-progress-ring__removed-edge" d="…"/><path class="sn-progress-ring__removed-edge" d="…"/>
     </svg>
     <span class="sn-progress-ring__value" aria-hidden="true">68%</span>
   </span>
   <span class="sn-progress-ring__text"><b>Warm-up opener</b><span>61 of 90 min planned</span><span>29 min still to fill · 5 slots empty</span><span>2 tracks removed since the last save (11 min)</span></span>
 </span>
 ```
-- The percentage and "x of y" stay on the set as it stands now. The removed amount is said in words (the text beside the ring, the `aria-valuetext` and the key) and is never folded into either figure.
-- The cut-out is what the saved set holds and the edited set no longer does. A track added takes up the removed space first; saving the set clears it. It is worked out from the saved set and the set on screen, so no device keeps a number of its own.
-- Only the arc is capped. The figure is planned ÷ length and may read 107%; `aria-valuenow` stops at `aria-valuemax` and the value text carries the real figure and the minutes over.
-- "Set is full" needs every slot filled and the length met: a ring at or over 100% with an empty slot says how many slots are empty.
-- A ring with a cut-out carries the key (`ul.sn-progress-ring__key` with `__swatch[data-part="filled|open|removed"]`); a page of rings has one key, not one per ring. Leave the "Removed" entry out when nothing is removed.
-- Durations follow the figure-page rule: under 120 minutes in minutes, from 120 in hours and minutes; both sides of "x of y" take the form of the set length.
-- Where a 64 ring does not fit (saved-set lists, phone rows) use the held ProgressBar; it follows the same rules.
+
+Key: `ul.sn-progress-ring__key` with `__swatch[data-part="filled|open|removed"]`.
+
+- **FIG-019** A ring or bar that shows a set against its length shall use the set length as its full scale and shall not use the current planned total. *Review: Removing a track leaves the scale unchanged and the fill smaller.*
+- **FIG-020** The held scale shall change only when the person changes the set length. *Review: Adding or removing tracks never changes aria-valuemax.*
+- **FIG-021** The arc or fill shall be capped at the full scale while the displayed percentage is not, so a set over its length reads above 100%.
+- **FIG-022** A set over its length shall say the minutes over in words beside the figure and in `aria-valuetext`.
+- **FIG-023** Tracks removed since the last save shall be drawn on a held ring as a cut-out after the fill: the card's ground with a dashed line-strong edge inside and out, never a status colour.
+- **FIG-024** The percentage and "x of y" shall stay on the set as it stands; the removed amount shall be said in words in the text, the `aria-valuetext` and the key, never folded into either figure.
+- **FIG-025** The removed amount shall be worked out from the saved set and the set on screen; a track added shall take up the removed space first and saving the set shall clear it. *Review: Add after a removal shrinks the cut-out; Save removes it.*
+- **FIG-026** Time left to fill shall be said in words with the count of empty slots, in the form "28 min still to fill · 5 slots empty".
+- **FIG-027** "Set is full" shall need every slot filled and the length met; a ring at or over 100% with an empty slot shall say how many slots are empty. *Review: With planned at length and an empty slot the text does not read Set is full.*
+- **FIG-028** A held ring shall be the 64 size; a list of held rings or bars shall carry one key under the list, not one per item, and a held-bar key (`ul.sn-progress-bar__key`) shall list Planned, Still to fill and, only when a row has a removed part, Removed since the last save.
+- **FIG-029** The key entry for removed tracks shall appear only when something is removed.
+- **FIG-050** The held-scale ring shall use class `sn-progress-ring--held` and draw its planned fill with square ends.
+- **FIG-051** `aria-valuenow` of a held ring shall stop at `aria-valuemax`, while `aria-valuetext` carries the real percentage and minutes over.
+- **FIG-052** Where a 64 held ring does not fit (saved-set lists, phone rows) the held `ProgressBar` shall be used under the same rules. *Review: Reviewer checks saved-set lists and phone rows use the held ProgressBar.*
 
 ## Content
-Label names the goal ("Target tracks found", "Library keyed"); detail gives the count and what's left ("36 of 50 · 14 still missing"), or the next step ("run key analysis"). 100%: keep the ring full and say "Done for all 1,284".
+
+- **DATA-259** At 100% the `ProgressRing` shall stay full and say "Done for all <n>".
+- **WRT-131** A `ProgressRing` label shall name the goal, and its detail shall give the count and what is left or the next step. *Review: Reviewer checks rings read like "Target tracks found" with "36 of 50 · 14 still missing".*
 
 ## Accessibility
-`role="progressbar"` with `aria-label` (the goal) and `aria-valuetext` (percent plus counts). The centre number is `aria-hidden` because the value text carries it. Not focusable unless the whole card is a link.
+
+- **A11Y-178** `ProgressRing` shall be `role="progressbar"` with `aria-label` naming the goal and `aria-valuetext` giving percent and counts; the centre number shall be `aria-hidden`.
+- **A11Y-179** `ProgressRing` shall not be focusable unless the whole card is a link.
 
 ## Responsive
-Fixed pixel sizes; booth keeps the 40 ring and enlarges the text beside it through the root font size. Don't scale a ring past 64; use a ProgressBar or figure instead.
 
-## Do / don't
-- Do pair every ring with words.
-- Don't stack several rings to compare things; use a bar chart.
-- Don't colour the arc by how good the number is.
+- **DATA-260** `ProgressRing` shall use fixed pixel sizes and never scale past 64; booth shall keep the 40 ring and enlarge the text beside it.
 
-## In SongNodes / the music library
-The set builder's controls card (minutes planned against the set length, held scale). Target tracks manager header (found vs wanted), key coverage on Key & mood, audio-analysis coverage on Pipeline cards; in the library stats row it replaces the "Needs an energy check" percentage text.
+## Do and don't
 
-## Differs from beanAlliance
-- The held scale is the set length the person chose, not the larger of a capacity and the highest planned total of the day; it never needs a store of its own.
-- Kept: the arc capped while the figure passes 100%, removed work as a dashed cut-out named in words, added work taking the removed space first, "done" only when every item is.
-- Not adopted (no honest SongNodes use): the under-way arc, the expected-by-now outer ring and the plan dot (a set is not built against a clock), the spare-capacity line and the capacity mark (the set length is the only limit and is the scale), one segment per item not started (an empty slot has no length until a track fills it; the count is said in words), the "Removed today" row group and the ring card as a link to a detail page (the ring sits on the set's own page).
-- Removed work is measured since the last save, not since the start of the day.
+- **COL-139** The `ProgressRing` arc shall not be coloured by how good the number is.
+- **DATA-261** Every `ProgressRing` shall be paired with words.
+- **DATA-262** Several `ProgressRing`s shall not be stacked to compare things; a bar chart shall be used. *Review: Reviewer checks no comparison is made with a group of rings.*
+
+## Usage
+
+- **DATA-254** `ProgressRing` shall be used on hub and module cards, beside a list row or in a stat tile, and not for a staged or estimated running job, for energy or confidence levels, or as a spinner. *Review: Reviewer checks each ring shows completion of a goal in one of the listed places.*
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

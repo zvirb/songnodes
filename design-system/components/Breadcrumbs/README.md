@@ -1,12 +1,14 @@
 # Breadcrumbs
 
-A trail of the levels above the current view, for drill-downs (Library › Bicep › Glue) and the mobile explorer's navigation trail, with each link in its destination module's colour.
+Breadcrumbs is a trail of the levels above the current view, linked in destination colours.
 
 ## When to use
-- Pages two or more levels below a module index, and any explore-by-hopping view where people need a way back.
-- Not as the main navigation (NavDrawer), and not on module index pages (the PageHeader band already links home).
 
-## Anatomy and markup
+- **NAV-187** Breadcrumbs shall not be used for steps in a process. *Review: Review uses of Breadcrumbs for step sequences.*
+- **NAV-188** The track and edge detail views shall not carry back buttons; their way back shall be Breadcrumbs. *Review: Review track and edge detail views for back buttons.*
+
+## Markup
+
 ```html
 <nav class="sn-breadcrumbs" aria-label="Breadcrumb">
   <ol class="sn-breadcrumbs__list">
@@ -15,32 +17,46 @@ A trail of the levels above the current view, for drill-downs (Library › Bicep
     <li class="sn-breadcrumbs__item"><span class="sn-breadcrumbs__current" aria-current="page">Glue</span></li>
   </ol></nav>
 ```
-The "›" separator is CSS content with empty alt text (`content: "›" / ""`), so screen readers do not read it.
+
+- **NAV-178** In Breadcrumbs, the "›" separator shall be CSS content with empty alternative text (`content: "›" / ""`).
+
+## Anatomy and markup
+
+- **LAY-077** `Breadcrumbs` shall use `body-s` with a 32px target height.
 
 ## Variants
-- **Drill-down**: first crumb may carry its module icon.
-- **Collapsed**: more than 4 levels → keep the first and last two, replace the middle with `<button class="sn-breadcrumbs__collapse" aria-label="Show 3 more levels">…</button>`; activating it reveals the hidden crumbs and moves focus to the first one.
-- **Trail** (`sn-breadcrumbs--trail` + `__caption` "Navigation trail"): a boxed history of graph hops in the mobile explorer; label the nav "Navigation trail".
+
+| Variant | Class |
+|---|---|
+| Drill-down | `.sn-breadcrumbs` (first crumb may carry the module icon) |
+| Collapsed | `button.sn-breadcrumbs__collapse` |
+| Trail | `.sn-breadcrumbs--trail` + `.sn-breadcrumbs__caption` |
+
+- **NAV-181** With more than 4 levels, Breadcrumbs shall keep the first and last two crumbs at every width and replace the middle with `button.sn-breadcrumbs__collapse` whose `aria-label` names how many levels it hides.
+- **NAV-182** In Breadcrumbs, activating the collapse button shall reveal the hidden crumbs and move focus to the first revealed crumb.
+- **NAV-183** The trail variant (`sn-breadcrumbs--trail` with `__caption` "Navigation trail") shall be used for graph-hop history in the mobile explorer, with the nav labelled "Navigation trail".
 
 ## States
-Links follow `sn-link` (underlined, 600, destination colour). Current crumb is `fg`, bold, not a link. Long names truncate with an ellipsis at 24ch (current at 32ch) and keep the full name in `title`.
+
+- **NAV-179** The current crumb shall be a `span.sn-breadcrumbs__current` with `aria-current="page"`, in `fg` at weight 600, and not a link.
+- **NAV-180** In Breadcrumbs, crumb names shall truncate with an ellipsis at 24ch (the current crumb at 32ch) and keep the full name in `title`.
 
 ## Content rules
-Use the object's own name: artist "Bicep", track "Glue", edge "Glue → So U Kno". Module crumbs use the module label exactly ("Key & mood").
 
-## Accessibility (WAI-ARIA breadcrumb)
-`nav` with `aria-label`, an ordered list, `aria-current="page"` on the last item. The collapse button names how many levels it hides.
+- **NAV-050** Breadcrumbs shall appear only on pages two or more levels below a module index and on explore-by-hopping views, and shall not be used on module index pages or as main navigation.
+- **NAV-051** Breadcrumbs shall not start with "Home".
+
+## Content
+
+- **NAV-184** In Breadcrumbs, crumbs shall use the object's own name, and module crumbs shall use the module label exactly. *Review: Review crumb texts against object names and module labels.*
+- **NAV-186** A page shall not repeat the last crumb as a separate heading right under the Breadcrumbs unless it is the PageHeader title. *Review: Review pages for a heading duplicating the last crumb.*
+
+## Accessibility
+
+- **NAV-177** Breadcrumbs shall be a `nav.sn-breadcrumbs` with `aria-label="Breadcrumb"` holding an `ol.sn-breadcrumbs__list` of `li.sn-breadcrumbs__item`.
 
 ## Responsive
-Phone: crumbs wrap to new lines rather than scroll; touch targets grow to `touch-min`. Over 4 levels collapse at every width.
 
-## Do / don't
-- Do colour each link by where it goes: a track crumb inside Sources is Library-coloured.
-- Don't repeat the page title as a separate heading right under a breadcrumb that already ends with it, unless it is the PageHeader title.
-- Don't use breadcrumbs for steps in a process.
+- **NAV-185** On phones Breadcrumbs shall wrap to new lines rather than scroll, with touch targets at least `touch-min`.
 
-## In SongNodes
-Replaces the "Navigation trail" list in `MobileTrackExplorer.tsx` and the back buttons in the track and edge detail modals; drill-down from Stats into a track.
-
-## In the music library
-Library › artist › track, and Sources › Radio plays › PBS Soul Time › episode when checking where a play came from.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

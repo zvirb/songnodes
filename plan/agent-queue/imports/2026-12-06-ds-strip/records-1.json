@@ -1,0 +1,243 @@
+[
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR1-onboarding",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR1: retire the unused onboarding overlay (IA-024)",
+  "observation": "frontend/src/components/OnboardingOverlay.tsx is imported nowhere; IA-024 retires the Onboarding overlay (the first-run EmptyState and ShortcutSheet replace it).",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "OnboardingOverlay.tsx and any test or style that only it uses are moved into the repo's _to_delete folder (the queue rule on deletions), not deleted",
+   "rg OnboardingOverlay frontend/src finds nothing; npm run build and the unit tests pass"
+  ],
+  "resources": [
+   "file:frontend/src/components/OnboardingOverlay.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR2-flags",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR2: Library shows the energy-check flag as a CardFlag in the row's Flags cell, not as a word in the TrackCell (CFL-013, CFL-015, DATA-122)",
+  "observation": "LibraryPage renders a .sn-track-cell__flag 'Check energy' word inside the TrackCell (frontend/src/features/musicLibrary/components/ui.tsx); the settled rules put a flagged row's flags in td.sn-cflags-cell as CardFlags.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "The flag is drawn with SongNodes.cardFlags in the row's td.sn-cflags-cell; the TrackCell carries no flag word",
+   "A flagged row carries data-flag with flag-bg (DATA-122); a unit or e2e test checks a flagged and an unflagged row",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+   "file:frontend/src/features/musicLibrary/components/ui.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR3-settings-back",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR3: Settings sub-pages have no 'Back to all settings' action; the module band is the way back (NAV-138, NAV-055, PAT-064, PAT-065)",
+  "observation": "SettingsPage.tsx draws 'Back to all settings' / 'All settings' actions on each /settings/:settingId page (around lines 1018, 1035, 1050); the module band 'Settings › <setting>' is the way back.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Every /settings/:settingId page begins with the module band showing 'Settings › <setting>' and has no other back action",
+   "SettingsPage.test.tsx asserts no back button and the module band link on a sub-page",
+   "The settings overview grid itself is WQ00252 (FP6); do not duplicate it",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/pages/SettingsPage.test.tsx",
+   "file:frontend/src/pages/SettingsPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR4-prefs-motion",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR4: Preferences and the More menu offer three Motion choices and a Single-key shortcuts switch (PLT-086, PLT-089, PLT-090, NAV-237, LIV-016, A11Y-079, COG-064)",
+  "observation": "The app's preferences offer only Reduce motion on or Follow device, so Full motion (data-motion='full') cannot be chosen; there is no Single-key shortcuts setting although A11Y-079 requires it (WCAG 2.1.4).",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "PreferencesPanel shows five sets: theme, text size, density, Motion (Follow this device's setting, Reduce motion, Full motion) and Single-key shortcuts (on/off), with the footer 'Saved on this device only' and 'Reset to defaults', as the PreferencesPanel card",
+   "The AppHeader More menu offers the same three Motion choices (NAV-237); each choice calls SongNodes.prefs.setMotion('system'|'reduce'|'full')",
+   "With Single-key shortcuts off, ?, /, [ ], G sequences and DataTable row keys do nothing; the setting is stored per device through SongNodes.prefs",
+   "Unit tests cover each Motion choice setting or removing html[data-motion] and the shortcuts switch disabling the keys",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/lib/songnodes.tsx",
+   "file:frontend/src/shell/AppShell.tsx",
+   "file:frontend/src/shell/PreferencesPanel.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR5-rows-library",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR5a: crate and library rows show their actions as icon actions with Tooltips, the rest in a kebab (SUG-001, SUG-009, RAC-050, RAC-070)",
+  "observation": "Markus chose on 6 Dec 2026 that every row repeating down a list shows icon actions (at most four, Tooltip leading with the action's name) and a kebab for the rest; the app's library and crate rows still use labelled buttons.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Library, crate and buy-list rows build their actions with SongNodes.rowActions and install SongNodes.rowMenus once; 'Add to set' is the first icon on a crate row (RAC-070)",
+   "Row height is unchanged (RAC-050); every icon has an accessible name 'Action: Artist – Title' and a Tooltip",
+   "e2e or unit test checks a crate row's icons, Tooltip and kebab items",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+   "file:frontend/src/features/musicLibrary/components/ui.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR5-rows-sets",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR5b: set slots show their actions as icon actions with Tooltips and a kebab; removing a slot acts at once with Undo (SUG-001, RAC-069, RAC-071)",
+  "observation": "Set builder slots use labelled buttons; the settled rules make repeated rows icon actions with a kebab, joining the 2 x 2 control cluster under 768 px.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Each SetSlot builds its actions with SongNodes.rowActions; Replace…, Find similar tracks and Copy artist and title sit in the kebab (RAC-071)",
+   "Under 768 px the icons and kebab join the slot's 2 x 2 control cluster (RAC-069)",
+   "Removing a slot acts at once with an Undo toast; an e2e test checks it",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR5-rows-logs",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR5c: run and log rows (Pipeline runs, Target tracks, Review queue) show their actions as icon actions with Tooltips and a kebab (SUG-001, RAC-050)",
+  "observation": "Run, target and review rows use labelled buttons; repeated rows now take icon actions.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Every repeated row with actions on /pipeline/runs, /sources/targets and /library/review uses SongNodes.rowActions; controls shown once keep labelled buttons",
+   "Row heights are unchanged; tests cover one row per page",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+   "file:frontend/src/features/pipeline/RunsPage.tsx",
+   "file:frontend/src/pages/ModulePages.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR7-tracklist",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR7: Copy tracklist copies slot, cumulative time, 'Artist – Title' and [key · BPM] through SongNodes.tracklistText (PRT-067, PRT-069)",
+  "observation": "The app copies '01. Artist – Title (mix) [energy · BPM · key]'; Markus chose on 6 Dec 2026 the print/export format with no energy, IDs or emoji.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Every 'Copy tracklist' action calls SongNodes.tracklistText and copies exactly its output",
+   "A unit test checks the copied text for a three-track set, including cumulative times"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR8-stale",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR8: when a person's own filter, sort, tab or period change reloads data on screen, the old content shows as stale with SongNodes.resp.stale (RSP-004, RSP-005, RSP-060)",
+  "observation": "No app page uses .sn-stale or SongNodes.resp.stale; reloads either blank the slot or show nothing changing.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "Library, Target tracks, Pipeline runs and Key & mood call SongNodes.resp.stale(slot, true) while a person's change reloads data that is on screen, and false when it lands",
+   "Text stays at full contrast, charts and icons fade, a 'Stale' mark shows, and the slot takes no presses meanwhile (RSP-005)",
+   "An e2e test with a delayed API answer checks the mark appears and goes",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx",
+   "file:frontend/src/features/pipeline/RunsPage.tsx",
+   "file:frontend/src/pages/ModulePages.tsx",
+   "folder:frontend/src/features/camelot"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR9-refs",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR9: point app code, scripts and docs at the stripped design system (pages and cards are generated; history, rule sheets, api/ and reference/ are gone)",
+  "observation": "design-system/ no longer has history/, rules/sheets, rules/frag, api/, reference/ or INDEX.md, and page line numbers moved; several app files cite them or cite DR numbers and governance questions that are now rules.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "scripts/check_design_system.py cites rule ids from design-system/rules/rules.yaml instead of page line numbers (05-layout.md, 13-page-patterns.md)",
+   "docs/design-system (reference.html, build_standalone.py, CODE_REFERENCE.md and gen_code_reference.py, AUDIT.md, EXCEPTIONS.md, audits/LY3.md) no longer cite design-system/api/, reference/ or history; regenerate what is generated",
+   "Code comments in frontend/src and frontend/tests that cite DR-nnn, '17-governance Q9' or a page line number cite the rule id instead (rg 'DR-[0-9]|17-governance|\\.md:[0-9]' frontend/src frontend/tests finds none); frontend/tests/e2e/design-rules.spec.ts cites rule ids",
+   "npm run build, lint and unit tests pass"
+  ],
+  "resources": [
+   "file:scripts/check_design_system.py",
+   "folder:docs/design-system",
+   "folder:frontend/tests/e2e"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR10-app-rule-runner",
+  "type": "deviation",
+  "priority": 2,
+  "role": "e2e",
+  "description": "SR10: run design-system rule checks with layer app against the app, with a stack-shaped API fixture (rule-engine, tests/design-system/checks)",
+  "observation": "The design system's rule engine (design-system/tests/rule-engine.ts) runs checks with layer app on app routes; frontend has no runner, no yaml dependency and no API fixture shaped like the real stack.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "frontend/tests/e2e/rule-checks.spec.ts loads design-system/rules/rules.yaml and the checks in design-system/tests/checks and tests/design-system/checks, and runs every layer-app check on the routes, themes and widths it names (theme through localStorage 'sn-theme')",
+   "Load the YAML with a parser already in frontend's dependencies; if none is present, hand back naming the needed package, because frontend/package.json is outside the queue's writable paths",
+   "frontend/tests/e2e/stackApi.ts answers the app's /api GETs from frontend/tests/e2e/data/stack/*.json written by scripts/capture_stack_fixtures.py (API keys reduced to names and test state); the data is captured from the running stack on tuf-boi and contains no secret",
+   "The runner passes with zero checks and with one sample app-layer check, and fails when that check is broken; console errors still fail a test"
+  ],
+  "resources": [
+   "file:frontend/tests/e2e/rule-checks.spec.ts",
+   "file:frontend/tests/e2e/stackApi.ts",
+   "file:scripts/capture_stack_fixtures.py",
+   "folder:frontend/tests/e2e/data/stack"
+  ],
+  "dependencies": []
+ }
+]

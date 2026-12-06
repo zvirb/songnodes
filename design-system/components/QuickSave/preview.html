@@ -1,0 +1,131 @@
+<!-- @dsCard group="Feedback" height=960 subtitle="Start-up steps run after the first paint; a save shows Saving at once, queues in order per target, and a refused, unanswered or kept save is said under the pressed control with Try again; every state held still below" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>QuickSave — preview</title>
+<style>
+  .qs-card { gap: var(--space-3); }
+  .qs-note { margin: 0; font-size: 0.8125rem; color: var(--fg-2); }
+  .qs-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); }
+  .qs-state { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: var(--space-2); min-width: 0; }
+  .qs-state .sn-preview__label { flex: 1 1 100%; }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <section class="sn-card qs-card" aria-labelledby="qs-h1">
+    <h3 class="sn-title title-s" id="qs-h1"><span class="sn-lead">Quick load:</span> the shell paints first</h3>
+    <p class="qs-note" id="qs-load" role="status"><span class="sn-loading-state__inline"><span class="sn-spinner" aria-hidden="true"></span>Folding 200,000 plays into the week totals</span></p>
+  </section>
+
+  <section class="sn-card qs-card" aria-labelledby="qs-h2">
+    <h3 class="sn-title title-s" id="qs-h2"><span class="sn-lead">Quick save:</span> Friday warm-up</h3>
+    <span class="sn-segmented-control__group">
+      <span class="sn-segmented-control__label" id="qs-lbl">SongNodes answers</span>
+      <div class="sn-seg sn-segmented-control sn-segmented-control--sm" role="radiogroup" aria-labelledby="qs-lbl" id="qs-mode">
+        <button type="button" role="radio" aria-checked="true" tabindex="0" data-value="fast">In 0.3 s</button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="slow">In 3 s</button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="refuse">Refuses</button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="away">Is away</button>
+      </div>
+    </span>
+    <div class="sn-preview__row">
+      <button class="sn-btn sn-btn--primary" type="button" id="qs-a"></button>
+      <button class="sn-btn" type="button" id="qs-b">Save crate</button>
+      <button class="sn-btn" type="button" id="qs-c">Save notes</button>
+    </div>
+    <p class="qs-note">Written, in order: <span id="qs-out">nothing yet</span></p>
+  </section>
+
+  <section class="sn-card qs-card" aria-labelledby="qs-h3">
+    <h3 class="sn-title title-s" id="qs-h3"><span class="sn-lead">Lanes:</span> one queue per target</h3>
+    <div class="sn-preview__row">
+      <button class="sn-btn" type="button" id="qs-s1">Push to Spotify (3 s)</button>
+      <button class="sn-btn" type="button" id="qs-s2">Save to SongNodes (0.3 s)</button>
+      <button class="sn-btn" type="button" id="qs-s3">Long push to TIDAL (6 s)</button>
+    </div>
+    <p class="qs-note">The TIDAL push states its own 15 s deadline and is tried once. Answered: <span id="qs-lout">nothing yet</span></p>
+  </section>
+
+  <section class="sn-card qs-card" aria-labelledby="qs-h4">
+    <h3 class="sn-title title-s" id="qs-h4">The states, held still</h3>
+    <div class="qs-states" id="qs-still"></div>
+  </section>
+  <div class="sn-toast__region" role="status" aria-live="polite" aria-label="Notifications" id="qs-toasts"></div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes, Q = S.save; if (!Q) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var SRC = { href: "/pipeline/health", text: "Open Pipeline · Health", module: "pipeline" };
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  $("qs-a").innerHTML = S.icon("save") + "Save set";
+
+  /* the app's Toast: one visible, 4 s, confirmation only */
+  Q.setToast(function (text) {
+    var reg = $("qs-toasts"); reg.innerHTML = '<div class="sn-toast"><span class="sn-toast__icon">' + S.icon("circle-check") + '</span><span class="sn-toast__text">' + S.esc(text) + '</span></div>';
+    clearTimeout(reg._t); reg._t = setTimeout(function () { reg.textContent = ""; }, 4000);
+  });
+
+  /* quick load: the heavy step runs after the first paint, in 30 ms slices */
+  var plays = []; for (var i = 0; i < 200000; i++) plays.push(i);
+  var total = 0;
+  Q.start([{ name: "fold the plays", run: function () { return Q.chunk(plays, function (p) { total += Math.sqrt(p) % 7; }); } }]).then(function () {
+    var st = Q.stats();
+    $("qs-load").textContent = "Shell painted in " + st.firstPaint + " ms; 200,000 plays folded in " + st.steps[0].ms + " ms; longest slice " + Math.round(st.longest) + " ms (budget 50 ms).";
+  });
+
+  /* quick save: one store, four ways to answer */
+  var mode = "fast", written = [];
+  $("qs-mode").addEventListener("click", function (e) {
+    var b = e.target.closest("[role=radio]"); if (!b) return; mode = b.dataset.value;
+    Array.prototype.forEach.call(this.children, function (x) { x.setAttribute("aria-checked", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+  });
+  $("qs-mode").addEventListener("keydown", function (e) {
+    var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+    var all = Array.prototype.slice.call(this.children), n = all[(all.indexOf(document.activeElement) + d + all.length) % all.length]; n.focus(); n.click(); e.preventDefault();
+  });
+  function store(what) {
+    var m = mode;
+    return sleep(m === "slow" ? 3000 : 300).then(function () {
+      if (m === "refuse") throw { refused: true, name: "Conflict" };
+      if (m === "away") throw { unreachable: true };
+      written.push(what); $("qs-out").textContent = written.join(", ");
+    });
+  }
+  function wire(id, name, label, what) {
+    var b = $(id);
+    b.addEventListener("click", function () { Q({ name: name, label: label, button: b, source: SRC, run: function () { return store(what); } }); });
+  }
+  wire("qs-a", "set order", "the set order", "set");
+  wire("qs-b", "crate", "the crate", "crate");
+  wire("qs-c", "set notes", "the notes", "notes");
+
+  /* lanes */
+  var answered = [];
+  function lane(id, o, ms, what) {
+    var b = $(id); o.button = b; o.source = SRC;
+    o.run = function (ctx) { return sleep(ms).then(function () { ctx.passed(); answered.push(what); $("qs-lout").textContent = answered.join(", "); }); };
+    b.addEventListener("click", function () { Q(o); });
+  }
+  lane("qs-s1", { name: "playlist push", label: "the playlist on Spotify", lane: "spotify" }, 3000, "Spotify");
+  lane("qs-s2", { name: "set order", label: "the set order", lane: "api" }, 300, "SongNodes");
+  lane("qs-s3", { name: "playlist push", label: "the playlist on TIDAL", lane: "tidal", timeout: 15000 }, 6000, "TIDAL");
+
+  /* the states, held still: the markup the helper writes */
+  var X = '<button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-inline-message__dismiss" type="button" aria-label="Dismiss">' + S.icon("x") + "</button>";
+  var TRY = '<button class="sn-btn sn-btn--sm sn-inline-message__action" type="button">Try again</button>';
+  var LINK = S.sourceLink(SRC);
+  function busy(text) { return '<button class="sn-btn" type="button" aria-busy="true"><span class="sn-spinner" aria-hidden="true"></span>' + text + "</button>"; }
+  function said(text, action) { return '<p class="sn-inline-message sn-save-said" data-status="warn"><span>' + text + " " + LINK + " </span>" + (action ? TRY : "") + X + "</p>"; }
+  function state(label, html) { return '<div class="qs-state"><div class="sn-preview__label">' + label + "</div>" + html + "</div>"; }
+  $("qs-still").innerHTML =
+    state("Saving, from the press", busy("Saving")) +
+    state("Unwritten after 1 s", busy("Still saving")) +
+    state("Kept while away", '<button class="sn-btn" type="button">Save rating</button>' + said("Kept on this device: the rating will be saved when you are back online.", false)) +
+    state("Refused", '<button class="sn-btn" type="button">Save set</button>' + said("Couldn’t save the set order: SongNodes refused it. Nothing was lost on this page.", true)) +
+    state("No answer", '<button class="sn-btn" type="button">Push to Spotify</button>' + said("Couldn’t save the playlist on Spotify: no answer from Spotify after 5 tries. Nothing was lost on this page.", true)) +
+    state("Could not be saved", '<button class="sn-btn" type="button">Save draft</button>' + said("Couldn’t save the draft: it could not be saved. Nothing was lost on this page.", true));
+})();
+</script>
+</body>
+</html>

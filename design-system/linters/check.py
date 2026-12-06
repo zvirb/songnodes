@@ -31,7 +31,7 @@ CHECKS=[
  ('WRT','WRT-CASE',r'(?:(?:<button\b|role=["\']tab["\']|class=["\'][^"\']*\bsn-tab\b)[^>]*>(?:<[^>]+>|\s)*|\b(?:label|title):\s*[\'"])[A-Z][a-z]+(?:\s+(?!(?:Spotify|Beatport|TIDAL|Rekordbox|Apple|MusicBrainz|Discogs|Deezer|SoundCloud|YouTube|Google|Camelot|SongNodes)\b)[A-Z][a-z]+)+(?:\s*(?:<[^>]+>|\s)*</(?:button|a|div|span)>|[\'"])',('.html',),'button or tab label in Title Case; use sentence case'),
 ]
 SKIP={}
-# See ADR-091: INP-OVERRIDE/GOV-038 skips design-system CSS defining sn- classes
+
 OWN_CSS=re.compile(r'(?:^|/)source/css/|(?:^|/)bundle\.css$|(?:^|/)tokens\.css$')
 SN_RULE=re.compile(r'^[^/@{}]*\.sn-[\w-]+[^{]*\{')
 _BUNDLE=None
@@ -59,6 +59,29 @@ def override(path,t,ext):
             hit=[c for c in re.findall(r'\.(sn-[\w-]+)',sel) if not known or c in known]
             if hit: out.append({'file':path,'line':i+1,'check':'INP-OVERRIDE','rule_family':'INP','message':'page rule for a design-system class (.%s); change the design system instead (INP-149, GOV-038)'%hit[0]}); break
     return out
+
+RM_MEDIA=re.compile(r'@media[^{]*prefers-reduced-motion\s*:\s*reduce[^{]*\{',re.I)
+RM_FULL=re.compile(r'^html:not\(\[data-motion="full"\]\)(?=[\s:.\[>+~*]|$)')
+def _rm_norm(x): return re.sub(r'\s+',' ',x.replace("'",'"')).strip()
+def _rm_css(t,ext):
+    """The CSS of a file with comments blanked and, for HTML, everything outside <style> blanked; line numbers are kept."""
+    if ext=='.html': t=re.sub(r'(?is)(?:^|</style>).*?(?:<style\b[^>]*>|$)',lambda m:re.sub(r'[^\n]',' ',m.group(0)),t)
+    return re.sub(r'/\*.*?\*/',lambda m:re.sub(r'[^\n]',' ',m.group(0)),t,flags=re.S)
+def motion_scope(path,t,ext):
+    c=_rm_css(t,ext); out=[]
+    twins={_rm_norm(x) for x in re.findall(r'(?:^|[{};])\s*([^{};@]*)\{',c) for x in x.split(',')}
+    for m in RM_MEDIA.finditer(c):
+        i=m.end(); d=1; j=i
+        while j<len(c) and d: d+={'{':1,'}':-1}.get(c[j],0); j+=1
+        body=c[i:j-1]; line=c.count('\n',0,m.start())+1
+        for sels in re.findall(r'(?:^|[{};])\s*([^{};@]+?)\s*\{',body):
+            for sel in (_rm_norm(x) for x in sels.split(',')):
+                if not sel or re.match(r'^(?:from|to|\d+%)$',sel): continue
+                f=RM_FULL.match(sel)
+                if not f: out.append({'file':path,'line':line,'check':'MOT-SCOPE','rule_family':'MOT','message':'reduced-motion rule "%s" not scoped with html:not([data-motion="full"]) (MOT-080)'%sel}); continue
+                twin=_rm_norm('html[data-motion="reduce"]'+sel[f.end():])
+                if twin not in twins: out.append({'file':path,'line':line,'check':'MOT-SCOPE','rule_family':'MOT','message':'reduced-motion rule "%s" has no twin under html[data-motion="reduce"] (MOT-080)'%sel})
+    return out
 def lint(path):
     t=open(path,encoding='utf-8',errors='ignore').read(); ext=os.path.splitext(path)[1]; out=[]
     for fam,cid,rx,exts,msg in CHECKS:
@@ -66,7 +89,7 @@ def lint(path):
         if cid in SKIP and SKIP[cid].search(path.replace(os.sep,'/')): continue
         for i,l in enumerate(t.split('\n')):
             if re.search(rx,l): out.append({'file':path,'line':i+1,'check':cid,'rule_family':fam,'message':msg})
-    if ext in ('.css','.html'): out+=override(path,t,ext)
+    if ext in ('.css','.html'): out+=override(path,t,ext)+motion_scope(path,t,ext)
     return out
 if __name__=='__main__':
     args=[a for a in sys.argv[1:] if not a.startswith('--')];res=[]

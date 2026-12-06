@@ -1,54 +1,49 @@
 # Identity and icons
 
-SongNodes has no logo. Its identity is the wordmark, the lavender brand colour and the consistency of everything else. Icons are Lucide, one meaning each.
+Wordmark, document titles, favicons, Lucide icon meanings, go icons, accessible names and text glyphs.
 
 ## Wordmark
 
-- Set the word "SongNodes" in Sora 800 (`--font-display`, `font-weight: 800`), letter-spacing −0.01em, as live text. Never an image, never outlined, never in a box.
-- Colour: `brand` on every theme (lavender #9b85cb on dark, #6a52a6 on light, #c9b9f0 on booth). On a brand fill use `on-brand`. No other colours, no gradients, no shadow.
-- Sizes: 1.125rem in `AppHeader`, `display-xl` on `HomePage` and the cover. Minimum 0.875rem.
-- The music library's product name is "Music library" in the same style, sentence case. Write "the music library" in prose. The Naarm Set Builder artifact may add a page title "Set builder" but its wordmark is "Music library".
-- Never draw a mark: no node-and-edge glyph, no note, no disc, no monogram outside the favicon tile. Retire `frontend/public/favicon.svg` (gradient tile with drawn nodes and a note).
+- **ICO-002** The wordmark shall be set in Sora weight 800 via --font-display with letter-spacing -0.01em.
+- **ICO-003** The wordmark shall use brand-strong in the dark theme and brand in the light and booth themes, and on-brand when placed on a brand fill.
+- **ICO-004** The wordmark shall not use other colours, gradients or shadow.
+- **ICO-005** The wordmark shall be 1.125rem in AppHeader and display-xl on the Cover.
+- **ICO-006** The wordmark shall not be set smaller than 0.875rem.
+- **ICO-007** The music library product name shall be "Music library" set in the same style as the wordmark, in sentence case.
+- **ICO-008** Prose shall refer to the music library as "the music library". *Review: Prose mentions use lower-case "the music library".*
+- **ICO-009** The Naarm Set Builder artifact may add the page title "Set builder" but its wordmark shall be "Music library".
+- **ICO-011** The favicon shall not be a gradient tile with drawn nodes and a note.
 
 ## Document titles
-
-Pattern: `<Page title> · <Module> · SongNodes` (middle dot U+00B7, spaces either side).
 
 | Page | `<title>` |
 |---|---|
 | Home | `SongNodes` |
 | Set builder, one set | `Peak time Friday · Set builder · SongNodes` |
 | Track detail | `Bicep – Glue · Library · SongNodes` |
-| Graph | `Graph · SongNodes` (page title equals module: drop the repeat) |
+| Graph | `Graph · SongNodes` |
 | Errors | `Page not found · SongNodes` |
 | Music library | `Crate · Music library` |
+| Unsaved work | `• Peak time Friday · Set builder · SongNodes` |
 
-Update the title on every route change (react-router `handle` + an effect in `Shell`). Prefix unsaved work with "• " ("• Peak time Friday · Set builder · SongNodes"). Replace "SongNodes DJ - Interactive Mixing Assistant" in `frontend/index.html`.
+- **ICO-012** The document title shall follow the pattern "<Page title> · <Module> · SongNodes" using a middle dot (U+00B7) with a space either side.
+- **ICO-013** The document title shall drop the module segment when the page title equals the module.
+- **ICO-014** The document title shall be updated on every route change.
+- **ICO-015** The document title of unsaved work shall be prefixed with "• ".
+- **ICO-016** The frontend index.html shall not contain the title "SongNodes DJ - Interactive Mixing Assistant".
+- **ICO-045** The HomePage document title shall be exactly "SongNodes".
+- **ICO-046** Music library page titles shall follow the pattern "<Page title> · Music library".
 
-## Favicon and home-screen icons
+## Favicon
 
-One favicon for every page and module; module-coloured favicons are not used (tabs would change colour as people navigate, and colour alone would carry meaning).
-
-| File | Size | Content |
-|---|---|---|
-| `favicon.svg` | vector | Rounded tile (radius 22% of size) in `brand` dark value #9b85cb, "SN" in Sora 800 in `on-brand` #160f26, centred |
-| `favfavicon-16.png`, `favfavicon-32.png` | 16, 32 | Same, rendered; at 16px use "S" only if "SN" fails legibility |
-| `apple-touch-icon.png` | 180 | Same, full-bleed square (iOS rounds it) |
-| `favicon-512.png`, `icon-192.png` | 512, 192 | Same; also a `maskable` variant with 20% safe padding |
-
-Status: to be produced from `source/` by a small script (render the SVG with the self-hosted Sora file); until then link the SVG only. Link them in `<head>` and in `manifest.webmanifest` (`theme_color` #222222, `background_color` #222222, `name` "SongNodes").
-
-## Icon set
-
-- Lucide, ISC licence. The design system ships v1.53 SVGs in `assets/Icons/` (109 icons) and inlines them in `bundle.js` (`SongNodes.icon(name)`). SongNodes uses `lucide-react` pinned to an exact version in `package.json` (no caret); update both together.
-- Self-hosted only; never load icons from a CDN.
-- Stroke 2px (`.sn-icon`, `stroke-width: 2`), round caps and joins, no fill. Colour inherits `currentColor`.
-- Sizes: 16px in dense tables and chips, 18px default (buttons, rows), 20px in `AppHeader` and drawer rows, 24px (`.sn-icon--lg`) in empty states and launcher cards. Do not scale the stroke.
-- Add an icon only when its meaning is not already in the table below. Adding one: copy the SVG into `assets/Icons/`, rebuild the bundle, add a row here, bump minor version.
+- **ICO-017** One favicon shall be used for every page and module; module-coloured favicons shall not be used.
+- **ICO-018** favicon.svg shall be a rounded tile (radius 22% of size) in the brand dark value with "SN" in Sora 800 in the on-brand colour, centred.
+- **ICO-019** The favicon set shall also provide 16 and 32 px PNGs, a 180 px apple-touch-icon drawn as a full-bleed square without its own rounded corners, 512 and 192 px icons, a maskable variant with 20% safe padding, and a manifest.webmanifest linked from index.html.
+- **ICO-020** Favicons shall be linked in head and in manifest.webmanifest with theme_color #222222, background_color #222222 and name "SongNodes".
+- **ICO-047** The 16px favicon shall show "S" only when "SN" is not legible at that size. *Review: Review the 16px render for legibility of SN; accept S only if SN fails.*
+- **ICO-048** PNG favicons shall be rendered from `source/` by a script using the self-hosted Sora font, and a PNG favicon shall be linked only when its rendered file exists; otherwise only `favicon.svg` shall be linked.
 
 ## Icon meaning table
-
-One icon, one meaning. If the meaning is not in this table, use text.
 
 | Icon | Meaning | Where |
 |---|---|---|
@@ -86,7 +81,7 @@ One icon, one meaning. If the meaning is not in this table, use text.
 | `download` | Download a file | Export actions |
 | `ellipsis` | More actions (page, header) | `OverflowMenu` in `AppHeader`, `PageHeader` |
 | `ellipsis-vertical` | More actions (row, card) | `DataTable` rows, card footers |
-| `external-link` | Opens another site; as a go icon's badge, opens that SongNodes page in a new tab (1.6.0) | Beatport, TIDAL, Grafana links; `SongNodes.goIcon` |
+| `external-link` | Opens another site; as a go icon's badge, opens that SongNodes page in a new tab | Beatport, TIDAL, Grafana links; `SongNodes.goIcon` |
 | `eye` | Show | `SecretField`, graph layers |
 | `eye-off` | Hide | `SecretField`, graph layers |
 | `file-input` | Import a file | `FileDrop`, import actions |
@@ -103,7 +98,7 @@ One icon, one meaning. If the meaning is not in this table, use text.
 | `history` | Run history | `LogPage`, recent |
 | `house` | Home | Drawer first row |
 | `image` | Image | `MediaViewer`, artwork placeholders |
-| `info` | Information; the `InfoTip` button, "about this" (1.6.0) | `Banner` info, `InfoTip` |
+| `info` | Information; the `InfoTip` button, "about this" | `Banner` info, `InfoTip` |
 | `keyboard` | Keyboard shortcuts | More menu, `ShortcutSheet` |
 | `layers` | Graph layers | `GraphControls` |
 | `layout-grid` | Grid view | View switch |
@@ -162,9 +157,7 @@ One icon, one meaning. If the meaning is not in this table, use text.
 | `zoom-in` | Zoom in | Graph |
 | `zoom-out` | Zoom out | Graph |
 
-### Banned substitutions
-
-No emoji anywhere in UI text, buttons, tabs, placeholders, empty states, toasts or console-visible copy. Replace as follows (examples from `DJInterface.tsx`, `SettingsPanel.tsx`, `TargetTracksManager.tsx`):
+## Banned substitutions
 
 | Was | Use |
 |---|---|
@@ -180,28 +173,27 @@ No emoji anywhere in UI text, buttons, tabs, placeholders, empty states, toasts 
 | ⚡ energy, 📊 stats, 🔄 refresh, ⚙ settings | `gauge`, `chart-column`, `refresh-cw`, `settings` |
 | 🎉 success flourish | Nothing |
 
-## Go icons (1.6.0)
+## Go icons
 
-Imported from BeanAlliance v4.20–v4.20.2 (Markus, 1 Nov 2026), drawn from Lucide here instead of Phosphor.
+- **ICO-053** A go icon shall be the target module's icon drawn at 84% toward the top left with a half-size `external-link` badge in its lower right corner, cut only at the badge's corner.
+- **ICO-054** A go icon shall be made only with `SongNodes.goIcon(<module>)` and shall not be a separate icon file.
+- **ICO-055** Every source link to another SongNodes page (`sn-link--src`, `SongNodes.sourceLink`) shall begin with the target module's go icon before its words.
+- **ICO-056** A source link to a place on the same page shall have no go icon.
+- **ICO-057** A source outside SongNodes shall link to the SongNodes page where that data comes in and take that page's go icon. *Review: Review source links for external data and confirm they target the SongNodes intake page.*
+- **ICO-058** A link with a go icon shall open in a new tab, and a navigation link without a source role shall carry no go icon and shall open in the same tab.
+- **ICO-059** A go icon shall follow the text size (18px default) with its badge stroke thickened to match the glyph.
+- **ICO-060** A go icon shall be `aria-hidden="true"` and its link shall include "(opens in a new tab)" in `sn-sr` text.
 
-- A **go icon** is the target module's own icon (the module table above) drawn at 84% toward the top left, with a half-size `external-link` badge in its lower right corner. Only the badge's own corner is cut from the module icon, so both read. It means **opens that page in a new tab**.
-- One helper makes it from any module: `SongNodes.goIcon("harmony")`. No separate files; a new module gets its go icon for free.
-- **Where:** it leads every source link to another page (`sn-link--src`, `SongNodes.sourceLink`), before the words: `[go icon] Add keys in Key & mood`. A source on the same page has no icon. A source outside SongNodes links to the SongNodes page where that data comes in, so it takes that page's go icon. It is not used on ordinary navigation links, which open in the same tab.
-- **Colour:** the target module's colour (`--m` through `sn-m-<key>`, DR-005), glyph and badge alike; the link's words are the same colour (DR-009). Every module colour holds 3:1 as an icon on every ground in every theme.
-- Size follows the text (18px default); the badge's stroke is thickened so it does not look thinner than the glyph.
-- Decorative: `aria-hidden="true"`; the link text says where it goes and "(opens in a new tab)" is in `sn-sr` text.
+## Accessible names
 
-## Icon-only controls and accessible names
+- **ICO-032** Decorative icons next to a label shall have aria-hidden="true" and focusable="false".
+- **ICO-033** Meaningful standalone icons outside a button shall be created with SongNodes.icon(name, { label }) so they carry role="img" and aria-label.
+- **ICO-035** Icon-only buttons shall have a Tooltip with the same words as the accessible name, plus the shortcut where one exists, except the InfoTip button and a dismissed warning's icon.
+- **ICO-036** An accessible name shall not rely on the title attribute alone.
+- **ICO-037** A two-state button shall either keep one accessible name and change aria-pressed, or change its label to name the action it will take next without aria-pressed; it shall never do both.
+- **ICO-052** A dismissed warning's icon (`.sn-dismissed`) shall carry its name in both `aria-label` and `title` in the form "Show warning: <warning>".
 
-- Decorative icons (next to a label): `aria-hidden="true"` and `focusable="false"` (the `SongNodes.icon()` default).
-- Meaningful standalone icons (not in a button): `SongNodes.icon(name, { label })` gives `role="img"` and `aria-label`.
-- Icon-only buttons: the name goes on the `button` (`aria-label="Remove Overmono – So U Kno from set"`), the SVG stays hidden. Add a `Tooltip` with the same words. Two exceptions (1.6.0): the `InfoTip` button has no separate Tooltip or `title`, because its own tip carries the words; a dismissed warning's icon (`.sn-dismissed`) carries its name in `aria-label` and `title` ("Show warning: TIDAL disconnected").
-- Never rely on `title` alone for a name.
-- Toggle buttons keep one name and change `aria-pressed`; do not swap the label between "Show" and "Hide".
-
-## Text glyphs versus icons
-
-Status and verdicts use text glyphs from `SongNodes.GLYPH` (they sit in the text flow, scale with type and print in greyscale). Actions and objects use Lucide.
+## Text glyphs
 
 | Meaning | Glyph | Where |
 |---|---|---|
@@ -218,4 +210,33 @@ Status and verdicts use text glyphs from `SongNodes.GLYPH` (they sit in the text
 | external | ↗ | `.sn-link--ext` |
 | chip on | ✓ | `FilterChip` pressed |
 
-Never mix within one control: a pill carries a glyph, not a Lucide icon; a button carries a Lucide icon, not a glyph. Do not use ✓ ✗ ~ "✓✓" (the current `COMPATIBILITY_PROPS` in `utils/harmonicUtils.ts`).
+- **ICO-038** Status and verdicts shall use text glyphs from SongNodes.GLYPH, and actions and objects shall use Lucide icons. *Review: Status/verdict elements contain a GLYPH character; action buttons contain a Lucide icon.*
+- **ICO-039** Each text glyph shall be used only for its meaning in the glyph table. *Review: Glyph usage matches the glyph table meaning.*
+- **ICO-040** A status pill or compatibility badge shall carry a glyph and shall not carry a Lucide icon.
+- **ICO-041** A button shall carry a Lucide icon and shall not carry a text glyph, except the ↑ ↓ sort glyph of a DataTable header.
+- **ICO-042** Compatibility verdicts shall not use the glyphs ✓, ✗, ~ or "✓✓".
+
+## Favicon files
+
+| File | Size | Content |
+|---|---|---|
+| `favicon.svg` | vector | Rounded tile (radius 22%) #9b85cb, "SN" Sora 800 #160f26, centred |
+| `favicon-16.png`, `favicon-32.png` | 16, 32 | Same, rendered |
+| `apple-touch-icon.png` | 180 | Same, full-bleed square |
+| `favicon-512.png`, `icon-192.png` | 512, 192 | Same, plus `maskable` variant with 20% safe padding |
+
+## Icon set and meanings
+
+- **ICO-022** The lucide-react dependency shall be pinned to an exact version without a caret.
+- **ICO-026** Icon size shall be 16px in dense tables and chips, 18px by default, 20px in AppHeader and drawer rows, and 24px (.sn-icon--lg) in empty states and launcher cards.
+- **ICO-027** Icon stroke width shall not be scaled with icon size.
+- **ICO-028** A new icon shall be added only when its meaning is not already in the icon meaning table, by copying its SVG into assets/Icons, rebuilding the bundle and adding a row to the icon meaning table. *Review: New icon has no existing equivalent in the table and a table row is added.*
+- **ICO-049** The design system shall ship its Lucide icons as SVG files in `assets/Icons/` and inline them in `bundle.js` behind `SongNodes.icon(name)`.
+- **ICO-050** The `lucide-react` version and the design system icon set shall be updated together. *Review: On any lucide-react bump, confirm assets/Icons was refreshed to the same Lucide version in the same change.*
+- **ICO-051** `SongNodes.icon` shall draw `circle-help` for an unknown icon name.
+
+## No emoji
+
+- **ICO-031** UI shall show no emoji: each shall be replaced by the icon or text-only form given in the banned-substitutions table. *Review: Each former emoji site uses the substitution from the table.*
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

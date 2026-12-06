@@ -1,18 +1,9 @@
 # ConfirmDialog
 
-Confirms a destructive action by naming the object, the consequence and who it affects, with a danger button labelled verb + object and Cancel focused by default; includes the typed high-stakes variant and the non-modal armed button for low-stakes resets.
+ConfirmDialog confirms a destructive action, with typed and armed-button variants for other stakes.
 
-## Which pattern
-| Situation | Use |
-|---|---|
-| Reversible, or Undo is cheap (remove a slot, archive a target track) | **No confirmation.** Do it and offer Undo in a Toast |
-| Low stakes, local, nothing saved is lost (clear the current draft, reset filters, reset cues) | **Armed button**: first press arms for 3 s ("Clear the current draft?"), second press acts |
-| Removes one saved row for good, and one sentence says it all (a saved filter, a tracklist import) | **In-row ask** (`RowActions`): the question in place of the row's actions, Cancel focused |
-| Destroys saved data (delete a set, delete an API key, disconnect TIDAL) | **ConfirmDialog** |
-| Irreversible **and** shared, scheduled or large (a set shared with others or on the weekly TIDAL run, all target tracks, saved credentials) | **ConfirmDialog with typing**: type the set name to enable the danger button |
-Confirm rarely: if people see it every day they stop reading it.
+## Markup
 
-## Anatomy
 ```html
 <dialog class="sn-dialog sn-dialog--s sn-confirm-dialog" role="alertdialog" aria-labelledby="t" aria-describedby="d">
   <div class="sn-dialog__head"><span class="sn-confirm-dialog__icon">…trash-2…</span>
@@ -25,34 +16,44 @@ Confirm rarely: if people see it every day they stop reading it.
   <div class="sn-dialog__foot"><button class="sn-btn" autofocus>Cancel</button><button class="sn-btn sn-btn--danger">Delete set</button></div>
 </dialog>
 ```
+
 Armed: `<button class="sn-btn sn-confirm-dialog__armed" data-armed>` with a 3 s fuse line along the bottom.
 
-## Content rules
-- Title is the question with the object in curly quotes: "Delete “Peak time Friday”?".
-- Body: consequence, who it affects, what is kept, whether it can be undone. "This removes the set for everyone. Tracks stay in the library."
-- Danger button = verb + object ("Delete set", "Disconnect TIDAL"), never "OK" or "Yes". Cancel is always "Cancel".
-- Typed variant: the exact name, case-sensitive, shown in mono in the label.
+## Which pattern
 
-## Accessibility (APG alertdialog)
-- `role="alertdialog"`, `aria-modal`, `aria-labelledby` the title, `aria-describedby` the body.
-- Initial focus on **Cancel** (the least destructive action); in the typed variant on the input. Esc = Cancel. Focus returns to the opener.
-- The disabled danger button in the typed variant stays visible; the label says what unlocks it.
-- Armed button: announces "Press again within 3 seconds to clear the draft" in a polite live region; it disarms on blur or after 3 s. Reduced motion: no fuse animation, the label still changes.
+| Situation | Use |
+|---|---|
+| Reversible, or Undo is cheap | No confirmation; Undo in a `Toast` |
+| Low stakes, local, nothing saved lost | Armed button (3 s) |
+| Removes one saved row for good | In-row ask (`RowActions`) |
+| Destroys saved data | `ConfirmDialog` |
+| Irreversible and shared, scheduled or large | `ConfirmDialog` with typing |
 
-## Responsive
-Always the S size, centred, also on phones (not full screen). Buttons wrap with Cancel first.
+- **FBK-135** An irreversible action that is shared, scheduled or large shall use the typed ConfirmDialog, where typing the object's name enables the danger button. *Review: Review deletes of shared or scheduled sets, all target tracks and saved credentials for the typed variant.*
+- **FBK-140** A confirmation shall be shown only after the person chose the action, never before showing what will be deleted. *Review: Review flows for confirmations shown before the target is visible.*
 
-## Do / don't
-- Do confirm after the person chose the action, never before showing what will be deleted.
-- Don't make the danger button the default focus or the primary (brand) colour.
+## Anatomy
 
-## In SongNodes
-Replaces every `window.confirm` "Are you sure…" in ArtistAttributionManager, TargetTracksManager (single and bulk delete), APIKeyManager, SettingsPanel (clear saved credentials → typed) and DJInterface.
+- **FBK-137** The ConfirmDialog head shall carry the action's icon in `.sn-confirm-dialog__icon` before the title.
 
-## In the music library
-Delete a saved set (dialog), delete a shared or scheduled set (typed), "New empty set" while a draft has unsaved changes (armed "Clear the current draft?").
+## Accessibility
 
-## Over and inside a confirmation (1.14.0)
-- Nothing outside an open `ConfirmDialog` is drawn over it except a toast (see `Dialog`).
-- The consequence line ("This deletes the set and its history. It cannot be undone.") is never an `InfoTip`: the person must read it to act safely. An InfoTip after the title may only hold words that explain.
-- The buttons keep their place: Cancel, then the action. The typed confirmation enables the danger button in place; it is disabled until then, never hidden.
+- **FBK-136** A ConfirmDialog shall be `dialog.sn-dialog.sn-dialog--s.sn-confirm-dialog` with `role="alertdialog"`, `aria-modal`, `aria-labelledby` the title and `aria-describedby` the body.
+- **INP-106** A ConfirmDialog shall name the object and the consequence, use the action verb as the confirm label on a .sn-btn--danger button paired with a Cancel button, and put initial focus on Cancel, or on the input in the typed variant.
+
+## Typed variant
+
+- **FBK-138** In ConfirmDialog, in the typed variant the name to type shall be the exact name, case-sensitive, shown in mono in the field label.
+- **FBK-143** Clearing saved credentials in SettingsPanel shall use the typed ConfirmDialog.
+
+## Layout
+
+- **FBK-139** A ConfirmDialog shall always be the S size, centred, also on phones, and never full screen.
+
+## Armed button
+
+- **FBK-141** In ConfirmDialog, the armed button shall announce "Press again within 3 seconds to <action>" in a polite live region and shall disarm on blur or after 3 s.
+- **FBK-142** In the music library "New empty set" while a draft has unsaved changes shall use the armed button "Clear the current draft?".
+- **MOT-070** In ConfirmDialog, the armed button shall show a 3 s fuse line along its bottom; under reduced motion the fuse shall not animate and the label shall still change.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

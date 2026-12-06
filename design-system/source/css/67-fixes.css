@@ -1,0 +1,60 @@
+/* ==========================================================================
+   67-fixes.css: small imports from LedgerSchedule (v4.22.2 to v5.33), fitted to SongNodes in 1.14.0.
+   Form alignment (.sn-field-row), InfoTip parts in a heading and in a dialog, the link drawn as a button,
+   a file input inside a field. Tokens only: type comes from the type-scale tokens (--fs-*, --lh-*, --fw-*).
+   ========================================================================== */
+
+/* -- Form alignment: one row of fields (22-forms-and-load.md; INP-150 to INP-160) --------------------------
+   .sn-field-row is the only layout for fields that sit side by side: a grid aligned to the top, so a hint,
+   an error or a readout hangs below its own field and never moves a neighbour. Every label line is one
+   height (the 24px InfoTip button), every control starts at one height and is control-md tall. */
+.sn-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min)), 1fr)); gap: var(--space-4) var(--space-3); align-items: start; min-width: 0; }
+.sn-field-row > * { min-width: 0; }
+.sn-field-row > :is(.sn-range-slider, .sn-date-field) { gap: var(--space-1); }
+.sn-field-row > :is(.sn-field, .sn-range-slider, .sn-date-field) > :is(label, legend, .sn-field__label, .sn-field__head, .sn-text-field__head, .sn-range-slider__head):first-child { display: flex; align-items: center; height: var(--space-6); margin: 0; padding: 0; white-space: nowrap; }
+.sn-field-row > .sn-field > :is(label, .sn-field__label):first-child { overflow: hidden; text-overflow: ellipsis; }
+.sn-field-row .sn-number-field__box { min-height: var(--control-md); }
+.sn-field-row .sn-range-slider__main { align-items: flex-start; min-height: var(--control-md); }
+.sn-field-row .sn-range-slider__num { min-height: var(--control-md); }
+.sn-field-row .sn-range-slider__rail { --rs-top: calc((var(--control-md) - var(--slider-track-h)) / 2); }
+/* a label that shares its line with an InfoTip is still the field's label: same type as a label on its own
+   (.sn-field > label did not reach a label inside .sn-field__head or .sn-text-field__head) */
+.sn-field :is(.sn-field__head, .sn-text-field__head) > label { font: var(--fw-body-strong) var(--fs-body-s)/var(--lh-label) var(--font-body); color: var(--fg-2); }
+.sn-field-row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sn-field-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sn-field-row--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sn-field-row__span-2 { grid-column: span 2; }
+.sn-field-row__span-all { grid-column: 1 / -1; }
+/* a button beside the fields starts where their controls start: one label line and the field's gap down */
+.sn-field-row__action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--control-md); margin-top: calc(var(--space-6) + var(--space-1)); }
+@media (max-width: 767.98px) {
+  .sn-field-row, .sn-field-row--2, .sn-field-row--3, .sn-field-row--4 { grid-template-columns: minmax(0, 1fr); }
+  .sn-field-row__span-2 { grid-column: auto; }
+  .sn-field-row__action { margin-top: 0; }
+  .sn-field-row > :is(.sn-field, .sn-range-slider, .sn-date-field) > :is(label, legend, .sn-field__label, .sn-field__head, .sn-text-field__head, .sn-range-slider__head):first-child { height: auto; min-height: var(--space-6); white-space: normal; }
+}
+
+/* -- InfoTip: parts that sit inside a heading, a subject with no heading, and a tip inside a Dialog or SideSheet ----
+   A heading holds phrasing content only, so every part of a panel in a heading is a span: a paragraph is
+   .sn-infotip__p, a short closing line (a source or a build line) .sn-infotip__note. Bold moved verbatim
+   stays inline. .sn-infotip-line names a subject that has no heading or label of its own, then carries the tip. */
+.sn-infotip__p, .sn-infotip__note { display: block; margin: 0; color: var(--fg-2); font: inherit; }
+.sn-infotip__note { color: var(--fg-3); }
+.sn-infotip__panel :is(b, strong) { display: inline; font-weight: var(--fw-body-strong); color: var(--fg); }
+.sn-infotip__panel .sn-popover__title { display: block; }
+.sn-infotip-line { display: flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); margin: 0; font-weight: var(--fw-body-strong); color: var(--fg); }
+.sn-infotip-line > .sn-infotip { margin-left: 0; font-weight: var(--fw-body); }
+:is(.sn-dialog, .sn-side-sheet) .sn-popover.sn-infotip__panel { max-width: min(24rem, 100%, calc(100vw - 2 * var(--space-4))); max-height: 60vh; }
+.sn-dialog__title > :is(h1, h2, h3) > .sn-infotip, .sn-side-sheet__head :is(h1, h2, h3) > .sn-infotip { vertical-align: middle; }
+
+/* -- Button: a link drawn as a button (from LedgerSchedule v5.24). .sn-btn already removes the underline and dims
+   aria-disabled; a link has no disabled state of its own, so it also stops taking the pointer. ---------------------- */
+a.sn-btn[aria-disabled="true"] { pointer-events: none; }
+
+/* -- Field: a native file input inside a field (from LedgerSchedule v5.24). Only the Choose file button is a box:
+   the input itself loses the field's border, ground and padding. FileDrop stays the drop zone for imports. ---------- */
+.sn-field input[type="file"], input[type="file"].sn-input { width: 100%; min-height: var(--control-md); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg-2); font: var(--fw-body-s) var(--fs-body-s)/var(--lh-body-s) var(--font-body); }
+.sn-field input[type="file"]::file-selector-button { min-height: var(--control-md); margin: 0 var(--space-3) 0 0; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); font: var(--fw-body-strong) var(--fs-body-strong)/var(--lh-body-strong) var(--font-body); cursor: pointer; }
+.sn-field input[type="file"]::file-selector-button:hover { background: var(--surface-2); }
+.sn-field input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sn-field input[type="file"]:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }

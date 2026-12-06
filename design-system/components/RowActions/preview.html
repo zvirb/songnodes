@@ -1,0 +1,131 @@
+<!-- @dsCard group="Actions" height=1260 subtitle="Controls shown once keep labelled buttons (a column or a grid on a card); rows that repeat down a list (crate, set slot, saved filter) show icon actions with a Tooltip, at most four, the rest in a kebab; Remove… asks in the row from the kebab" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>RowActions — preview</title>
+<style>
+  .pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
+  .pv-col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .pv-row { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: flex-start; }
+  .pv-what { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 10rem; }
+  .pv-what b { font-family: var(--font-display); }
+  .pv-what span, .pv-note { font-size: 0.8125rem; color: var(--fg-2); }
+  .pv-note { margin: 0; line-height: 1.45; }
+  .pv-open { padding-bottom: 19rem; }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="pv-grid">
+    <div class="pv-col">
+      <div class="sn-preview__label">1 · Three actions on a card: a column</div>
+      <div class="sn-card"><div class="pv-row">
+        <div class="pv-what"><b>3RRR Superfreak, 7 Nov 2026</b><span>Tracklist import · 24 tracks, 3 not matched</span></div>
+        <div class="sn-ract-zone"><div class="sn-ract sn-ract--col">
+          <button type="button" class="sn-btn sn-btn--primary">Match tracks</button>
+          <button type="button" class="sn-btn">Import again</button>
+          <button type="button" class="sn-btn">Remove…</button>
+        </div></div>
+      </div></div>
+      <p class="pv-note">Every button is as wide as the widest label. The primary is first; the destructive one is last and plain.</p>
+    </div>
+
+    <div class="pv-col">
+      <div class="sn-preview__label">2 · Six actions on a set card: a grid of two columns</div>
+      <div class="sn-m-sets"><article class="sn-card sn-card--tonal sn-set-card" aria-labelledby="pv-set">
+        <div class="sn-card__head"><span class="sn-tag sn-category-tag">Peak time three waves</span></div>
+        <h3 class="sn-set-card__name" id="pv-set"><a class="sn-link" href="#set-peak-time-friday">Peak time Friday</a></h3>
+        <div class="sn-set-card__stats"><span>92 min</span><span>18 tracks</span><span>3 peaks</span></div>
+        <div class="sn-card__foot"><div class="sn-ract-zone"><div class="sn-ract sn-ract--grid">
+          <button type="button" class="sn-btn sn-btn--sm">Duplicate</button>
+          <button type="button" class="sn-btn sn-btn--sm">Send to TIDAL</button>
+          <button type="button" class="sn-btn sn-btn--sm">Copy tracklist</button>
+          <button type="button" class="sn-btn sn-btn--sm">Export as CSV</button>
+          <button type="button" class="sn-btn sn-btn--sm">Rename…</button>
+          <button type="button" class="sn-btn sn-btn--sm">Delete set…</button>
+        </div></div></div>
+      </article></div>
+      <p class="pv-note">Opening the set is the link on its name, not an action. Delete set… opens the ConfirmDialog, because a set can be on the weekly run.</p>
+    </div>
+
+    <div class="pv-col pv-open">
+      <div class="sn-preview__label">3 · A crate row repeats down a list: four icon actions, the rest in a kebab</div>
+      <p class="pv-note">Each icon has a Tooltip that leads with the action’s name. Nine actions: four on the row, five in the kebab. One that cannot be used stays listed with its reason; the destructive one is last, after a rule.</p>
+      <div class="sn-card"><div class="pv-row">
+        <div class="pv-what"><b>Overmono – So U Kno</b><span>Extended mix · 6:12 · 136 BPM · 9A</span></div>
+        <div id="pv-crate"></div>
+      </div></div>
+    </div>
+
+  </div>
+
+  <div class="pv-col">
+      <div class="sn-preview__label">4 · A set slot: its own controls, then its icon actions</div>
+      <ol class="sn-set-slot-list" aria-label="Running order, Peak time Friday" id="pv-slots"></ol>
+      <p class="pv-note">Lock and move are the slot’s controls and are not counted. Remove takes the track out at once and offers Undo in a toast, so it can be an icon; the slot has four actions, so there is no kebab.</p>
+    </div>
+
+  <div class="sn-preview__label" id="pv-filters-h" tabindex="-1">5 · Saved filters: icon actions on each row; Remove… is in the kebab and asks in the row</div>
+  <div class="sn-tablebox">
+    <table class="sn-table" aria-labelledby="pv-filters-h">
+      <thead><tr><th scope="col">Saved filter</th><th scope="col" class="num">Tracks</th><th scope="col"><span class="sn-sr">Actions</span></th></tr></thead>
+      <tbody id="pv-filters"></tbody>
+    </table>
+  </div>
+  <div class="sn-sr" aria-live="polite" id="pv-live"></div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes;
+  S.suggestionTips();
+  var crate = "Overmono – So U Kno";
+  document.getElementById("pv-crate").outerHTML = S.rowActions([
+    { id: "add", name: "Add to set", icon: "plus", tip: "Add to set: puts it in slot 15 of Peak time Friday, after Bicep – Glue." },
+    { id: "play", name: "Preview", icon: "play", tip: "Preview: plays 30 seconds from the drop.", pressed: false },
+    { id: "graph", name: "Find in graph", icon: "locate-fixed", tip: "Find in graph: centres the graph on this track." },
+    { id: "edit", name: "Edit key and energy…", icon: "pencil", tip: "Edit key and energy…: opens the editor for 9A, energy 7." },
+    { id: "similar", name: "Find similar tracks", icon: "scan-search" }, { id: "target", name: "Add to target tracks", icon: "star" },
+    { id: "copy", name: "Copy artist and title", icon: "copy" }, { id: "tidal", name: "Send to TIDAL on the weekly run", icon: "upload", reason: "Connect TIDAL in Services first" },
+    { id: "remove", name: "Remove from the library…", danger: true }
+  ], { row: crate, id: "pv-crate" });
+
+  function ib(ic, label, extra) { return '<button class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" aria-label="' + label + '"' + (extra || "") + ">" + S.icon(ic) + "</button>"; }
+  function slot(n, a, t, mix, dur, b, k) {
+    var name = a + " – " + t;
+    return '<li class="sn-set-slot" aria-label="Slot ' + n + ": " + S.esc(name) + '"><span class="sn-set-slot__n">' + n + '</span><span class="sn-set-slot__energy"></span>' +
+      '<span class="sn-set-slot__track"><div class="sn-track-cell"><span class="sn-track-cell__title"><span class="sn-track-cell__name" title="' + S.esc(name) + '"><span class="sn-track-cell__artist">' + S.esc(a) + " –</span> " + S.esc(t) + '</span></span><span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + mix + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span class="sn-track-cell__dur">' + dur + "</span></span></div></span>" +
+      '<span class="sn-set-slot__data"><span class="sn-bpm"><b>' + b + "</b></span>" + S.html.key(k) + "</span>" +
+      '<span class="sn-set-slot__act">' + ib("lock-open", "Lock slot " + n, ' aria-pressed="false"') + ib("arrow-up", "Move slot " + n + " up") + ib("arrow-down", "Move slot " + n + " down") +
+      S.rowActions([
+        { id: "remove", name: "Remove from the set", icon: "x", tip: "Remove from the set: slot " + n + " empties; Undo puts it back." },
+        { id: "replace", name: "Replace…", icon: "refresh-cw", tip: "Replace…: pick another track for slot " + n + "." },
+        { id: "similar", name: "Find similar tracks", icon: "scan-search", tip: "Find similar tracks: lists tracks near " + b + " BPM in " + k + "." },
+        { id: "copy", name: "Copy artist and title", icon: "copy", tip: "Copy artist and title: copies “" + name + "”." }
+      ], { row: "slot " + n + ", " + name, id: "pv-slot" + n }) + "</span></li>";
+  }
+  document.getElementById("pv-slots").innerHTML = slot(3, "Bicep", "Glue", "Original mix", "4:29", 130, "8A") + slot(4, "Sammy Virji", "If U Need It", "Original mix", "3:43", 130, "9A");
+
+  var filters = [["Garage 128–134", 212], ["High rotation, building", 96], ["Vault, House, 8A or 9A", 41]];
+  function draw() {
+    document.getElementById("pv-filters").innerHTML = filters.map(function (f, i) {
+      return "<tr data-i=\"" + i + "\"><td>" + S.esc(f[0]) + '</td><td class="num">' + f[1] + "</td><td>" + S.rowActions([
+        { id: "apply", name: "Apply", icon: "funnel", tip: "Apply: filters the crate to these " + f[1] + " tracks." },
+        { id: "rename", name: "Rename", icon: "pencil", tip: "Rename: edit the name in place." },
+        { id: "remove", name: "Remove…", danger: true }
+      ], { row: f[0], id: "pv-f" + i }) + "</td></tr>";
+    }).join("");
+  }
+  draw();
+  S.rowMenus(function (act, item, kb) {
+    var tr = kb && kb.closest("#pv-filters tr");
+    if (act === "remove" && tr) {
+      var name = filters[+tr.getAttribute("data-i")][0];
+      S.rowAsk(kb, { question: "Remove the saved filter “" + name + "” for good?", confirm: "Remove filter", row: "tr", heading: document.getElementById("pv-filters-h"),
+        onConfirm: function () { tr.parentNode.removeChild(tr); document.getElementById("pv-live").textContent = "Saved filter " + name + " removed"; } });
+    } else document.getElementById("pv-live").textContent = item.textContent.trim() + " chosen";
+  });
+  /* Shown open (documentation): the crate row's kebab is open. */
+  var ck = document.getElementById("pv-crate-kb"); if (ck) { ck.click(); if (document.activeElement) document.activeElement.blur(); }
+})();
+</script>
+</body>
+</html>

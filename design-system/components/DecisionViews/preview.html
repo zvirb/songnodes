@@ -1,0 +1,69 @@
+<!-- @dsCard group="Data" height=620 subtitle="Named views over a crate table and a page's optional sections: chips named after the decision, Everything last, Choose columns beside them; hidden parts stay in the DOM; the choice is remembered per page on this device" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>DecisionViews — preview</title>
+<style>
+  #root { display: flex; flex-direction: column; gap: var(--space-8); }
+  .pv-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-grid-min), 100%), 1fr)); gap: var(--space-4); }
+  .pv-sections .sn-title, .pv-sections p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-stack">
+    <div class="sn-preview__label">Table columns · LibraryPage crate</div>
+    <div id="dv-table"></div>
+    <div class="sn-tablebox">
+      <table class="sn-table" id="crate">
+        <caption class="sn-sr">Melbourne crate, 4 of 1,284 tracks</caption>
+        <thead><tr>
+          <th scope="col">Track</th>
+          <th scope="col" class="num" data-part="bpm">BPM</th>
+          <th scope="col" data-part="key">Key</th>
+          <th scope="col" data-part="energy">Energy</th>
+          <th scope="col" data-part="sources">Heard on</th>
+          <th scope="col" data-part="last">Last heard</th>
+          <th scope="col" data-part="links">Links</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="sn-stack">
+    <div class="sn-preview__label">Page sections · TrackDetailPage</div>
+    <div id="dv-sections"></div>
+    <div class="pv-sections">
+      <section class="sn-card sn-card--compact" data-part="mix" aria-labelledby="s-mix"><h3 class="sn-title title-s" id="s-mix">Plays well after this</h3><p class="sn-dim">Six tracks within ±4 BPM in 8A, 9A or 8B.</p></section>
+      <section class="sn-card sn-card--compact" data-part="plays" aria-labelledby="s-plays"><h3 class="sn-title title-s" id="s-plays">Where it was played</h3><p class="sn-dim">3RRR Superfreak, triple j Mix Up and 1001tracklists in the last 12 weeks.</p></section>
+      <section class="sn-card sn-card--compact" data-part="ids" aria-labelledby="s-ids"><h3 class="sn-title title-s" id="s-ids">IDs and links</h3><p class="sn-dim">ISRC, TIDAL, Spotify and Beatport IDs.</p></section>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes;
+  var T = [["Overmono", "So U Kno", 130, "9A", 7, "triple j Mix Up", "23 Oct 2026", "TIDAL · Beatport"], ["Bicep", "Glue", 128, "8A", 6, "3RRR Superfreak", "22 Oct 2026", "TIDAL · Deezer"],
+           ["Sammy Virji", "If U Need It", 136, "4A", 8, "triple j Mix Up", "23 Oct 2026", "TIDAL"], ["Josh Baker", "Lost In Muzik", 126, "8A", 7, "PBS Soul Time", "19 Oct 2026", "Beatport"]];
+  document.getElementById("rows").innerHTML = T.map(function (r) {
+    return '<tr><td><span class="sn-track-cell__artist">' + S.esc(r[0]) + " –</span> " + S.esc(r[1]) + '</td><td class="num" data-part="bpm">' + r[2] + '</td><td data-part="key">' + S.html.key(r[3]) + '</td><td data-part="energy">' + S.html.energy(r[4]) +
+      '</td><td data-part="sources">' + S.esc(r[5]) + '</td><td data-part="last">' + r[6] + '</td><td data-part="links">' + r[7] + "</td></tr>";
+  }).join("");
+  S.decisionViews(document.getElementById("dv-table"), {
+    page: "preview-library", scope: document.getElementById("crate"),
+    views: [
+      { id: "mix", label: "Mix the next track", hide: ["sources", "last", "links"] },
+      { id: "dig", label: "Dig for new tracks", hide: ["bpm", "key", "energy", "links"] },
+      { id: "tidy", label: "Fix missing data", hide: ["sources", "last"] }
+    ],
+    parts: [{ id: "bpm", label: "BPM" }, { id: "key", label: "Key" }, { id: "energy", label: "Energy" }, { id: "sources", label: "Heard on" },
+            { id: "last", label: "Last heard", optional: true }, { id: "links", label: "Links", optional: true }]
+  });
+  S.decisionViews(document.getElementById("dv-sections"), {
+    page: "preview-track", choose: "Choose sections", label: "View",
+    views: [{ id: "mix", label: "Plan the next mix", hide: ["plays", "ids"] }, { id: "source", label: "Check where it came from", hide: ["mix"] }],
+    parts: [{ id: "mix", label: "Plays well after this" }, { id: "plays", label: "Where it was played" }, { id: "ids", label: "IDs and links", optional: true }]
+  });
+})();
+</script>
+</body>
+</html>

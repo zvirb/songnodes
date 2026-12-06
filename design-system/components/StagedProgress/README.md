@@ -1,12 +1,9 @@
 # StagedProgress
 
-Shows a long or multi-step job as ordered steps with honest state, the current step's detail, elapsed time, an estimate only when known, and Cancel where the job allows it.
+Shows a long or multi-step job as ordered steps with honest state and timing.
 
-## When to use
-- Jobs over ~10 s or with distinct phases: weekly library build, full graph load, tracklist import, audio analysis, enrichment runs, scraper jobs.
-- Not for sub-10 s loads (LoadingState) or a single button action (busy button).
+## Markup
 
-## Anatomy
 ```html
 <div class="sn-staged-progress">
   <div class="sn-staged-progress__head">
@@ -26,47 +23,43 @@ Shows a long or multi-step job as ordered steps with honest state, the current s
   <div class="sn-staged-progress__foot"><button class="sn-btn">Cancel build</button></div>
 </div>
 ```
-Usually inside an `sn-card` scoped to the owning module (`sn-m-pipeline`, `sn-m-sources`).
 
-## States (per step, `data-state`)
-| State | Glyph | Look |
-|---|---|---|
-| `done` | ● | Green: `status-ok` glyph on `status-ok-bg`, state text "● Done · 0:42" in `status-ok` 600, and the connector below it in `status-ok`. A finished step is a verdict, so it uses the status colour; the word "Done" always goes with it |
-| `running` | ↻ | amber `--now` ring (current step); detail + neutral meter when the total is known |
-| `waiting` | – | dim name, "Waiting" |
-| `failed` | ✕ | `status-bad`; detail says why and what is kept; step actions ("Retry this step", "Skip MixesDB") in `__actions` |
-| `cancelled` | – | dim; job head shows "Cancelled" |
-| `stalled` | ▲ | `status-warn` glyph on `status-warn-bg`, state text "▲ No progress for 60 s" in `status-warn` 600; the meter stays where it stopped; detail names where it stopped, what is kept and that Try again carries on from there; `__actions` holds **Try again** (resumes from this step) and Cancel. Added 1.4.0 |
-The meter inside a running step uses `progress-fill` (completion is not health); only finished steps turn green.
+## Anatomy
 
-## Stalls, not elapsed time (1.4.0, imported from BeanAlliance AsyncState v4.15)
-- **Elapsed time alone never fails a job or a load.** A weekly build may take 20 minutes; that is not a fault. There is no total-time limit on a staged job.
-- **A stall does.** If the current step reports no progress (no count, byte or row change, no step change) for **60 s**, it turns `stalled`: ▲, "No progress for 60 s", the step named in the words ("Stopped at 1,204 of 2,410 tracks: MusicBrainz has sent nothing for a minute"). Done steps stay as evidence of what was read.
-- **Stalled is a warning (`status-warn`), not a failure (`status-bad`)**, until the person acts: the job may still be alive (a slow source, a long query), nothing is lost, and the person decides. **Try again** resumes from the stalled step, never from step 1; **Cancel** turns the remaining steps `cancelled` and says what is kept. If progress arrives before the person acts, the step goes back to `running` by itself and the announcement says so once ("Look up key and BPM is moving again").
-- A step that really failed (the source answered with an error, the engine threw) is `failed` at once, with its own words and actions, as before. A stall never becomes `failed` by waiting longer.
-- **Give the stall rule something to watch:** a step whose one unit of work can be long (a large file, a long query, a big MusicBrainz batch) reports progress inside the step (rows, bytes, tracks), so the meter keeps moving and a healthy slow step is never called stalled.
-- **After a staged load finishes**, the step list goes and the data takes its place; the finished counts and timings ("Read the library · 2,410 tracks · 0:09") move to a "How this was read" `Disclosure` under the `FreshnessStamp`, so they stay available without taking the screen. A background job card (Pipeline monitoring, the weekly build) keeps its finished steps: there the list is the job's record.
+- **FBK-128** A `StagedProgress` shall sit inside an `sn-card` scoped to the owning module (`sn-m-<key>`), except where it fills a region that is already that card.
 
-## Content rules
-- Step names verb first: "Fetch radio plays", "Look up key and BPM", "Send sets to TIDAL".
-- Detail with real counts: "Matching 312 of 500 tracks", "1,912 plays from PBS Soul Time, 3RRR Superfreak and triple j Mix Up".
-- Estimate only from measured rate, rounded up and stated loosely ("About 3 min left"); revise down freely, up once. No estimate → show only elapsed. Never let the meter go backwards.
-- After cancel or failure, say what is kept.
+## States
+
+- **COL-140** The meter inside a running step shall use `progress-fill`; only finished steps turn green.
+- **COL-165** The running StagedProgress step shall carry an amber --now ring and aria-current="step".
+- **FBK-129** A failed step shall say why and what is kept, with its step actions ("Retry this step", "Skip <source>") in `__actions`.
+- **FBK-133** Scraper job statuses shall map to step states: pending to waiting, running to running, completed to done, failed and timeout to failed, cancelled to cancelled.
+
+## Content
+
+- **FBK-130** A `StagedProgress` estimate shall come only from the measured rate, rounded up and stated loosely ("About 3 min left"), revised down freely and up at most once; with no estimate only elapsed time shall show.
+- **FBK-131** After cancel or failure, `StagedProgress` shall say what is kept.
+- **WRT-132** `StagedProgress` step names shall be verb first, and details shall give real counts. *Review: Reviewer checks names ("Fetch radio plays") and details ("Matching 312 of 500 tracks").*
 
 ## Accessibility
-- Ordered list; current step has `aria-current="step"`; the meter is a `progressbar` with `aria-valuetext` ("312 of 500 tracks").
-- A polite live region announces step changes, failures and completion only, not every count tick, and a stall once ("Look up key and BPM: no progress for 60 s. Try again carries on from track 1,205."). A stall is `polite`, not `alert`: it needs a decision, not an interruption.
-- Cancel is a real button; if cancelling is not possible, leave it out rather than disabling it.
+
+- **A11Y-184** The `StagedProgress` steps shall be an ordered list, and each meter a `progressbar` with `aria-valuetext` ("312 of 500 tracks").
+- **A11Y-185** `StagedProgress` shall announce step changes, failures, completion and each stall once in a polite live region, not every count tick.
+- **FBK-132** `StagedProgress` Cancel shall be a real button, left out rather than disabled when cancelling is not possible.
 
 ## Responsive
-Single column at all widths; head wraps the time under the title on phones. On wall displays (monitoring) use one card per job in a grid.
 
-## Do / don't
-- Do keep the job running server-side when the person navigates away and say so in `__notice`; surface completion with a Toast ("Weekly build finished: 48 new tracks").
-- Don't show a percentage you can't back up, or a spinner for a 3-minute job.
+- **RSP-052** `StagedProgress` shall be single column at all widths, wrapping the time under the title on phones; on wall displays each job shall be one card in a grid.
 
-## In SongNodes
-For the planned monitoring dashboard's pipeline progress, scraper jobs (pending/running/completed/failed/cancelled/timeout mapped to waiting/running/done/failed/cancelled), enrichment and audio analysis runs, TracklistImporter, and the initial graph load in LiveDataLoader.
+## Step states
 
-## In the music library
-The weekly build (fetch plays → match → key/BPM → crate → TIDAL send) and "Send to TIDAL on the weekly run".
+| `data-state` | Glyph | Look |
+|---|---|---|
+| `done` | ● | `status-ok` glyph on `status-ok-bg`, "● Done · 0:42" in `status-ok` 600, connector in `status-ok` |
+| `running` | ↻ | amber `--now` ring; detail + neutral meter when total known |
+| `waiting` | – | dim name, "Waiting" |
+| `failed` | ✕ | `status-bad`; reason and what is kept; step actions in `__actions` |
+| `cancelled` | – | dim; head shows "Cancelled" |
+| `stalled` | ▲ | `status-warn` glyph on `status-warn-bg`, "▲ No progress for 60 s" in `status-warn` 600; meter frozen; Try again + Cancel in `__actions` |
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

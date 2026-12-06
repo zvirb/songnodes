@@ -1,12 +1,9 @@
 # Toast
 
-A brief, transient confirmation that an action finished ("Set saved"), with at most one action such as Undo.
+A brief transient confirmation that an action finished, with at most one action.
 
-## When to use
-- Confirming a completed action whose result is not otherwise visible: "Set saved", "Tracklist copied: 18 tracks", "Added to “Peak time Friday”" with Undo, "Weekly build finished".
-- **Never for errors that need action** (use ErrorState, Banner or InlineMessage), never for anything the person must read to continue.
+## Markup
 
-## Anatomy
 ```html
 <div class="sn-toast__region" role="status" aria-live="polite" aria-label="Notifications">
   <div class="sn-toast">
@@ -18,59 +15,57 @@ A brief, transient confirmation that an action finished ("Set saved"), with at m
   </div>
 </div>
 ```
-One region per app, mounted at start (an empty live region must exist before text is added). `surface-3` fill, `line-strong` border, `shadow-2`, `radius-control`.
 
-## Raising a toast: `SongNodes.toast`
-A page raises its toasts with the helper and never builds the markup, adds a button of its own to a toast, or wraps the call to add a role (1.14.0).
+## Anatomy
+
+- **FBK-199** There shall be one toast region per app, mounted empty at start with SongNodes.toast.mount().
+- **LAY-200** A toast shall use a surface-3 fill, a line-strong border, shadow-2 and radius-control.
+
+## SongNodes.toast
 
 ```js
-SongNodes.toast.mount();                       // once at start: the empty role="status" region
+SongNodes.toast.mount();   // once at start: the empty role="status" region
 SongNodes.toast("Set saved");
 SongNodes.toast({ html: 'Added to <q>Peak time Friday</q>', action: "Undo", onAction: function () { removeFromSet(id); } });
+// returns { dismiss(), closed }; closed resolves "timeout" | "dismiss" | "action" | "dropped"
 ```
 
 | Option | Meaning |
 |---|---|
-| `text` or `html` | The words. `text` is escaped; `html` is for a quoted name in `<q>`. |
-| `action`, `onAction` | The one action's word and its handler. An action with no handler is not drawn. |
-| `ms` | Visible time, when the default does not fit (`SongNodes.toast.DEFAULT_MS`: 4 s, 8 s with an action). |
+| `text` / `html` | The words; `text` escaped, `html` for a quoted name in `<q>` |
+| `action`, `onAction` | The one action's word and handler |
+| `ms` | Visible time (`SongNodes.toast.DEFAULT_MS`: 4 s, 8 s with an action) |
 
-It returns `{ dismiss(), closed }`; `closed` resolves with `"timeout"`, `"dismiss"`, `"action"` or `"dropped"` once the toast has left, which is the Undo window a `LiveChange` removal waits for. There is no `role`, `kind` or status option: a toast is a confirmation, so a call that asks for a warning or an alert is logged at warn and drawn as a confirmation.
+## Raising a toast
+
+- **FBK-076** A page shall raise its toasts with `SongNodes.toast`; it shall not build toast markup of its own, add a button of its own to a toast, wrap the call to add a role, or write a rule for a button inside `.sn-toast`.
+- **FBK-081** A toast shall be a confirmation only: a call that asks for a warning, an error or an alert toast shall be logged at warn and drawn as a confirmation, and the failure shall be said by an `InlineMessage`, a `Banner` or the component's own mark. *Review: No toast on the page reports a failure, a warning or a retry.*
+- **FBK-200** SongNodes.toast shall accept no role, kind or status option.
+- **FBK-201** SongNodes.toast shall return { dismiss(), closed }, where closed resolves with "timeout", "dismiss", "action" or "dropped".
+- **FBK-202** Toast text passed as text shall be escaped; html shall be used only for a quoted name in <q>.
 
 ## Behaviour
-- **One visible**; others queue (max 3 waiting, oldest dropped). The visible toast shows "+2 more" instead of stacking.
-- **At most one action**, one small button (`sn-btn sn-btn--sm sn-toast__action`) placed straight before the dismiss button. Pressing it calls the handler once and closes the toast; when the handler returns `false` (the action could not start) the toast and its button stay.
-- **Wraps only when it must:** the sentence keeps its first line beside the check icon and wraps inside itself; a short toast stays on one line; the action and the dismiss button that do not fit take the next line, end-aligned, and a button never wraps inside itself.
-- 4 s visible; 8 s with an action. Timer **pauses on hover and keyboard focus**, resumes on leave.
-- Position: bottom centre; bottom right from `bp-desktop` (1,100 px). 24px from the edge, above the bottom sheet if one is open.
-- Enter: 8px rise + fade in `duration-base`; exit fade in `duration-fast`. Reduced motion: no movement.
 
-## Content rules
-Past tense, object named: "Set saved", "Tracklist copied: 18 tracks", "Added to “Peak time Friday”". One action, one word if possible ("Undo"). No icons other than the check, no emoji, no exclamation marks.
+- **FBK-078** A toast shall carry at most one action, drawn as one small button directly before the dismiss button; an action that has no handler shall not be drawn.
+- **FBK-079** Pressing a toast action shall call its handler once and close the toast; when the handler returns false because the action could not start, the toast and its button shall stay.
+- **LAY-168** Toasts shall sit bottom centre, and bottom right from bp-desktop, 24px from the edge and above any open bottom sheet.
+- **MOT-029** Toast shall enter with an 8px rise and fade over duration-base and leave with a fade over duration-fast with ease-exit, and shall not move under reduced motion.
+
+## Content
+
+- **FBK-203** A toast shall carry no icon other than the check.
+- **INP-407** A toast action shall be one word where possible, such as "Undo", with words only and no icon.
+- **WRT-146** Toast copy shall be past tense and name the object, such as "Set saved". *Review: Review toast strings.*
 
 ## Accessibility
-- Every toast is announced as `role="status"` (polite) by the one region it is drawn in; no toast and no toast region is ever `role="alert"` (`linters/check.py` FBK-TOASTALERT). A failure the person must act on is not a toast.
-- A toast never takes focus. The action is reached by Tab and pressed with Enter or Space.
-- The action must also be available another way (Ctrl/Cmd+Z, set history) because the toast times out (WCAG 2.2.1).
-- Esc dismisses when focus is inside the toast; focus returns to where it was if the toast disappears while focused.
+
+- **A11Y-231** A toast action shall also be available another way, such as Ctrl/Cmd+Z or set history. *Review: Review each toast action for an alternative path.*
+- **A11Y-232** Esc shall dismiss a toast when focus is inside it.
+- **FBK-077** Every toast shall be announced as `role="status"` by the one region it is drawn in; no toast and no toast region shall carry `role="alert"`.
+- **FBK-080** A toast shall never take focus; its action shall be reached by Tab and pressed with Enter or Space, and when a toast closes while focus is inside it, focus shall return to where it came from.
 
 ## Responsive
-Phones: full width minus 16px gutters, bottom centre. Desktop and wall: bottom right, max 30rem.
 
-## Do / don't
-- Do use for quick, low-stakes confirmations.
-- Don't use for progress (StagedProgress) or for warnings.
-- Don't write a rule for a button inside `.sn-toast`, and don't add a second action: a second thing to do belongs on the page.
+- **LAY-169** On phones a toast shall be full width minus 16px gutters at bottom centre; on desktop and wall it shall be bottom right with max-width 30rem.
 
-## In SongNodes
-Replaces the Sonner-based `ui/Toast.tsx` and `useToast` usage: success/info stay as toasts; `toast.error` / `showError` calls ("Failed to export setlist", "Cannot save an empty setlist") move to ErrorState or InlineMessage.
-
-## In the music library
-"Set saved", "Tracklist copied", "Added to “Peak time Friday”" with Undo, "Sent to TIDAL on the weekly run".
-
-## Differs from beanAlliance
-- beanAlliance toasts can be warnings and failures with Try again and `role="alert"`; SongNodes toasts are confirmations only, so there is no alert toast, no Try again action and no state colours. The only action is Undo (or one other word).
-- The role sits on the one region (mounted empty at start), not on each toast, so a screen reader hears each toast once.
-- The Undo button is words only; beanAlliance puts an icon in it. SongNodes keeps the check as the toast's only icon.
-- One toast is visible and the rest queue with "+2 more"; beanAlliance stacks them.
-- Times stay SongNodes' own: 4 s, 8 s with an action.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

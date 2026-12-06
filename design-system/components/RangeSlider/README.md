@@ -1,11 +1,9 @@
 # RangeSlider
 
-A single- or dual-thumb slider with tick labels and editable number boxes beside it, for values on a bounded scale such as BPM 120–130, release years, energy 5–8 or a minimum connection strength. One thumb is the same component with one thumb.
+RangeSlider is a one- or two-thumb slider with paired number boxes for bounded values.
 
-## When to use / not use
-Use when the place in a range matters more than exact typing and the scale is bounded: BPM, year, strength, energy. Always pair with number boxes so exact values can be typed (DR-063). For one exact number with a unit use `NumberField`; for a choice among a few named values use `SegmentedControl`; for several related weights use `SliderGroup`. Don't use a slider for unbounded values (play counts).
+## Markup
 
-## Anatomy & markup
 ```html
 <div class="sn-range-slider" role="group" aria-labelledby="bpm-l">
   <div class="sn-range-slider__head"><span class="sn-range-slider__label" id="bpm-l">BPM range</span><span class="sn-range-slider__readout" aria-hidden="true">120–130 BPM</span></div>
@@ -22,30 +20,44 @@ Use when the place in a range matters more than exact typing and the scale is bo
   </div>
 </div>
 ```
-Single thumb: one `__thumb`, the fill runs from the start of the rail, one number box after it. The page places thumbs and fill with inline `left` and `width` percentages. Set `--rs-ch` on a number box to its longest value's digit count (min 3). Optional `__help` and `__error` lines go under the control (the error leads with ✕, `status-bad`). A native `input[type=range]` is never used (`INP-RANGE`): the system draws its own so it looks the same in every browser and all three themes.
 
-## Behaviour (WAI-ARIA APG slider and multi-thumb slider)
-Left and Down step one down, Right and Up step one up, Page Up and Page Down step a big step (10 BPM, 5 years; `data-big`), Home and End go to the limits. Thumbs cannot cross: the lower thumb's `aria-valuemax` is the upper value and vice versa, updated live. Tab order stays min then max regardless of position. A press on the rail moves the nearest thumb there; dragging snaps to the step. Number boxes commit on Enter or blur, snap to the step and clamp to the other thumb; out-of-scale values show an error and keep the slider unchanged.
+## Anatomy
 
-The slider and its number box have the same minimum, maximum and step, and follow each other: moving one sets the other at once. A slider whose page gives it no `aria-valuemin` or `aria-valuemax` is not mounted and says so in the console; it is never given a range of its own.
+- **INP-083** RangeSlider shall have one or two thumbs, each with a visible, typeable value.
+- **INP-182** The page shall place RangeSlider thumbs and fill with inline `left` and `width` percentages.
+- **INP-183** A RangeSlider number box shall set `--rs-ch` to its longest value's digit count, at least 3.
+- **INP-471** A single-thumb RangeSlider shall have one `__thumb`, a fill from the start of the rail and one number box after it.
+
+## Behaviour
+
+- **A11Y-135** RangeSlider tab order shall stay minimum then maximum regardless of thumb position.
+- **INP-185** RangeSlider number boxes shall commit on Enter or blur, snap to the step and clamp to the other thumb.
+- **INP-186** An out-of-scale typed value shall show an error and leave the slider unchanged.
 
 ## States
-Thumb: `fg` disc (`slider-thumb`) with a `slider-thumb-ring` `brand` ring, grows slightly on hover, system focus ring on `:focus-visible` (3px in Booth). Fill: `brand`. Track: `slider-track-h` high, `progress-track` with a 1px `line-strong` edge so the unfilled part holds 3:1 against the page in every theme: dark 4.31, light 3.33, Booth 8.83 (the edge alone was 1.44 and 1.29 in dark and light, below 3). Disabled: `aria-disabled="true"` at `opacity-disabled`, thumbs do not move, the reason in a `Tooltip` or `InfoTip`. Error: 2px `status-bad` on the number box plus "Enter minimum BPM from 100 to 150."
 
-## Content rules
-`aria-valuetext` carries the unit ("124 BPM", "65%"). Readout uses an en dash: "120–130 BPM", "65% and stronger". Ticks at round values, both ends labelled.
+- **INP-187** A RangeSlider error shall draw a 2px `status-bad` edge on the number box with a sentence naming the allowed range, such as "Enter minimum BPM from 100 to 150."
+
+## Content
+
+- **INP-084** Each RangeSlider thumb shall set aria-valuetext with its value and unit ("124 BPM"), and the readout shall join a range with an en dash ("120–130 BPM").
+- **INP-188** RangeSlider ticks shall sit at round values with both ends labelled.
 
 ## Accessibility
-Thumb hit area is `touch-min` (44px) with the visible thumb at `slider-thumb`; the WCAG 2.2 dragging alternative (2.5.7) is met by keys and the paired number boxes. A keyboard step is read by the slider itself and not announced a second time; a committed number-box change is. Tick labels hold 4.5:1 (`fg-2`), 7:1 in Booth.
+
+- **INP-474** A keyboard step on a slider outside a SliderGroup shall be announced only by the slider's own value text and not also through the page live region.
 
 ## Responsive
-Below 480px the rail takes the full row and the number boxes sit under it.
 
-## Do / don't
-- Do keep the number boxes; dragging to an exact BPM is fiddly.
-- Do keep the track edge in every theme.
-- Don't use a slider for unbounded values (play counts) or for a choice among named values.
-- Don't style a native range input.
+- **LAY-121** Below 480px the RangeSlider rail shall take the full row with the number boxes under it.
 
-## In SongNodes / in the music library
-Replaces `DualRangeSlider.tsx` (two stacked `type="range"` inputs) and the range inputs in `GraphFilterPanel.tsx`, `FilterPanel.tsx` and `PathBuilder.tsx`. In the Naarm Set Builder: BPM range in the pool settings; each genre mix weight is a single-thumb slider inside one `SliderGroup`.
+## Keys
+
+| Key | Action |
+|---|---|
+| Left / Down | one step down |
+| Right / Up | one step up |
+| Page Up / Page Down | big step (`data-big`, e.g. 10 BPM, 5 years) |
+| Home / End | limits |
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

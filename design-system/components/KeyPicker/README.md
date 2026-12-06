@@ -1,11 +1,14 @@
 # KeyPicker
 
-Choose one or more Camelot keys from a compact 12 × 2 grid (minor A row, major B row), each key shown as its wheel-colour dot plus the code in mono, with a one-click "Select keys that mix with 8A".
+Choose one or more Camelot keys from a compact 12 × 2 grid.
 
-## When to use / not use
-Use to filter or target by key: library filters, Pathfinder constraints, "next track" search. To show a key read-only use `sn-key` ("● 8A"); to explain harmonic relationships use the Camelot wheel in Key & mood.
+## When to use
 
-## Anatomy & markup
+- **INP-086** KeyPicker shall default to the accessible 12 × 2 grid, the minor A row above the major B row in wheel order 1–12, with the wheel optional.
+- **INP-395** KeyPicker shall be used to filter or target by key; a read-only key shall use sn-key and harmonic explanation shall use the Camelot wheel. *Review: Review key inputs and displays.*
+
+## Markup
+
 ```html
 <div class="sn-key-picker">
   <div class="sn-key-picker__head"><span class="sn-key-picker__label" id="kl">Keys</span> quick-select and clear buttons</div>
@@ -18,26 +21,52 @@ Use to filter or target by key: library filters, Pathfinder constraints, "next t
   <div class="sn-key-picker__foot">legend · <span role="status">2 keys: 8A, 9A</span></div>
 </div>
 ```
-`data-key` pulls the dot colour from `key-<n><a|b>`.
 
-## Variants and states
-Off: outline, dot, `fg-2` code. Selected (`aria-pressed="true"`): `fg` fill like a pressed chip, bold code, dot keeps its key colour with a ring. Current key (`data-current`): 3px `now` bar along the bottom, explained in the legend. Suggested (`data-suggest`): dashed `brand` border. Hover and focus show the key name in a tooltip.
+## Anatomy
+
+- **INP-085** KeyPicker selected keys shall use KeyBadge.
+- **INP-396** Each KeyPicker key shall show its key-colour dot from data-key plus the code in mono.
+
+## States
+
+| State | Attribute | Look |
+|---|---|---|
+| Off | – | outline, dot, `fg-2` code |
+| Selected | `aria-pressed="true"` | `fg` fill, bold code, dot with ring |
+| Current key | `data-current` | 3px `now` bar along the bottom |
+| Suggested | `data-suggest` | dashed `brand` border |
+
+- **INP-397** An off KeyPicker key shall be an outline with dot and fg-2 code.
+- **INP-398** A selected KeyPicker key shall use aria-pressed="true", an fg fill like a pressed chip, a bold code and a ringed dot in its key colour.
+- **INP-399** The current KeyPicker key shall carry data-current with a 3px now bar along the bottom, explained in the legend.
+- **INP-400** A suggested KeyPicker key shall carry data-suggest with a dashed brand border.
+- **INP-401** Hover and focus on a KeyPicker key shall show the key name in a tooltip.
 
 ## Behaviour
-Click or Space toggles. Roving tabindex: one tab stop for the grid; Left/Right move along the row (wrapping round the wheel), Up/Down switch between A and B for the same number, Home/End go to the row ends. "Select keys that mix with 8A" selects same key, ±1 and the relative major/minor (`SongNodes.compat` perfect or compatible): 7A, 8A, 9A, 8B. "Clear keys" empties the selection ("Any key").
 
-## Content rules
-Codes "8A", names "A minor" (from `SongNodes.keyName`), row heads "Minor" and "Major". Summary "4 keys: 7A, 8A, 9A, 8B".
+- **A11Y-220** The KeyPicker grid shall be one tab stop with roving tabindex: Left/Right move along the row wrapping round the wheel, Up/Down switch A and B, Home/End go to row ends.
+- **INP-402** Click or Space shall toggle a KeyPicker key.
+- **INP-403** "Select keys that mix with <key>" shall select the same key, ±1 and the relative key (perfect or compatible by SongNodes.compat).
+- **INP-404** "Clear keys" shall empty the selection, shown as "Any key".
+
+## Content
+
+- **A11Y-221** The KeyPicker summary shall be a role="status" line such as "4 keys: 7A, 8A, 9A, 8B".
+- **INP-405** KeyPicker key names shall come from SongNodes.keyName and row heads shall read "Minor" and "Major".
 
 ## Accessibility
-Each key is a toggle button named "8A, A minor"; colour is never the only cue (code always shown). Buttons are 36px tall and at least 24px wide.
+
+- **A11Y-222** Each KeyPicker key shall be a toggle button named "<code>, <key name>".
+- **A11Y-223** KeyPicker buttons shall be 36px tall and at least 24px wide.
 
 ## Responsive
-Container query: below 560px the grid becomes 6 × 4 (1–6 then 7–12 for each row). Booth keeps the same grid with larger type.
+
+- **LAY-164** Below a 560px container the KeyPicker grid shall become 6 × 4 (1–6 then 7–12 for each row).
+- **TYP-094** The booth theme shall keep the KeyPicker grid with larger type.
 
 ## Do / don't
-- Do keep the wheel order 1–12; don't sort by popularity.
-- Don't fill whole buttons with key colours; the dot carries the hue.
 
-## In SongNodes / in the music library
-Replaces the key checkboxes in `CamelotWheel.tsx` and `KeyMoodPanel.tsx` filters, and adds key targeting to `PathfinderPanel.tsx`. In the music library: a Key filter for the crate.
+- **COL-158** KeyPicker keys shall not be filled with key colours; only the dot shall carry the hue.
+- **INP-406** KeyPicker shall not sort keys by popularity.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

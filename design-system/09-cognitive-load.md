@@ -1,173 +1,126 @@
 # Cognitive load
 
-SongNodes is used in two modes of attention: planning at a desk with time to explore, and playing in a booth with seconds between decisions. Every screen keeps the number of things to read, decide and remember as small as the job allows.
+Limits on decisions, disclosure, placement, cues, paths and columns that keep screens simple.
 
 ## Decisions per screen
 
-- One primary action per view, visually dominant (`.sn-btn--primary`). If you cannot name it, the view is doing two jobs.
-- At most 3 secondary actions visible next to it; the rest go in an `OverflowMenu`.
-- Play mode (`GraphExplorerPage` with now playing): one decision at a time, "what next?". Show the now-playing track, up to 5 recommendations with their `CompatibilityBadge`, and nothing else by default. The current DJ Interface header (track count, connection count, Fix artist attribution, Import tracklist, Filters, Settings, Help, three scraper triggers) moves into the `NavDrawer`, `OverflowMenu` and Pipeline.
-- Ask for one choice per step. The set builder asks for shape, length, genre mix and pool on one row, with defaults filled in, so the common case is a single click on "Build set".
+- **COG-003** Play mode (GraphExplorerPage with now playing) shall show by default only the now-playing track and up to 5 recommendations with their CompatibilityBadge first, with the canvas as secondary.
+- **COG-004** Each step shall ask for one choice. *Review: Reviewer confirms each step requests a single decision.*
+- **COG-005** The set builder shall ask for shape, length, genre mix and pool on one row with defaults filled in, so the common case is a single click on "Build set".
+- **COG-109** In Play mode the `GraphExplorerPage` header shall not show track count, connection count, Fix artist attribution, Import tracklist, Filters, Settings, Help or scraper triggers; these shall live in `NavDrawer`, `OverflowMenu` or Pipeline.
 
 ## Progressive disclosure
 
-| Page | Shown by default | On request |
-|---|---|---|
-| Library | Search, Pillar, Energy tier, Rotation, the table with default columns | Heard on, Tags, checkboxes, column chooser, Track detail `SideSheet` |
-| Set builder | Name, shape, length, Build set, `EnergyWave`, running order, transitions | Genre mix weights, pool options, spare suggestions (3 per slot behind "Spares"), method `Disclosure` "How the set is built" |
-| Graph | Canvas, search, now playing, recommendations | Graph filters (`FilterRail`/`SideSheet`), edge types legend, graph stats, layout controls |
-| Track detail | Title, artist, BPM, key with name, energy, duration, sources | Audio analysis tab, external IDs (`KeyValueGrid`), other sources' values, edit |
-| Pathfinder | Start, finish, Find route, the route | Waypoints, energy curve preset, constraints |
-| Monitoring | 4 `FigureTile`s, health list with only non-healthy items expanded | Healthy sources, job history, technical details, links to Grafana / Swagger |
-| Settings | Connections, theme, text size | API keys, density, shortcuts, reduce motion, advanced |
-
-- Disclosed content keeps its place: opening it never moves the primary action.
-- **Explanations sit behind an `InfoTip`** (1.6.0, imported from BeanAlliance v4.18): a sentence that explains a heading, a field or a figure is one `info` button where the sentence was. The default view is the short one; the explanation is one hover, focus or tap away. Every field's help is an InfoTip, however short.
-- **A warning can be put away** (1.6.0): dismissing it shrinks it to its status icon in place for the rest of the day, so a known problem stops competing for attention without disappearing. It ends with a link to where it is fixed, so acting on it is one click.
-- The state of each disclosure, filter and tab persists per person (see "User-controlled simplification").
+- **COG-006** The Library page shall show by default only: Search, Pillar, Energy tier, Rotation and the table with default columns.
+- **COG-007** The Library page shall reveal on request only: Heard on, Tags, checkboxes, column chooser and the Track detail `SideSheet`.
+- **COG-008** The Set builder page shall show by default only: Name, shape, length, Build set, `EnergyWave`, running order and transitions.
+- **COG-009** The Set builder page shall reveal on request only: genre mix weights, pool options, spare suggestions (3 per slot behind "Spares") and the InfoTip panel explaining how the set is built.
+- **COG-010** The Graph page shall show by default only: Canvas, search, now playing and recommendations.
+- **COG-011** The Graph page shall reveal on request only: Graph filters (`FilterRail`/`SideSheet`), edge types legend, graph stats and layout controls.
+- **COG-012** The Track detail page shall show by default only: Title, artist, BPM, key with name, energy, duration and sources.
+- **COG-013** The Track detail page shall reveal on request only: Audio analysis tab, external IDs (`KeyValueGrid`), other sources' values and edit.
+- **COG-014** The Pathfinder page shall show by default only: Start, finish, Find route and the route.
+- **COG-015** The Pathfinder page shall reveal on request only: Waypoints, energy curve preset and constraints.
+- **COG-016** The Monitoring page shall show by default only: 4 `FigureTile`s and the health list with only non-healthy items expanded.
+- **COG-017** The Monitoring page shall reveal on request only: Healthy sources, job history, technical details and links to Grafana / Swagger.
+- **COG-018** The Settings overview shall show by default only the setting cards with their control snippets, and a setting's full controls (API keys, density, reduce motion, data storage) shall be revealed on its own sub-page.
+- **COG-020** Opening disclosed content or showing a message shall not move the primary action.
+- **COG-021** The state of each disclosure, filter and tab shall persist per person.
 
 ## Consistent placement
 
-Recurring regions are always in the same place, on every page:
-
-| Region | Place |
-|---|---|
-| `AppHeader` (menu, wordmark, search, `ConnectionStatus`, help) | Top, sticky |
-| `PageHeader` | `Breadcrumbs` → title (thin–bold) → `FreshnessStamp` / status pill → actions at the right (primary last, rightmost) |
-| Filters | Left `FilterRail` on desktop; "Filters" button at the left of the toolbar on tablet and phone |
-| Details of the selected item | Right `SideSheet` or docked panel |
-| Page actions | Top right in `PageHeader` |
-| Totals and summary figures | Above the table they summarise ("412 of 1,284 tracks · 6 h 40 min") |
-| Row actions | Last column, right-aligned |
-| Method and caveats | `InfoTip` after the heading, label or figure it explains (panel form for long method text); text already behind a `Disclosure` stays there |
-| Where to fix a warning | The warning's last words, as a source link |
-| Dialog buttons | Bottom right: Cancel, then the action verb |
+- **COG-023** PageHeader shall be placed on every page as module band, Breadcrumbs where the page is below module level, title (thin–bold), FreshnessStamp / status pill, then the page actions at the top right with the primary action last (rightmost).
+- **COG-025** Details of the selected item shall be placed in a right `SideSheet` or docked panel, on every page.
+- **COG-027** Totals and summary figures shall be placed above the table they summarise (e.g. "412 of 1,284 tracks · 6 h 40 min"), on every page.
+- **COG-028** Row actions shall be placed in the last column, right-aligned, on every page.
+- **COG-030** Dialog buttons shall be placed at the bottom right: Cancel, then the action verb, on every page.
 
 ## Non-colour cues
 
-Every colour meaning has a second cue (WCAG 1.4.1):
-- Status: glyph + word (● Done, ▲ Stale, ✕ Failed).
-- Compatibility: ● ◐ ○ ✕ + "+1 key".
-- Energy: segment count + printed number + tier gaps after 4 and 7.
-- Key: printed Camelot code next to the dot.
-- Module: icon + name next to the hue.
-- Flagged rows: ▲ marker + reason text, not just `flag-bg`.
-- Now playing: 3px bar + "Now playing" label for screen readers.
-- Graph edges: line style per edge type (adjacency solid, similarity dashed, key compatibility dotted) as well as colour.
+- **COG-038** Graph edges shall carry their type by stroke pattern, never by colour: adjacency solid, similarity dashed, key compatibility round dots, collaboration a double line, genre solid.
 
 ## Grouping and labelling
 
-- Group by the decision, not by the data source: in the set builder, "Shape" and "Length" sit together because they set the target wave.
-- Label every group with a `label`-style heading (3 words or fewer) or a `SectionHeading`.
-- No more than 7 filter groups in the `FilterRail`; collapse the rest under "More filters".
-- Lists over 12 options use `SearchField` or `SelectField`, not chips.
+- **COG-039** Groups shall be formed by the decision, not by the data source. *Review: Reviewer confirms controls are grouped by the decision they influence.*
+- **COG-040** Every group shall be labelled with a `label`-style heading of 3 words or fewer, or a `SectionHeading`.
+- **COG-041** `FilterRail` shall have no more than 7 filter groups, collapsing the rest under "More filters".
+- **COG-042** Lists of more than 12 options shall use `SearchField` or `SelectField`, not chips.
 
-## Length of critical paths
+## Critical paths
 
-| Task | Max actions | Path |
-|---|---|---|
-| Build a set from the library | 3 | Filter the crate (optional) → "Build set from crate" → "Save set" |
-| Find a track | 2 | Ctrl/Cmd K or / → type and pick |
-| Swap a slot for a spare | 2 | "Spares" on the slot → pick |
-| Send a set to TIDAL | 2 | "Send to TIDAL" → confirm playlist |
-| See why two tracks connect | 1 | Click the edge |
-| Check if the library is fresh | 0 | `FreshnessStamp` is visible on Library |
-
-Count clicks, key presses that commit and page loads. Typing a query counts as one action.
+- **COG-043** Building a set from the library shall take at most 3 actions (filter the crate (optional) -> "Build set from filters", which opens Set builder with the pool set to the filtered crate -> "Save set"). *Review: Count clicks, committing key presses and page loads along the path; total <= the stated maximum.*
+- **COG-044** Finding a track shall take at most 2 actions (Ctrl/Cmd K or / -> type and pick). *Review: Count clicks, committing key presses and page loads along the path; total <= the stated maximum.*
+- **COG-045** Swapping a slot for a spare shall take at most 2 actions ("Spares" on the slot -> pick). *Review: Count clicks, committing key presses and page loads along the path; total <= the stated maximum.*
+- **COG-046** Sending a set to TIDAL shall take at most 2 actions ("Send to TIDAL" -> confirm playlist). *Review: Count clicks, committing key presses and page loads along the path; total <= the stated maximum.*
+- **COG-047** Seeing why two tracks connect shall take at most 1 action (click the edge). *Review: Count clicks, committing key presses and page loads along the path; total <= the stated maximum.*
+- **COG-048** Checking whether the library is fresh shall take 0 actions (`FreshnessStamp` visible on Library). *Review: Count clicks, committing key presses and page loads along the path; total <= the stated maximum.*
+- **COG-049** Critical-path action counts shall count clicks, committing key presses and page loads, with typing a query counting as one action. *Review: Counting method applied as stated.*
 
 ## Orientation after interruption
 
-- Pages remember where the person was (filters, scroll, open sheet, selected slot) per device.
-- On return after new data, show one line under the `PageHeader`: "Changed since your last visit: +38 tracks, 4 energy checks cleared" with a "Show changes" `TextLink`. Dismiss it once viewed. Never more than one such line.
-- The set builder shows an unsaved-changes `StatusPill` ("Unsaved changes") beside the title until saved.
-- After a long job finishes while the person is elsewhere, the `Toast` names the job and links to its result.
+- **COG-050** Pages shall remember the person's place (filters, scroll, open sheet, selected slot) per device.
+- **COG-051** On return after new data, one line under the `PageHeader` shall read like "Changed since your last visit: +38 tracks, 4 energy checks cleared" with a "Show changes" `TextLink`.
+- **COG-052** The "Changed since your last visit" line shall be dismissed once viewed, and there shall never be more than one such line.
+- **COG-053** The set builder shall show an "Unsaved changes" `StatusPill` beside the title until saved.
 
-## Severity budget per view
+## Severity budget
 
-- At most 1 bad (✕) item visible as a `Banner` or headline and at most 3 warn (▲) items visible at once.
-- Aggregate the rest: "3 sources degraded, 9 warnings" with a `ShowMore` that lists them.
-- Do not mark "normal" things: healthy services and perfect transitions use quiet styling (outline pill or no pill); the eye goes to exceptions.
-- In the running order, show transition badges for every row, but only possible ○ and clash ✕ are filled; perfect and compatible are outline (`.sn-pill--outline`).
+- **COG-055** No more than 1 bad (✕) item shall be visible as a `Banner` or headline.
+- **COG-056** No more than 3 warn (▲) items shall be visible at once.
+- **COG-057** Items beyond the severity budget shall be aggregated (e.g. "3 sources degraded, 9 warnings") with a `ShowMore` that lists them.
+- **COG-058** Normal things (healthy services, perfect transitions) shall use quiet styling (outline pill or no pill).
+- **COG-059** In the running order, transition badges shall be shown for every row, with only possible ○ and clash ✕ filled and perfect and compatible as outline (`.sn-pill--outline`).
 
 ## User-controlled simplification
 
-- Saved views: name and save the current filters, sort and columns ("Friday peak, techno only"); pick them from the top of the `FilterRail`.
-- Density: comfortable or compact in `PreferencesPanel`.
-- Column chooser on every `DataTable` with more than 5 available columns, with "Reset to default".
-- Text size, theme, reduce motion and single-key shortcuts in `PreferencesPanel`.
-- All of these persist per person per device via `SongNodes.prefs` or the app's preference store.
+- **COG-060** Saved views shall let the person name and save current filters, sort and columns with a quiet small "Save current filters" button (save icon, disabled while no filter is set) that asks for a name in a TextField, and pick them from their own group with the legend "Presets" at the top of the `FilterRail`.
+- **COG-061** PreferencesPanel shall offer theme, text size, density (comfortable or compact, compact setting data-density="compact"), reduce motion and single-key shortcuts as saved per-person options.
+- **COG-062** Every `DataTable` with more than 5 available columns shall have a column chooser: a disclosure button with aria-expanded whose panel groups columns into "Shown by default" and "Optional" and offers "Reset to default".
+- **COG-064** Saved views, density, column choices, text size, theme, reduce motion and single-key shortcuts shall persist per person per device via `SongNodes.prefs` or the app's preference store.
 
 ## Default visible columns
 
-| Table | Default (desktop) | Phone (max 4) | Optional |
-|---|---|---|---|
-| Music library crate | Energy, Track, BPM, Key, Pillar, Rotation, Heard (count), Add | Track, Energy, BPM, Key | Last heard, Heard on, Links, Tags, Duration, Label, Year |
-| SongNodes library | Track, BPM, Key, Energy, Genre, Add | Track, BPM, Key, Energy | Duration, Year, Label, Sources, ISRC, Spotify ID |
-| Running order | Slot, Energy, Track, BPM, Key, Actions | Slot, Track, Energy, Key | Duration, Genre, Spares |
-| Saved sets | Name, Shape, Length, Tracks, Updated | Name, Length, Updated | Clashes, Sent to TIDAL |
-| Target tracks | Track, Priority, Status, Last searched | Track, Status | Found on, Added, Notes |
-| Jobs | Job, Source, Status, Started, Duration | Job, Status, Started | Items, Retries, Error |
-| Data quality review | Track, Proposed match, Confidence, Source, Actions | Track, Confidence, Actions | Matched fields, Created |
-| Validation | Severity, Track, Rule, Found | Severity, Track | Field, Value |
+- **COG-066** The Music library crate table shall show on phone at most the columns: Track, Energy, BPM, Key.
+- **COG-067** The Music library crate table shall offer as optional columns: Last heard, Links, Label, Duration, Year, Sources.
+- **COG-068** The SongNodes library table shall show by default on desktop the columns: Track, BPM, Key, Energy, Genre, Add.
+- **COG-069** The SongNodes library table shall show on phone at most the columns: Track, BPM, Key, Energy.
+- **COG-070** The SongNodes library table shall offer as optional columns: Duration, Year, Label, Sources, ISRC, Spotify ID.
+- **COG-071** The Running order table shall show by default on desktop the columns: Slot, Energy, Track, BPM, Key, Actions.
+- **COG-072** The Running order table shall show on phone at most the columns: Slot, Track, Energy, Key.
+- **COG-073** The Running order table shall offer as optional columns: Duration, Genre, Spares.
+- **COG-074** The Saved sets table shall show by default on desktop the columns: Name, Shape, Length, Tracks, Updated.
+- **COG-075** The Saved sets table shall show on phone at most the columns: Name, Length, Updated.
+- **COG-076** The Saved sets table shall offer as optional columns: Clashes, Sent to TIDAL.
+- **COG-077** The Target tracks table shall show by default on desktop: Track, Priority, State, checks (ProgressRing "3 of 4"), In tracklists and Last searched.
+- **COG-078** The Target tracks table shall show on phone at most the columns: Track, Status.
+- **COG-079** The Target tracks table shall offer as optional columns: Found on, Added, Notes.
+- **COG-080** The Jobs table shall show by default on desktop the columns: Job, Source, Status, Started, Duration.
+- **COG-081** The Jobs table shall show on phone at most the columns: Job, Status, Started.
+- **COG-082** The Jobs table shall offer as optional columns: Items, Retries, Error.
+- **COG-083** The Data quality review table shall show by default on desktop the columns: Track, Proposed match, Confidence, Source, Actions.
+- **COG-084** The Data quality review table shall show on phone at most the columns: Track, Confidence, Actions.
+- **COG-085** The Data quality review table shall offer as optional columns: Matched fields, Created.
+- **COG-086** The Validation table shall show by default on desktop the columns: Severity, Track, Rule, Found.
+- **COG-087** The Validation table shall show on phone at most the columns: Severity, Track.
+- **COG-088** The Validation table shall offer as optional columns: Field, Value.
 
-## Pre-release review checklist
+## Review checklist
 
-Run this on every new or changed screen, in all three themes, at 400px and 1440px.
+- **A11Y-002** The booth theme shall use a pure black ground, and its text and interactive colour pairs shall meet AAA contrast (7:1); chart fills that carry no text are exempt.
+- **A11Y-031** Everything operable by pointer shall be operable by keyboard, in a logical order, with no keyboard traps.
+- **A11Y-076** Browser and OS shortcuts (Ctrl/Cmd R, F, P, L, T, W, N, D, S, Z, C, V, A, Tab, F5) shall not be overridden, except Ctrl/Cmd Z and Ctrl/Cmd Shift Z on a focused set slot outside any text field, which undo and redo set edits.
+- **A11Y-099** Controls shall provide single-pointer alternatives to path-based or multi-point gestures. *Review: Each gesture-driven function (graph, RangeSlider) has a click/key alternative.*
+- **COG-089** The pre-release review checklist shall be run on every new or changed screen, in all three themes, at 400px and 1440px. *Review: Review record shows checklist run per screen across three themes at 400px and 1440px.*
+- **FBK-003** First-time loading shall use LoadingState with a .sn-skel skeleton in the shape of the content.
+- **FBK-023** If a refresh fails, the last good data shall stay visible and shall not be replaced by an ErrorState, and the FreshnessStamp shall turn warn with a Retry, e.g. "▲ Couldn’t refresh, showing 24 Oct, 06:00 AEDT".
+- **FBK-049** alert(), confirm() and prompt() (window.alert, window.confirm, window.prompt) shall not be used anywhere, artifacts included; ConfirmDialog, Toast or Dialog shall be used instead.
+- **FBK-059** Irreversible or wide-reaching actions shall use ConfirmDialog with the object name and count in the title and, in the body, the consequence, who it affects, what survives and whether it can be undone.
+- **LAY-053** No element other than those listed in the pinned table shall be sticky or fixed, except by an explicit rule.
+- **LAY-066** Cards in a row shall stretch to equal height with `align-items: stretch`.
+- **LAY-070** Every target shall be at least 24 x 24 CSS px, or have 24px of clear spacing around it.
 
-Writing
-- [ ] All copy is sentence case, en-AU, no emoji, no exclamation marks.
-- [ ] Buttons are verb + object; dialog buttons repeat the verb.
-- [ ] Dates, times, durations and counts come from `SongNodes.format`; stamps show AEST/AEDT.
-- [ ] Missing values show "–" in `.sn-none`.
-- [ ] Errors say what happened and what to do; empty states have one action.
+## Data on the first screen
 
-Structure
-- [ ] The page has one job, one module and one primary button.
-- [ ] It is in the page inventory with route, purpose and status.
-- [ ] Module colour, icon and name appear together in the header and drawer.
-- [ ] Regions follow the placement table; actions top right; totals above tables.
-- [ ] Imported data shows `SourceBadge` and `FreshnessStamp`.
+- **COG-107** The first row of a page's main list or table shall be on the first screen at 1440 × 900 and within the first two screens at 390 × 844; the figures and the one Banner allowed above it shall be made smaller (tiles on one row, the Banner on one line with its detail behind "Show more") before the data is pushed lower.
 
-Colour
-- [ ] No colour literals; only tokens (exceptions: `svc-*`, print, PIXI via computed style).
-- [ ] Status colours used only for status, each with glyph and word.
-- [ ] Categories are neutral tags; progress bars are neutral.
-- [ ] Every pair used is in the contrast report; booth reaches 7:1.
-
-Typography and layout
-- [ ] Only named text styles; sizes in rem; works at Extra large text and 200% zoom.
-- [ ] Numbers that align are tabular; BPM, key, time and IDs are mono.
-- [ ] No horizontal page scroll at 320px; tables scroll in their own box.
-- [ ] Only the header, table headers and desktop filter rail are sticky.
-- [ ] Spacing uses tokens; cards in a row are equal height.
-
-Interaction and accessibility
-- [ ] Every control is reachable and operable by keyboard; focus order matches visual order.
-- [ ] Focus ring visible on every element and never hidden under sticky UI.
-- [ ] Targets ≥ 24px (44px on touch); small repeated actions spaced.
-- [ ] Landmarks, one `h1`, headings in order; icon buttons named.
-- [ ] Saves, rebuilds and filter counts are announced via `role="status"`; errors via `role="alert"`.
-- [ ] No browser or OS shortcut overridden; single-key shortcuts ignore text fields and can be turned off.
-- [ ] Every drag or gesture has a button or key alternative.
-
-Feedback and motion
-- [ ] Loading uses skeletons or the busy button; long work uses `StagedProgress`.
-- [ ] Refresh keeps old data on screen; failures keep old data and mark it stale.
-- [ ] At most one `Banner` and one visible `Toast`; no `alert`, `confirm` or `prompt`.
-- [ ] Destructive actions follow the undo / armed / confirm rules.
-- [ ] No entrance animation on data; durations within budget; reduced motion tested.
-- [ ] Rows never move under the pointer on live updates; scroll is preserved across filters, sorts, tabs and Back.
-- [ ] Every press is answered in the same task; a re-query keeps the old content dimmed; optimistic changes carry a SaveMark and are in the Outbox; no `catch` is empty.
-- [ ] No programmatic scroll without an explicit user action.
-
-Cognitive load
-- [ ] Defaults cover the common case; advanced options are disclosed.
-- [ ] Critical paths are within their action budget.
-- [ ] No more than 1 bad and 3 warn items visible; the rest aggregated.
-- [ ] Default columns match the table above; column chooser offered when more than 5.
-
-## The data is on the first screen (1.18.0)
-
-From the interface review of 5 Dec 2026 (COG-107).
-
-The first row of a page's main list or table is on the first screen at 1440 × 900, and within the first two screens at 390 × 844. On Library the crate started about 1,300px down, under four tiles, two notices, a credit line and the filter row. COG-105 says what may sit above the data; this rule says how much room it may take. Shrink before pushing down: tiles on one row, the one Banner on one line with its detail behind "Show more", the second message as a `TaskNotice` under the content.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

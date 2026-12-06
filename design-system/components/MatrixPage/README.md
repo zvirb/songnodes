@@ -1,36 +1,56 @@
 # MatrixPage
 
-Two crossed lists on one page: tracks × sources (which shows and sites played which track, ● with counts) and a keys × energy coverage heatmap whose cells filter a track list.
+MatrixPage crosses two lists: tracks by sources, and a keys by energy coverage heatmap.
 
 ## When to use
-- Use this page to spot overlap, gaps and clusters across two dimensions: "Sources: Who played what", "Key & mood: Library coverage".
-- Not for reading one record (TrackDetailPage) or a single time series (ChartFrame).
+
+- **PAT-128** MatrixPage shall be used to spot overlap, gaps and clusters across two dimensions, not to read one record or a single time series. *Review: Review MatrixPage uses.*
 
 ## Anatomy
-| Region | Component |
+
+| Region | Component / class |
 |---|---|
-| Shell | `AppHeader`, `NavDrawer` |
-| Header | `PageHeader` "Sources: Who played what", period in the description, More actions: Export as CSV |
-| Switch | `Tabs` (module-coloured line): Tracks × sources (12), Keys × energy (1,284); `?tab=` |
-| Filters | `FilterChip` group Sources (Radio, Charts, Tracklists hide their columns), `Checkbox` "Played on 2+ sources", live count |
-| Matrix | `.sn-tablebox.sn-page-matrix__box` (scrolls both ways, focusable region) + `table.sn-page-matrix__grid`: sticky header row and sticky first column (`TrackCell`), cells `.sn-page-matrix__mark` "● 3" or "–", Total "27 · 5 sources"; every header sorts, Total descending by default |
-| Coverage | `Card` + `ChartFrame` + `Heatmap` (24 keys × energy 1–10, tier gaps), "View as table" toggle |
-| Selection | `.sn-page-matrix__picked`: `SectionHeading` "Library: 31 tracks in 8A at energy 7" + `TextLink` "Show all 31 in Library" (Library colour) + compact table (`KeyBadge`, `EnergyBar`); zero cells say "A gap worth filling" |
+| Header | `PageHeader`, More actions: Export as CSV |
+| Switch | `Tabs` (`?tab=`) |
+| Filters | `FilterChip` group Sources, `Checkbox` "Played on 2+ sources", live count |
+| Matrix | `.sn-tablebox.sn-page-matrix__box` + `table.sn-page-matrix__grid`, cells `.sn-page-matrix__mark` |
+| Coverage | `Card` + `ChartFrame` + `Heatmap` (24 keys × energy 1–10) |
+| Selection | `.sn-page-matrix__picked`: `SectionHeading`, `TextLink`, compact table (`KeyBadge`, `EnergyBar`) |
+
+- **PAT-129** The MatrixPage header shall give the period in the description and offer Export as CSV in More actions, with no primary action.
 
 ## Data
-`sources`, `rows` with counts per source, `coverage[24][10]`, period.
+
+`sources`, `rows` with counts per source, `coverage[24][10]`, `period`.
 
 ## States
-Loading: skeleton rows / skeleton grid. Empty: `EmptyState` "No plays from these sources in the last 4 weeks." with "Show all sources". Error: `ErrorState` in place of the active tab only. Offline: stale stamp; data stays.
 
-## Responsive and phones
-- Desktop/wide: full matrix; the box caps at 560px tall and scrolls with header and track column pinned.
-- Tablet: same, scrolling sideways with the track column pinned.
-- Phone (<600px): the matrix becomes one card per track listing only the sources that played it ("PBS Soul Time ● 3 · 1001tracklists ● 14", "Total 27 across 5 sources"), because a 7-column grid with a pinned track column leaves no room for values. The heatmap scales to the card width and keeps cell focus; "View as table" gives exact numbers.
-- Wall: not a wall page.
+- **PAT-136** An empty MatrixPage shall show EmptyState "No plays from these sources in the last 4 weeks." with "Show all sources".
+- **PAT-137** Offline, MatrixPage shall show a stale stamp and keep its data on screen.
 
-## Primary action
-None; the cell → Library link is the way on.
+## Responsive
 
-## Replaces
-New for Sources. On Key & mood it replaces the key bar chart in `StatsPanel.tsx` and the per-key list in `KeyMoodPanel.tsx`.
+- **PAT-138** On desktop the matrix box shall cap at 560px tall and scroll with header and track column pinned; on tablet it shall scroll sideways with the track column pinned.
+- **PAT-139** In MatrixPage, below 600px the matrix shall become one card per track listing only the sources that played it and the total.
+- **PAT-140** MatrixPage shall not be a wall page. *Review: Confirm no wall layout is offered for MatrixPage.*
+
+## Coverage
+
+- **MIG-025** On Key & mood the coverage matrix shall replace the key bar chart in `StatsPanel.tsx` and the per-key list in `KeyMoodPanel.tsx`.
+- **PAT-134** In MatrixPage, the coverage view shall be a Card with ChartFrame and a 24-key × energy 1–10 Heatmap with a "View as table" toggle.
+
+## Filters
+
+- **PAT-130** In MatrixPage, the Sources FilterChip group shall hide the columns of unselected source types, and a Checkbox "Played on 2+ sources" with a live count shall filter rows.
+
+## Matrix
+
+- **PAT-131** In MatrixPage, the matrix box (`.sn-tablebox.sn-page-matrix__box`) shall be a focusable region that scrolls both ways with a sticky header row and a sticky first TrackCell column.
+- **PAT-132** Matrix cells (`.sn-page-matrix__mark`) shall read "● N" or "–" and the Total column "N · M sources".
+- **PAT-133** Every MatrixPage matrix header shall sort, with Total descending by default.
+
+## Selection
+
+- **PAT-135** A picked MatrixPage cell with zero tracks shall say "A gap worth filling".
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

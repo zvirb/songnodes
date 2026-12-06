@@ -11,13 +11,13 @@ touches anything a person sees.
 | Topic | Decision | Source |
 |---|---|---|
 | Formatting and design | The SongNodes design system in [`design-system/`](../../design-system/README.md) is the **single source of truth** for every formatting and design decision (colour, type, spacing, shape, icons, motion, copy, number/date formatting, component markup, page patterns) in SongNodes and the music library. Where code, older CSS or a library default disagrees, the system wins. | Markus, 24 Oct 2026; [decision record](../decisions/2026-10-24-design-system-source-of-truth.md) |
-| Design-system decision order | Markus's choices (DR-001…DR-030) > the design system > SongNodes `styles/tokens.css` > the Naarm Set Builder artifact > inline component styles | `design-system/02-information-architecture.md`, `17-governance.md` |
+| Design-system decision order | Markus's choices (recorded as rules in `design-system/rules/rules.yaml`) > the design system > SongNodes `styles/tokens.css` > the Naarm Set Builder artifact > inline component styles | `design-system/02-information-architecture.md`, `17-governance.md` |
 | Deriving rules | Markus's own decisions first; then fit the rule that reproduces existing artifacts (Naarm Set Builder tiers, set shapes, transition rules, rotation); then correct SongNodes code; then platform standards (WCAG 2.2 AA, WAI-ARIA APG); taste last, recorded as an open question | `design-system/17-governance.md` "How rules are derived" |
 | Design-system distribution | Source artifact → `design-system/` mirror → `scripts/sync-design-system.sh` → `frontend/src/styles/design-system/` (plus `VERSION`). Nothing is edited downstream. | `17-governance.md` "Distribution" |
 | Frontend migration | Phases 0–6 of `design-system/19-songnodes-migration.md`. Each phase ships on its own and removes what it replaces in the same change. | DS section 19 |
 | Data integrity | Bronze → Silver → Gold → Operational; no layer skipping. Unknown metadata stays unknown, never invented. | [CLAUDE.md](../../CLAUDE.md), [AGENTS.md](../../AGENTS.md) |
 | Delivery | Git first (pull request → `main` → rebuild the Docker Compose stack; no Kubernetes for now); feature branches; conventional commits; E2E before merge | CLAUDE.md §3, §6 |
-| Score bands | Recommendation score bands are fitted: 80/60/40 until enough accepted suggestions exist, then fitted to Markus's own picks (DR-043). Q9, Q11–Q16 and Q18 (DR-043 to DR-050) and Q23–Q27 (DR-051 to DR-055) were answered on 2 Nov 2026; no design-system question is open. | `17-governance.md` open questions |
+| Score bands | Recommendation score bands are fitted: 80/60/40 until enough accepted suggestions exist, then fitted to Markus's own picks (rules in `design-system/rules/rules.yaml`). | `17-governance.md` open questions |
 
 ## §1 Lifecycle
 
@@ -38,7 +38,7 @@ A design-system version bump is itself a change that enters at phase 1 (what cha
 
 | Path | What | Who edits |
 |---|---|---|
-| `design-system/` | Mirror of the published SongNodes design-system artifact: brand book (`README.md`), sections `01`–`19`, `api/` cards, `components/` (guidelines, previews, `bundle.css`, `bundle.js`, `index.d.ts`), `tokens.json`/`tokens.css`, `fonts/`, `assets/Icons/`, `source/` build scripts | Only by re-pulling the artifact, or through `design-system/source/*` and its build scripts, with a version bump |
+| `design-system/` | Mirror of the published SongNodes design-system artifact: rules (`rules/rules.yaml`, the only place a rule lives), page tables (`rules/pages.yaml`), generated pages `01`–`22` and cards `components/<Comp>/README.md`, previews, `bundle.css`, `bundle.js`, `index.d.ts`), `tokens.json`/`tokens.css`, `fonts/`, `assets/Icons/`, `source/` build scripts | Only by re-pulling the artifact, or through `design-system/source/*` and its build scripts, with a version bump |
 | `frontend/src/styles/design-system/` | Synced runtime copy and `VERSION` | `scripts/sync-design-system.sh` only |
 | `frontend/src/lib/songnodes.tsx` | Typed wrapper around `window.SongNodes` and the small React primitives | Frontend |
 | `frontend/src/shell/` | AppShell (AppHeader, NavDrawer), PageHeader, EmptyState, SectionHeading, LauncherCard, PreferencesPanel | Frontend |
@@ -74,8 +74,8 @@ status: planned                   # planned → building → verified → releas
 
 ### 2 Design
 - **Purpose:** choose the pattern, components and copy from the system before any code.
-- **Inputs:** `design-system/README.md`, the relevant sections (including `04-typography`, `01-writing`, `09-cognitive-load`), component cards `design-system/api/components/<Comp>.md`, `docs/design-system/reference.html`.
-- **Outputs:** the component list and copy in the page spec; any gap written up as a proposed design-system change (new DR or component) instead of a local design.
+- **Inputs:** `design-system/README.md`, the relevant sections (including `04-typography`, `01-writing`, `09-cognitive-load`), component cards `design-system/components/<Comp>/README.md` and rules in `design-system/rules/rules.yaml`, `docs/design-system/reference.html`.
+- **Outputs:** the component list and copy in the page spec; any gap written up as a proposed design-system change (new rule or component) instead of a local design.
 - **Gate D2:** every visual element maps to a named token, class or component. Copy passes the `01-writing` rules (sentence case, verb plus object, en-AU, no emoji). Every state (loading, empty, error, offline) is chosen from `07-feedback-status`. There are no local design decisions.
 
 ### 3 Build
@@ -108,7 +108,7 @@ status: planned                   # planned → building → verified → releas
 
 ### 7 Operate and drift
 - **Triggers:** a new design-system version, a conformance failure on `main`, or user feedback.
-- **Gate O1:** a version bump is synced in one PR, with the change log excerpt in the body (`17-governance` "Distribution"). The docs generators in `docs/design-system/` are re-run in the same PR.
+- **Gate O1:** a version bump is synced in one PR, with the changed rule ids in the body. The docs generators in `docs/design-system/` are re-run in the same PR.
 
 ## §5 Cross-cutting requirements
 

@@ -1,19 +1,20 @@
 # InlineMessage
 
-A short status message attached to a field, row or card section, with a status glyph and text; a warn or bad message ends with where to fix it, and a boxed one can be dismissed.
+InlineMessage is a short status message with a glyph beside a field, row or section.
 
 ## When to use
-- Explaining something about one thing on screen: under the transition list ("2 transitions to look at"), under a field, inside a table cell, at the foot of a card section.
-- Not for page-wide conditions (Banner), failed loads (ErrorState) or completed actions (Toast). Plain field validation can keep `sn-field__error`; InlineMessage covers the other statuses and longer guidance.
 
-## Anatomy
+- **FBK-168** InlineMessage shall be used for something about one thing on screen and not for page-wide conditions (Banner), failed loads (ErrorState) or completed actions (Toast). *Review: Review InlineMessage uses for page-wide, load-failure or confirmation content.*
+- **FBK-179** An InlineMessage shall sit next to the thing it is about. *Review: Review placement of each InlineMessage.*
+
+## Markup
+
 ```html
 <p class="sn-inline-message" data-status="warn">2 transitions to look at: a key clash into slot 6 and a +3 energy jump.
   <a class="sn-link sn-inline-message__action" href="#">Show them</a></p>
 ```
-`sn-inline-message--boxed` adds the status tint for card sections. Use `<span>` inside table cells.
 
-A boxed warn or bad message with its source link and dismiss (1.6.0):
+Boxed warn with source link and dismiss:
 ```html
 <p class="sn-inline-message sn-inline-message--boxed" data-status="warn">
   <span>4 tracks have no Beatport match, so their genre is a guess.
@@ -22,36 +23,40 @@ A boxed warn or bad message with its source link and dismiss (1.6.0):
 </p>
 ```
 
+## Anatomy
+
+- **FBK-169** An InlineMessage shall be `.sn-inline-message` with `data-status` of ok, fair, warn, bad or info, and a `<span>` form inside table cells.
+
 ## Variants
+
 | `data-status` | Glyph | Use |
 |---|---|---|
-| `ok` | ● | "All 14 transitions are perfect or compatible." |
+| `ok` | ● | All good |
 | `fair` | ◐ | Acceptable but not ideal |
 | `warn` | ▲ | Needs a look, not blocking |
 | `bad` | ✕ | Blocks saving or is wrong |
-| `info` | i | Context about the data right now: "673 tracks without a key are placed by energy alone." (A sentence that always holds, such as how a figure is worked out, is an `InfoTip`.) |
-The glyph carries the colour; text stays `fg-2` (plain) or `fg` (boxed), so meaning never depends on colour.
+| `info` | i | Context about the data right now |
 
-## Content rules
-One or two short sentences with the number. Bold the key phrase with `<strong>`. An optional link that takes the person to the thing ("Show them"). No icons beyond the glyph and a source link's go icon.
+- **FBK-170** `sn-inline-message--boxed` shall add the status tint and shall be used only for card sections.
+- **FBK-171** An InlineMessage's glyph shall carry the status colour and its text shall stay `fg-2` (plain) or `fg` (boxed).
 
-- **Warn and bad end with their source** (1.6.0, BeanAlliance v4.19): the last words are a `sn-link--src` naming the page and place where the cause is changed. When that place is on this page ("Show them", a field) it is a same-page link with no icon; another page opens in a new tab led by its go icon. A field error is fixed in the field itself and needs no link. Rules in `Banner`.
-- **Boxed warn and bad can be dismissed** (1.6.0, BeanAlliance v4.19.1): an `x` button at the end; the message shrinks to its status icon in place (`.sn-dismissed`) until the next day or until its fact changes, exactly as a `Banner`. Plain messages under a field or in a row are not dismissable: they go when the thing is fixed.
-- A message that only explains (help under a field, a note on how a figure is worked out) is not an InlineMessage: it is an `InfoTip` (1.6.0).
+## Content
+
+- **FBK-172** An InlineMessage shall be one or two short sentences with the number, the key phrase in `<strong>`, and at most one link that takes the person to the thing. *Review: Review messages for length, number, bold phrase and link count.*
+- **FBK-173** An InlineMessage shall carry no icons beyond its glyph and a source link's go icon.
 
 ## Accessibility
-- Under a field: give it an `id` and point the input's `aria-describedby` at it; set `aria-invalid="true"` on the field for `bad`.
-- Messages that appear after a change sit inside an existing live region (the list's `role="status"`); don't add `role="alert"` to each.
+
+- **FBK-176** In InlineMessage, messages that appear after a change shall sit inside an existing live region and shall not each carry `role="alert"`.
 
 ## Responsive
-Wraps naturally; glyph stays on the first line. In phone tables the message moves under the track name.
 
-## Do / don't
-- Do keep it next to the thing it is about.
-- Don't use it for a message that only makes sense page-wide.
+- **FBK-177** An InlineMessage glyph shall stay on the first line when the message wraps.
+- **FBK-178** In phone tables an InlineMessage shall move under the track name.
 
-## In SongNodes
-Validation `severity` error/warning/info in the data-quality review, enrichment `partial` notes on track rows, "Matched by ISRC; Spotify ID missing" in Target tracks, field help in SettingsPanel and the API key manager.
+## Dismiss
 
-## In the music library
-Under the running order ("2 transitions to look at"), set-control fields (length, pool), "Needs an energy check" on crate rows.
+- **FBK-174** The InlineMessage dismiss button shall have `aria-label` "Dismiss: <message subject>".
+- **FBK-175** Plain InlineMessages under a field or in a row shall not be dismissable; they shall go when the thing is fixed.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

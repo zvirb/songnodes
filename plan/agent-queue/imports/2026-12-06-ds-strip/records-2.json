@@ -1,0 +1,156 @@
+[
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-library",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on /library and /library/buy (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; /library and /library/buy has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections /library and /library/buy has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/LibraryPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-review",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on /library/review (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; /library/review has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections /library/review has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/ReviewQueuePage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-harmony",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on /harmony (Key & mood) (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; /harmony (Key & mood) has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections /harmony (Key & mood) has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "folder:frontend/src/features/camelot"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-targets",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on /sources/targets (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; /sources/targets has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections /sources/targets has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/pages/ModulePages.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-runs",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on /pipeline/runs (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; /pipeline and /pipeline/runs has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections /pipeline and /pipeline/runs has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/pipeline/RunsPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-sets",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on /sets (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; /sets has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections /sets has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/musicLibrary/SetBuilderPage.tsx"
+  ],
+  "dependencies": []
+ },
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR6-views-trackdetail",
+  "type": "deviation",
+  "priority": 2,
+  "role": "frontend",
+  "description": "SR6: Decision views on track detail (COG-117, COG-118)",
+  "observation": "Markus chose on 6 Dec 2026 that every page with optional columns or sections offers named Decision views; track detail has none.",
+  "source": "Markus in chat Sun 6 Dec 2026: design-system strip and conflict settling ('please update the design system and the tests'), then 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml on main holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and frontend/src/styles/design-system has been synced from it; otherwise release with that as the remainder",
+   "Read the named rules in design-system/rules/rules.yaml and the component cards that own them before editing; follow the current design system in full (tokens and sn-* classes only; no hex, rgb(), px font sizes or emoji; never edit design-system/ or frontend/src/styles/design-system/)",
+   "First list the optional columns and sections track detail has; if it has none, record that in the stage note with a screenshot and close with no code change",
+   "Otherwise draw SongNodes.decisionViews as the DecisionViews card shows: a chip bar of views named after the decision each serves, 'Everything' last, 'Choose columns' beside it",
+   "A view only hides columns or sections (hidden parts stay in the DOM) and the chosen view is remembered per page on this device (COG-118)",
+   "A test switches views, reloads and checks the same view and the DOM",
+   "Q031: screenshots of every changed route at 390 px and 1440 px from the proposal's isolated copy, paths in the stage and apply notes, plus npm run lint for the changed files"
+  ],
+  "resources": [
+   "file:frontend/src/features/trackDetail/TrackDetailPage.tsx"
+  ],
+  "dependencies": []
+ }
+]

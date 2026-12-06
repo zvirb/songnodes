@@ -1,35 +1,50 @@
 # GraphExplorerPage
 
-The graph workspace: what to play next from the track that is on now, with the graph around it and one selected track open beside it.
-
-## When to use / not use
-`/graph` (`?mode=play|plan`, `?track=`). Also `/paths` with the Pathfinder panel. Not for library browsing (use `LibraryPage`).
+GraphExplorerPage is the graph workspace for choosing what to play next.
 
 ## Anatomy
-| Region | Component | Notes |
-|---|---|---|
-| Shell | `AppHeader` with the Play/Plan `SegmentedControl` (`--sm`, sentence case "Play" / "Plan") and `ConnectionStatus` "Live"; `NavDrawer` | Mode in the header so it stays reachable in booth use |
-| Compact header | One line: `h1` `title-s` "Graph: **Neighbourhood of Bicep – Glue**", mono counts, "Filters (1)" button, `OverflowMenu` | `.sn-page-graph__bar` |
-| Up next (first) | Now-playing block (`TrackCell` with Now, `EnergyBar`, `KeyBadge` with name, `BpmReadout`, 3px amber `--now` bar), `SectionHeading`, ranked list: `TrackCell` + reason, `KeyBadge`, BPM, `EnergyBar`, `TransitionNote` from now (energy, key, BPM), "Play next" | `.sn-page-graph__recs` (320px, 360px on wall) |
-| Canvas | `GraphControls` frame holding the graph drawn per `GraphStyles`: tracks seated on rings around now playing (strongest links on the first ring), links in four strength bands with weak ones shown on hover (node fill set by the "Colour by" control: Neutral by default, or Energy, Key, Genre, with the legend matching the mode; amber now ring + "Now" tag, lavender selected ring, edge types and weights, labels with halo), count chip, compact legend, dock: zoom in/out, reset, centre on now playing | `.sn-page-graph__stage` |
-| Track details | `SideSheet` (non-modal ≥768px, bottom sheet below): `KeyValueGrid` with ISRC `CopyButton`, connected tracks with `CompatibilityBadge`, links; foot "Path from here" (Pathfinder module button) and primary "Set as now playing" | `--sheet-w` 340px (420px on wall) |
 
-## Data
-`GraphExplorerPageProps`: mode, now playing, recommendations with reasons, nodes and edges, selected track, connection state.
+- **LAY-198** On GraphExplorerPage the track details SideSheet shall set `--sheet-w` to 340px, and 420px from 1920px.
 
 ## States
-- First load: recommendations skeleton (6 two-line rows); canvas shows `LoadingState` inline "Laying out 48 tracks…".
-- Refresh: live updates swap recommendations in place; every track keeps its seat and new tracks take free seats (no re-shuffle). "Set as now playing" re-seats the graph around the new track over 320ms (a jump with reduced motion).
-- Empty: no now playing → `EmptyState` "Pick a track to start" with search; canvas shows the whole graph.
-- Error: canvas region only: `ErrorState` "SongNodes couldn’t load the graph (503)" with Try again and reference; recommendations from cache stay.
-- Offline: `ConnectionStatus` offline in the header, banner under it; graph frozen at the last data.
-- Optimistic edits use SaveMark; the Outbox count sits in the ConnectionStatus; first loads of known-shape slots use Skeleton (20-responsive-pages).
+
+- **FBK-100** With no track playing, the page shall show EmptyState "Pick a track to start" with search, and the canvas shall show the whole graph.
+- **MOT-066** "Set as now playing" shall re-seat the graph around the new track over 320ms, and jump under reduced motion.
+- **PAT-090** Offline, the header ConnectionStatus shall show offline with a banner under it and the graph shall freeze at the last data.
+- **RSP-059** When the GraphExplorerPage side panel opens with no track shown, it shall open at once with the track's name and a skeleton of its facts.
+- **SKL-025** On first load, Up next shall show a skeleton of two-line rows, counted by the Skeleton rule, and the canvas an inline LoadingState naming the count being laid out.
 
 ## Responsive
-≥768px: recommendations | canvas | side sheet. <768px: recommendations list first, canvas behind "Show graph"; side sheet opens as a bottom sheet with scrim. Wall (≥1920): wider panels, canvas full-bleed (no `content-max`). Booth: Play mode, larger type, recommendations first; the canvas is secondary.
+
+- **LAY-038** `GraphExplorerPage` shall use an overlay `SideSheet` at tablet width and a docked side panel at the page's `--sheet-w` (340px) from desktop width.
 
 ## Primary action
-"Set as now playing" (one per view, in the sheet); "Play next" on the top suggestion is secondary.
 
-## Replaces
-DJInterface PLAY/PLAN (iOS-green/blue mode buttons, emoji header), the "Intelligent browser", `TrackDetailsModal` over the graph, `RadialMenu`, the old Perfect/Compatible/Default legend. No 2D/3D switch: the 3D graph and Camelot helix are retired.
+- **PAT-091** "Set as now playing" in the sheet shall be the one primary action; "Play next" on the top suggestion shall be secondary.
+
+## Regions
+
+| Region | Component | Class |
+|---|---|---|
+| Shell | `AppHeader` with Play/Plan `SegmentedControl` (`--sm`), `ConnectionStatus`; `NavDrawer` | |
+| Compact header | `h1` `title-s`, mono counts, "Filters (n)", `OverflowMenu` | `.sn-page-graph__bar` |
+| Up next | now-playing block, `SectionHeading`, ranked suggestions | `.sn-page-graph__recs` (320px; 360px wall) |
+| Canvas | `GraphControls` frame, graph per `GraphStyles`, count chip, legend, dock | `.sn-page-graph__stage` |
+| Track details | `SideSheet` with `KeyValueGrid`, connected tracks, foot actions | `--sheet-w` 340px (420px wall) |
+
+## Track details
+
+- **INP-470** Track details shall be a SideSheet, non-modal at 768px and wider and a bottom sheet below, holding a KeyValueGrid with ISRC CopyButton, connected tracks with CompatibilityBadge and links.
+- **PAT-089** The track details sheet foot shall hold "Path from here" (Pathfinder module button) and the primary "Set as now playing".
+
+## Up next
+
+- **LAY-115** The Up next panel shall be 320px wide, 360px on wall.
+- **PAT-087** The Up next region shall come first and hold the now-playing block (TrackCell with Now, EnergyBar, KeyBadge with name, BpmReadout, 3px `--now` bar) then a ranked list of suggestions.
+- **PAT-088** Each suggestion shall show TrackCell with its reason, KeyBadge, BPM, EnergyBar, a TransitionNote from now (energy, key, BPM) and "Play next".
+
+## Routes
+
+- **PAT-086** GraphExplorerPage shall serve `/graph` with `?mode=play|plan` and `?track=`, and `/paths` with the Pathfinder panel.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

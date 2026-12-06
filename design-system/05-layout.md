@@ -1,17 +1,15 @@
 # Layout
 
-Pages are built from a small set of regions on a 4px grid. These rules decide width, spacing, scrolling, what sticks and how things line up.
+Page width, spacing, density, reflow, scrolling, pinning, sizes, elevation and radius rules.
 
 ## Page width and gutters
 
-- Content is centred and capped at `content-max` (1400px). The graph canvas in `GraphExplorerPage` is the only full-bleed content.
-- Side gutters: 16px (`space-4`) below `bp-tablet`, 24px (`space-6`) from `bp-tablet`, 32px (`space-8`) from `bp-desktop`.
-- Running text and help never exceed `prose-max` (68ch), even inside wide pages.
-- `AppHeader` spans the full window; its contents follow the same gutters.
+- **LAY-001** Page content shall be centred and capped at content-max (1400px).
+- **LAY-002** Only the `GraphExplorerPage` graph canvas and a page-level Banner (`sn-banner--page`, directly under the header) shall be full-bleed content.
+- **LAY-003** Side gutters shall be space-4 (16px) below bp-tablet, space-6 (24px) from bp-tablet up to below bp-desktop, and space-8 (32px) from bp-desktop.
+- **LAY-006** Running text and help shall not exceed prose-max (68ch).
 
 ## Spacing scale
-
-4px base. Use `gap` on flex and grid containers, not margins between siblings.
 
 | Token | px | Use |
 |---|---|---|
@@ -22,114 +20,87 @@ Pages are built from a small set of regions on a 4px grid. These rules decide wi
 | `space-4` | 16 | Compact card padding, gap between cards, phone gutter |
 | `space-5` | 20 | Default card padding |
 | `space-6` | 24 | Between sections inside a page, drawer padding, tablet gutter |
-| `space-8` | 32 | Between page regions (rail and content), desktop gutter |
+| `space-8` | 32 | Between page regions, desktop gutter |
 | `space-10` | 40 | Above a `SectionHeading` |
 | `space-12` | 48 | Page top padding below the header on wide screens |
 | `space-16` | 64 | `EmptyState` and `HomePage` breathing room |
 
-- Related things sit closer than unrelated things: the gap inside a group is always smaller than the gap between groups.
-- Never use odd values (10px, 15px). If nothing fits, the design is wrong, not the scale.
+## Spacing
 
-### Text inset (no text touching an edge)
-
-Any box that draws an edge (a border, a fill different from what is behind it, or an inset ring) keeps its text off that edge:
-
-- Inline (left/right): at least `space-2` (8px) for chips, tags, badges, counts and key caps; `space-3` for table cells, menu items and inputs; card and panel padding per the table above. 4–7px counts as tight and fails the design check, blocking the pull request until the inset is at least 8px (DR-050); under `space-1` (4px) is a defect.
-- Block (top/bottom): at least `space-0.5` (2px) of clear space above and below the glyphs. Table cells pad `space-1` top and bottom so wrapped text never sits on the row rule.
-- Small labelled objects (tags, pills, counts, key caps, badges) never wrap; a group of them wraps instead.
-- On a phone no text runs closer than the 16px gutter to the screen edge, unless it is inside a box that scrolls sideways. One exception: the AppHeader bar pads `space-2` (8px) under a 560px container so its actions fit (DR-032).
-- A control that cannot fit its segments wraps them (`SegmentedControl --block`) rather than letting text spill past its track.
-- A card whose only content is a table, or a lone `EmptyState`, `LoadingState` or `ErrorState`, is flush (no card padding): the cells or the panel carry the inset. Don't add an inner wrapper with padding to compensate.
-
-`tools/padding-audit.js` measures this in every preview (dark, light, booth; 1440 and 390).
+- **GOV-045** An inline text inset of 7px or less inside an edged box shall fail the design check and block the pull request.
+- **GOV-046** The text inset audit shall run in every preview in dark, light and booth themes at 1440 and 390 widths. *Review: Review confirms tools/padding-audit.js ran on every preview in all three themes at both widths.*
+- **INP-367** A SegmentedControl whose segments do not fit shall use `.sn-segmented-control--block` so segments wrap rather than let text spill past its track.
+- **LAY-009** Spacing shall be built on a 4px base unit using the space scale tokens (space-0.5 … space-16); spacing in a feature stylesheet or inline style shall come from the component or page pattern or from a `var(--space-*)` token.
+- **LAY-010** Spacing between siblings in flex and grid containers shall use `gap`, not margins.
+- **LAY-011** Energy segment gaps and icon-to-badge spacing shall use `space-0.5` (2px).
+- **LAY-012** Chip block padding, icon-to-label spacing in dense rows, and label-to-field spacing shall use `space-1` (4px).
+- **LAY-013** Spacing inside controls and between chips and buttons in a group shall use `space-2` (8px).
+- **LAY-014** Spacing between fields in a row and card inner gap shall use `space-3` (12px), and table cells, menu items and inputs shall keep text at least `space-3` (12px) from their left and right edges.
+- **LAY-015** Compact card padding, gap between cards, and phone gutter shall use `space-4` (16px).
+- **LAY-016** Default card padding shall use `space-5` (20px).
+- **LAY-018** Spacing between page regions (rail and content) and the desktop gutter shall use `space-8` (32px).
+- **LAY-020** Page top padding below the header on wide screens shall use `space-12` (48px).
+- **LAY-021** `EmptyState` and `HomePage` breathing room shall use `space-16` (64px).
+- **LAY-022** The gap inside a group shall be smaller than the gap between groups.
+- **LAY-023** Spacing values shall not be odd values such as 10px or 15px.
+- **LAY-139** Chips, tags, badges, counts and key caps that draw an edge shall keep text at least space-2 (8px) from their left and right edges.
+- **LAY-140** Text inside a box that draws an edge shall have at least space-0.5 (2px) of clear space above and below its glyphs.
+- **LAY-141** Table cells shall pad `space-1` (4px) at top and bottom.
+- **LAY-142** Tags, pills, counts, key caps and badges shall not wrap their text; their group shall wrap instead.
+- **LAY-143** A card whose only content is a table, EmptyState, LoadingState or ErrorState shall have no card padding.
+- **LAY-144** A flush card shall not add an inner padded wrapper; the cells or the state panel shall carry the inset.
 
 ## Density
 
-- Comfortable (default): rows `row-comfortable` 40px, controls `control-md` 40px.
-- Compact (a saved per-person option in `PreferencesPanel`, `data-density="compact"`): rows `row-compact` 32px, table text 14px, controls in tables `control-sm`.
-- Density changes rows and table controls only. Page gutters, card padding and touch targets stay the same.
-- Touch devices (`pointer: coarse`) ignore compact for hit areas: rows may be 32px visually, but row actions keep 44px targets.
+- **LAY-024** Rows, DataTable rows included, shall be `row-comfortable` (40px) with `control-md` controls in comfortable density, the default, and `row-compact` (32px) with 14px table text and `control-sm` table controls in compact density (`data-density="compact"`).
+- **LAY-029** Density shall change rows and table controls only, leaving page gutters, card padding and touch targets unchanged.
 
 ## Breakpoints and reflow
 
-| Pattern | < 480 phone | 480–767 | 768–1099 tablet | 1100–1439 desktop | ≥ 1440 wide | ≥ 1920 wall |
-|---|---|---|---|---|---|---|
-| `LibraryPage` | One column; filters in `SideSheet` via "Filters" button; rows become two-line `TrackCell` cards | same | Filters button below 1024px; from 1024px the `FilterRail` stays visible beside the table | `FilterRail` (`rail-w` 248px) + table | Rail + table + Track detail `SideSheet` beside | as wide, booth theme |
-| `SetBuilderPage` | Controls stacked above `EnergyWave`; running order one column | same | Controls in two columns | Controls left, wave + running order right | same, saved sets visible | booth |
-| `GraphExplorerPage` | Canvas full width; details in bottom `SideSheet` | same | Canvas + overlay `SideSheet` | Canvas + docked side panel | Library list + canvas + panel | booth |
-| `MonitoringPage` | `FigureTile` 2 per row, charts stacked | 2 per row | 3 per row | 4 per row | 4–6 per row | 6 per row, 48px figures |
-| Cards grid | 1 column | 1 | 2 | 3 | 4 | 4 |
-| `Dialog` | M and L: full-screen sheet; S (confirmations): centred | Centred | Centred, max 560px | Centred | Centred | Centred |
+- **LAY-034** At 1440px and wider, `LibraryPage` shall show the Track detail `SideSheet` beside the rail and table.
+- **LAY-035** `SetBuilderPage` shall stack controls above `EnergyWave` with a one-column running order below 768px.
+- **LAY-037** Below 768px GraphExplorerPage shall show the recommendations list first with the canvas behind "Show graph", and details in a bottom SideSheet with a scrim.
+- **LAY-039** At 1440px and wider, `GraphExplorerPage` shall show library list, canvas and panel together.
+- **LAY-041** Card grids other than the HomePage launcher grid shall use .sn-card-grid: auto-fill columns at least --sn-card-min (220px by default) wide with cards stretched to equal height; on wall displays --sn-card-min shall be raised rather than stretching cards.
+- **LAY-042** Below bp-phone (480px), medium and large `Dialog`s (`sn-dialog--m`, `sn-dialog--l`) shall be full-screen sheets with no radius, `100dvh` height and footer buttons sharing the width, while small (`sn-dialog--s`, confirmation) dialogs stay centred cards; from 480px every Dialog size shall be centred.
+- **LAY-096** On first load a page shall be no taller than ten screens at 390 × 844; a list drawn as cards shall stop at the number of cards that fits and offer the rest through `ShowMore`.
 
 ## Scrolling
 
-- Only the page scrolls vertically. No region of a page has its own vertical scroll, with these exceptions: `SideSheet` body, `NavDrawer`, menus and select lists longer than the viewport, `CommandPalette` results.
-- Wide content scrolls horizontally inside its own box: `DataTable` (`.sn-tablebox`), charts wider than the viewport, code and JSON. The page itself never scrolls horizontally (WCAG 1.4.10).
-- The graph canvas captures the mouse wheel only when it has focus or the pointer has been over it for 400 ms; otherwise wheel scrolls the page. Show a caption hint on first wheel over an unfocused canvas: "Hold Ctrl to zoom, or click the graph". Today `GraphVisualization.tsx` captures every wheel event; change it.
-- Keep the scroll position per route when moving back and forward (see 08-motion).
+- **LAY-044** Only the page shall scroll vertically; no page region may have its own vertical scroll except the `SideSheet` body, `NavDrawer`, menus and select lists longer than the viewport, `CommandPalette` results, an InfoTip panel taller than 60% of the viewport, a DataTable scroll box (not on the LibraryPage crate) and the TracklistPaste preview table.
+- **LAY-045** Wide content (`DataTable` in `.sn-tablebox`, wide charts, code and JSON) shall scroll horizontally inside its own box.
+- **LAY-047** The graph canvas shall capture the mouse wheel only when it has focus or the pointer has been over it for 400 ms; otherwise the wheel shall scroll the page. *Review: Wheel over an unfocused canvas within 400 ms scrolls the page; after focus or 400 ms it zooms.*
+- **LAY-048** A caption hint "Hold Ctrl to zoom, or click the graph" shall be shown on the first wheel over an unfocused graph canvas. *Review: First wheel event over an unfocused canvas displays the exact hint caption.*
 
 ## Pinned and sticky elements
 
-| Element | Phone | Tablet | Desktop and up |
-|---|---|---|---|
-| `AppHeader` | sticky | sticky | sticky (`z-header`) |
-| `FilterRail` | not pinned (it is a `SideSheet`) | not pinned below 1024px; sticky rail from 1024px | sticky below the header (`z-sticky`) |
-| `DataTable` header row | sticky inside the page | sticky | sticky (`th` is `position: sticky`) |
-| Set builder action bar | not pinned | not pinned | not pinned |
-| Anything else | never | never | only by an explicit rule here |
-
-- On phones nothing except the header and table headers is pinned: no floating action buttons, no sticky footers, no pinned now-playing bar over content.
-- Sticky elements must never hide the focused element (WCAG 2.4.11): set `scroll-padding-top: calc(var(--header-h) + var(--space-2))` on `html`.
+- **LAY-050** The LibraryPage FilterRail (rail-w) shall hold SearchField, FilterChip groups, Checkbox conditions and "Clear filters"; it shall not be pinned below 1024px, and from 1024px it shall be sticky below the header (z-sticky, top `space-4`), scroll inside itself and use radius-card and shadow-1.
+- **LAY-052** The set builder action bar shall not be pinned at any width.
+- **LAY-054** On phones nothing except the header and table headers shall be pinned: no floating action buttons, no sticky footers, no pinned now-playing bar over content.
+- **LAY-055** html shall set scroll-padding-top: calc(var(--header-h) + var(--space-2)) so a focused or scrolled-to element is never hidden under the sticky header, and scroll targets shall not add their own scroll-margin-top.
+- **LAY-202** No toast, sheet or other floating layer shall cover a button, link, tab or field when the page is scrolled to its end at 1440 and 390 px wide: `main` shall take bottom padding for what floats at the bottom.
 
 ## Long tables on small screens
 
-Decision for `DataTable` below `bp-tablet`:
-1. Default: keep the table, scroll horizontally inside `.sn-tablebox`, freeze the first column (track) and show at most 4 default columns (see 09-cognitive-load).
-2. When the job is picking, not comparing (Library on phone, Target tracks), render rows as two-line `TrackCell` list items: title + artist on line 1, "124 BPM · 8A · Energy 7" on line 2, row action at the right.
-3. Never shrink text below `body-s` to fit columns. Never hide the column a sort or filter is applied to.
+- **LAY-056** Below 600px a `DataTable` shall render each row as a stacked card (`.sn-data-table--stack`): checkbox, `TrackCell` and row actions on top, then the row's values with their column labels, showing at most 4 default columns (two-line TrackCell list items where the job is picking rather than comparing), and the page shall not scroll sideways.
+- **LAY-058** Table text shall not be shrunk below `body-s` to fit columns.
+- **LAY-059** The column a sort or filter is applied to shall not be hidden.
 
 ## Component heights and row alignment
 
-- Control heights: `control-sm` 32px (dense toolbars, table rows), `control-md` 40px (default), `control-lg` 48px (empty-state actions, booth, touch-first pages). Buttons, inputs, selects and `SegmentedControl` in one row share one height.
-- `header-h` is 56px. Two-line rows (running order, list items) are `row-two-line` 56px.
-- Cards in a row stretch to equal height (`align-items: stretch`); their footers (`.sn-card__foot`) align at the bottom with `margin-top: auto`.
-- Text in a row of mixed controls aligns on the baseline (`align-items: baseline` for label + value pairs; `center` for icon + text inside a control).
-- `FigureTile` labels align on the top line; values align on the baseline across the row.
+- **LAY-201** Buttons, chips, segmented controls and fields that share one row (a toolbar, a filter bar, the PageHeader actions, a dialog foot) shall share one control height; a row shall not mix `control-md` and `control-sm`.
 
-## Control sizes and touch targets
+## Touch targets
 
-- WCAG 2.5.8 minimum: every target is at least 24 × 24 CSS px, or has 24px of clear spacing around it.
-- On touch (`pointer: coarse`) our minimum is `touch-min` 44 × 44px. Visuals can stay smaller; pad the hit area. `00-core.css` raises `.sn-btn` and `.sn-chip` automatically; components with custom controls must do the same.
-- Small repeated controls (slot lock, move up/down, remove; energy chips; table row actions) follow 06-interaction-accessibility.
-
-## Navigation element sizes
-
-| Element | Size |
-|---|---|
-| `AppHeader` | 56px high; menu button 40px (44px on touch) |
-| `NavDrawer` | `drawer-w` 300px, max 86vw on phones; rows 44px, icon 20px |
-| `Tabs` | 44px high; tab label `body-strong` |
-| `SegmentedControl` | 36px track, 30px segments (44px hit on touch) |
-| `Breadcrumbs` | `body-s`, 32px target height |
+- **A11Y-058** Small repeated controls shall have a hit area of at least 24 x 24px with 8px between neighbours on pointer devices.
+- **LAY-071** On touch (pointer: coarse), at every width, every target (buttons, AppHeader controls and small repeated controls included) shall be at least touch-min 44 x 44px, padding the hit area where the visual is smaller.
 
 ## Fixed widths
 
-Allowed only for:
-- `rail-w` 248px (filter rail), `drawer-w` 300px (navigation drawer);
-- `SideSheet` 420px (480px on wide), max 100vw on phones;
-- `Dialog` small 400px, medium 560px, large 800px, each with `max-width: calc(100vw - 32px)`;
-- numeric table columns sized in `ch` (`BPM` 7ch, `Key` 6ch, `Energy` 12ch, durations 7ch).
-Everything else is fluid.
-
-## Borders, elevation and shadows
-
-- A border separates; a shadow lifts. Cards rest on `line` + `shadow-1`. Only floating layers get more: `shadow-2` for popovers, menus, tooltips and the header once scrolled; `shadow-3` for drawer, side sheet on phones and dialogs.
-- Booth replaces shadows with outlines (`shadow-2` is a 1px line, `shadow-3` a 2px white line) because shadows vanish on black.
-- Never use a coloured left border as an accent on cards or messages.
+- **LAY-078** Fixed widths shall be allowed only for rail-w (248px), drawer-w (300px), SideSheet, Dialog, numeric table columns sized in ch and the SetBuilderPage controls column; all other widths shall be fluid.
+- **LAY-081** Numeric table columns shall be sized in `ch` (`BPM` 7ch, `Key` 6ch, `Energy` 12ch, durations 7ch).
 
 ## Corner radius
-
-The bigger and more object-like it is, the rounder.
 
 | Token | Value | Used by |
 |---|---|---|
@@ -139,10 +110,28 @@ The bigger and more object-like it is, the rounder.
 | `radius-sheet` | 18px | `NavDrawer` inner edge, `SideSheet`, `Dialog`, `MediaViewer` |
 | `radius-pill` | 999px | `StatusPill`, `Switch`, `ProgressBar`, service avatars |
 
-Nested corners: inner radius = outer radius − padding, never larger than the outer.
+- **LAY-088** Radius shall use radius-chip (4px) for FilterChip, CategoryTag, KeyBadge, chips, tags, Tooltip and energy segments; radius-control (8px) for Button, inputs, SelectField, SegmentedControl, menu items and .sn-tablebox; radius-card (14px) for Card, SetCard, LauncherCard, FigureTile, tiles and Popover; radius-sheet (18px) for the NavDrawer inner edge, SideSheet, Dialog and MediaViewer; and radius-pill (999px) for StatusPill, Switch, ProgressBar and service avatars.
+- **LAY-093** A nested element's inner radius shall equal the outer radius minus the padding and shall not exceed the outer radius.
 
-## Page height on a phone (1.18.0)
+## Sticky rule
 
-From the interface review of 5 Dec 2026 (LAY-096).
+```css
+html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
+```
 
-On first load a page is no taller than ten screens at 390 × 844 (8,440px). Library and Key & mood drew 150 track cards and ran to about 40,000px, 48 screens. A list drawn as cards stops at the number that fits and offers the rest through `ShowMore` ("Show 25 more"); filters and search stay the fast way to a track.
+## Heights and alignment
+
+- **LAY-060** `control-sm` (32px) shall be used for dense toolbars and, in compact density, for table row controls.
+- **LAY-061** `control-md` (40px) shall be the default control height, used in comfortable density.
+- **LAY-062** `control-lg` (48px) shall be used for empty-state actions, booth, and touch-first pages.
+- **LAY-063** Buttons, inputs, selects and `SegmentedControl` in one row shall share one height.
+- **LAY-065** Two-line rows (running order, list items) shall be `row-two-line` (56px).
+- **LAY-068** Label and value pairs in a row of mixed controls shall align on the baseline (`align-items: baseline`), and icon plus text inside a control shall use `center`.
+
+## Borders and elevation
+
+- **LAY-083** Cards (`sn-card`) shall have a `surface-1` fill, `radius-card` and rest on a line (hairline) border and shadow-1; shadow-2 shall be used only for floating layers (popovers, menus, tooltips, toasts, the drag ghost, PreferencesPanel, the floating GraphControls groups, the print preview paper) and the header once scrolled; and shadow-3 only for the drawer, dialogs, CommandPalette, ShortcutSheet and sheets (overlay and phone SideSheets, the FilterRail sheet, the phone DateRange sheet).
+- **LAY-086** In the booth theme, shadows shall be replaced with outlines: `shadow-2` as a 1px line and `shadow-3` as a 2px white line.
+- **LAY-087** A coloured left border shall not be used as an accent on cards or messages.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

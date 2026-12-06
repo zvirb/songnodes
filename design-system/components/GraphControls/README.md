@@ -1,12 +1,11 @@
 # GraphControls
 
-The overlay controls on the graph canvas: zoom in and out, fit, reset, pause or resume the layout, link layers, the View choice (the anchor's neighbourhood or the whole library), the "Colour by" choice with its legend, a minimap and the node and link count. A vertical dock bottom-right on desktop; a bottom bar on phones.
+Overlay controls on the graph canvas for zoom, layout, layers, view and colour.
 
-**Use** on every full graph canvas (Play mode, Graph module, Pathfinder map). The graph inside is laid out on rings and its links drawn in strength bands, per `GraphStyles`. **Don't** put filters or search here; those live in the graph filter panel and quick search.
+## Markup
 
-## Anatomy
 ```html
-<div class="sn-graph-controls">                       <!-- container-type: inline-size -->
+<div class="sn-graph-controls">  <!-- container-type: inline-size -->
   <svg class="sn-graph-controls__canvas" role="img" aria-label="Track graph, 1,284 nodes and 5,210 links">…</svg>
   <div class="sn-graph-controls__count">1,284 nodes · 5,210 links</div>
   <div class="sn-graph-controls__status" hidden><span class="sn-pill" data-status="idle">Layout paused</span></div>
@@ -15,7 +14,7 @@ The overlay controls on the graph canvas: zoom in and out, fit, reset, pause or 
     <div class="sn-seg" role="group" aria-labelledby="vw"><button aria-pressed="true">Neighbourhood</button><button aria-pressed="false">Whole library</button></div>
     <span class="sn-graph-controls__colour-label" id="cb">Colour by</span>
     <div class="sn-seg" role="group" aria-labelledby="cb"><button aria-pressed="true">Neutral</button><button aria-pressed="false">Energy</button><button aria-pressed="false">Key</button><button aria-pressed="false">Genre</button></div>
-    <ul class="sn-graph-controls__legend" aria-label="Legend">…per mode, then Selected and Now playing rings…</ul>
+    <ul class="sn-graph-controls__legend" aria-label="Legend">…</ul>
   </div>
   <div class="sn-graph-controls__mini" role="img" aria-label="Minimap…"><svg>…<rect class="sn-graph-controls__mini-view"/></svg></div>
   <div class="sn-graph-controls__dock" role="group" aria-label="Graph controls">
@@ -34,40 +33,85 @@ The overlay controls on the graph canvas: zoom in and out, fit, reset, pause or 
 </div>
 ```
 
-## Spec
-Groups: `surface-1`, 1px `line-strong`, `radius-control`, `shadow-2` (they float). 40px icon buttons (Lucide, 2px stroke), 1px `line` dividers, active/expanded = `surface-3`. Zoom steps ×1.25 between 25% and 400%; the out/in button disables at the limits. In the Whole library view Fit may go below 25% (View, below); zoom out then stops at the fitted zoom. Minimap 168×112 bottom-left: dots `fg-3`, viewport box 1.5px `brand` over a 14% brand wash. Count top-left in data font 12px on `surface-1`. Layers popover 250px, `shadow-2`, opens to the left of the dock (above the bar on phones).
+## Anatomy
 
-## View (decision: selectable, default Neighbourhood; DR-057)
-A `SegmentedControl` (`.sn-seg`, `aria-pressed`) labelled "View", first in the top-right panel above Colour by: **Neighbourhood** / **Whole library**, remembered per device. Both lay tracks out on rings around the same anchor (GraphStyles → Layout); they differ in which tracks are drawn and in Fit.
+- **LAY-199** GraphControls groups shall use a surface-1 fill, a 1px line-strong border, radius-control and shadow-2.
+
+## Spec
+
+- **DATA-325** Graph zoom shall step by ×1.25 between 25% (or the Whole library fitted zoom) and 400%, and the zoom buttons shall disable at the limits.
+- **DATA-326** The minimap shall be 168×112 bottom-left with fg-3 dots and a 1.5px brand viewport box over a 14% brand wash.
+- **INP-394** GraphControls icon buttons shall be 40px Lucide icons with 2px stroke, separated by 1px line dividers, with surface-3 when active or expanded.
+- **LAY-161** The Link layers popover shall be 250px wide with shadow-2 and open to the left of the dock, or above the bar on phones.
+- **TYP-093** The graph count shall sit top-left in the data font at 12px on surface-1.
+
+## View
+
 | View | Tracks drawn | Fit | Count |
 |---|---|---|---|
-| Neighbourhood (default) | The anchor and the tracks reached from it in at most `graph-hood-steps` (3) links, the anchor's `graph-hood-first` (35) strongest links at first; "+N weaker links" (a quiet button under the count, N = what is left) shows the rest, up to `graph-hood-max` (200), strongest link first (`SongNodes.neighbourhood`). A new anchor gives a new neighbourhood | Fits the neighbourhood within 25–400%. 200 tracks fit at 30% or more even in the Plan canvas | "200 of 1,284 nodes · 312 links"; when the cap cut it, an `InfoTip` says "The 200 tracks with the strongest links to the anchor. Switch the view to Whole library to see every track." |
-| Whole library | **Connected clusters** (default): every track in a group of `graph-cluster-min` (3) or more linked tracks. **All tracks**: every track. A second `SegmentedControl` under View, shown only in Whole library, remembered per device | Fits every track, below 25% when needed (the library grows; 4,000 tracks need about 2%). The fitted zoom becomes the zoom-out limit | "1,284 nodes · 5,210 links" |
-Labels follow the three zoom tiers in GraphStyles → Labels (below 60% none but hover, selection, now playing and the anchor), and a node is drawn at least 1.5px in radius on screen so the shape of the library still reads. The minimap shows the whole library in both views; in Neighbourhood it also marks where the neighbourhood sits. The graph API serves the neighbourhood view without sending the whole library (follow-up).
+| Neighbourhood (default) | anchor + tracks within `graph-hood-steps` (3) links; first `graph-hood-first` (35) strongest; "+N weaker links" up to `graph-hood-max` (200) | 25–400% | "200 of 1,284 nodes · 312 links" |
+| Whole library | Connected clusters (default, groups ≥ `graph-cluster-min` (3)) or All tracks | every track, below 25% if needed | "1,284 nodes · 5,210 links" |
 
-## Colour by (decision: selectable, default Neutral)
-A `SegmentedControl` (`.sn-seg`, `aria-pressed`) top-right of the canvas: Neutral / Energy / Key / Genre, remembered per device. The legend under it changes with the mode and always ends with the two state rings:
-| Mode | Node fill | Legend |
-|---|---|---|
-| Neutral (default) | `fg-2`, all alike | "All tracks alike; only states carry colour" |
-| Energy | `energy-1…10`; unknown hollow | 1–10 ramp with gaps after 4 and 7, "Low 1–4 · Building 5–7 · High 8–10" |
-| Key | `key-*` Camelot colours; unknown hollow | key-wheel dots with codes ("● 8A") |
-| Genre | `chart-1…8` fixed order (House, Techno, UK garage, Electro, Breaks, Drum and bass, Ambient, Other) | dot + genre name |
-Selected = 3px lavender `brand` ring; now playing = 3px amber `now` ring + "Now" tag, in every mode. The legend ends with one strength sample: four lines rising from Weak to Very strong, "Thicker link, stronger". Full encoding in `GraphStyles`.
+- **DATA-166** Neighbourhood view shall first draw the anchor and its `graph-hood-first` strongest links, and shall offer the rest through a "+N weaker links" quiet button under the graph count, N being what is left, up to `graph-hood-max` tracks.
+- **DATA-167** Whole library view shall offer Connected clusters and All tracks in a second SegmentedControl under View, shown only in Whole library and remembered per device, shall default to Connected clusters, and Connected clusters shall draw only groups of `graph-cluster-min` or more linked tracks.
+- **DATA-179** In Whole library view, Fit shall fit every track, may zoom below 25%, and its fitted zoom shall become the zoom-out limit; nodes shall keep a 1.5px minimum radius on screen.
+- **DATA-327** The View control shall be a SegmentedControl labelled "View" with Neighbourhood and Whole library, first in the top-right panel above Colour by, defaulting to Neighbourhood and remembered per device.
+- **DATA-328** Neighbourhood Fit shall stay within 25–400%.
+- **DATA-329** When the neighbourhood cap cuts tracks, the count shall read "N of M nodes · L links" with an InfoTip explaining the cap and pointing to Whole library.
+- **DATA-331** The minimap shall show the whole library in both views and, in Neighbourhood, mark where the neighbourhood sits.
+- **DATA-332** The graph API shall serve the neighbourhood view without sending the whole library. *Review: Review the neighbourhood API response size.*
+
+## Colour by
+
+- **DATA-089** Graph node fill mode shall be chosen by a "Colour by" SegmentedControl in GraphControls, Neutral (default, fg-2), Energy (energy-1…10), Key (key-* colours) or Genre (chart-1…8), and remembered per device; the graph legend under the controls shall always match the active colour mode.
+- **DATA-333** Every graph legend shall end with the two state rings and one strength sample of four lines from Weak to Very strong labelled "Thicker link, stronger".
 
 ## States
-Paused: icon swaps to play, label "Resume layout", "Layout paused" idle pill at the top. With the ring layout, pausing holds every seat: links and colours still update, new tracks wait until Resume (GraphStyles → Layout). Loading graph: count reads "Loading…" and buttons stay enabled except fit.
+
+- **DATA-334** While the graph loads, the count shall read "Loading…" and every button except Fit shall stay enabled.
+- **INP-476** When the layout is paused, the button icon shall swap to play, its label to "Resume layout", and an idle "Layout paused" pill shall show at the top.
+- **MOT-023** On the 2D graph page `GraphControls` shall always offer "Pause layout" / "Resume layout".
+- **MOT-071** While the ring layout is paused every seat shall hold; links and colours shall still update and new tracks shall wait until Resume.
 
 ## Accessibility
-Every icon button has an `aria-label` naming the action and a matching `title`. Labels change with state ("Pause layout" ↔ "Resume layout") rather than using `aria-pressed`. Layers: `aria-expanded`, focus moves into the popover, Escape closes and returns focus, outside click closes. Zoom, layout, view and colour changes are announced in the live line ("Zoom 125%", "Layout paused", "View: whole library, 1,284 tracks", "Colour by energy"). The View and Colour by groups are named by their visible labels. Keyboard shortcuts on the canvas: + and − zoom, 0 fits, Space pauses.
+
+- **A11Y-215** Every GraphControls icon button shall have an aria-label naming the action and a matching title.
+- **A11Y-216** The Link layers popover shall set aria-expanded, move focus inside, and close on Escape (returning focus) or outside click.
+- **A11Y-217** Zoom, layout, view and colour changes shall be announced in the GraphControls polite live line.
+- **INP-477** GraphControls dock toggle buttons (Pause layout) shall change their label with state and shall not carry aria-pressed.
 
 ## Responsive
-Container query at 640px: the dock becomes a full-width bottom bar (row groups, 44px targets), the zoom percent and minimap hide, the View and Colour by panel spans the top under the count (44px segments) and the status pill sits above the bar. Wall: same dock, larger root size.
+
+- **LAY-160** GraphControls shall be a vertical dock bottom-right on desktop and a full-width bottom bar below a 640px container.
+- **LAY-162** Below a 640px container the GraphControls zoom percent and minimap shall hide, targets shall be 44px, the View and Colour by panel shall span the top under the count and the status pill shall sit above the bar.
 
 ## Do / don't
-- Do keep the controls inside the canvas edge with 12px inset.
-- Don't use emoji or text-only symbols ("+", "⟲") as icons.
-- Don't hide the count; it tells you what the filters left.
+
+- **DATA-335** The graph count shall never be hidden.
+- **LAY-163** GraphControls shall stay inside the canvas edge with a 12px inset.
 
 ## In SongNodes
-Replaces the zoom/fit buttons and `console.log('📐 Fit to content')` path in `GraphVisualization.tsx` and `GraphMiniMap.tsx`; adds the missing pause, link-layer, View and Colour by controls. There is no 2D/3D toggle: 3D is a separate page (`GraphStyles` → 3D page, DR-072), and the old `Graph3D`, `GraphModeToggle` and `GraphVisualizationWrapper` stay removed, as does the Camelot helix (see SongNodes migration). On the 3D page the dock keeps Zoom in, Zoom out, Fit, Reset and Link layers, drops Pause layout and View (there is no live layout and it always shows the whole library), and adds a "Camera" `SegmentedControl`: Free (default) / Front / Side / Top, announced in the live line ("Camera: side view"). Colour by is fixed to community there; its legend lists the coloured communities.
+
+- **NAV-235** On the 3D graph page GraphControls shall keep Zoom in, Zoom out, Fit, Reset and Link layers, shall not offer Pause layout or View, and shall add a Camera SegmentedControl Free (default), Front, Side and Top whose change is announced in the live line.
+
+## Colour by legend
+
+| Mode | Legend |
+|---|---|
+| Neutral | "All tracks alike; only states carry colour" |
+| Energy | 1–10 ramp, gaps after 4 and 7, "Low 1–4 · Building 5–7 · High 8–10" |
+| Key | key-wheel dots with codes ("● 8A") |
+| Genre | dot + genre name; `chart-1…8`: House, Techno, UK garage, Electro, Breaks, Drum and bass, Ambient, Other |
+
+Every legend ends with the Selected and Now playing rings and one strength sample: "Thicker link, stronger".
+
+## When to use
+
+- **DATA-323** GraphControls shall be used on every full graph canvas (Play mode, Graph module, Pathfinder map).
+- **DATA-324** GraphControls shall not hold filters or search.
+
+## 3D page
+
+- **DATA-336** On the 3D page Colour by shall be fixed to community and the legend shall list the coloured communities.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

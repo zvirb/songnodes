@@ -1,0 +1,117 @@
+<!-- @dsCard group="Feedback" height=860 subtitle="One button for each forced failure and the console line it leaves: level, area, cause, a name and a timing, never a title, token or path; Copy diagnostics as a CopyButton, copied, refused, and as a CommandPalette action" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Diagnostics — preview</title>
+<style>
+  .dg-card { gap: var(--space-3); }
+  .dg-note { margin: 0; font-size: 0.8125rem; color: var(--fg-2); }
+  .dg-lines { max-height: 16rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .dg-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); align-items: start; }
+  .dg-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+  .dg-state > .sn-copy-button__fallback, .dg-state > .sn-command-palette__list { align-self: stretch; }
+  .dg-state > .sn-command-palette__list { border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-2); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <section class="sn-card dg-card" aria-labelledby="dg-h1">
+    <h3 class="sn-title title-s" id="dg-h1">Force a failure</h3>
+    <div class="sn-preview__row" role="group" aria-labelledby="dg-h1" id="dg-force">
+      <button class="sn-btn sn-btn--sm" type="button" data-f="throw">Script error</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="reject">Rejected promise</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="image">Missing cover image</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="api">API write refused</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="service">Spotify rate limited</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="kept">Save kept while offline</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="refused">Save refused</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="setting">Storage refuses a setting</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="long">300 ms task</button>
+      <button class="sn-btn sn-btn--sm" type="button" data-f="calc">No path found</button>
+    </div>
+  </section>
+
+  <section class="sn-card dg-card" aria-labelledby="dg-h2">
+    <div class="sn-section-heading">
+      <h3 class="sn-title title-s" id="dg-h2">What the console holds</h3>
+      <span class="sn-section-heading__count" id="dg-count">0 lines</span>
+      <div class="sn-section-heading__end" id="dg-copy-slot"></div>
+    </div>
+    <div id="dg-fallback" hidden></div>
+    <pre class="sn-code-block dg-lines" id="dg-out" tabindex="0" aria-label="Console lines kept in memory"></pre>
+    <p class="dg-note">Shown here for the preview only: on a page the lines stay in the console and in memory.</p>
+  </section>
+
+  <section class="sn-card dg-card" aria-labelledby="dg-h3">
+    <h3 class="sn-title title-s" id="dg-h3">Copy diagnostics, held still</h3>
+    <div class="dg-states" id="dg-still"></div>
+  </section>
+  <div class="sn-sr" aria-live="polite" id="dg-live"></div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes, D = S.diag; if (!D) return;
+  var $ = function (id) { return document.getElementById(id); };
+  D.config({ page: "set-builder", build: "preview" });
+  var out = $("dg-out"), shown = 0;
+  function draw() {
+    var e = D.entries();
+    for (; shown < e.length; shown++) out.appendChild(document.createTextNode(e[shown].line + "\n"));
+    $("dg-count").textContent = e.length + (e.length === 1 ? " line" : " lines") + " in memory";
+    out.scrollTop = out.scrollHeight;
+  }
+  function copyBtn(label, attrs) {
+    return '<button class="sn-btn sn-btn--sm sn-copy-button" type="button" data-what="Diagnostics"' + (attrs || "") + '><span class="sn-copy-button__idle">' + S.icon("copy") + '</span><span class="sn-copy-button__done">' + S.icon("check") + '</span><span class="sn-copy-button__text">' + label + "</span></button>";
+  }
+  function fallbackBox(id, text) {
+    return '<div class="sn-copy-button__fallback" role="group" aria-labelledby="' + id + '-msg"><p id="' + id + '-msg"><b>Copy isn’t allowed in this browser.</b> The diagnostics are selected below: press <kbd>Ctrl</kbd> + <kbd>C</kbd> (<kbd>⌘</kbd> + <kbd>C</kbd> on Mac) to copy them.</p>' +
+      '<textarea readonly aria-label="Diagnostics to copy" id="' + id + '-text">' + S.esc(text) + '</textarea><div class="sn-row">' + copyBtn("Try copy again", ' data-again="' + id + '"') + "</div></div>";
+  }
+
+  /* forced failures: what a page would meet, with music content that must not reach a line */
+  var force = {
+    "throw": function () { setTimeout(function () { throw new TypeError("Cannot place “Bicep – Glue” in slot 4 of the set"); }, 0); },
+    reject: function () { Promise.reject(new RangeError("Energy 14 is outside 1 to 10")); },
+    image: function () { var i = new Image(); i.alt = ""; i.hidden = true; i.src = "missing/covers/cover-fallback.png"; document.body.appendChild(i); },
+    api: function () { D.report("api", { name: "Conflict", code: 409, message: "set “Peak time Friday” changed on Phone" }, { name: "set order", what: "set order not saved" }); },
+    service: function () { D.report("service", { name: "RateLimited", code: 429 }, { name: "Spotify preview", why: "rate limited", level: "warn" }); },
+    kept: function () { if (S.save) S.save({ name: "track rating", label: "the rating", lane: "tidal", quiet: true, run: function () { return Promise.reject({ offline: true }); } }); },
+    refused: function () { if (S.save) S.save({ name: "set order", label: "the set order", quiet: true, run: function () { return Promise.reject({ refused: true, name: "Conflict", code: 409 }); } }); },
+    setting: function () { D.report("storage", { name: "SecurityError" }, { name: "sn-theme setting", why: "refused", level: "warn", what: "storage refused the view setting: kept for this visit only" }); },
+    "long": function () { var a = performance.now(); while (performance.now() - a < 300) { /* a 300 ms task */ } },
+    calc: function () { D.report("calc", null, { name: "path between two tracks" }); }
+  };
+  $("dg-force").addEventListener("click", function (e) { var b = e.target.closest("[data-f]"); if (!b) return; force[b.dataset.f](); setTimeout(draw, 400); });
+
+  /* Copy diagnostics: a CopyButton. Check and "Copied" for 2 s; refused: the fallback box with the dump selected */
+  $("dg-copy-slot").innerHTML = copyBtn("Copy diagnostics", ' id="dg-copy"');
+  function announce(t) { var l = $("dg-live"); l.textContent = ""; setTimeout(function () { l.textContent = t; }, 30); }
+  function copied(b) {
+    b.style.minWidth = b.offsetWidth + "px"; b.setAttribute("data-state", "copied");
+    var t = b.querySelector(".sn-copy-button__text"); t.dataset.label = t.dataset.label || t.textContent; t.textContent = "Copied"; announce("Diagnostics copied");
+    clearTimeout(b._t); b._t = setTimeout(function () { b.removeAttribute("data-state"); t.textContent = t.dataset.label; }, 2000);
+  }
+  function refused() {
+    var box = $("dg-fallback"); box.hidden = false; box.innerHTML = fallbackBox("dg-fb", D.dump());
+    var ta = $("dg-fb-text"); ta.focus(); ta.select(); announce("Copy isn’t allowed. The diagnostics are selected: press Control C to copy them.");
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".sn-copy-button"); if (!b || b.hasAttribute("data-still")) return;
+    D.copy().then(function (ok) { if (ok) { $("dg-fallback").hidden = true; copied($("dg-copy")); } else refused(); });
+  });
+
+  /* held still */
+  function state(label, html) { return '<div class="dg-state"><div class="sn-preview__label">' + label + "</div>" + html + "</div>"; }
+  var SAMPLE = "SongNodes diagnostics · set-builder · build 1.14.0-b212 · design system 1.14.0 · 3 lines · Thu 12 Nov 2026 22:14 Melbourne\n+212 ms [SN set-builder 1.14.0-b212] debug start: first paint {ms: 212}\n+9431 ms [SN set-builder 1.14.0-b212] warn save-queue: kept, will be sent when the service is back {name: tidal track rating, type: Away, why: away}\n+15022 ms [SN set-builder 1.14.0-b212] error save-queue: Conflict {name: api set order, type: Conflict, code: 409, why: refused, attempt: 1}";
+  $("dg-still").innerHTML =
+    state("On LogPage and MonitoringPage", copyBtn("Copy diagnostics", " data-still")) +
+    state("Copied, for 2 s", copyBtn("Copied", ' data-still data-state="copied"')) +
+    state("In the CommandPalette, under Actions",
+      '<div class="sn-command-palette__list" role="listbox" aria-label="Results"><div class="sn-command-palette__group" role="group" aria-labelledby="dg-g"><div class="sn-command-palette__heading" id="dg-g" role="presentation">Actions</div>' +
+      '<div class="sn-command-palette__option sn-m-pipeline" role="option" id="dg-o" aria-selected="true">' + S.icon("copy") + '<span class="sn-command-palette__main"><span class="sn-command-palette__name">Copy <mark>diag</mark>nostics</span><span class="sn-command-palette__sub">The last 300 console lines</span></span></div></div></div>') +
+    state("Refused by the browser", fallbackBox("dg-st", SAMPLE).replace(/data-again="dg-st"/, "data-still"));
+
+  D.mark("ready", { count: Object.keys(force).length }); draw(); window.addEventListener("load", function () { setTimeout(draw, 300); });
+})();
+</script>
+</body>
+</html>

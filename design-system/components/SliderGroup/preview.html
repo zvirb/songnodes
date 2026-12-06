@@ -1,0 +1,52 @@
+<!-- @dsCard group="Inputs" height=1120 subtitle="Related weights with their share of the whole: relative (genre mix), linked with a total line, total over, all zero, disabled" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SliderGroup — preview</title>
+<style>
+  .pv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); max-width: 760px; }
+  .pv-cell { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .pv-note { margin: 0; max-width: var(--prose-max); font-size: 0.8125rem; color: var(--fg-3); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-preview__label">Static states. Sliders follow RangeSlider: drag, arrow keys, Page Up and Page Down, Home and End, or type in the box</div>
+  <div class="pv-grid" id="grid"></div>
+</div>
+<script>
+  var CASES = [
+    { id: "rel", label: "Relative weights (the genre mix): independent rows, each with its share", title: "Genre mix", rows: [["House", 0.45], ["Techno", 0.35], ["UK garage", 0.20]], mode: "relative" },
+    { id: "rel2", label: "Relative, weights typed as they like: shares still add to 100%", title: "Genre mix", rows: [["House", 0.6], ["Techno", 0.3], ["UK garage", 0.1]], mode: "relative" },
+    { id: "lin", label: "Linked: parts of a fixed whole (minutes inside a 90 minute set), summing", title: "Time in the set", rows: [["Warm-up", 30], ["Peak", 45], ["Close", 15]], mode: "linked", total: 90, unit: " min", max: 90, step: 5 },
+    { id: "bad", label: "Linked, not summing: the total says so and Save waits", title: "Time in the set", rows: [["Warm-up", 40], ["Peak", 45], ["Close", 15]], mode: "linked", total: 90, unit: " min", max: 90, step: 5 },
+    { id: "zero", label: "Relative, all zero: no shares, an error line", title: "Genre mix", rows: [["House", 0], ["Techno", 0], ["UK garage", 0]], mode: "relative", zero: true },
+    { id: "dis", label: "Disabled", title: "Genre mix", rows: [["House", 0.45], ["Techno", 0.35], ["UK garage", 0.20]], mode: "relative", disabled: true }
+  ];
+  function fmt(c, v) { return c.unit ? String(v) : v.toFixed(2); }
+  function build(c) {
+    var max = c.max || 1, sum = c.rows.reduce(function (a, r) { return a + r[1]; }, 0);
+    // shares by largest remainder, whole percent, adding to exactly 100
+    var raw = c.rows.map(function (r) { return sum ? r[1] / sum * 100 : 0; }), fl = raw.map(Math.floor), left = sum ? 100 - fl.reduce(function (a, b) { return a + b; }, 0) : 0;
+    raw.map(function (x, i) { return [x - fl[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (p) { fl[p[1]]++; });
+    var rows = c.rows.map(function (r, i) {
+      var id = c.id + "-" + i, p = r[1] / max * 100;
+      var share = c.mode === "linked" ? r[1] + " min of " + c.total : (c.zero ? "–" : fl[i] + "% of the mix");
+      var vt = c.unit ? r[1] + " min" : r[1].toFixed(2);
+      return '<div class="sn-slider-group__row"><span class="sn-slider-group__label" id="' + id + '-l">' + r[0] + '</span>' +
+        '<div class="sn-range-slider"><div class="sn-range-slider__rail"><div class="sn-range-slider__track"></div><div class="sn-range-slider__fill" style="left:0;width:' + p + '%"></div>' +
+        '<div class="sn-range-slider__thumb" role="slider" tabindex="0" style="left:' + p + '%" aria-labelledby="' + id + '-l" aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + r[1] + '" aria-valuetext="' + vt + '"></div></div></div>' +
+        '<input class="sn-range-slider__num" style="--rs-ch:4" inputmode="' + (c.unit ? "numeric" : "decimal") + '" aria-labelledby="' + id + '-l" value="' + fmt(c, r[1]) + '">' +
+        '<span class="sn-slider-group__share">' + share + '</span></div>';
+    }).join("");
+    var tot = c.rows.reduce(function (a, r) { return a + r[1]; }, 0), ok = tot === c.total, bad = c.mode === "linked" && !ok;
+    var totalLine = c.mode === "linked" ? '<p class="sn-slider-group__total" data-state="' + (ok ? "ok" : "bad") + '">Total ' + fmt(c, tot) + (c.unit || "") + " of " + fmt(c, c.total) + (c.unit || "") + "</p>" : "";
+    var err = c.zero ? '<span class="sn-field__error" id="' + c.id + '-e">Set at least one weight above 0</span>' : "";
+    return '<section class="pv-cell"><span class="sn-preview__label">' + c.label + '</span>' +
+      '<div class="sn-slider-group" role="group" aria-labelledby="' + c.id + '-t"' + (c.mode === "linked" ? ' data-total="' + c.total + '"' : "") + (bad || c.zero ? ' aria-invalid="true"' : "") + (c.zero ? ' aria-describedby="' + c.id + '-e"' : "") + (c.disabled ? ' aria-disabled="true"' : "") + '>' +
+      '<span class="sn-field__label" id="' + c.id + '-t">' + c.title + '</span>' + rows + totalLine + err + '</div>' +
+      (bad ? '<p class="pv-note">Save stays aria-disabled while the parts do not add up: "The parts add up to 100 min, not 90 min".</p>' : "") + '</section>';
+  }
+  document.getElementById("grid").innerHTML = CASES.map(build).join("");
+</script>
+</body>
+</html>

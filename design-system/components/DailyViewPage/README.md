@@ -1,36 +1,40 @@
 # DailyViewPage
 
-A read-only view of one day: radio plays per show for "Radio plays: Sat 24 Oct", with 24-hour times, which plays were new to the library, and a now line in the show that is still on air.
-
-## When to use
-- Use this page to see what happened on one day: radio plays (`#/plays/2026-10-24`) or a day of pipeline runs.
-- Not for editing anything; it has no edit controls, only links to detail.
+DailyViewPage is a read-only view of one day's radio plays or pipeline runs.
 
 ## Anatomy
-| Region | Component |
+
+| Region | Component / class |
 |---|---|
 | Shell | `AppHeader`, `NavDrawer`, `.sn-skip` |
-| Header | `PageHeader` (Sources › Radio plays, title "Radio plays: Sat 24 Oct", stamp "Radio plays as of …", `StatusPill` info "View only"); no actions |
-| Day | `PeriodNav` (day, no scale): ‹ › with [ and ], Today (disabled on today), "Saturday 24 Oct 2026"; next is disabled on today |
-| Totals | `FigureTile` × 4: plays, new to library, already in crate, shows on air |
-| Timeline | `SectionHeading` "Plays: by show" + link to the week; `DataTable --stack` with `.sn-group` rows per show (name, slot, plays · new, "On air" pill); rows: time `.sn-page-daily__time`, `TrackCell`, Library (`TextLink` "In crate" in Library colour, or `CategoryTag` "New to library"), Also heard on (`SourceBadge` +N) |
-| Now | `.sn-page-daily__now`: a 2px amber `--now` line labelled "Now 21:30" after the last play of the show on air, then a one-line note on when later plays arrive |
+| Header | `PageHeader`, `StatusPill` info "View only" |
+| Day | `PeriodNav` (day) |
+| Totals | `FigureTile` × 4 |
+| Timeline | `SectionHeading`, `DataTable --stack` with `.sn-group` rows; `.sn-page-daily__time`, `TrackCell`, `TextLink`/`CategoryTag`, `SourceBadge` |
+| Now | `.sn-page-daily__now` (2px `--now` line) |
+
+- **PAT-117** The DailyViewPage PageHeader shall show the band "Sources › Radio plays", the title "Radio plays: <Ddd D Mon>", the stamp "Radio plays as of …" and a StatusPill info "View only", with no actions.
+- **PAT-118** The DailyViewPage PeriodNav shall step by day with `[` and `]`, with Today and next both disabled when today is shown.
+- **PAT-119** DailyViewPage shall show four FigureTiles: plays, new to library, already in crate and shows on air.
+- **PAT-120** In DailyViewPage, the timeline shall be a `SectionHeading` "Plays: by show" with a link to the week, over a `DataTable --stack` with a `.sn-group` row per show giving name, slot, plays · new and an "On air" pill.
 
 ## Data
-`ShowDay[]` for the date, `dataFrom`, `now` (see `61-pages-b.d.ts`). Show days and air times are never fixed slots in the UI: they are read from each source's schedule in the library's source data (source ids such as `PBS_Elektrosophy`, `RRR_FeelTheFloor`, `triplej_Doof`, `ARIA_Club`, `Balance_Selections`), shown with the name the source uses ("PBS Elektrosophy", "PBS Electric Sunset", "3RRR Feel The Floor", "triple j Doof", "Balance Selections"). The times in the preview are examples. A show with no schedule entry is grouped by its play times only.
+
+`ShowDay[]` for the date, `dataFrom`, `now` (`61-pages-b.d.ts`). Source ids such as `PBS_Elektrosophy`, `RRR_FeelTheFloor`, `triplej_Doof`, `ARIA_Club`, `Balance_Selections`.
+
+- **PAT-121** In DailyViewPage, a show shall be named as its source names it, and a show with no schedule entry shall be grouped by its play times only. *Review: Review show names against source data and check unscheduled shows group by time.*
 
 ## States
-- First load / another day: skeleton rows in the table, tiles keep their place.
-- Refresh: rows stay; stamp shows "Updating…"; new plays append under their show, never reorder.
-- Empty: "No plays on Sun 25 Oct yet. The first show airs at 13:00." (the time from the source schedule) (`EmptyState --compact`).
-- Error: `ErrorState` in place of the table ("Radio plays didn't load"), PeriodNav still works.
-- Offline: stamp turns ▲ with the last fetch time; data stays.
+
+- **PAT-122** On first load or a change of day DailyViewPage shall show skeleton rows in the table while the FigureTiles keep their place.
+- **PAT-123** On refresh DailyViewPage rows shall stay, the stamp shall show "Updating…", and new plays shall append under their show without reordering existing rows.
+- **PAT-124** In DailyViewPage, an empty day shall show a compact EmptyState "No plays on <Ddd D Mon> yet. The first show airs at HH:MM." with the time from the source schedule.
+- **PAT-125** In DailyViewPage, a load error shall replace the table with an ErrorState "Radio plays didn't load" while PeriodNav keeps working.
+- **PAT-126** Offline, the DailyViewPage stamp shall turn ▲ with the last fetch time and the data shall stay on screen.
 
 ## Responsive
-Phone: tiles 2 across; rows become cards with time on top; the now line spans the list. Tablet/desktop: table. Wall/booth: works as a wall display of today; keep it on today and let live plays append.
 
-## Primary action
-None (read-only). Links: track → Library, week → WeeklyGridPage.
+- **PAT-127** On phones DailyViewPage tiles shall be 2 across, play rows shall become cards with the time on top, and the now line shall span the list.
+- **PLT-082** As a wall or booth display DailyViewPage shall stay on today and let live plays append. *Review: Leave the page on a wall display and confirm it stays on today with plays appending.*
 
-## Replaces
-New. Planned "Radio plays by day" in the music library; replaces scrolling the raw play log in the weekly run output.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

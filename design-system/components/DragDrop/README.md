@@ -1,27 +1,47 @@
 # DragDrop
 
-The one drag-and-drop pattern in SongNodes: reorder the running order and drag crate tracks into a set, with a grip handle, a name-only ghost, a dashed target that says the outcome, locked slots that refuse and say why, a full keyboard path and an Undo toast for every drop. Imported in 1.4.0 from BeanAlliance DragDrop (v4.17–v4.17.2), chosen by Markus 28 Oct 2026.
+The one drag-and-drop pattern: reorder the running order and drag crate tracks into sets.
 
-## When to use
-- Reordering `SetSlot`s in a running order; dragging a track from the crate (`LibraryPage` / `DataTable` row) into a set slot.
-- Never the only way: `SetSlot`'s Move up / Move down and Alt+↑ / Alt+↓, and the row's "Add to set" action, stay (WCAG 2.5.7).
+## Anatomy
 
-## Anatomy and markup
-- Handle `.sn-drag-handle`: Lucide `grip-vertical`, at least 24px square (44px on touch), `fg-3`, `cursor: grab`, `touch-action: none`. Only the handle starts a drag; the rest of the row stays a click or link.
-- The item left behind takes `.sn-drag-origin` until the drop.
-- Ghost `.sn-drag-ghost` > `__name`: the track's name only ("Bicep – Glue"), `surface-1`, 1px `brand` border, `radius-control`, `shadow-2`, following the pointer.
-- Target `.sn-drop-target`: a 2px dashed `brand` outline inside the slot or lane, with `.sn-drop-text` saying the outcome ("Drop to move to slot 7").
-- Insertion line `.sn-drop-line` (2px `brand`) only where order matters: the running order has one, a set's saved list does not.
-- Locked: over a locked slot the ghost gets `[data-locked]`, the `lock` icon and "Locked: can't drop here"; the slot itself does not change and nothing drops.
+- **INP-218** The drag handle `.sn-drag-handle` shall be the Lucide `grip-vertical` icon in a `space-6` (24px) square, `touch-min` (44px) under `pointer: coarse`, in `fg-2`, with `cursor: grab` and `touch-action: none`.
+- **INP-219** Only the drag handle shall start a drag; the rest of the row shall stay a click or link.
+- **INP-220** The item being dragged shall take `.sn-drag-origin` until the drop.
+- **INP-221** The drag ghost `.sn-drag-ghost` shall show only the track's name in `__name`, on `surface-1` with a 1px `brand` border, `radius-control` and `shadow-2`, following the pointer.
+- **INP-222** A drop target shall show a 2px dashed `brand` outline inside the slot or lane, with `.sn-drop-text` stating the outcome ("Drop to move to slot 7").
+- **INP-223** The insertion line `.sn-drop-line` (2px `brand`) shall appear only where order matters, such as the running order.
+- **INP-224** Over a locked slot the ghost shall take `[data-locked]`, the `lock` icon and "Locked: can't drop here"; the slot shall not change and nothing shall drop.
 
 ## Behaviour
-- A drag starts after 4px of pointer movement. The whole slot, padding included, is the hit area. Near the top or bottom of the view the page scrolls on its own.
-- Keyboard: focus the handle, Space picks up, arrow keys move, Enter or Space drops, Escape cancels and puts the item back. Every move is announced ("Glue, slot 7 of 18").
-- Every drop saves and confirms with a `Toast` naming what happened, with Undo. A refused drop puts the item back and says why in a warn toast with `role="alert"`.
-- Reduced motion: the ghost and item move without easing.
+
+- **INP-225** A drag shall start only after 4px of pointer movement.
+- **INP-226** The whole slot, padding included, shall be the drop hit area.
+- **INP-227** Near the top or bottom of the view during a drag, the page shall scroll on its own.
+- **MOT-068** Under reduced motion the ghost and item shall move without easing.
 
 ## Accessibility
-Handle is a button named "Move Bicep – Glue"; `aria-describedby` points at the keyboard hint. Announcements go to one polite live region.
 
-## In SongNodes / the music library
-`SetSlot` reordering on `SetBuilderPage`; crate rows into a set. Styles: `source/css/35-drag-drop.css`.
+- **A11Y-163** The drag handle shall be a button named "Move <track>" with `aria-describedby` pointing at the keyboard hint.
+
+## Parts
+
+| Class | Spec |
+|---|---|
+| `.sn-drag-handle` | Lucide `grip-vertical`, ≥ 24px square (44px touch), `fg-3`, `cursor: grab`, `touch-action: none` |
+| `.sn-drag-origin` | item left behind until the drop |
+| `.sn-drag-ghost` > `__name` | track name only, `surface-1`, 1px `brand` border, `radius-control`, `shadow-2` |
+| `.sn-drop-target` + `.sn-drop-text` | 2px dashed `brand` outline inside slot or lane; outcome text |
+| `.sn-drop-line` | 2px `brand` insertion line, ordered lists only |
+| `.sn-drag-ghost[data-locked]` | `lock` icon, "Locked: can't drop here" |
+
+## Keyboard
+
+- **A11Y-161** From the focused handle, Space shall pick up, arrow keys move, Enter or Space drop and Escape cancel and put the item back.
+- **A11Y-162** Every DragDrop move shall be announced in one polite live region ("Glue, slot 7 of 18").
+
+## Usage
+
+- **INP-216** DragDrop shall be used only to reorder `SetSlot`s in a running order and to drag crate tracks into a set slot. *Review: Reviewer checks every drag source and target on the pages is one of these two uses.*
+- **INP-217** A crate row's "Add to set" action shall stay available alongside dragging it into a set.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

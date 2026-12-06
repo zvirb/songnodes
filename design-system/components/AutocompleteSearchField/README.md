@@ -1,11 +1,14 @@
 # AutocompleteSearchField
 
-A SearchField that offers completions as you type: recent searches when the field is empty, then artists, titles, tags and keys that start with what you typed, chosen with the arrow keys and Enter.
+AutocompleteSearchField is a SearchField offering recent searches and prefix completions chosen by keyboard.
 
-## When to use / not use
-Use where people search a known vocabulary and finish names they half remember: the crate filter search, the route finder's start and end tracks, target-track search. Keep the plain SearchField where completions would add nothing (a short list on screen). For the app-wide Cmd/Ctrl+K search use CommandPalette. To pick several values use ChipInput; to pick one value from a short fixed list use SelectField.
+## When to use
 
-## Anatomy & markup
+- **INP-251** AutocompleteSearchField shall be used where people search a known vocabulary; the plain SearchField shall be kept where completions add nothing, CommandPalette for app-wide search, ChipInput for several values and SelectField for one value from a short fixed list. *Review: Review each search control against the use rules.*
+- **INP-252** The crate filter search (`CrateFilterRail.tsx`) and the Pathfinder start and end track fields (`PathfinderPage.tsx`) shall use `components/ds/AutocompleteSearchField.tsx`.
+
+## Markup
+
 ```html
 <form class="sn-search-field sn-autocomplete" role="search">
   <label class="sn-sr" for="q">Search tracks</label>
@@ -45,30 +48,52 @@ Use where people search a known vocabulary and finish names they half remember: 
   <div class="sn-search-field__meta" id="q-meta">…count, as SearchField…</div>
 </form>
 ```
-Generic `div`s carry the listbox, group and option roles (list elements would fight the roles). Everything SearchField has (icon, clear button, `/` hint, live count, "Did you mean") stays. `data-empty` on the form still hides the clear button. The popup carries `hidden` when closed.
+
+- **INP-253** In AutocompleteSearchField, the listbox, group and option roles shall be carried by generic `div` elements, not list elements.
+- **INP-254** AutocompleteSearchField shall keep every SearchField feature: icon, clear button, `/` hint, live count and "Did you mean", and `data-empty` on the form shall hide the clear button.
+- **INP-255** In AutocompleteSearchField, the popup (`.sn-autocomplete__popup`) shall carry `hidden` when closed.
 
 ## States
-Closed (a SearchField). Open with recent searches only (empty field, focused). Open with suggestions (typing; recent searches that match stay above them). Active option (`aria-selected="true"`: `brand-soft` with a 2px `brand` edge, so it never relies on colour alone). No match: the popup closes and the SearchField count and suggestion line explain it; never an empty popup.
+
+- **INP-256** The active AutocompleteSearchField option shall have `aria-selected="true"` and be drawn with a `brand-soft` fill and a 2px inset `brand` left edge.
+- **INP-257** In AutocompleteSearchField, when nothing matches the popup shall close; an empty popup shall never be shown.
 
 ## Behaviour
-- Opens on focus when there are recent searches, and on typing when anything matches. At most 5 recent searches and 8 suggestions, best first; the typed prefix is bold (`<mark>`).
-- ArrowDown/ArrowUp move the active option and wrap; Home/End stay in the text. Enter chooses the active option, or, with none active, searches the typed text. Choosing puts the value in the field, closes the popup, saves it to recent searches and calls `onSelect`.
-- Escape closes an open popup and keeps the text; a second Escape clears the text (SearchField behaviour). Tab closes the popup and moves on. A pointer click chooses an option without moving focus out of the field.
-- Recent searches are stored per place (`library-crate`, `pathfinder-waypoints`) by `utils/recentSearches.ts`, newest first, at most 10; "Clear recent searches" empties that place's list.
-- Suggestions come from the caller (for example a `LexiconTrie` built from the loaded tracks); the field never fetches.
 
-## Content rules
-Group labels "Recent searches" and "Suggestions" (or what the suggestions are: "Tracks", "Artists"). Meta names the kind and a count in mono: "Artist · 41", "Tag · 112", "8A · 124 BPM". Sentence case; no emoji; never "Unknown".
+- **INP-258** In AutocompleteSearchField, the popup shall open on focus when there are recent searches and on typing when anything matches.
+- **INP-259** In AutocompleteSearchField, the popup shall show at most 5 recent searches and 8 suggestions, best first, with matching recent searches above the suggestions.
+- **INP-260** In AutocompleteSearchField, the typed prefix in each option shall be wrapped in `<mark>`.
+- **INP-263** In AutocompleteSearchField, choosing an option shall put its value in the field, close the popup, save it to recent searches and call `onSelect`.
+- **INP-267** In AutocompleteSearchField, recent searches shall be stored per place (for example `library-crate`, `pathfinder-waypoints`) by `utils/recentSearches.ts`, newest first, at most 10.
+- **INP-268** "Clear recent searches" shall be a real button in the popup foot, outside the listbox, and shall empty that place's list.
+- **INP-269** AutocompleteSearchField shall take suggestions from its caller and shall never fetch.
+- **INP-279** In AutocompleteSearchField, the option order shall stay stable while the person moves through it and shall change on a keystroke only by the new prefix match. *Review: Type and arrow through options and review that order does not shuffle.*
+- **INP-280** AutocompleteSearchField shall not autocomplete inline into the text.
+
+## Content
+
+- **INP-270** In AutocompleteSearchField, group labels shall be "Recent searches" and "Suggestions" or the kind of suggestion ("Tracks", "Artists").
+- **INP-271** In AutocompleteSearchField, an option's meta shall name the kind and a count in mono, for example "Artist · 41" or "8A · 124 BPM".
+- **INP-272** AutocompleteSearchField options and group labels shall be sentence case with no emoji and shall never read "Unknown".
 
 ## Accessibility
-WAI-ARIA combobox with a listbox popup (APG "list autocomplete with manual selection"): the input has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`; options are `role="option"` with unique ids, grouped by `role="group"` named by their label. Focus never leaves the input. The live count stays the polite status. Options are 36px tall (44px on touch). Clear recent is a real button in the popup foot, outside the listbox.
+
+- **INP-273** In AutocompleteSearchField, the input shall have `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`.
+- **INP-274** In AutocompleteSearchField, options shall have `role="option"` with unique ids, in groups with `role="group"` named by their label.
+- **INP-275** In AutocompleteSearchField, focus shall never leave the input while moving through options.
+- **INP-276** AutocompleteSearchField options (`.sn-autocomplete__option`) shall be at least 36px tall, and at least `touch-min` (44px) under `pointer: coarse`.
 
 ## Responsive
-The popup matches the field's width and scrolls inside itself (max 320px or half the viewport). On phones options grow to 44px; the `/` hint is hidden as in SearchField.
 
-## Do / don't
-- Do keep the order stable while the person is moving through it; don't reorder on every keystroke beyond the new prefix match.
-- Don't autocomplete inline into the text (no type-ahead selection); the person chooses.
+- **INP-277** The AutocompleteSearchField popup shall match the field's width and scroll inside itself at a maximum height of `min(320px, 50vh)`.
+- **INP-278** On phones the AutocompleteSearchField `/` hint shall be hidden.
 
-## In SongNodes / in the music library
-The crate filter search in `CrateFilterRail.tsx` (UX5, vocabulary from the loaded crate), the start and end track fields in `PathfinderPage.tsx` (UX6, the track catalogue), later the target-track search. Built in React as `components/ds/AutocompleteSearchField.tsx` (UX4).
+## Keyboard
+
+- **INP-261** In an AutocompleteSearchField, ArrowDown and ArrowUp shall move the active option with wrapping, and Home and End shall move the caret within the text.
+- **INP-262** In AutocompleteSearchField, Enter shall choose the active option, or search the typed text when no option is active.
+- **INP-264** In AutocompleteSearchField, Escape shall close an open popup and keep the text, and a second Escape shall clear the text.
+- **INP-265** In AutocompleteSearchField, Tab shall close the popup and move focus on.
+- **INP-266** In AutocompleteSearchField, a pointer click on an option shall choose it without moving focus out of the input.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

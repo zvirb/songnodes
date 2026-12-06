@@ -1,13 +1,9 @@
 # PeriodNav
 
-The one way to move through time in SongNodes: previous/next, jump to now, the period's name and a Day/Week/Month scale, with [ and ] on the keyboard.
+The one control for moving through calendar periods: step, jump to now, label and scale.
 
-## When to use
-- Any view filtered to a calendar period: radio plays per week, ARIA Club Chart per week, scraper runs per day, stats per month.
-- Not for picking an arbitrary date range (use a date field), and not for paging through results (ShowMore).
+## Markup
 
-## Anatomy and markup
-Fixed order: ‹ › → Today / This week / This month → period label → (hint) → scale.
 ```html
 <div class="sn-period-nav" role="group" aria-label="Period"><div class="sn-period-nav__bar">
   <div class="sn-period-nav__steps">
@@ -20,33 +16,57 @@ Fixed order: ‹ › → Today / This week / This month → period label → (hi
 </div></div>
 ```
 
+## Anatomy and markup
+
+- **NAV-093** PeriodNav shall be the only control for moving through time. *Review: Fail if another control implements period stepping.*
+
 ## Variants
-- Day: "Saturday 24 Oct 2026" (weekday as lead). Week: "Week of 19 Oct 2026" (weeks start Monday). Month: "October 2026".
-- Without scale: views that only make sense per week (the weekly radio run).
+
+- **NAV-167** Views that only make sense per week shall use `PeriodNav` without the scale.
 
 ## States
-- The jump button reads "Today", "This week" or "This month" to match the scale; it is `aria-disabled` with a reason when already on the current period.
-- Changing the scale keeps the period that contains the current one (week of 19 Oct → October 2026).
-- Next can be disabled in views with no future data ("No plays after today").
+
+- **NAV-099** The PeriodNav next button shall be disabled when the next period is in the future and has no data.
+- **NAV-168** The `PeriodNav` jump button shall read "Today", "This week" or "This month" to match the scale and be `aria-disabled` with a reason when already on the current period.
+- **NAV-169** Changing the `PeriodNav` scale shall keep the period that contains the current one.
 
 ## Content rules
-Dates as "19 Oct 2026", Australia/Melbourne. Button labels name the unit: "Previous week", never "Back".
+
+- **NAV-094** PeriodNav shall contain, in this order, previous and next buttons, a jump button reading "Today", "This week" or "This month" to match the scale, the period label, then the optional hint and the scale, and no other arrows or date pickers.
+- **NAV-095** PeriodNav day labels shall be the full weekday followed by D Mon YYYY.
+- **NAV-096** PeriodNav week labels shall be "Week of" followed by the week's first day as D Mon YYYY, for example "Week of 19 Oct 2026".
+- **NAV-097** PeriodNav month labels shall be the full month name followed by YYYY.
+
+## Content
+
+- **NAV-170** `PeriodNav` dates shall be in Australia/Melbourne written "19 Oct 2026", and step buttons shall name the unit ("Previous week"), never "Back".
 
 ## Accessibility
-- `role="group"` named "Period" (not `toolbar`: it contains a radio group, whose arrow keys would clash with toolbar arrow navigation; plain Tab order is clearer).
-- The label is a live region, so a step is announced ("Week of 26 Oct 2026").
-- [ and ] step the page's main PeriodNav from anywhere except text fields; `aria-keyshortcuts` exposes them.
+
+- **A11Y-173** `PeriodNav` shall be `role="group"` named "Period", not a `toolbar`.
+- **A11Y-174** The `PeriodNav` label shall be a polite live region so each step is announced.
+- **A11Y-175** `PeriodNav` step buttons shall expose `[` and `]` with `aria-keyshortcuts`.
+- **NAV-101** A page shall have one PeriodNav, stepped by "[" (previous) and "]" (next) when focus is not in a field.
 
 ## Responsive
-Container query ≤520px: the label moves to its own line above the controls and the key hint hides. Wall: one line, label in Sora at 1rem.
 
-## Do / don't
-- Do keep one PeriodNav per page and let [ ] drive it.
-- Don't invent other arrows or date pickers for the same job.
-- Don't show relative names ("last week") as the label; show the dates.
+- **RSP-047** In a container of 520px or less, the `PeriodNav` label shall move to its own line above the controls and the key hint shall hide.
+- **RSP-048** At wall width `PeriodNav` shall be one line with the label in Sora at 1rem.
 
-## In SongNodes
-Stats panel periods, scraper job history and the planned monitoring dashboard's "Recently scraped data".
+## Labels
 
-## In the music library
-The weekly build (radio plays from PBS, 3RRR, triple j shows) and the ARIA Club Chart week, replacing the date dropdown in the Naarm Set Builder.
+| Scale | Label | Jump button |
+|---|---|---|
+| Day | "Saturday 24 Oct 2026" (weekday as lead) | Today |
+| Week | "Week of 19 Oct 2026" (Monday start) | This week |
+| Month | "October 2026" | This month |
+
+## Usage
+
+- **NAV-166** `PeriodNav` shall not be used for picking an arbitrary date range or for paging through results. *Review: Reviewer checks arbitrary ranges use a date field and result paging uses ShowMore.*
+
+## Do and don't
+
+- **WRT-130** The `PeriodNav` label shall show dates, not relative names such as "last week".
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

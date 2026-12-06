@@ -1,13 +1,9 @@
 # SegmentedControl
 
-Pick one of 2–4 mutually exclusive modes for the same content, such as Play/Plan, Wheel/Flow/Both or Day/Week/Month.
+SegmentedControl picks one of two to four exclusive modes for the same content.
 
-## When to use
-- The choice changes how the current view looks or behaves, instantly, with no extra step.
-- Not for more than 4 options (use a select), not for switching between different objects (Tabs), not for on/off (a checkbox).
+## Markup
 
-## Anatomy and markup
-Built on core `.sn-seg`; add `.sn-segmented-control` for hover, the selected outline, disabled options and sizes.
 ```html
 <span class="sn-segmented-control__group">
   <span class="sn-segmented-control__label" id="lbl-scale">Time scale</span>
@@ -17,34 +13,56 @@ Built on core `.sn-seg`; add `.sn-segmented-control` for hover, the selected out
     <button type="button" role="radio" aria-checked="false" tabindex="-1" data-value="month">Month</button>
   </div></span>
 ```
-Without a visible label, put `aria-label` on the radiogroup ("Mode").
+
+## Anatomy
+
+- **INP-190** SegmentedControl shall be built on core `.sn-seg` with `.sn-segmented-control` added, as a `role="radiogroup"` of `role="radio"` buttons with `aria-checked`.
+
+## Anatomy and markup
+
+- **LAY-076** `SegmentedControl` shall have a 36px track and 30px segments (44px hit area on touch).
+- **NAV-078** SegmentedControl shall have two to four options.
 
 ## Variants
-- Mode switch: Play/Plan is shown in sentence case ("Play", "Plan"), like every other label; there is no uppercase variant.
-- `--sm`: 26px segments for the header and toolbars.
-- `--block`: full width, equal segments, for panels and phones.
-- With icons: Lucide icon before the label (Wheel `disc-3`, Flow `chart-line`, Both `layout-grid`). Icon-only needs `aria-label` per option.
+
+| Class | Use |
+|---|---|
+| `sn-seg sn-segmented-control` | default |
+| `--sm` | 26px segments, header and toolbars |
+| `--block` | full width, equal segments, panels and phones |
+| icon + label | Wheel `disc-3`, Flow `chart-line`, Both `layout-grid` |
+
+- **LAY-123** `sn-segmented-control--sm` segments shall be 26px tall and used in the header and toolbars.
+- **LAY-124** `sn-segmented-control--block` shall be full width with equal segments, for panels and phones.
+- **TYP-089** SegmentedControl labels, Play/Plan included, shall be sentence case, with no uppercase variant.
 
 ## States
-Selected: `surface-1` segment, `shadow-1` and a `line-strong` outline (not colour alone). Hover: `hover-bg`. Disabled option: `aria-disabled="true"`, `opacity-disabled`, skipped by arrow keys; give the reason next to the control and link it with `aria-describedby`.
+
+- **INP-191** The selected segment shall be `surface-1` with `shadow-1` and a `line-strong` outline.
+- **INP-192** A hovered segment shall take `hover-bg`.
+
+## Content
+
+- **INP-193** SegmentedControl option order shall be the same everywhere (Day, Week, Month; Wheel, Flow, Both).
+- **WRT-122** SegmentedControl options shall be one or two words, sentence case nouns.
 
 ## Content rules
-One or two words, sentence case, nouns: "Comfortable", "Compact", "Peak time". Same option order everywhere: Day, Week, Month; Wheel, Flow, Both.
 
-## Accessibility (WAI-ARIA radio group)
-- Tab enters on the selected option. ←/→ (and ↑/↓) move and select, wrapping; Home/End to first/last; Space selects.
-- Changing mode is announced by the radio state; announce bigger consequences with a status message ("Plan mode").
+- **NAV-079** SegmentedControl options shall be text, optionally led by a Lucide icon placed before the label; an icon-only option shall have its own aria-label.
+
+## Accessibility
+
+- **A11Y-139** Tab shall enter a SegmentedControl on the selected option; arrows shall move and select with wrapping, Home and End go to first and last, and Space selects.
+- **A11Y-140** A mode change with bigger consequences shall be announced with a status message.
 
 ## Responsive
-Phone: use `--block` inside panels; in the header use `--sm` (also for Play/Plan). Touch: segments grow to 44px (`touch-min`). Wall: no change.
 
-## Do / don't
-- Do apply the choice immediately; no "Apply" button.
-- Don't mix a segmented control with tabs for the same choice.
-- Don't use module or status colours on the selected segment.
+- **LAY-125** On phones a SegmentedControl in a panel shall use `--block`, and in the header `--sm`.
 
-## In SongNodes
-Replaces `DJModeSelector.tsx` (PLAY/PLAN), the 2D/3D toggle in `GraphModeToggle.tsx` (deleted with the retired 3D graph, and its Ctrl+Shift+3 shortcut with it), the graph's "Colour by" choice (Neutral / Energy / Key / Genre), the Key & mood wheel/flow switch and the stats period picker.
+## Do and don't
 
-## In the music library
-Set shape (Journey, Peak time, Warm-up, Closing) on narrow screens, the density preference and the Day/Week/Month scale in PeriodNav.
+- **COL-131** The selected segment shall not use module or status colours.
+- **INP-194** A SegmentedControl choice shall apply immediately with no Apply button.
+- **NAV-152** A SegmentedControl and tabs shall not be mixed for the same choice. *Review: Reviewer checks no choice is offered by both.*
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

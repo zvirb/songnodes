@@ -1,170 +1,164 @@
 # Feedback and status
 
-How the interface says "nothing here", "working on it", "done" and "that went wrong", and how it shows whether data is fresh and sources are reachable. One idiom per situation; never invent a new one.
+Empty, loading, error, success, freshness and connection feedback idioms and their limits.
 
 ## Empty, loading and error states
 
-| State | Component | Content |
-|---|---|---|
-| Nothing yet (first use) | `EmptyState` | What this area holds + one action: "No saved sets yet. Build a set from the library and save it here." → "Build a set" |
-| Nothing matches | `EmptyState` (compact, inside the table box) | The filters that hide everything + "Clear filters" |
-| Loading, first time | `LoadingState` | Skeleton (`.sn-skel`) in the shape of the content, in the first paint: table rows, `FigureTile`s, chart frame |
-| Loading, long or staged | `StagedProgress` | Named steps and real progress |
-| Failed | `ErrorState` (region) or `ErrorPage` (whole page) | What happened, what to do, Retry |
-| Stalled (a staged load, 60 s without progress) | `StagedProgress` step `stalled` (▲, warn) | The step that stopped, what is kept, Try again from that step |
-| Partly failed | `InlineMessage` above the affected content + the content that did load | "Spotify data didn’t load. BPM and key from SongNodes are shown." |
+- **FBK-001** Every empty area, an empty Card included, shall use the EmptyState component, stating what the area holds, why it is empty and how to fill it, and offering one action (for a first-use area, the action that fills it).
+- **FBK-002** A no-match result shall use a compact `EmptyState` inside the table box showing the filters that hide everything as `sn-tag`s in `__meta` and offering a secondary "Clear filters".
+- **FBK-004** Long or staged loading shall use StagedProgress with named steps (for example Fetch, Match, Enrich, Save) and real progress.
+- **FBK-005** A failed region shall use ErrorState and a failed whole page shall use ErrorPage, each stating what happened and what to do; ErrorState shall offer Retry only where retrying can help and set data-helps="no" where it cannot, and ErrorPage shall offer a plain link to Home and no buttons.
+- **FBK-006** A partial failure shall show an `InlineMessage` above the affected content together with the content that did load.
+- **FBK-007** An empty state shall not be blank and shall not be a spinner that never ends.
+- **FBK-008** Errors shall use ErrorState in place of the failed region or slot only (a heavy step that fails included), so the rest of the page keeps working and the other slots load on.
+- **FBK-093** A message that says something was left out, excluded, skipped or is missing shall use the `warn` or `info` status and shall never use `ok`. *Review: No element with `data-status="ok"` or the ok colour holds the words excluded, left out, skipped, missing or without.*
+- **FBK-094** A panel with nothing to show shall draw its EmptyState in place of the content and keep its frame (header and filters) visible, and shall not draw cards, chart frames, lists or canvases for content that is not there.
+- **FBK-224** Retry shall never be the page's primary button, except Try again on the AuthCallbackPage error card.
 
-- An empty state is never blank and never a spinner that never ends.
-- Errors replace only the region that failed. The rest of the page keeps working.
+## Loading
 
-## The one loading idiom
-
-- **Loading shows from the first paint** (1.4.0, imported from BeanAlliance AsyncState v4.15): a region's first render already holds its `LoadingState` skeleton (or its `StagedProgress`, when the load runs in steps), in the place the data will appear. A panel never opens blank and never waits to see whether the data is quick. Data the page already holds this session (a tab switched back to, Back, a filter) appears at once and checks for changes as a refresh.
-- First load of a region: skeleton in the shape of the final content (`LoadingState`). No full-page overlays ("Loading DJ Interface..." in `App.tsx` and "Loading your music library..." in `DJInterface.tsx` become skeletons).
-- Inline busy (a button or a row action): the button's own `aria-busy` + `.sn-spinner`, label "Saving…".
-- `.sn-spinner` is the only spinner. No custom spinners, no `loading-spinner` class, no animated logos.
-- Timing, from NN/g response-time limits:
-
-| Expected wait | Show |
-|---|---|
-| under 1 s, first load of a region | The skeleton from the first paint, replaced in place by the data (it has the content's shape, so nothing moves) |
-| under 0.1 s, an action on screen (toggle, sort, filter) | Nothing; the result is the feedback |
-| 0.1–1 s, an action on screen | The busy button after 300 ms, held for at least 500 ms so it doesn't flash |
-| 1–10 s | Skeleton or busy button; text says what is happening ("Building set…") |
-| over 10 s, or in steps | `StagedProgress` with steps, count, time so far, and Cancel or "Run in background". No total-time limit: it stops only when the current step sends no progress for 60 s (`stalled`, below) |
-| a refresh with data on screen, any length | The slim top line and "Updating…" in the `FreshnessStamp`; never a skeleton, a `StagedProgress` or a blank region |
+- **FBK-009** Full-page loading overlays shall not be used.
+- **FBK-011** `.sn-spinner` shall be the only spinner; custom spinners, a `loading-spinner` class and animated logos shall not be used.
+- **FBK-012** For an expected wait under 0.1 s, nothing shall be shown, except the Saving state of a pressed save control. *Review: Responses under 100 ms show no loading indicator.*
+- **FBK-013** A first load shall draw its skeleton in the first paint; for an action expected to take 0.1 to 1 s the busy button shall appear after 300 ms and be held for at least 500 ms, and a save control run by SongNodes.save shall show its Saving state at once.
+- **FBK-014** For an expected wait of 1 to 10 s, a skeleton or busy button shall be shown with text saying what is happening.
+- **FBK-015** For an expected wait over 10 s, `StagedProgress` shall show steps, percentage or count, time so far, and Cancel or "Run in background".
 
 ## Long and staged loads
 
-- Use `StagedProgress` for the set build ("Filtering crate → Scoring transitions → Ordering slots"), tracklist import ("Parsing → Matching 42 tracks → Saving"), the weekly run and enrichment jobs.
-- Each step shows done ●, current ↻ or waiting –, and the current step shows a count when known: "Matching 18 of 42".
-- **Stall, not elapsed time, stops a staged load** (1.4.0, imported from BeanAlliance AsyncState v4.15). Elapsed time alone never fails anything. If the current step reports no progress for **60 s**, it turns `stalled` (▲ "No progress for 60 s", `status-warn`), naming the step and where it stopped; the done steps stay. **Try again** resumes from that step, never from step 1. Stalled stays a warning, not a failure, until the person tries again or cancels; if progress arrives first, the step goes back to running. A step that answers with an error is `failed` (✕) at once, as before.
-- A step whose one unit of work can be long (a big file, a long query) reports progress inside the step (rows, bytes, tracks), so a healthy slow step is never called stalled.
-- When a staged **load** finishes, the step list goes with it; its finished counts and timings move to a "How this was read" `Disclosure` under the `FreshnessStamp`. A background job's card (Pipeline monitoring) keeps its steps as the job's record.
-- Progress bars move only with real progress (08-motion). If the total is unknown, say what is being done and how many so far, not a fake percentage.
-- Long jobs survive navigation: leave the page, the job keeps running, a `Toast` reports the result.
+- **FBK-016** `StagedProgress` shall be used for set build, tracklist import, the weekly run and enrichment jobs.
+- **FBK-017** Each StagedProgress step shall show one of done (● "Done" in status-ok), running (↻), waiting (–), failed (✕ in status-bad), stalled (▲ "No progress for 60 s" in status-warn, naming the step and where it stopped, after 60 s with no progress) or cancelled.
+- **FBK-018** The current `StagedProgress` step shall show a count when known, e.g. "Matching 18 of 42".
+- **FBK-020** Long jobs shall keep running when the person navigates away; when one finishes it shall report the result with a Toast that names the job and links to its result, and shall update the FreshnessStamp.
+- **FBK-210** A StagedProgress load shall have no total-time limit; elapsed time alone shall never fail a load.
+- **FBK-211** When a StagedProgress step stalls, the steps already done shall stay shown as done.
+- **FBK-212** Try again on a stalled StagedProgress step shall resume from that step and shall not restart from step 1.
+- **FBK-213** A stalled step shall stay a warning, not a failure, until the person tries again or cancels, and shall return to running if progress arrives first.
+- **FBK-214** A StagedProgress step that answers with an error shall turn failed (✕) at once.
+- **FBK-215** A step whose one unit of work can be long shall report progress inside the step (rows, bytes, tracks). *Review: Reviewer checks long single-unit steps emit intra-step progress events.*
+- **FBK-216** When a staged load finishes, its step list shall be removed and its counts and timings shall move to a 'How this was read' Disclosure under the FreshnessStamp.
+- **FBK-217** A background job's card on Pipeline monitoring shall keep its steps as the job's record after it finishes.
 
-## Refresh versus first load
+## Refresh
 
-- **A refresh with data on screen is never a loading screen** (rule since 1.4.0; the pattern was already `LoadingState`'s). Keep the old values readable and clickable, show the slim top line (`.sn-loading-state__bar`) along the region and "Updating…" in the `FreshnessStamp`, and swap values in place when they arrive. No skeleton, no `StagedProgress`, no blank region, no "Updating" `Banner`. (1.0 said a spinner and "Refreshing…" beside the stamp; `LoadingState` and `FreshnessStamp` always drew the top line and "Updating…", and that is the rule.)
-- If a refresh fails, keep the old data, mark the stamp warn ("▲ Couldn’t refresh, showing 24 Oct, 06:00 AEDT") and offer Retry. Do not replace good data with an `ErrorState`.
-- Live updates (WebSocket) patch rows in place and never reorder rows under the pointer (08-motion).
+- **FBK-021** Refreshing data already on screen shall not blank it or show a skeleton, a StagedProgress or an 'Updating' Banner; old values shall stay readable and clickable and be swapped in place when new ones arrive.
+- **FBK-022** During a refresh of data on screen the region shall show the slim top line (.sn-loading-state__bar), and its FreshnessStamp shall carry data-refreshing and show __busy (a small .sn-spinner and "Updating…"), keeping the old stamp until the new data lands and then swapping everything in one step.
 
-## Timeouts, retries and specific errors
+## Message types
 
-- Client timeout: 15 s for reads, 30 s for writes, then show the timeout error. Background jobs have their own server timeouts and report "Timed out".
-- Retry automatically only for idempotent reads on network errors and 502–504: up to 3 times with backoff 1 s, 3 s, 9 s, silently. After that, show the error with a Retry button.
-- Never retry writes automatically. Keep the person's input so Retry needs one click.
-
-| Error | Message | Retry helps? |
+| Type | Component | Limit |
 |---|---|---|
-| Offline | "You’re offline. Changes are kept on this device and saved when you reconnect." | Yes, automatically on reconnect |
-| Request timed out | "SongNodes took too long to answer. Try again; if it keeps happening, check Pipeline." | Yes |
-| 401 service token expired | "Your TIDAL connection has expired. Reconnect TIDAL in Settings." | No; link to Settings |
-| 403 | "You can view this set but not change it." | No |
-| 404 track or set | "This set was deleted or moved. Go to Saved sets." | No |
-| 409 conflict | "“Peak time Friday” changed on another device. Reload to see the latest, or keep yours and overwrite." | No; choose |
-| 422 validation | Field-level message under the field: "Length must be between 30 and 360 minutes." | No; fix the field |
-| 429 rate limited | "Spotify is limiting requests. Try again after 21:45 AEDT." | Yes, after the time shown |
-| 500 | "Something went wrong saving the set. Your changes are kept; try again." + Technical details | Sometimes |
-| 502, 503, 504 | "The graph service is unreachable. The rest of SongNodes still works." | Yes |
-| Scraper circuit open | "1001tracklists is paused after 5 failed requests. It tries again at 21:45 AEDT." | Not by the person; wait |
-| Partial enrichment | "Enriched 38 of 42 tracks. 4 have no match on Beatport." + list | For the 4 only |
+| Page message | `Banner` | 1 per page; most severe wins ("and 2 more") |
+| Inline message | `InlineMessage` | 1 per region |
+| Field message | `.sn-field__error` / `.sn-field__help` | 1 per field |
+| Transient confirmation | `Toast` | 1 visible; ≥ 6 s or until dismissed when it has an action |
+| Blocking question | `ConfirmDialog` | 1 |
 
-"Kept on this device" is literal: the change is in the Outbox, counted in the ConnectionStatus, and sent when the connection is back (20-responsive-pages). A save that fails is shown by its SaveMark and the Outbox, never by a toast.
+## Success confirmation
 
-## Message types and limits
-
-| Type | Component | Use | Limit |
-|---|---|---|---|
-| Page message | `Banner` | Affects the whole page: offline, service down, view only, retired page | 1 per page; the most severe wins, others collapse into it ("and 2 more") |
-| Inline message | `InlineMessage` | Affects one region, card or form | 1 per region |
-| Field message | `.sn-field__error` / `__help` | One field | 1 per field |
-| Transient confirmation | `Toast` | Result of an action the person took; optional Undo | 1 visible at a time; queue the rest; at least 6 s, or until dismissed when it has an action (today `useToast` uses 3 s) |
-| Blocking question | `ConfirmDialog` | Destructive or irreversible action | 1 |
-
-- Never `alert()`, `confirm()` or `prompt()` (`DJInterface.tsx` `clearQueue`).
-- A notice that only explains is not a message at all: it is an `InfoTip` (1.6.0). Banners, inline messages, errors and toasts are never InfoTips.
-
-## Every warning links to its source and can be put away (1.6.0)
-
-Imported from BeanAlliance v4.19, v4.19.1 and v4.20–v4.20.2 (Markus, 1 Nov 2026), fitted to SongNodes. The full rules are in `Banner`.
-
-| Rule | What it means here |
-|---|---|
-| Source link | Every warn and bad `Banner` and `InlineMessage`, a stale `FreshnessStamp`'s phrase, a flagged row's reason and a data-caused `ErrorState` end with one `sn-link--src` naming the page and place where the cause is changed. Another module opens in a new tab, led by its go icon; a place on this page is a same-page link that focuses the control. A banner whose own button fixes it here ("Reconnect TIDAL") needs no link |
-| Dismiss | Every banner, and every boxed warn or bad `InlineMessage`, has an `x` button. A warning shrinks to its status icon in place (`.sn-dismissed`); info and ok banners go entirely |
-| How long | Until the next day (Melbourne) or until the fact changes; a bad banner also returns when the blocked action is tried again. Kept on this device (`SongNodes.dismissal`); nothing is recorded and nobody else is affected |
-| Never dismissable | `LoadingState`, `StagedProgress`, an `ErrorState` that is the region, a `ConfirmDialog` |
-| Toasts | Unchanged: confirmations only, with their own dismiss and a timer that pauses on hover and focus. A warning is never a toast in SongNodes, so BeanAlliance's warn and crit toasts are not adopted |
-- Messages never contain emoji, "Success!", or stacked bullet lists of internals. The clear-queue result becomes one toast: "Cleared 37 queued jobs." with a "Details" `Disclosure` in Pipeline → Jobs.
-
-## Success confirmation is proportional
-
-| Action | Confirmation |
-|---|---|
-| Toggle, filter, sort; move a slot with Move up / Move down or Alt+↑ / Alt+↓ | The change itself and the polite announcement ("Slow Burner moved to slot 4"); no toast |
-| Drop a dragged slot or crate track (`DragDrop`, 1.4.0) | `Toast` naming what happened, with Undo: "Moved Bicep – Glue to slot 4". A drag can land somewhere the person did not mean, so every drop confirms |
-| Add to set, lock slot | The row updates; count in the header updates; no toast |
-| Save set, import tracklist, send to TIDAL | `Toast`: "Saved “Peak time Friday”." / "Sent 24 tracks to TIDAL. 2 had no TIDAL ID." |
-| Long background job finished | `Toast` + `FreshnessStamp` update |
-| Settings saved | `InlineMessage` next to the save button for 6 s, or autosave with "Saved" `StatusPill`; a single setting changed in place shows at once with a SaveMark while it is not yet saved |
-
-## Saving (1.14.0)
-
-Every save goes through `SongNodes.save` (QuickSave). The pressed control shows "Saving" at once and stays usable; the write joins one ordered queue for its target (the SongNodes API, Spotify, TIDAL or browser storage) and is tried up to five times. After 1 s unwritten the control reads "Still saving". What happens next depends on why it did not land:
-
-| Class | Means | The person sees |
-|---|---|---|
-| Saved | written | a Toast "Saved the set order" (confirmation only) |
-| Kept (away) | offline, or the service cannot be reached | a warn InlineMessage after the control: "Kept on this device: … will be saved when you are back online." No Try again: it is sent again by itself. A warning, not an error |
-| Refused | the target said no | a warn InlineMessage with `role="alert"`: "Couldn’t save …: SongNodes refused it. Nothing was lost on this page." and **Try again** |
-| Unanswered | no answer in 10 s on each of five tries, or in the save's own deadline | the same, "no answer from Spotify after 5 tries" |
-| Failed | anything else | the same, "it could not be saved" |
-
-A failed or kept save is never a toast. Budgets: interface painted within 1,000 ms, "Saving" within 100 ms of the press, no main-thread task over 50 ms while loading, input answered within 100 ms during a heavy step. See `QuickSave`.
+- **FBK-052** Toggle, filter, sort and a keyboard slot move shall confirm through the change itself and a polite announcement with no visible message, and every drop of a dragged slot or crate track shall confirm with a Toast naming what happened, with Undo.
+- **FBK-053** Lock slot shall update the row with no toast; add to set shall update the row and header count, and an add from a suggestion shall also confirm with a Toast "Added <track> to slot N" offering Undo.
+- **FBK-054** Save set, import tracklist and send to TIDAL shall confirm with a `Toast` (e.g. "Saved “Peak time Friday”.", "Sent 24 tracks to TIDAL. 2 had no TIDAL ID.").
+- **FBK-056** Settings saved with an explicit Save shall be confirmed once with "Saved <what>" through SongNodes.save, and autosaved settings shall show the SaveMark.
+- **FBK-229** Moving a slot with Move up / Move down or Alt+↑ / Alt+↓ shall be confirmed by a polite announcement naming the track and slot (e.g. "Slow Burner moved to slot 4") and no toast.
 
 ## Destructive actions
 
-- Reversible removal (remove from set, archive target track, clear a slot): do it immediately and offer Undo in a `Toast` for at least 10 s. No dialog.
-- Low-stakes single-item delete inside a working view: an armed `Button` (first click turns it `danger` with "Click again to delete", resets after 4 s).
-- Irreversible or wide-reaching actions (delete a saved set, clear the scraping queue, revoke an API key, overwrite a TIDAL playlist): `ConfirmDialog` with the object name and count in the title, the consequence in the body, a `.sn-btn--danger` button repeating the verb, Cancel focused by default.
-- Bulk actions state the count: "Archive 12 target tracks?"
-- One saved row removed for good (a saved filter, a tracklist import): the in-row ask of `RowActions`. No dialog.
+- **FBK-057** Reversible removal (remove from set, archive target track, clear a slot) shall act immediately with no dialog and offer Undo in a Toast.
+- **FBK-058** A low-stakes local action that loses nothing saved (clear the current draft, reset filters, reset cues) shall use an armed Button instead of a ConfirmDialog, whose first press arms it for 3 s with the question as its label ("Clear the current draft?") and whose second press acts.
+- **FBK-061** Bulk actions shall state the count (e.g. "Archive 12 target tracks?").
 
 ## Data freshness
 
-`FreshnessStamp` sits under the `PageHeader` title or at the top right of the region it qualifies: "Library as of 24 Oct 2026, 06:00 AEDT". Relative time ("3 h ago") is allowed with the absolute stamp in a `Tooltip`.
-
-| Data | Fresh | Stale (warn ▲) | Very stale (bad ✕) |
-|---|---|---|---|
-| Music library (weekly run) | ≤ 8 d | > 8 d | > 15 d (two runs missed) |
-| Radio plays, ARIA Club Chart | ≤ 8 d | > 8 d | > 15 d |
-| Scrape jobs and scraper status | ≤ 1 h | > 1 h | > 6 h |
-| Live graph (WebSocket) | ≤ 60 s since last message or heartbeat | > 60 s | connection closed |
-| Service connection (Spotify, TIDAL token) | valid | expires in < 24 h | expired |
-| Audio analysis per track | any age (static) | – | – |
-
-- Stale is a warning on the stamp, not a `Banner`, unless the page's main data is very stale. The stale phrase ends with its source link (1.6.0): "▲ 11 days old. Open Pipeline · Weekly run".
-- Simulated or preview data never shows a freshness stamp; it shows "Preview" (03-colour).
+- **FBK-062** `FreshnessStamp` shall sit under the `PageHeader` title or at the top right of the region it qualifies.
+- **FBK-064** Music library freshness shall be fresh at <= 8 d, stale (warn ▲) above 8 d, and very stale (bad ✕) above 15 d.
+- **FBK-065** Radio plays and ARIA Club Chart freshness shall be fresh at <= 8 d, stale above 8 d, and very stale above 15 d.
+- **FBK-066** Scrape jobs and scraper status freshness shall be fresh at <= 1 h, stale above 1 h, and very stale above 6 h.
+- **FBK-067** Live graph (WebSocket) freshness shall be fresh within 60 s of the last message or heartbeat, stale above 60 s, and very stale when the connection is closed.
+- **FBK-068** Service connection (Spotify, TIDAL token) shall be fresh when valid, stale when expiring in under 24 h, and very stale when expired.
+- **FBK-069** Audio analysis per track shall not show staleness.
+- **FBK-070** Stale data shall be a warning on the stamp, not a `Banner`, unless the page's main data is very stale.
+- **FBK-071** Simulated or preview data shall not show a freshness stamp and shall show "Preview" instead.
 
 ## Connection and source status
 
-- `ConnectionStatus` in the `AppHeader` shows only when something is wrong: "● Live" is implied, so the header shows "▲ Reconnecting…" or "✕ Offline" and is otherwise empty.
-- Name the source that is unreachable: "Can’t reach TIDAL", "Graph updates paused: live connection lost", "MusicBrainz is slow (8 s)". Never "A service is unavailable".
-- `ServiceStatus` lists each source on `MonitoringPage` and `SettingsPage` with its `StatusPill` (Healthy, Degraded, Down, Paused after errors, Not set up), last success stamp and next attempt.
-- When a source is down, everything that does not depend on it keeps working, and features that do are disabled with the reason (02-information-architecture, permissions).
+- **FBK-072** The compact ConnectionStatus in the AppHeader shall always show the connection state with glyph and word: ● Live when updates flow, ↻ Reconnecting, ✕ Offline, or ▲ a named source unreachable.
+- **FBK-073** Connection messages shall name the unreachable source (e.g. "Can’t reach TIDAL") and shall not say "A service is unavailable".
+- **FBK-074** ServiceStatus shall be used only for music service connections (Spotify, TIDAL, Beatport), each with its StatusPill, last success stamp and next attempt, and not for scraper or data-source health or for where a track was heard.
+- **FBK-075** When a source is down, everything that does not depend on it shall keep working, and dependent features shall be disabled with the reason.
 
+## States and components
 
-## Toast wrap (1.12.0)
+| State | Component |
+|---|---|
+| Nothing yet | `EmptyState` + one action |
+| Nothing matches | compact `EmptyState` inside the table box + "Clear filters" |
+| Loading, first time | `LoadingState` (`.sn-skel`) |
+| Loading, long or staged | `StagedProgress` |
+| Stalled (60 s without progress) | `StagedProgress` step `stalled` (▲, warn) |
+| Failed | `ErrorState` (region) / `ErrorPage` (page) |
+| Partly failed | `InlineMessage` above the content that did load |
 
-A toast wraps only when it must (BAN-130): the sentence keeps the first line beside its icon; a short toast stays on one line; the action and dismiss that do not fit take the next line, end-aligned; a button never wraps inside itself.
+## Wait times
 
-## Honest status and empty panels (1.18.0)
+| Expected wait | Show |
+|---|---|
+| under 1 s, first load of a region | skeleton from first paint, replaced in place |
+| under 0.1 s, action on screen | nothing |
+| 0.1–1 s, action on screen | busy button after 300 ms, held ≥ 500 ms |
+| 1–10 s | skeleton or busy button + what is happening |
+| over 10 s, or in steps | `StagedProgress`: steps, count, time so far, Cancel or "Run in background" |
+| refresh with data on screen | slim top line + "Updating…" in `FreshnessStamp` |
 
-From the interface review of 5 Dec 2026 (FBK-091, FBK-092, FBK-093, FBK-094).
+## Freshness thresholds
 
-- **The header status is earned, not assumed.** `ConnectionStatus` reads the app's own requests. The browser having a network is not "Live": with the REST and graph APIs answering 502 the header showed a green "Live" on every page. While the latest API request failed and none has succeeded since, the state is partial: "▲ SongNodes API unreachable". When things are healthy the status is empty (FBK-072 stands).
-- **An ErrorState looks the same everywhere.** Icon in `__icon` at one size, title, what happened in plain words (no "HTTP 502: Bad Gateway", WRT-108), the retry hint, then a default button. Retry is never the page's primary button.
-- **Left out is never green.** "294 tracks excluded due to missing keys" is `warn` (or `info` when nothing can be done about it), never `ok`.
-- **An empty panel shows its EmptyState and nothing else.** No empty card or frame under "Nothing playing yet".
+| Data | Fresh | Stale (▲) | Very stale (✕) |
+|---|---|---|---|
+| Music library (weekly run) | ≤ 8 d | > 8 d | > 15 d |
+| Radio plays, ARIA Club Chart | ≤ 8 d | > 8 d | > 15 d |
+| Scrape jobs, scraper status | ≤ 1 h | > 1 h | > 6 h |
+| Live graph (WebSocket) | ≤ 60 s since message/heartbeat | > 60 s | connection closed |
+| Service token (Spotify, TIDAL) | valid | expires < 24 h | expired |
+| Audio analysis per track | any age | – | – |
+
+## Timeouts, retries and errors
+
+- **FBK-026** Client timeouts shall be 15 s for reads and 30 s for writes made outside SongNodes.save, after which the timeout error is shown; a write through SongNodes.save is given 10 s a try unless it states its own deadline.
+- **FBK-027** Background jobs that time out on the server shall report "Timed out". *Review: Server-timeout job status text reads "Timed out".*
+- **FBK-028** Automatic retry of reads shall be limited to idempotent reads failing on network errors or 502-504, up to 3 times with backoff of 1 s, 3 s and 9 s, silently, before showing the error with a Retry button.
+- **FBK-029** Writes shall not be retried automatically except by SongNodes.save and SongNodes.live, which retry an unanswered write with the same job id.
+- **FBK-030** A failed write shall keep the person's input so Retry needs one click.
+- **FBK-031** When offline, a save shall be kept on the device and said with "Kept on this device: <what> will be saved when you are back online.", and shall be sent again automatically on reconnect.
+- **FBK-032** A request timeout shall show "SongNodes took too long to answer. Try again; if it keeps happening, check Pipeline." with Retry.
+- **FBK-033** A 401 expired service token shall show "Your TIDAL connection has expired. Reconnect TIDAL in Settings." with a link to Settings and no Retry.
+- **FBK-034** A 403 shall show "You can view this set but not change it." with no Retry.
+- **FBK-035** A 404 on a track or set shall show "This set was deleted or moved. Go to Saved sets." with no Retry.
+- **FBK-036** A 409 conflict shall show a message offering to reload the latest or keep the person's version and overwrite, with no Retry.
+- **FBK-037** A 422 validation error shall show a field-level message under the field, e.g. "Length must be between 30 and 360 minutes.", with no Retry.
+- **FBK-038** A 429 rate limit shall show "Spotify is limiting requests. Try again after 21:45 AEDT." with a Retry allowed only after the time shown.
+- **FBK-039** A 500 shall show "Something went wrong saving the set. Your changes are kept; try again." with Technical details.
+- **FBK-040** A 502, 503 or 504 shall show "The graph service is unreachable. The rest of SongNodes still works." with Retry.
+- **FBK-041** An open scraper circuit shall show "1001tracklists is paused after 5 failed requests. It tries again at 21:45 AEDT." with no person-triggered retry.
+- **FBK-042** Partial enrichment shall show "Enriched 38 of 42 tracks. 4 have no match on Beatport." with a list, and Retry for the failed items only.
+
+## Messages
+
+- **BAN-130** A toast shall wrap only when it must; the sentence shall keep the first line and actions that do not fit shall take the next line, end-aligned; a button shall never wrap inside itself.
+- **FBK-043** A page-wide message shall use `Banner`, limited to one per page, with the most severe winning and others collapsing into it (e.g. "and 2 more").
+- **FBK-044** A message affecting one region, card or form shall use `InlineMessage`, limited to one per region.
+- **FBK-045** A single-field message shall use .sn-field__error, or .sn-field__help only for a value the field reports back, limited to one per field; field guidance shall be an InfoTip after the label.
+- **FBK-046** A transient confirmation of an action the person took shall use `Toast` with optional Undo, one visible at a time and the rest queued (at most 3 waiting, oldest dropped), the visible toast showing "+N more".
+- **FBK-047** A Toast shall stay 4 s, or 8 s when it has an action, and its timer shall pause while it is hovered or focused.
+- **FBK-048** A blocking question about a destructive or irreversible action shall use `ConfirmDialog`, one at a time.
+- **FBK-050** Messages shall not contain emoji, "Success!", or stacked bullet lists of internals.
+- **FBK-051** A bulk result such as clearing the queue shall be one toast (e.g. "Cleared 37 queued jobs.") with a "Details" `Disclosure` in Pipeline -> Jobs. *Review: Clear-queue produces one Toast; details live in a Disclosure on Pipeline Jobs.*
+
+## Warning links and dismissal
+
+- **FBK-218** A banner whose own button fixes the cause on the page (e.g. 'Reconnect TIDAL') shall not carry a source link.
+- **FBK-220** A dismissed warning shall shrink to its status icon in place (.sn-dismissed), and dismissed info and ok banners shall be removed entirely.
+- **FBK-221** A dismissal shall last until the next day in Melbourne time or until the fact changes, whichever comes first.
+- **FBK-222** A dismissed bad banner shall return when the blocked action is tried again.
+- **FBK-223** LoadingState, StagedProgress, an ErrorState that is the region, and a ConfirmDialog shall not be dismissable.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

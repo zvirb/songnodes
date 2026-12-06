@@ -223,8 +223,8 @@
 .sn-card--tonal .sn-source-badge__name { background: var(--m-raised); color: var(--m-ink); }
 
 /* -- ServiceStatus ------------------------------------------------------ */
-.sn-service-status { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "logo main act"; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
-.sn-service-status__mark { grid-area: logo; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg-2); display: grid; place-items: center; font: 700 0.875rem/1 var(--font-display); }
+.sn-service-status { display: grid; grid-template-columns: var(--control-md) minmax(0, 1fr) auto; grid-template-areas: "logo main act"; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.sn-service-status__mark { grid-area: logo; width: var(--control-md); height: var(--control-md); border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg-2); display: grid; place-items: center; font: 700 0.875rem/1 var(--font-display); }
 .sn-service-status__main { grid-area: main; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sn-service-status__name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-weight: 600; }
 .sn-service-status__detail { font-size: 0.8125rem; color: var(--fg-2); }
@@ -236,7 +236,7 @@
 .sn-service-status__btn--tidal:hover { background: var(--svc-tidal); border-color: var(--fg-2); }
 .sn-service-status-list { display: flex; flex-direction: column; gap: var(--space-2); }
 @media (max-width: 599px) {
-  .sn-service-status { grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: "logo main" "act act"; }
+  .sn-service-status { grid-template-columns: var(--control-md) minmax(0, 1fr); grid-template-areas: "logo main" "act act"; }
   .sn-service-status__act .sn-btn { flex: 1; }
 }
 
@@ -384,6 +384,9 @@
   .sn-set-slot__energy { flex-direction: row; align-items: center; gap: var(--space-2); }
   .sn-set-slot__data { flex-direction: row; gap: var(--space-3); }
   .sn-set-slot__act { flex-wrap: wrap; justify-content: flex-end; max-width: 88px; }
+  /* a slot with icon actions: its controls and actions take one full row under the data */
+  .sn-set-slot:has(> .sn-set-slot__act .sn-ract-zone--icons) { grid-template-areas: "n track track" "n e e" "n data data" "n act act"; }
+  .sn-set-slot__act:has(.sn-ract-zone--icons) { max-width: none; flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
   .sn-set-slot--empty .sn-set-slot__empty { grid-column: 2 / 3; grid-row: 1; padding: var(--space-2) var(--space-3); }
   .sn-set-slot__spares, .sn-set-slot-list .sn-transition-note { padding-left: calc(var(--space-3) + var(--sn-set-slot-n-sm, 2rem)); }
 }

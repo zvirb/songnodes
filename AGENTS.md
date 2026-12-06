@@ -73,7 +73,9 @@ readiness claim.
 
 All formatting and design decisions come from the SongNodes design system in
 [design-system/](design-system/README.md). Before any UI or copy change, read its
-README and the sections and component cards you are touching. Use tokens and `sn-*`
+README and the pages and component cards you are touching. Every rule lives once in
+`design-system/rules/rules.yaml`; pages and cards are generated from it by
+`design-system/source/build_docs.py`, so cite rules by id and never edit a generated page. Use tokens and `sn-*`
 classes only, with no hex, px font sizes or emoji. Format through `SN.format`
 (`frontend/src/lib/songnodes.tsx`). Never edit `frontend/src/styles/design-system/`
 (it is synced by `scripts/sync-design-system.sh`). Where code and the system

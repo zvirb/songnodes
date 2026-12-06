@@ -15,6 +15,7 @@
       <div class="sn-page-library__crate">
         <div class="sn-data-table sn-data-table--stack" id="dt">
           <div class="sn-data-table__bar"><span class="sn-data-table__count" id="count" aria-live="polite">846 tracks match · showing 12</span></div>
+          <div id="views"></div>
           <div class="sn-tablebox sn-data-table__box">
             <table class="sn-table">
               <caption class="sn-sr">Crate, 12 of 846 matching tracks. Column headers with buttons are sortable.</caption>
@@ -83,7 +84,7 @@
       if (it.h) { if (open) h += "</div>"; n++; h += '<div role="group" aria-labelledby="' + id + "-h" + n + '"><div class="sn-overflow-menu__heading" id="' + id + "-h" + n + '" role="presentation">' + S.esc(it.h) + "</div>"; open = true; return; }
       if (it.sep) { if (open) { h += "</div>"; open = false; } h += '<div class="sn-overflow-menu__sep" role="separator"></div>'; return; }
       var rid = it.reason ? id + "-r" + (++n) : "";
-      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? "menuitemcheckbox" : "menuitem") + '"' +
+      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? (it.radio ? "menuitemradio" : "menuitemcheckbox") : "menuitem") + '"' +
         (it.checked != null ? ' aria-checked="' + it.checked + '"' : "") + (it.id ? ' data-id="' + it.id + '"' : "") + (it.reason ? ' aria-disabled="true" aria-describedby="' + rid + '"' : "") + ">" +
         (it.checked != null || it.icon ? S.icon(it.checked != null ? "check" : it.icon, { size: 16 }) : '<span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span>') + '<span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">' + S.esc(it.label) + "</span>" +
         (it.reason ? '<span class="sn-overflow-menu__reason" id="' + rid + '">' + S.esc(it.reason) + "</span>" : "") + "</span>" + (it.kbd ? "<kbd>" + S.esc(it.kbd) + "</kbd>" : "") + "</button>";
@@ -197,7 +198,8 @@
   /** AppHeader markup. o: {lead, title, stamp, conn:[state,text,sub], mode, menu} */
   function snHeader(o) {
     var st = o.stamp ? new Date(o.stamp) : null;
-    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" }]);
+    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Display preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" },
+      { h: "Motion" }, { id: "motion-system", label: "Follow this device’s setting", radio: true, checked: true }, { id: "motion-reduce", label: "Reduce motion", radio: true, checked: false }, { id: "motion-full", label: "Full motion", radio: true, checked: false }]);
     if (!o.menu || !o.menu.length) menu = menu.slice(1);
     return '<header class="sn-app-header"><div class="sn-app-header__bar">' +
       '<div class="sn-app-header__start"><button class="sn-btn sn-btn--quiet sn-btn--icon" type="button" data-opener aria-expanded="false" aria-controls="nav" aria-label="Open navigation">' + S.icon("menu") + "</button>" +
@@ -239,9 +241,12 @@
     document.getElementById("hdr").innerHTML = snHeader(o);
     document.getElementById("drw").innerHTML = snDrawerHtml("nav", o.current, o.counts || { sources: ["4", "imports to review"], pipeline: ["2", "scrapers paused after errors", "warn"] });
   }
+  var MOTION_SAY = { system: "Motion follows this device", reduce: "Reduce motion on", full: "Full motion on" };
+  function snMotionSync() { var m = S.prefs.get().motion || "system"; document.querySelectorAll('[data-id^="motion-"]').forEach(function (r) { r.setAttribute("aria-checked", r.getAttribute("data-id") === "motion-" + m ? "true" : "false"); }); }
   function snWire(onMenu) {
-    document.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
-      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
+    snMotionSync();
+    document.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]:not(.sn-ract-kebab)').forEach(function (b) {
+      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { var mid = it.getAttribute("data-id") || ""; if (mid.indexOf("motion-") === 0) { var m = mid.slice(7); S.prefs.setMotion(m); snMotionSync(); snSay(MOTION_SAY[m]); return; } if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
     });
     document.querySelectorAll('.sn-segmented-control[role="radiogroup"]').forEach(function (g) { if (!g._wired) { g._wired = 1; snSeg(g, function (v, r) { snSay(r.textContent.trim() + " selected"); }); } });
     var openers = Array.prototype.slice.call(document.querySelectorAll("[data-opener]"));
@@ -360,32 +365,51 @@
     { id: "p", label: "Pillar", sort: function (x) { return x.p; }, cell: function (x) { return '<span class="sn-tag sn-category-tag">' + x.p + "</span>"; } },
     { id: "r", label: "Rotation", sort: function (x) { return ROT[x.r]; }, cell: function (x) { return '<span class="sn-tag sn-category-tag' + (x.r === "High" ? " sn-category-tag--high" : x.r === "Vault" ? " sn-category-tag--vault" : "") + '">' + (x.r === "High" ? "High rotation" : x.r) + "</span>"; } },
     { id: "h", label: "Heard", num: true, sort: function (x) { return x.src.length; }, cell: function (x) { return '<span class="sn-source-badge"><span class="sn-source-badge__name" title="' + S.esc(x.src.join(", ")) + '">' + S.icon("radio-tower", { size: 14 }) + x.src.length + '<span class="sn-sr"> sources: ' + S.esc(x.src.join(", ")) + "</span></span></span>"; } }
-  ]; /* "Last heard", Links and IDs are optional columns (column chooser), not shown by default */
+    , { id: "last", label: "Last heard", num: true, optional: true, sort: function (x) { return x.last; }, cell: function (x) { return S.format.dateOnly(x.last); } }
+  ]; /* every column is drawn; DecisionViews hides the ones a view does not need, in place (data-part, hidden) */
   var st = { sort: "e", dir: "descending" };
   function trackCell(x) {
     return '<div class="sn-track-cell"><span class="sn-track-cell__title"><span class="sn-track-cell__name" title="' + S.esc(x.a + " – " + x.t) + '"><span class="sn-track-cell__artist">' + S.esc(x.a) + " –</span> " + S.esc(x.t) + "</span></span>" +
       '<span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + S.esc(x.mix) + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span class="sn-track-cell__dur">' + S.format.duration(x.dur) + "</span>" + (x.check ? '<span class="sn-track-cell__flag">Check energy</span>' : "") +
       (x.links.length ? '<span class="sn-track-cell__links">' + x.links.map(function (l) { return '<a class="sn-link sn-link--ext" href="#" target="_blank" rel="noopener" aria-label="' + S.esc(x.a + " – " + x.t) + " on " + l + ', opens in a new tab">' + l + "</a>"; }).join("") + "</span>" : "") + "</span></div>";
   }
+  /* a crate row repeats down the list: four icon actions with their Tooltips, the other five in the row kebab */
+  function crateActions(x) {
+    var nm = x.a + " – " + x.t, id = "lib-" + (x.a + x.t).replace(/[^\w]/g, "");
+    return S.rowActions([
+      { id: "add", name: "Add to set", icon: "plus", tip: "Add to set: puts " + nm + " in slot 15 of Peak time Friday." },
+      { id: "play", name: "Preview", icon: "play", tip: "Preview: plays 30 seconds from the drop.", pressed: false },
+      { id: "graph", name: "Find in graph", icon: "locate-fixed", tip: "Find in graph: centres the graph on " + nm + "." },
+      { id: "edit", name: "Edit key and energy…", icon: "pencil", tip: "Edit key and energy…: " + x.k + ", energy " + x.e + "." },
+      { id: "similar", name: "Find similar tracks", icon: "scan-search" }, { id: "target", name: "Add to target tracks", icon: "star" },
+      { id: "copy", name: "Copy artist and title", icon: "copy" }, { id: "tidal", name: "Send to TIDAL on the weekly run", icon: "upload", reason: "Connect TIDAL in Services first" },
+      { id: "remove", name: "Remove from the library…", danger: true }
+    ], { row: nm, id: id });
+  }
+  var views = null;
   function render() {
     document.getElementById("head").innerHTML = COLS.map(function (c) {
-      return '<th scope="col"' + (c.num ? ' class="num"' : "") + (c.sort ? " data-sortable" : "") + (st.sort === c.id ? ' aria-sort="' + st.dir + '"' : "") + ">" + (c.sort ? '<button type="button" data-sort="' + c.id + '">' + c.label + "</button>" : c.label) + "</th>";
+      return '<th scope="col"' + (c.id === "track" ? "" : ' data-part="' + c.id + '"') + (c.num ? ' class="num"' : "") + (c.sort ? " data-sortable" : "") + (st.sort === c.id ? ' aria-sort="' + st.dir + '"' : "") + ">" + (c.sort ? '<button type="button" data-sort="' + c.id + '">' + c.label + "</button>" : c.label) + "</th>";
     }).join("") + '<th scope="col" class="sn-data-table__actions"><span class="sn-sr">Actions</span></th>';
     var c = COLS.filter(function (x) { return x.id === st.sort; })[0], m = st.dir === "ascending" ? 1 : -1;
     var rows = T.slice().sort(function (p, q) { var a = c.sort(p), b = c.sort(q); if (a < b) return -m; if (a > b) return m; return (p.a + p.t) < (q.a + q.t) ? -1 : 1; });
     document.getElementById("body").innerHTML = rows.map(function (x) {
       return "<tr" + (x.check ? " data-flag" : "") + ">" + COLS.map(function (col) {
-        return col.id === "track" ? '<td class="sn-data-table__track">' + trackCell(x) + "</td>" : "<td" + (col.num ? ' class="num"' : "") + ' data-label="' + col.label + '">' + col.cell(x) + "</td>";
-      }).join("") + '<td class="sn-data-table__actions"><button class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" data-add="' + S.esc(x.a + " – " + x.t) + '" aria-label="Add ' + S.esc(x.a + " – " + x.t) + ' to set">' + S.icon("plus") + "</button></td></tr>";
+        return col.id === "track" ? '<td class="sn-data-table__track">' + trackCell(x) + "</td>" : "<td" + (col.num ? ' class="num"' : "") + ' data-part="' + col.id + '" data-label="' + col.label + '">' + col.cell(x) + "</td>";
+      }).join("") + '<td class="sn-data-table__actions">' + crateActions(x) + "</td></tr>";
     }).join("");
   }
   render();
+  views = S.decisionViews(document.getElementById("views"), { page: "library", scope: document.getElementById("dt"),
+    views: [{ id: "mix", label: "Mix the next track", hide: ["p", "r", "h", "last"] }, { id: "rotation", label: "Plan rotation", hide: ["b", "k"] }, { id: "dig", label: "Dig for new tracks", hide: ["e", "r"] }],
+    parts: COLS.filter(function (c) { return c.id !== "track"; }).map(function (c) { return { id: c.id, label: c.label, optional: !!c.optional }; }) });
+  S.suggestionTips(); S.rowMenus(function (act, it) { snSay(it.textContent.trim() + " chosen"); });
   document.getElementById("head").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-sort]"); if (!b) return; var id = b.dataset.sort;
     if (st.sort === id) st.dir = st.dir === "ascending" ? "descending" : "ascending"; else { st.sort = id; st.dir = "ascending"; }
-    render(); document.querySelector('[data-sort="' + id + '"]').focus(); snSay("Sorted by " + b.textContent + ", " + st.dir);
+    render(); views.refresh(); document.querySelector('[data-sort="' + id + '"]').focus(); snSay("Sorted by " + b.textContent + ", " + st.dir);
   });
-  document.getElementById("body").addEventListener("click", function (e) { var b = e.target.closest("[data-add]"); if (b) snToast("Added <q>" + S.esc(b.dataset.add) + "</q> to <q>Peak time Friday</q>", "circle-check", "Undo"); });
+  document.getElementById("body").addEventListener("click", function (e) { var b = e.target.closest('.sn-sugact__btn[data-act="add"]'); if (b) snToast("Added <q>" + S.esc(b.getAttribute("aria-label").replace(/^Add to set: /, "")) + "</q> to <q>Peak time Friday</q>", "circle-check", "Undo"); });
   snWire();
 })();
 </script>

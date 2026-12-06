@@ -11,10 +11,11 @@
       <nav class="sn-breadcrumbs" aria-label="Breadcrumb"><ol class="sn-breadcrumbs__list" id="crumbs"></ol></nav>
       <div id="ph"></div>
       <div class="sn-card sn-page-track__identity" role="group" aria-label="Key, tempo, energy and length" id="ident"></div>
+      <div id="views"></div>
     </div>
     <div class="sn-page__cols">
       <div class="sn-page-track__mainc">
-        <section class="sn-card">
+        <section class="sn-card" data-part="wave">
           <figure class="sn-chart-frame sn-waveform-strip" aria-labelledby="wf-t">
             <div class="sn-chart-frame__head"><div class="sn-chart-frame__titles"><h2 class="sn-title title-s" id="wf-t"><span class="sn-lead">Audio analysis:</span> Sections and energy</h2>
               <p class="sn-chart-frame__sub">Analysed 24 Oct 2026, 06:00 AEDT · beat grid at 130 BPM</p></div></div>
@@ -22,14 +23,14 @@
             <div class="sn-waveform-strip__scroll" id="wf"></div>
           </figure>
         </section>
-        <section class="sn-card">
+        <section class="sn-card" data-part="heard">
           <figure class="sn-chart-frame" aria-labelledby="h-t">
             <div class="sn-chart-frame__head"><div class="sn-chart-frame__titles"><h2 class="sn-title title-s" id="h-t"><span class="sn-lead">Heard on:</span> 4 sources</h2>
               <p class="sn-chart-frame__sub">Plays per week, 12 weeks to Sat 24 Oct · 31 plays in total</p></div></div>
             <div class="sn-tablebox"><table class="sn-table"><caption class="sn-sr">Plays per source, last 12 weeks</caption><thead><tr><th scope="col">Source</th><th scope="col">Plays, 12 weeks</th><th scope="col" class="num">Total</th><th scope="col" class="num">Last heard</th></tr></thead><tbody id="heard"></tbody></table></div>
           </figure>
         </section>
-        <section class="sn-page__section" aria-labelledby="ct-t">
+        <section class="sn-page__section" aria-labelledby="ct-t" data-part="conn">
           <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="ct-t"><span class="sn-lead">Plays well with:</span> Connected tracks</h2><span class="sn-section-heading__count">6 of 41</span>
             <div class="sn-section-heading__end"><a class="sn-link sn-m-graph" href="#graph">Open in the graph</a></div></div>
           <div class="sn-data-table sn-data-table--stack"><div class="sn-tablebox sn-data-table__box"><table class="sn-table">
@@ -37,23 +38,23 @@
             <thead><tr><th scope="col">Track</th><th scope="col">Link</th><th scope="col" class="num" aria-sort="descending">Weight</th><th scope="col">Key</th><th scope="col" class="num">BPM</th><th scope="col">Energy</th></tr></thead>
             <tbody id="conn"></tbody></table></div></div>
         </section>
-        <details class="sn-disclosure"><summary><span class="sn-disclosure__chev" id="chev"></span>Raw data<span class="sn-disclosure__hint">as stored, 3 sources</span></summary>
+        <details class="sn-disclosure" data-part="raw"><summary><span class="sn-disclosure__chev" id="chev"></span>Raw data<span class="sn-disclosure__hint">as stored, 3 sources</span></summary>
           <div class="sn-disclosure__body"><dl class="sn-key-value-grid" id="raw"></dl></div></details>
       </div>
       <aside class="sn-page-track__aside" aria-label="Key, identifiers and links">
-        <section class="sn-card sn-page__section sn-m-harmony" aria-labelledby="k-t">
+        <section class="sn-card sn-page__section sn-m-harmony" aria-labelledby="k-t" data-part="key">
           <h2 class="sn-title title-s" id="k-t"><span class="sn-lead">Key:</span> 8A, A minor</h2>
           <div class="sn-page-track__wheel"><div class="sn-camelot-wheel" id="wheel"></div><ul class="sn-page-track__keys" id="keys"></ul></div>
         </section>
-        <section class="sn-card sn-page__section" aria-labelledby="id-t">
+        <section class="sn-card sn-page__section" aria-labelledby="id-t" data-part="ids">
           <h2 class="sn-title title-s" id="id-t">Identifiers</h2>
           <dl class="sn-key-value-grid" id="ids"></dl>
         </section>
-        <section class="sn-card sn-page__section" aria-labelledby="s-t">
+        <section class="sn-card sn-page__section" aria-labelledby="s-t" data-part="sets">
           <h2 class="sn-title title-s" id="s-t"><span class="sn-lead">In sets:</span> 3</h2>
           <ul class="sn-page__list" id="sets"></ul>
         </section>
-        <section class="sn-card sn-page__section" aria-labelledby="l-t">
+        <section class="sn-card sn-page__section" aria-labelledby="l-t" data-part="links">
           <h2 class="sn-title title-s" id="l-t">Listen and buy</h2>
           <div class="sn-page-track__links" id="links"></div>
         </section>
@@ -113,7 +114,7 @@
       if (it.h) { if (open) h += "</div>"; n++; h += '<div role="group" aria-labelledby="' + id + "-h" + n + '"><div class="sn-overflow-menu__heading" id="' + id + "-h" + n + '" role="presentation">' + S.esc(it.h) + "</div>"; open = true; return; }
       if (it.sep) { if (open) { h += "</div>"; open = false; } h += '<div class="sn-overflow-menu__sep" role="separator"></div>'; return; }
       var rid = it.reason ? id + "-r" + (++n) : "";
-      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? "menuitemcheckbox" : "menuitem") + '"' +
+      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? (it.radio ? "menuitemradio" : "menuitemcheckbox") : "menuitem") + '"' +
         (it.checked != null ? ' aria-checked="' + it.checked + '"' : "") + (it.id ? ' data-id="' + it.id + '"' : "") + (it.reason ? ' aria-disabled="true" aria-describedby="' + rid + '"' : "") + ">" +
         (it.checked != null || it.icon ? S.icon(it.checked != null ? "check" : it.icon, { size: 16 }) : '<span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span>') + '<span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">' + S.esc(it.label) + "</span>" +
         (it.reason ? '<span class="sn-overflow-menu__reason" id="' + rid + '">' + S.esc(it.reason) + "</span>" : "") + "</span>" + (it.kbd ? "<kbd>" + S.esc(it.kbd) + "</kbd>" : "") + "</button>";
@@ -227,7 +228,8 @@
   /** AppHeader markup. o: {lead, title, stamp, conn:[state,text,sub], mode, menu} */
   function snHeader(o) {
     var st = o.stamp ? new Date(o.stamp) : null;
-    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" }]);
+    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Display preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" },
+      { h: "Motion" }, { id: "motion-system", label: "Follow this device’s setting", radio: true, checked: true }, { id: "motion-reduce", label: "Reduce motion", radio: true, checked: false }, { id: "motion-full", label: "Full motion", radio: true, checked: false }]);
     if (!o.menu || !o.menu.length) menu = menu.slice(1);
     return '<header class="sn-app-header"><div class="sn-app-header__bar">' +
       '<div class="sn-app-header__start"><button class="sn-btn sn-btn--quiet sn-btn--icon" type="button" data-opener aria-expanded="false" aria-controls="nav" aria-label="Open navigation">' + S.icon("menu") + "</button>" +
@@ -269,9 +271,12 @@
     document.getElementById("hdr").innerHTML = snHeader(o);
     document.getElementById("drw").innerHTML = snDrawerHtml("nav", o.current, o.counts || { sources: ["4", "imports to review"], pipeline: ["2", "scrapers paused after errors", "warn"] });
   }
+  var MOTION_SAY = { system: "Motion follows this device", reduce: "Reduce motion on", full: "Full motion on" };
+  function snMotionSync() { var m = S.prefs.get().motion || "system"; document.querySelectorAll('[data-id^="motion-"]').forEach(function (r) { r.setAttribute("aria-checked", r.getAttribute("data-id") === "motion-" + m ? "true" : "false"); }); }
   function snWire(onMenu) {
+    snMotionSync();
     document.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
-      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
+      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { var mid = it.getAttribute("data-id") || ""; if (mid.indexOf("motion-") === 0) { var m = mid.slice(7); S.prefs.setMotion(m); snMotionSync(); snSay(MOTION_SAY[m]); return; } if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
     });
     document.querySelectorAll('.sn-segmented-control[role="radiogroup"]').forEach(function (g) { if (!g._wired) { g._wired = 1; snSeg(g, function (v, r) { snSay(r.textContent.trim() + " selected"); }); } });
     var openers = Array.prototype.slice.call(document.querySelectorAll("[data-opener]"));
@@ -382,6 +387,9 @@
 
   document.getElementById("sets").innerHTML = [["Peak time Friday", "slot 6 of 14"], ["Garage journey", "slot 11 of 24"], ["Closing at Revolver", "slot 3 of 15"]].map(function (r) { return '<li class="sn-page__item"><a class="sn-link sn-m-sets" href="#sets">' + r[0] + '</a><span class="sn-page__item-meta">' + r[1] + "</span></li>"; }).join("");
   document.getElementById("links").innerHTML = ["TIDAL", "Spotify", "Beatport", "Deezer", "1001tracklists", "MixesDB"].map(function (l) { return '<a class="sn-link sn-link--ext" href="#" target="_blank" rel="noopener">' + l + '<span class="sn-sr">, opens in a new tab</span></a>'; }).join("");
+  S.decisionViews(document.getElementById("views"), { page: "track", scope: document.getElementById("main"), choose: "Choose sections",
+    views: [{ id: "mix", label: "Mix this track", hide: ["heard", "ids", "raw"] }, { id: "rotation", label: "Plan its rotation", hide: ["wave", "conn", "key", "raw"] }, { id: "fix", label: "Fix its data", hide: ["wave", "conn", "sets", "links"] }],
+    parts: [{ id: "wave", label: "Audio analysis" }, { id: "heard", label: "Heard on" }, { id: "conn", label: "Connected tracks" }, { id: "key", label: "Key" }, { id: "sets", label: "In sets" }, { id: "links", label: "Listen and buy" }, { id: "ids", label: "Identifiers", optional: true }, { id: "raw", label: "Raw data", optional: true }] });
   snWire();
 })();
 </script>

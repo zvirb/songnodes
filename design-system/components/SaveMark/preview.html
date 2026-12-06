@@ -1,0 +1,102 @@
+<!-- @dsCard group="Feedback" height=860 subtitle="Energy, rotation and a set note show the new value at once; the mark says Saving, Waiting to be sent, Saved or Not saved: put back, against a server that is fast, slow, offline or refuses; a TIDAL write waits for its answer" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SaveMark — preview</title></head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-row" role="group" aria-label="How the server answers">
+    <button class="sn-btn sn-btn--sm" type="button" data-mode="fast" aria-pressed="true">Answers in 0.3 s</button>
+    <button class="sn-btn sn-btn--sm" type="button" data-mode="slow" aria-pressed="false">Answers in 3 s</button>
+    <button class="sn-btn sn-btn--sm" type="button" data-mode="refuse" aria-pressed="false">Refuses</button>
+    <button class="sn-btn sn-btn--sm" type="button" data-mode="away" aria-pressed="false">Offline</button>
+    <span class="sn-connection-status" data-state="live" role="status" id="conn">Live</span>
+  </div>
+
+  <section class="sn-stack" aria-labelledby="v1">
+    <div class="sn-preview__label" id="v1">Optimistic · change an energy or a tick</div>
+    <div class="sn-tablebox">
+      <table class="sn-table">
+        <thead><tr><th scope="col">Track</th><th scope="col">Energy</th><th scope="col">Rotation</th><th scope="col" class="num">On the server</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="sn-row">Average energy <b id="avg"></b> <span class="sn-tag" id="unsaved" hidden>Includes unsaved changes</span></p>
+    <div class="sn-field">
+      <label for="note">Set note for Peak time Friday</label>
+      <input class="sn-input" id="note" type="text" value="Open with the long intro">
+    </div>
+  </section>
+
+  <section class="sn-stack" aria-labelledby="v2">
+    <div class="sn-preview__label" id="v2">Never optimistic · a write to TIDAL waits for the answer</div>
+    <div class="sn-row">
+      <span class="sn-m-services"><button class="sn-btn sn-btn--mod" type="button" id="tidal">Send to TIDAL</button></span>
+      <span class="sn-pill sn-status-pill" data-status="idle" id="tidalState" role="status">Not sent</span>
+    </div>
+    <p class="sn-inline-message" data-status="warn" role="alert" id="tidalMsg" hidden></p>
+  </section>
+
+  <section class="sn-stack" aria-labelledby="v3">
+    <div class="sn-preview__label" id="v3">The four marks</div>
+    <div class="sn-row">
+      <span class="sn-save-mark" data-state="saving"><span class="sn-save-mark__words">Saving · try 2 of 5</span></span>
+      <span class="sn-save-mark" data-state="waiting" id="m-wait"><span class="sn-save-mark__words">Waiting to be sent · since 22:14</span></span>
+      <span class="sn-save-mark" data-state="saved" id="m-saved"><span class="sn-save-mark__words">Saved</span></span>
+    </div>
+    <div><span class="sn-save-mark" data-state="back" id="m-back"><span class="sn-save-mark__words">Not saved: put back to 6. You entered 8</span><span class="sn-save-mark__acts"><button class="sn-btn sn-btn--sm" type="button" id="m-try">Try again</button><button class="sn-btn sn-btn--sm sn-btn--quiet" type="button">Discard</button></span></span></div>
+  </section>
+  <p class="sn-lc-say sn-sr" aria-live="polite"></p>
+</div>
+<script>
+  (function () {
+    var S = window.SongNodes, R = S.resp, I = S.icon, mode = "fast";
+    function $(id) { return document.getElementById(id); }
+    try { localStorage.removeItem("sn-outbox:ds-preview-savemark"); } catch (e) { /* storage refused: the preview starts empty anyway */ }
+    $("m-wait").insertAdjacentHTML("afterbegin", I("clock", { size: 16 })); $("m-saved").insertAdjacentHTML("afterbegin", I("check", { size: 16 }));
+    $("m-back").insertAdjacentHTML("afterbegin", I("triangle-alert", { size: 16 })); $("m-try").insertAdjacentHTML("afterbegin", I("refresh-cw", { size: 16 }));
+    var tracks = [{ id: "t1", name: "Bicep – Glue", e: 6, rot: true }, { id: "t2", name: "Overmono – So U Kno", e: 7, rot: false }, { id: "t3", name: "Interplanetary Criminal – Slow Burner", e: 8, rot: true }], shown = {}, note = { v: "Open with the long intro" };
+    function tr(k) { return tracks.filter(function (t) { return t.id === k; })[0]; }
+    function draw() {
+      var sum = 0, un = false;
+      tracks.forEach(function (t) { sum += shown[t.id]; if (shown[t.id] !== t.e) un = true; document.querySelector("#r-" + t.id + " .srv").textContent = t.e + (t.rot ? " · in rotation" : ""); });
+      $("avg").textContent = (sum / tracks.length).toFixed(1); $("unsaved").hidden = !un;
+    }
+    tracks.forEach(function (t) {
+      var row = document.createElement("tr"); row.id = "r-" + t.id;
+      row.innerHTML = "<td>" + S.esc(t.name) + '</td><td><input class="sn-input" type="number" inputmode="numeric" min="1" max="10" aria-label="Energy for ' + S.esc(t.name) + '" value="' + t.e + '" style="width:calc(var(--space-16) + var(--space-4))"></td><td><label class="sn-check"><input type="checkbox"' + (t.rot ? " checked" : "") + '> In rotation</label></td><td class="num srv"></td>';
+      $("rows").appendChild(row); shown[t.id] = t.e;
+      row.querySelector("input[type=number]").addEventListener("change", function (ev) { var v = Math.max(1, Math.min(10, +ev.target.value || shown[t.id])); R.edit({ kind: "energy", key: t.id, what: "Energy for " + t.name, from: shown[t.id], to: v }); });
+      row.querySelector("input[type=checkbox]").addEventListener("change", function (ev) { var c = ev.target.checked; R.edit({ kind: "rot", key: t.id, what: "Rotation for " + t.name, from: !c, to: c, fromText: c ? "not in rotation" : "in rotation", toText: c ? "in rotation" : "not in rotation" }); });
+    });
+    function server(apply) { return function (item) { var m = mode; return new Promise(function (res, rej) {
+      if (m === "away") { rej({ offline: true }); return; }
+      setTimeout(function () { if (m === "refuse") { rej({ refused: true, reason: "the set is locked on Phone" }); return; } apply(item); draw(); res(); }, m === "slow" ? 3000 : 300); }); }; }
+    R.kind("energy", { send: server(function (i) { tr(i.key).e = i.to; }), show: function (i, v) { shown[i.key] = v; document.querySelector("#r-" + i.key + " input[type=number]").value = v; draw(); }, find: function (i) { return document.querySelector("#r-" + i.key + " input[type=number]"); } });
+    R.kind("rot", { send: server(function (i) { tr(i.key).rot = i.to; }), show: function (i, v) { document.querySelector("#r-" + i.key + " input[type=checkbox]").checked = v; }, find: function (i) { return document.querySelector("#r-" + i.key + " .sn-check"); } });
+    R.kind("note", { send: server(function (i) { note.v = i.to; }), show: function (i, v) { $("note").value = v; }, find: function () { return $("note"); } });
+    $("note").addEventListener("change", function (ev) { var was = note.shown == null ? note.v : note.shown; note.shown = ev.target.value; R.edit({ kind: "note", key: "set-1", what: "Set note for Peak time Friday", from: was, to: ev.target.value, fromText: "“" + was + "”", toText: "“" + ev.target.value + "”" }); });
+    document.querySelectorAll("[data-mode]").forEach(function (b) { b.addEventListener("click", function () {
+      mode = b.getAttribute("data-mode"); document.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      var c = $("conn"); c.setAttribute("data-state", mode === "away" ? "offline" : "live"); c.firstChild.textContent = mode === "away" ? "Offline " : "Live ";
+      if (mode !== "away") R.outbox.flush();
+    }); });
+    /* never optimistic: the button is busy and the pill changes only when TIDAL has answered */
+    $("tidal").addEventListener("click", function () {
+      var b = this, m = mode; if (b.getAttribute("aria-busy") === "true") return;
+      b.setAttribute("aria-busy", "true"); b.innerHTML = '<span class="sn-spinner" aria-hidden="true"></span>Sending to TIDAL…'; $("tidalMsg").hidden = true;
+      setTimeout(function () {
+        b.removeAttribute("aria-busy"); b.textContent = "Send to TIDAL";
+        if (m === "fast" || m === "slow") { $("tidalState").setAttribute("data-status", "ok"); $("tidalState").textContent = "Sent to TIDAL 12 Nov"; }
+        else { $("tidalMsg").hidden = false; $("tidalMsg").textContent = m === "away" ? "Not sent: this device is offline. The TIDAL playlist is unchanged." : "Not sent: TIDAL refused the playlist. The TIDAL playlist is unchanged."; }
+      }, m === "slow" ? 3000 : 600);
+    });
+    R.outbox.init({ page: "ds-preview-savemark", mount: $("conn") }); draw();
+    /* show two live states in the still preview: one change refused, one waiting offline */
+    if (!/[?&]plain\b/.test(location.search)) {
+      mode = "refuse"; var a = document.querySelector("#r-t1 input[type=number]"); a.value = 8; a.dispatchEvent(new Event("change"));
+      setTimeout(function () { mode = "away"; var c = document.querySelector("#r-t2 input[type=checkbox]"); c.checked = true; c.dispatchEvent(new Event("change")); setTimeout(function () { mode = "fast"; }, 50); }, 400);
+    }
+  })();
+</script>
+</body>
+</html>

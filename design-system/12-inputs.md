@@ -1,166 +1,203 @@
 # Inputs and actions
 
-Every control says what it does, shows its state without colour alone, and can be reached and operated by keyboard. Native elements first (`button`, `input`, `select`, `a`); ARIA only to fill gaps.
+Rules for buttons, toggles, filters, form fields, sliders, files, copy, modal surfaces and saving.
 
-## Component index
+## Choosing a toggle
+
+- **INP-027** To show rows matching one of several values, a FilterChip group with aria-pressed shall be used. *Review: Pass if multi-value filters are FilterChip groups.*
+- **INP-028** To include rows matching a condition, a Checkbox shall be used. *Review: Pass if condition filters are checkboxes.*
+- **INP-029** For a setting that applies at once, a Switch with role="switch" shall be used.
+- **INP-030** A SegmentedControl shall be used to pick one mode or view of the same content, and no tab or segment shall change what the page is about. *Review: Pass if mode pickers are SegmentedControl.*
+- **INP-031** To pick one of more than four options, a SelectField shall be used.
+- **INP-032** To agree or confirm in a form, a Checkbox shall be used. *Review: Pass if form agreements are checkboxes.*
+- **INP-033** A Switch shall not be used inside a form that has a Save button.
+- **INP-034** A Checkbox shall not be used for a setting that applies instantly outside a filter. *Review: Fail if a checkbox outside a filter triggers an immediate save.*
+
+## Form fields
+
+- **INP-053** Form labels shall sit above the field in .sn-field > label, always visible, in sentence case with no colon.
+- **INP-054** Placeholders shall show only an example format and never the label.
+- **INP-055** Optional fields shall be marked "(optional)" in the label (sn-text-field__optional), required fields shall not be marked, and asterisks shall not be used. *Review: Optional fields carry "(optional)" in the label; required fields carry no marker; no label uses an asterisk.*
+- **INP-057** Field help shall be an InfoTip after the label; .sn-field__help, linked to the input with aria-describedby, shall hold only a value the field reports back.
+- **INP-058** Validation shall run on blur and on submit and not on every keystroke.
+- **INP-059** A field error shall clear as soon as the value becomes valid.
+- **INP-060** Field errors shall be in .sn-field__error with a ✕ glyph and text.
+- **INP-061** Field errors shall say what is wrong and how to fix it and shall not say "Invalid input" or use exclamation marks. *Review: Pass if the message states the problem and the correction.*
+- **INP-063** Forms with more than five fields shall show an error summary InlineMessage (bad) at the top on submit.
+- **INP-064** The error summary shall list each error as a link to its field and receive focus.
+- **INP-065** Field width shall match the expected value: 6ch for BPM, 8ch for set length and full width for set name. *Review: Pass if BPM fields are 6ch and set length 8ch, and the set name full width.*
+- **INP-066** NumberField shall be a text input with inputmode numeric or decimal and role="spinbutton", never type="number".
+- **INP-067** NumberField shall place its unit outside the input, and the unit shall be part of the field's accessible name via aria-labelledby.
+- **INP-069** NumberField shall accept both "124.0" and "124".
+- **INP-071** DateField shall take a date as three short boxes in en-AU order (day, month, year), with the native date input allowed only in dense desktop forms.
+- **INP-072** DateField shall open a picker from a calendar icon.
+- **INP-073** SelectField shall use a native select (.sn-select) for up to about 15 options and a searchable list above that.
+- **INP-074** SelectField options shall be in a meaningful order and not alphabetical by default. *Review: Pass if order follows meaning such as energy shape.*
+- **INP-075** Checkbox shall use .sn-checkbox and the whole label shall be clickable.
+- **INP-076** Checkbox groups shall be wrapped in fieldset with legend.
+- **INP-248** A field's input shall include its InfoTip tip id in `aria-describedby`, whether or not the tip is open.
+
+## Copy to clipboard
+
+- **INP-100** CopyButton shall use the copy icon with the label "Copy tracklist" or an icon-only variant such as "Copy Spotify ID".
+
+## Modal surfaces
+
+| Surface | Layer / tokens |
+|---|---|
+| `Dialog` | `z-dialog`, `radius-sheet`, title `title-m` |
+| `ConfirmDialog` | confirm `--danger`, Cancel focused first |
+| `SideSheet` | right, `z-drawer`, URL `?track=` |
+| `Popover` / `OverflowMenu` / `ContextMenu` | `z-popover` |
+| `MediaViewer` | `z-dialog` |
+| `Tooltip` | `z-tooltip` |
+| `Toast` | `z-toast`, 4 s, or 8 s with an action; timer pauses on hover or focus |
+
+- **INP-105** A Dialog shall be modal with focus trapped, Escape to cancel, its title in title-s, radius-sheet and z-dialog.
+- **INP-107** A SideSheet shall open at the right on z-drawer, non-modal beside the content from 768px, and below 768px a modal bottom sheet at most 85% high with a grab handle and scrim; the URL shall carry ?track= for a track.
+- **INP-108** Popover, OverflowMenu and ContextMenu shall use z-popover, light dismiss, arrow-key navigation and return focus.
+- **INP-109** MediaViewer shall use z-dialog, full screen, arrows, Escape and a counter such as "3 of 12".
+- **INP-110** Tooltip shall use z-tooltip, open on hover and focus, and never hold actions; the only link allowed in a tooltip shall be the one source link that may end a flag's tip.
+- **INP-111** SongNodes shall have one toast system, Toast, which shall use z-toast and hold at most one action such as "Undo"; useToast or sonner shall not both be present.
+- **INP-112** Dialogs shall never be stacked and a dialog may open a Popover but not another Dialog; two SideSheets shall not be stacked, and a second shall replace the content of the first.
+
+## Saving
+
+- **INP-114** Set drafts shall autosave locally on every change, offline included, debounced 1 s, to sn-set-draft-<id>.
+- **INP-115** Draft autosave shall show a status such as "Draft saved on this device 21:30" in fg-3.
+- **INP-116** A saved draft shall be restored on reload with a Banner "Restored your unsaved draft from HH:MM. Discard draft".
+- **INP-117** Shared sets, target tracks and attribution fixes shall use an explicit save Button ("Save set" for sets, a secondary beside the primary "Build set" on SetBuilderPage).
+- **INP-118** Explicit saves shall show a StatusPill going saving then saved.
+- **INP-119** Unsaved changes shall mark the title with "· Unsaved"; the browser shall be asked to confirm leaving only while a change could not be kept on the device.
+- **INP-120** Preferences (theme, density, text size, reduce motion) shall apply and persist immediately on choice, each change announced in a status message (e.g. "Theme set to Light"), with no save button.
+- **INP-121** Settings touching other services shall save explicitly per section, test the connection and show ServiceStatus.
+- **INP-122** Review queue decisions shall save at once and offer "Undo" in a Toast.
+- **INP-123** Autosave and a Save button shall not be mixed on one surface.
+- **INP-124** Ctrl/Cmd+S shall trigger the explicit save where one exists and do nothing elsewhere, with no browser save dialog.
+
+## Input components
 
 | Component | Purpose |
 |---|---|
 | `Button` | Do something now (`.sn-btn` + variants) |
-| `TextLink` | Go somewhere (`.sn-link`, destination module colour, always underlined) |
-| `CopyButton` | Copy a value (ID, tracklist, link) and confirm in place |
-| `FilterChip` | Toggle one filter value on or off (`.sn-chip[aria-pressed]`); the preset variant applies a saved filter view |
-| `SearchField` | Free-text search with clear button |
-| `AutocompleteSearchField` | Search with completions: recent searches, then artists, titles, tags or tracks to choose with the arrow keys |
-| `FilterRail` | The column of filters beside a table (`rail-w`) |
+| `TextLink` | Go somewhere (`.sn-link`) |
+| `CopyButton` | Copy a value and confirm in place |
+| `FilterChip` | Toggle one filter value (`.sn-chip[aria-pressed]`); preset variant applies a saved filter view |
+| `SearchField` / `AutocompleteSearchField` | Free-text search / search with completions |
+| `FilterRail` | Column of filters beside a table (`rail-w`) |
 | `TextField`, `NumberField`, `SelectField`, `DateField`, `SecretField` | Single values |
-| `DateRange` | Pick a from–to span on a two-month calendar popover (export, print, filter); typed dates stay in `DateField` |
-| `Checkbox` | Include/exclude a condition; form agreement |
-| `Switch` | A setting that takes effect immediately |
-| `RangeSlider` | One value or a range on a bounded scale (BPM 122–128, energy 5–8, minimum strength), always with typed number boxes |
-| `SliderGroup` | Two to six related weights set together, each with its share of the whole (genre mix) |
-| `OrderList` | A short fixed list whose order is the setting, moved by handle or by Move up and Move down |
-| `ChipInput` | Many free values (tags, search terms) |
-| `KeyPicker` | Pick Camelot keys on a mini wheel or grid |
-| `FileDrop` | Drop or choose a file to import |
-| `PhotoCapture` | Take or choose a photo (flyer, setlist photo) |
-| `TracklistPaste` | Paste a tracklist as text, preview the parse, import |
+| `DateRange` | From–to span on a two-month calendar popover |
+| `Checkbox` / `Switch` | Include a condition / setting that applies at once |
+| `RangeSlider` / `SliderGroup` / `OrderList` | Bounded value or span / two to six weights / ordered short list |
+| `ChipInput`, `KeyPicker`, `FileDrop`, `PhotoCapture`, `TracklistPaste` | Many values, Camelot keys, file import, photo, pasted tracklist |
 
-## Buttons
+## Button variants
 
-| Variant | Class | Use | Limit |
-|---|---|---|---|
-| Primary | `.sn-btn--primary` | The single main action of the view: "Build set", "Save set", "Import 24 tracks" | One per view (dialog counts as its own view). One exception: the `DateRange` outcome button is always primary, inside its popover or sheet (DR-044) |
-| Default | `.sn-btn` | Other actions: "Try another take", "Copy tracklist" | Up to two beside the primary |
-| Module | `.sn-btn--mod` in `.sn-m-<key>` | "Open in Set builder": go to or act in that module | Inside tonal cards and launcher areas |
-| Quiet | `.sn-btn--quiet` | Toolbar and row actions, "Cancel" | Any |
-| Danger | `.sn-btn--danger` | The confirm button of a destructive `ConfirmDialog` only | One |
-| Danger quiet | `.sn-btn--danger-quiet` | "Delete set" in a settings or detail page | One per section |
-
-- Sizes: `--sm` 32px (tables, dense toolbars), default 40px, `--lg` 48px (empty states, booth, touch-first). Coarse pointers get at least `touch-min`.
-- Labels: verb first, sentence case, name the object: "Save set", "Send to TIDAL", "Approve match". Not "OK", "Submit", "Yes".
-- Icon + label: icon before the label, 18px, `aria-hidden`. Icons never replace words on primary or destructive actions.
-- Icon-only (`.sn-btn--icon`): only for universal actions (close `x`, overflow `ellipsis`, drawer `menu`, move `arrow-up`/`arrow-down`, lock `lock`) and only with `aria-label` naming action and object ("Move Bicep – Glue up") plus a `Tooltip` with the same text and shortcut.
-- Loading: set `aria-busy="true"`, swap the icon for `.sn-spinner`, keep the label ("Building set…"), keep the width. Disable repeat clicks, not the whole form.
-- Disabled: prefer enabled + explanation. If disabled, use `aria-disabled="true"` (stays focusable) and a `Tooltip` saying why: "Add a key to every track to build a set".
-
-## Choosing a toggle
-
-| Need | Use | Example |
+| Variant | Class | Limit |
 |---|---|---|
-| Show rows matching one of several values | `FilterChip` group (`aria-pressed`) | Pillar: House, Techno, UK garage |
-| Include rows matching a condition | `Checkbox` | "Has key and BPM", "Needs an energy check", "Played on 2+ shows" |
-| Turn a setting on that applies at once | `Switch` (`role="switch"`) | "Show edge labels", "Live updates" |
-| Pick one mode or view of the same content | `SegmentedControl` | Play / Plan, Table / Grid |
-| Pick one of many (more than 4) | `SelectField` | Set shape: Journey (two peaks) … Steady groove |
-| Agree or confirm in a form | `Checkbox` | "Also remove from TIDAL playlist" |
+| Primary | `.sn-btn--primary` | One per view |
+| Default | `.sn-btn` | Up to two beside the primary |
+| Module | `.sn-btn--mod` in `.sn-m-<key>` | Tonal cards and launcher areas |
+| Quiet | `.sn-btn--quiet` | Any |
+| Danger | `.sn-btn--danger` | One, in a destructive `ConfirmDialog` |
+| Danger quiet | `.sn-btn--danger-quiet` | One per section |
+| Sizes | `--sm` 32px, default 40px, `--lg` 48px | |
 
-Never use a `Switch` inside a form that has a Save button; never use a `Checkbox` for something that applies instantly outside a filter.
+## Slider, number and order controls
 
-## Sliders, number fields and ordered lists
-
-Added in 1.13.0, imported from BeanAlliance's `Slider`, `Stepper` and `OrderList` (v4.21 to v5.7) and fitted to SongNodes.
-
-| Need | Use | Example |
-|---|---|---|
-| One exact number, typed or nudged | `NumberField` | Target BPM 128, set length 90 min |
-| One value where its place in a bounded range matters | `RangeSlider`, single thumb, with its number box | Minimum connection strength |
-| A span between two values on a bounded scale | `RangeSlider`, two thumbs, with two number boxes | BPM 122–128, energy 5–8 |
-| Related weights judged against each other | `SliderGroup` (relative) | House, Techno, UK garage mix |
-| Parts of a fixed whole | `SliderGroup` with `data-total` (linked) | Warm-up, peak and close minutes inside 90 min |
-| A choice among a few named values | `SegmentedControl` | Play / Plan |
-| A short fixed list in priority order | `OrderList` | Which signal the next-track suggestion weighs first |
-
-- **A slider never stands alone.** Every slider is paired on the page with a typed value of the same range and step; moving one sets the other at once (WCAG 2.5.7, DR-063).
-- **One drawn slider.** Never `input[type=range]`: the system draws its own so it reads the same in every browser and all three themes. In Booth the unfilled track keeps its 1px `line-strong` edge so it holds 3:1.
-- **Typed values are kept.** A `NumberField` value typed off its step or outside its bounds stays as typed, with an error that says how to fix it; nothing is changed silently.
-- **Relative weights by default.** Genre-mix weights need not add up to anything (DR-062); each row shows its share. Use a linked group only for parts of a fixed whole, and never save one that does not sum.
-- **Ordered lists have two ways to move.** The handle (drag, or Space, arrows, Enter) and the Move up and Move down buttons; never a select per row. A move follows the surface's saving rule (below) and the list has no Save of its own.
-- **One announcement per change.** A committed change to a slider group or an order list is read once through the page's polite live region (`SongNodes.announce`); a keyboard step on a slider is read by the slider itself and not twice; a drag is not read tick by tick.
-- **No hand-built steppers.** No icon-only minus or plus button beside a number input outside `NumberField` (`INP-STEPPER`).
-
-## Filter and search bars
-
-- Filters apply live as they change. No "Apply" button (except on phones, where the filter sheet has "Show 214 tracks").
-- The result count updates with every change and is announced politely (`aria-live="polite"`): "214 of 1,284 tracks".
-- Show "Clear filters" (quiet button) whenever any filter differs from the default; it resets filters, not search text, sort or selection.
-- Active filters on phones and tablets appear as removable chips above the table.
-- Filters persist per person (local storage key `sn-filters-<page>`) and in the URL (see Navigation). A shared URL wins over the stored filters.
-- `SearchField`: `search` icon, placeholder names what is searched ("Search tracks, artists, labels"), `x` clear button when not empty, debounce 150 ms, Escape clears. Never put an emoji in a placeholder (the current magnifier-emoji placeholder "Search tracks, artists, BPM, key..." in `DJInterface.tsx`).
-- `FilterRail` order in the music library: Search, Pillar, Energy tier, Rotation, Heard on, Tags, then the condition checkboxes. The rail stays visible from 1024px up; below 1024px it becomes a "Filters (n)" button (icon `list-filter`, count in the label) opening a side sheet.
-- Energy tier chips carry a mini 3-segment bar of the tier's range instead of a single swatch: Low `energy-1` `energy-3` `energy-4`, Building `energy-5` `energy-6` `energy-7`, High `energy-8` `energy-9` `energy-10`. The label ("Low 1–4") carries the meaning; the bar is decoration (`aria-hidden`).
-- Rotation chip counts come from the weekly run: High rotation and Vault are worked out by the weekly run from the library's own play data. Never write a threshold into a chip label or help text.
-
-## Form fields
-
-- Labels above the field (`.sn-field > label`), always visible, sentence case, no colon. Placeholders show an example format only ("e.g. 92"), never the label.
-- Mark the minority: if most fields are required, mark optional ones "(optional)" after the label; never use asterisks alone.
-- **A field's help is an `InfoTip` after its label, however short** (1.6.0, imported from BeanAlliance v4.19.1): its words move verbatim into the tooltip, and the input points `aria-describedby` at the tip so the help is still read with the field. No guidance text stays under a field. `.sn-field__help` is deprecated for guidance (removed in 2.0.0) and remains only for a value the field reports back. A disabled field's reason (`sn-text-field__reason`) and an error stay as visible text: they report a state, they do not explain.
-- Validate on blur and on submit, not on every keystroke. Clear an error as soon as the value becomes valid.
-- Errors in `.sn-field__error` (✕ glyph + text) say what is wrong and how to fix it: "Enter a length between 30 and 360 minutes". Set `aria-invalid="true"`.
-- Forms with more than five fields show an error summary `InlineMessage` (bad) at the top on submit, listing each error as a link to its field, and move focus to it.
-- Field width matches the expected value (BPM 6ch, set length 8ch, set name full width).
-
-| Field | Rules |
+| Need | Use |
 |---|---|
-| `NumberField` | `inputmode="numeric"` or `"decimal"`, unit outside the input ("min", "BPM"), steppers `minus`/`plus` optional, arrow keys step, Shift+arrow ×10, Page Up and Page Down the big step. Accept "124.0" and "124". Min, max and step come from the page; a value typed off the step keeps what was typed and shows how to fix it. An equivalent line ("= 1 h 30 min") may follow the range line. |
-| `DateField` | Shows "24 Oct 2026"; accepts typed "24/10/2026" (en-AU day first) and ISO; the range variant's `calendar` icon button ("Pick the dates on the calendar") opens `DateRange`; weeks start Monday. |
-| `SelectField` | Native `select` (`.sn-select`) up to ~15 options; above that, a searchable list. Options in a meaningful order (set shapes by energy shape, not alphabetical). |
-| `Checkbox` | `.sn-check`; the whole label is clickable; groups wrapped in `fieldset` + `legend`. |
-| `SecretField` | For API keys and tokens: masked by default, `eye`/`eye-off` reveal toggle (`aria-pressed`), `CopyButton`, shows only the last four characters after saving ("•••• 3f9a"). Never prefill a secret into the DOM after save. |
-| `ChipInput` | Enter or comma adds; Backspace on empty removes the last; paste of a list splits on commas and new lines. |
-| `RangeSlider` | One or two thumbs with visible values, each also typeable; `aria-valuetext` "122 to 128 BPM"; track edge `line-strong`; paired number boxes of the same range and step. |
-| `SliderGroup` | Two to six rows of label, single-thumb slider and number box; relative weights show each share, `data-total` keeps the sum and shows the total with ● or ✕. |
-| `OrderList` | Two to six rows: handle, rank, words, Move up, Move down. Rank drawn, keys stored. |
-| `KeyPicker` | Selected keys use `KeyBadge`; the wheel is optional, a 12×2 grid is the accessible default. |
+| One exact number | `NumberField` |
+| One bounded value | `RangeSlider` single thumb + number box |
+| A span on a bounded scale | `RangeSlider` two thumbs + two number boxes |
+| Related weights | `SliderGroup` (relative) |
+| Parts of a fixed whole | `SliderGroup[data-total]` (linked) |
+| A few named values | `SegmentedControl` |
+| A short list in priority order | `OrderList` |
 
-## Date ranges
+## Principles
 
-Added in 1.3.0, ported from the BeanAlliance `DateRange` (v4.17.3) and fitted to SongNodes.
+- **INP-001** Every control shall say what it does. *Review: Pass if each control has a visible or accessible name describing its action.*
+- **INP-002** Every control shall show its state without relying on colour alone. *Review: Pass if each state differs by more than colour.*
+- **INP-003** Every control shall be reachable and operable by keyboard.
+- **INP-004** Native elements (button, input, select, a) shall be used first and ARIA only to fill gaps.
 
-- Typing is always possible; the calendar is the second way in. A span in a form or filter is a `DateField` range with its calendar button; a span behind an export or print is `DateRange` opened from that button, with the outcome named for what it does ("Download CSV", "Print").
-- Picking: the first pick is From, the second To; picking before From swaps them. A preset sets both and leaves the popover open; typing or picking a day unpresses it. The popover stays open until the outcome button (DR-045), whose button is always the filled primary inside the popover or sheet (DR-044).
-- Presets in order: Last 7 days · Last 30 days · This year, then the page's own spans. Pages that work by week may add Last week · This week · Next week (Monday–Sunday, Melbourne dates), in the popover only (DR-046). No limit on future days: a span may run past today or the last data (DR-049).
-- Selection is `brand-soft` with `brand`-edged ends, never a solid fill; today is amber `now` plus the word. Weekends are not greyed (club nights are weekends). Day marks are a code, an underline and a name, never a status colour; a day with two coded marks shows both codes stacked (DR-047). Below 480px the popover is a bottom sheet (DR-048).
-- The range in words comes from `SongNodes.format.range` ("Mon 9 – Fri 13 Nov 2026 · 5 days"); date-only values never pass through a time zone; today is `SongNodes.calendar.today()` (Melbourne).
-- Keys follow the WAI-ARIA date picker grid: arrows, Page Up / Page Down (Shift for a year), Home / End, Enter or Space, Escape returns focus to the opener.
+## Buttons and links
 
-## Files, photos and pasted tracklists
+- **INP-006** FilterChip shall be .sn-chip and toggle one filter value using aria-pressed.
+- **INP-008** At most two default Buttons (.sn-btn) shall be visible beside the primary action, in PageHeader and in any other action group, and the rest shall go in an OverflowMenu.
+- **INP-009** The module Button (.sn-btn--mod) shall mean going to or acting in that module, shall be used in .sn-m-<key> only inside tonal cards, launcher areas and a not-connected EmptyState, and shall use --m-on text.
+- **INP-010** The quiet Button (.sn-btn--quiet) shall be used for toolbar actions and "Cancel" in dialogs; row actions shall follow RowActions. *Review: Pass if toolbar, row and Cancel buttons are quiet.*
+- **INP-011** The danger Button (.sn-btn--danger) shall be used only on the confirm step of a destructive action (the confirm button of a destructive ConfirmDialog or the action button of an in-row ask), one per dialog or ask.
+- **INP-012** The danger-quiet Button (.sn-btn--danger-quiet) shall be used for "Delete set" in settings or detail pages, one per section.
+- **INP-013** Button sizes shall be --sm 32px for tables and dense toolbars, default 40px, and --lg 48px for empty states, booth and touch-first.
+- **INP-015** Button and action labels shall begin with a verb, name the object, use sentence case and be 1 to 3 words. *Review: Pass if labels match verb + object form such as "Save set".*
+- **INP-016** Button labels shall not be "OK", "Submit", "Yes" or "Click here".
+- **INP-017** A Button icon shall precede the label, be 18px and be aria-hidden.
+- **INP-018** Icons shall not replace words on primary or destructive actions.
+- **INP-019** Icon-only Buttons (.sn-btn--icon) shall be used only for close, more actions, drawer menu, move up and move down, lock, remove, copy and the icon-only controls a component card specifies (add to set plus, reveal, calendar pick, graph zoom, fit and reset, suggestion actions).
+- **INP-025** A control shall stay enabled with an explanation of what it needs, in preference to being disabled. *Review: Pass if blocked actions explain why rather than disappearing.*
+- **INP-026** A Button that is unavailable and must say why shall use aria-disabled="true", stay focusable and give its reason through aria-describedby or a Tooltip; the disabled attribute shall be used only where no reason needs to be reached.
 
-- `FileDrop`: a dashed `line-strong` box with "Drop a JSON or CSV file, or choose a file", accepted types and size limit stated ("Target tracks JSON, up to 5 MB"). Keyboard: the "Choose a file" button is the control; the drop zone is a convenience.
-- After choosing: show the file name, size and a parsed preview ("42 target tracks found, 3 already in the list") before anything is written. The import button names the count: "Import 39 tracks".
-- `PhotoCapture`: "Take photo" (`camera`) on devices with a camera, "Choose photo" always. Show the image in `MediaViewer` before upload; strip location metadata before upload and say so.
-- `TracklistPaste`: a `textarea` in `data` font; parse live; each line in the preview shows the match result with `StatusPill` (matched, possible match, not found). Unmatched lines stay editable.
-- Upload progress uses `ProgressBar` with bytes ("2.1 of 4.8 MB"); failures keep the file chosen and offer "Try again".
+## Filters and search
 
-## Copy to clipboard
+- **INP-035** Filters shall apply live as they change, with no "Apply" button except the phone filter sheet.
+- **INP-036** The phone filter sheet button shall show the result count, for example "Show 214 tracks".
+- **INP-037** The filter result count shall update with every change and be announced politely (role="status", aria-live="polite") in the form "214 of 1,284 tracks".
+- **INP-038** "Clear filters" shall be shown as a quiet button whenever any filter differs from the default.
+- **INP-039** "Clear filters" shall reset filters only, not search text, sort or selection.
+- **INP-040** Active filters on phones and tablets shall appear as removable chips above the table.
+- **INP-041** Filters shall be held in the URL query and persist per person in local storage key sn-filters-<page>.
+- **INP-042** A shared URL shall win over stored filters.
+- **INP-043** SearchField shall show the search icon and a placeholder naming what is searched.
+- **INP-044** SearchField shall show an x clear button when not empty, and `data-empty` on the form shall hide it when empty.
+- **INP-045** Typing in a SearchField, a filter box, the LibraryPage search, an AutocompleteSearchField or the CommandPalette shall show each typed character at once and redraw the result list at most once every 150 ms (SongNodes.resp.debounce), without rebuilding rows that did not change.
+- **INP-047** FilterRail order in the music library shall be Search, Pillar, Energy tier, Rotation, Heard on, Tags, then the condition checkboxes.
+- **INP-048** FilterRail (rail-w, 248px) shall stay visible at the left beside the table from 1024px up; below 1024px it shall become a "Filters (n)" button with the list-filter icon and the active-filter count in its label, at the left of the toolbar, opening the filters in a SideSheet.
+- **INP-050** Energy tier chips shall carry a mini bar of three 4px segments rising 6, 9 and 12px tall in the tier range's colours: Low energy-1 energy-3 energy-4, Building energy-5 energy-6 energy-7, High energy-8 energy-9 energy-10.
+- **INP-051** The energy tier chip bar shall be an aria-hidden mark and never a fill, and the label shall carry the meaning and the range.
+- **INP-052** Rotation chip counts shall come from the latest weekly run, Vault shall show 0 until the run has learned its threshold, and a threshold shall never be written into a chip label or help text.
 
-- `CopyButton` (icon `copy`, label "Copy tracklist" or icon-only "Copy Spotify ID"). On success the icon becomes `check` and the label "Copied" for 2 s, announced via `aria-live`; no toast.
-- On failure (artifact sandbox, denied permission) select the text in a read-only field and say "Press Ctrl+C to copy". Never fail silently.
+## Specialised fields
 
-## Modal surfaces
+- **INP-082** ChipInput shall add the highlighted suggestion, or else the typed text trimmed with spaces collapsed and in the person's casing, on Enter or comma; remove the last chip on Backspace when empty; and split pasted lists on commas and new lines.
 
-| Need | Use | Behaviour |
-|---|---|---|
-| Ask a question or collect a few fields; block until answered | `Dialog` (`radius-sheet`, `z-dialog`) | Modal, focus trapped, Escape cancels, title `title-m` |
-| Confirm a destructive or irreversible action | `ConfirmDialog` | Names object and consequence; confirm button is the verb ("Delete set"), `--danger`; Cancel focused first |
-| Show detail of a row while keeping the list in view | `SideSheet` (right, `z-drawer`) | Non-modal on desktop (`bp-desktop`+), modal full-height on phones; URL carries `?track=` |
-| Small choice anchored to a control | `Popover` / `OverflowMenu` / `ContextMenu` (`z-popover`) | Light dismiss, arrow keys, returns focus |
-| Look at images or step through media | `MediaViewer` (`z-dialog`) | Full screen, arrows, Escape, counter "3 of 12" |
-| Short label for an icon or truncated text | `Tooltip` (`z-tooltip`) | Hover and focus, never holds actions |
-| Tell the result of an action | `Toast` (`z-toast`) | 5 s, pausable on hover/focus, optional one action ("Undo") |
+## Files, photos and tracklists
 
-- Never stack dialogs. A dialog may open a `Popover`, not another `Dialog`.
-- Replace every `window.alert` and `window.confirm` (25 calls in SongNodes, e.g. `DJInterface.tsx`, `TargetTracksManager.tsx`, `SettingsPanel.tsx`) with `ConfirmDialog` or `Toast`. They also fail inside artifacts.
+- **INP-087** FileDrop shall be a dashed line-strong box reading "Drag files here, or choose them" that states the accepted types and the size limit.
+- **INP-090** FileDrop shall validate type and size before uploading, and after a file is chosen the UI shall show file name, size and a parsed preview before anything is written.
+- **INP-091** A Button label shall name the count when it matters, for example the import button "Import 39 tracks".
+- **INP-098** Upload progress shall use ProgressBar with bytes in the form "2.1 of 4.8 MB".
+- **INP-099** A failed upload shall keep the file chosen and offer "Try again".
 
-## Saving
+## Sliders, number fields and order lists
 
-| Object | Rule |
-|---|---|
-| Set drafts (running order, controls) | Autosave locally on every change (debounced 1 s) to `sn-set-draft-<id>`; status "Draft saved on this device 21:30" in `fg-3`. Restore on reload with a `Banner` "Restored your unsaved draft from 21:30. Discard draft". |
-| Shared sets, target tracks, attribution fixes | Explicit save: `Button --primary` "Save set". Show `StatusPill` saving → saved; unsaved changes mark the title with "· Unsaved" and the browser asks before leaving. |
-| Preferences (theme, density, text size) | Apply and persist immediately; no save button. |
-| Settings that touch other services (Spotify, TIDAL, API keys) | Explicit save per section; test the connection and show `ServiceStatus`. |
-| Review queue decisions (approve, reject, skip) | Each decision saves at once and offers "Undo" in a `Toast` for 10 s. |
+- **INP-125** A slider shall be drawn as RangeSlider markup (role="slider" with aria-valuemin, aria-valuemax, aria-valuenow and aria-valuetext); a page shall not use or style a native input[type=range].
+- **INP-126** A slider that lacks aria-valuemin or aria-valuemax shall not be mounted, and the console shall say so; it shall never be given a range of its own.
+- **INP-127** Every slider shall be paired on the page with a typed value (a number box or NumberField) of the same range and step; moving one shall set the other at once.
+- **INP-128** A slider track shall be drawn at slider-track-h with a 1px line-strong edge on progress-track, its fill in brand, its thumb a fg disc of slider-thumb diameter with a slider-thumb-ring brand ring, and a hit area of at least touch-min.
+- **INP-129** Slider keys shall be Left and Down one step down, Right and Up one step up, Page Up and Page Down the big step, Home and End the limits; a press on the rail shall move the nearest thumb there and dragging shall snap to the step.
+- **INP-130** The thumbs of a two-thumb slider shall not cross; each thumb's aria-valuemax or aria-valuemin shall be the other thumb's value.
+- **INP-131** A disabled slider shall use aria-disabled="true" at opacity-disabled and give its reason in a Tooltip or InfoTip.
+- **INP-132** A slider shall be used only for a bounded value whose place in its range matters; a choice among a few named values shall be a SegmentedControl and an unbounded value a NumberField. *Review: Pass if each slider sets a bounded numeric value.*
+- **INP-133** Related weights set together shall be a SliderGroup: role="group" named by its title, two to six rows, each a label, a single-thumb RangeSlider and its number box.
+- **INP-134** A SliderGroup without data-total shall hold relative weights: rows are independent, each shows its share of the sum in whole percent that adds to exactly 100% by largest remainder, and no total line is drawn.
+- **INP-135** A SliderGroup without data-total whose weights are all 0 shall show "–" for every share and an error line "Set at least one weight above 0", with aria-invalid="true" on the group.
+- **INP-136** A SliderGroup with data-total shall keep its total: moving a row shall rebalance the others in proportion to their values (equally when all are 0), keep every row on its step and give the rounding remainder to the row that held the most. *Review: Pass if the rows sum to data-total after every change and remainders go to the largest row.*
+- **INP-137** A SliderGroup with data-total shall show its total with a glyph and words: "● Total 1.00 of 1.00" in `status-ok` (`data-state="ok"`) when it sums and "✕ Total 1.10 of 1.00" in `status-bad` (`data-state="bad"`) with aria-invalid when it does not; the page's Save shall use aria-disabled with the reason in a Tooltip (for example "The parts add up to 100 min, not 90 min") while it does not sum.
+- **INP-138** After a change to a SliderGroup commits (pointer released, key pressed or number box left) the page's one polite live region shall read each row's name and new value once (for example "House 0.50, Techno 0.30, UK garage 0.20") and shall not read each tick of a drag. *Review: Pass if one announcement follows each committed change and none during a drag.*
+- **INP-139** An OrderList shall be ol.sn-order-list named by its heading with two to six li.sn-order-list__row[data-key] rows, each holding in order the drag handle, the rank, the words and the Move up and Move down buttons; rows shall not be added or removed there.
+- **INP-140** An OrderList rank shall be drawn from the row's place and never typed; its words shall be sentence case and the page shall store keys, not words. *Review: Pass if ranks change with the order and stored values are keys.*
+- **INP-141** An OrderList drag shall start only from the handle after 4px of movement, and every drag shall have the Move up and Move down buttons and the DragDrop keyboard path.
+- **INP-142** OrderList Move buttons shall use the arrow-up and arrow-down icons, aria-label "Move up: <row>" or "Move down: <row>", and a Tooltip with the same words; at the ends the button shall use aria-disabled with a Tooltip ("Already first", "Already last").
+- **INP-143** Each OrderList move shall be announced once in the page's polite live region as "<row> moved to N of M. Order: <rows in order>.", and a pointer drag shall also announce pick-up and cancel. *Review: Pass if one announcement of the form "<row> moved to <n> of <m>. Order: …" follows each move.*
+- **INP-144** An OrderList shall change the setting on the page at once and shall follow the surface's own saving rule; it shall not add a Save of its own. *Review: Pass if the list contains no Save button and saves as its surface does.*
+- **INP-145** A NumberField's min, max and step shall come from the page; a bound the page leaves out is no bound, and steps count from the minimum, or from 0 when there is none. *Review: Pass if no bound or step is invented by the component.*
+- **INP-146** A NumberField value typed off the step or outside the bounds shall keep what was typed, show an error that says what is wrong and how to fix it, and shall not be silently snapped.
+- **INP-147** The equivalent line of a NumberField (sn-number-field__equiv), an optional line for a value that has another unit people think in, shall be plain text tied to the input with aria-describedby, worked out exactly by the page, left out when it cannot be worked out and never shown as 0. *Review: Pass if an equivalent line is exact or absent.*
+- **INP-148** A page shall not build its own stepper: no icon-only minus or plus button, and no button reading "−", "+", "−1" or "+1", beside a number input outside NumberField.
+- **INP-149** A page shall not write rules for .sn-range-slider, .sn-slider-group, .sn-order-list or .sn-number-field classes of its own.
+- **INP-249** Committed changes to a SliderGroup or OrderList shall be announced through `SongNodes.announce`.
+- **INP-250** An OrderList shall not use a select per row to set the order.
 
-Do not mix autosave and a Save button on one surface. Ctrl/Cmd+S triggers the explicit save where one exists and does nothing elsewhere (no browser save dialog).
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

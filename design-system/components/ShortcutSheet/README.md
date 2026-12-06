@@ -1,13 +1,9 @@
 # ShortcutSheet
 
-The single keyboard-shortcut help surface, opened with ?, listing every shortcut by where it works, as key-cap tables.
+The single keyboard-shortcut help sheet, opened with ?, listing shortcuts by scope.
 
-## When to use
-- Opened with ?, from the drawer's "Keyboard shortcuts" row, or from More actions. It is the only place shortcuts are documented in the UI.
-- Not for teaching workflows (onboarding) and not for per-button hints (use `aria-keyshortcuts` and tooltips).
+## Markup
 
-## Anatomy and markup
-Modal sheet (`radius-sheet`, `shadow-3`) → head with title and close → grid of tables → removed-conflicts note.
 ```html
 <div class="sn-shortcut-sheet__scrim">
   <div class="sn-shortcut-sheet" role="dialog" aria-modal="true" aria-labelledby="ks-title" tabindex="-1">
@@ -21,34 +17,53 @@ Modal sheet (`radius-sheet`, `shadow-3`) → head with title and close → grid 
     </div></div></div>
 ```
 
+## Anatomy
+
+- **INP-456** ShortcutSheet shall be a modal sheet with radius-sheet and shadow-3, a head with title and close, a grid of tables and a removed-conflicts note.
+
+## Shortcut set
+
+| Scope | Keys |
+|---|---|
+| Everywhere | Ctrl/⌘ K or / quick search · ? this list · [ ] previous/next period · G then L / S / G Library / Set builder / Graph · Esc close top-most layer |
+| Graph (canvas focused) | Space pause/resume · arrows pan · + / − zoom · F or 0 fit · Esc clear selection · Tab / Shift+Tab cycle selected tracks · Enter track info · Shift+F10 context menu |
+| Set builder (slot focused) | L lock/unlock · Alt+↑ / Alt+↓ move slot · Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo |
+| Data-quality review | A approve · R reject · S skip |
+
+- **A11Y-257** In data-quality review A shall approve, R reject and S skip.
+
 ## The shortcut set
-- **Everywhere**: Ctrl/⌘ K or / quick search · ? this list · [ ] previous/next period · G then L / S / G go to Library / Set builder / Graph · Esc close the top-most layer.
-- **Graph** (canvas focused): Space pause/resume · arrows pan · + / − zoom · F fit · Esc clear selection · Tab / Shift+Tab cycle selected tracks · Enter track info · Shift+F10 context menu.
-- **Set builder** (slot focused): L lock/unlock · Alt+↑ / Alt+↓ move slot · Ctrl/⌘ Z undo · Ctrl/⌘ Shift Z redo.
-- **Data-quality review**: A approve · R reject · S skip.
+
+- **A11Y-276** With a set slot focused, L shall lock or unlock it, Alt+↑ and Alt+↓ move it, Ctrl/⌘ Z undo and Ctrl/⌘ Shift Z redo the last set edit.
 
 ## Conflicts removed (accepted)
-Markus accepted every removal below; the list stays as the record of what changed.
-Ctrl+F, Ctrl+R and Ctrl+P go back to the browser (find, reload, print). Number keys 1–4, Alt/⌘ 1–5 (⌘1–5 also switches browser tabs) → G sequences. Ctrl+B sidebar → drawer. H and Ctrl+/ help → ?. Space in lists (review skip, recommendation pick) → S; Space only pauses the graph. Shift+Delete clear setlist (no confirmation) → menu item with confirmation. Ctrl+Shift+3 3D toggle (macOS screenshot) → removed with the retired 3D graph. D debug → development builds only.
+
+- **A11Y-277** Number keys 1–4, Alt/⌘ 1–5, Ctrl+B, H, Ctrl+/, Shift+Delete and Ctrl+Shift+3 shall not be shortcuts.
 
 ## States
-Open on ? when focus is not in a text field. Esc, close button or scrim click closes and returns focus to the opener. On Apple devices Ctrl is shown as ⌘.
 
-## Content rules
-Action column: verb phrase, sentence case ("Fit the graph to the screen"). Captions say where the keys work. Use "or" between alternatives and "then" in sequences; key caps use the key's printed name.
+- **A11Y-259** On Apple devices Ctrl shall be shown as ⌘.
+
+## Content
+
+- **WRT-164** ShortcutSheet action text shall be a sentence-case verb phrase, captions shall say where the keys work, alternatives joined by 'or' and sequences by 'then', and key caps shall use the key's printed name. *Review: Reviewer checks action, caption and key-cap wording.*
 
 ## Accessibility
-Modal dialog labelled by its title; focus moves to the sheet. One real table per scope with a caption; key cells are row headers so each action is read with its keys.
+
+- **A11Y-260** ShortcutSheet shall use one real table per scope with a caption, with key cells as row headers.
 
 ## Responsive
-Two columns from ~720px, one column on phones; the sheet scrolls inside the scrim. Wall: max 860px wide.
 
-## Do / don't
-- Do add any new shortcut here first, and check it against the browser and screen-reader keys.
-- Don't use single-letter shortcuts outside a focused scope, except the Everywhere set.
+- **LAY-190** ShortcutSheet shall show two columns from about 720px and one on phones, scroll inside the scrim, and be at most 860px wide on wall screens.
 
-## In SongNodes
-Replaces the console-only help on H in `GraphVisualization.tsx`, the Ctrl+/ help in `SetlistBuilder/index.tsx` and the per-panel shortcut tooltips.
+## Usage
 
-## In the music library
-Set builder slot keys (L, Alt+↑/↓) and [ ] for the weekly view.
+- **A11Y-255** Per-button shortcut hints shall use aria-keyshortcuts and tooltips, not the ShortcutSheet.
+- **A11Y-261** Single-letter shortcuts shall not be used outside a focused scope, except the Everywhere set.
+- **GOV-048** A new shortcut shall be added to the ShortcutSheet first and checked against browser and screen-reader keys. *Review: Reviewer checks new shortcuts appear in the sheet and conflict checks are recorded.*
+
+## Removed conflicts
+
+- **A11Y-258** The D debug shortcut shall exist only in development builds.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

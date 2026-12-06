@@ -1,3 +1,4 @@
+
 (function () {
   "use strict";
   var ICONS = __ICONS__;
@@ -31,6 +32,7 @@
   var NOTE = { "C": 0, "C#": 1, "DB": 1, "D": 2, "D#": 3, "EB": 3, "E": 4, "F": 5, "F#": 6, "GB": 6, "G": 7, "G#": 8, "AB": 8, "A": 9, "A#": 10, "BB": 10, "B": 11 };
   var MINOR_BY_PC = { 8: "1A", 3: "2A", 10: "3A", 5: "4A", 0: "5A", 7: "6A", 2: "7A", 9: "8A", 4: "9A", 11: "10A", 6: "11A", 1: "12A" };
   var MAJOR_BY_PC = { 11: "1B", 6: "2B", 1: "3B", 8: "4B", 3: "5B", 10: "6B", 5: "7B", 0: "8B", 7: "9B", 2: "10B", 9: "11B", 4: "12B" };
+
   function camelot(input) {
     if (input == null) return null;
     var s = String(input).trim().replace("♯", "#").replace("♭", "b");
@@ -44,6 +46,7 @@
     return minor ? MINOR_BY_PC[pc] : MAJOR_BY_PC[pc];
   }
   function keyName(code) { code = camelot(code); return code ? KEY_NAMES[code] : null; }
+
   function compat(a, b) {
     a = camelot(a); b = camelot(b);
     if (!a || !b) return { level: "unknown", label: "key ?" };
@@ -64,10 +67,11 @@
 
   function tier(e) { e = Number(e); if (!e) return null; return e <= 4 ? "low" : e <= 7 ? "building" : "high"; }
   var TIER_LABEL = { low: "Low 1–4", building: "Building 5–7", high: "High 8–10" };
-  // See ADR-091: round half away from zero after clearing float noise (harmonic-1)
+
   function roundHalfUp(x) { var a = Math.floor(Math.round(Math.abs(x) * 1e6) / 1e6 + 0.5); return x < 0 && a ? -a : a; }
   function knownEnergy(e) { e = e == null || e === "" ? NaN : Number(e); return e >= 1 && e <= 10 ? e : null; }
   function knownBpm(b) { b = b == null || b === "" ? NaN : Number(b); return b > 0 && isFinite(b) ? b : null; }
+
   var ENERGY_MOVES = {
     hold: { level: "perfect", label: "hold" }, step_up: { level: "perfect", label: "step up" },
     lift: { level: "clash", label: "push" }, jarring: { level: "clash", label: "jarring" },
@@ -75,7 +79,7 @@
     unknown: { level: "unknown", label: "energy ?" }
   };
   function energyMove(move) { var m = ENERGY_MOVES[move] || ENERGY_MOVES.unknown; return { level: m.level, label: m.label, move: ENERGY_MOVES[move] ? move : "unknown" }; }
-  // See ADR-091: judge energy steps by Naarm harmonic-1 rules (DR-056)
+
   function energyStep(prev, next, before) {
     prev = knownEnergy(prev); next = knownEnergy(next);
     if (prev == null || next == null) return { level: "unknown", label: "energy ?", move: "unknown" };
@@ -89,7 +93,7 @@
     return { level: "clash", label: "drop −" + -n + ": jarring, drop 2–4 at once", move: "jarring" };
   }
   function bpmLevel(g) { return g <= 2 ? "perfect" : g <= 4 ? "compatible" : g <= 8 ? "possible" : "clash"; }
-  // See ADR-091: half/double-time tempo moves cap at compatible (harmonic-1)
+
   function bpmStep(a, b) {
     a = knownBpm(a); b = knownBpm(b);
     if (a == null || b == null) return { level: "unknown", label: "BPM ?", relation: null, gap: null };
@@ -102,8 +106,9 @@
 
   var EDGE_CUTS_DEFAULT = [0.25, 0.5, 0.75];
   var EDGE_BAND_LABEL = { 1: "Weak", 2: "Fair", 3: "Strong", 4: "Very strong" };
+
   function edgeBand(w, cuts) { cuts = cuts || EDGE_CUTS_DEFAULT; w = Number(w) || 0; return w < cuts[0] ? 1 : w < cuts[1] ? 2 : w < cuts[2] ? 3 : 4; }
-  // See ADR-091: fit quartiles cross-checked by 4-class Jenks; default under 200 links
+
   function fitEdgeCuts(weights) {
     var w = (weights || []).map(Number).filter(function (x) { return x >= 0 && x <= 1; }).sort(function (a, b) { return a - b; });
     if (w.length < 200) return { cuts: EDGE_CUTS_DEFAULT.slice(), quartiles: null, breaks: null, agree: null, links: w.length, method: "default" };
@@ -125,7 +130,7 @@
     var agree = brk.every(function (b, x) { return Math.abs(b - quart[x]) <= 0.1; });
     return { cuts: quart, quartiles: quart, breaks: brk, agree: agree, links: w.length, method: "quartiles" };
   }
-  // See ADR-091: show weak links only if top-2 per end or touching anchor/focus (DR-035)
+
   function edgeVisibility(links, opts) {
     opts = opts || {};
     var cuts = opts.cuts || EDGE_CUTS_DEFAULT, focus = {}, top = {}, per = {};
@@ -138,9 +143,9 @@
       return { link: l, band: band, show: show, focus: f, i: i };
     }).sort(function (a, b) { return a.link.weight - b.link.weight || a.i - b.i; });
   }
-  // See ADR-091: seat clearance box reserves state ring, zoom-1.5 label, and Now tag
+
   function seatBox(r, labelWidth, now) { var h = Math.max(r + 5, 8); return [-h, now ? -(r + 24) : -h, Math.max(h, r + (labelWidth ? (10 + labelWidth) / (now ? 1 : 1.5) + 2 : 0)), h]; }
-  // See ADR-091: deterministic ring layout around anchor by strength (DR-034)
+
   function ringLayout(nodes, links, opts) {
     opts = opts || {};
     var FIRST = opts.first || 58, STEP = opts.step || 40, ASP = opts.aspect || 1.7, GAP = opts.seatGap || 30, GOLD = 2.399963, SECTOR = opts.sector || Math.PI / 6;
@@ -150,7 +155,7 @@
     if (!order.length) return { pos: {}, anchor: null, rings: 0 };
     var anchor = opts.anchor != null && byId[opts.anchor] ? opts.anchor : order.slice().sort(function (a, b) { return adj[b].length - adj[a].length || String(a).localeCompare(String(b)); })[0];
     var pos = {}, grid = {}, CELL = 64, best = {}, bestPar = {}, placedN = 0, maxRing = 0, seq = 0, outer = 0;
-    // See ADR-091: binary heaps match scan/sort ordering in O(n log n)
+
     var rank = {}; order.forEach(function (id, i) { rank[id] = i; });
     function heap(before) {
       var h = [];
@@ -160,7 +165,9 @@
         pop: function () { var top = h[0], last = h.pop(); if (h.length) { h[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < h.length && before(h[l], h[m])) m = l; if (r < h.length && before(h[r], h[m])) m = r; if (m === i) break; var t = h[i]; h[i] = h[m]; h[m] = t; i = m; } } return top; }
       };
     }
+
     var next = heap(function (a, b) { return a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] < b[2]; });
+
     var byLinks = order.slice().sort(function (a, b) { return adj[b].length - adj[a].length || rank[a] - rank[b]; }), lp = 0;
     function boxOf(id, x, y) { var b = byId[id].box || [-12, -12, 12, 12]; return [x + b[0], y + b[1], x + b[2], y + b[3]]; }
     function cells(bx, f) { for (var cx = Math.floor(bx[0] / CELL); cx <= Math.floor(bx[2] / CELL); cx++) for (var cy = Math.floor(bx[1] / CELL); cy <= Math.floor(bx[3] / CELL); cy++) f(cx + "," + cy); }
@@ -171,6 +178,7 @@
       adj[id].forEach(function (e) { var j = e[0]; if (!pos[j] && (best[j] == null || e[1] > best[j])) { best[j] = e[1]; bestPar[j] = id; next.push([e[1], adj[j].length, rank[j], j]); } });
     }
     function angDiff(a, b) { var d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; }
+
     function seatCount(rg) { return Math.max(8, Math.floor(2 * Math.PI * (FIRST + (rg - 1) * STEP) / GAP)); }
     function seatAngle(count, k) { return 2 * Math.PI * k / count - Math.PI / 2; }
     put(anchor, 0, 0, 0);
@@ -186,7 +194,7 @@
       var target = (par == null || par === anchor) ? -Math.PI / 2 + (seq++) * GOLD : Math.atan2(pos[par].y, pos[par].x / ASP);
       var done = false;
       for (var rg = Math.max(1, minRing); rg < minRing + 400 && !done; rg++) {
-        // See ADR-091: merge bidirectional seat walks nearest target angle first
+
         var R = FIRST + (rg - 1) * STEP, count = seatCount(rg), k0 = 0, d0 = Infinity;
         var guess = Math.round((target + Math.PI / 2) * count / (2 * Math.PI));
         for (var g = guess - 1; g <= guess + 1; g++) { var gi = ((g % count) + count) % count, gd = angDiff(seatAngle(count, gi), target); if (gd < d0 || (gd === d0 && gi < k0)) { d0 = gd; k0 = gi; } }
@@ -200,12 +208,11 @@
         }
       }
       if (!done) put(id, 0, FIRST + (maxRing + 1) * STEP, maxRing + 1);
-      if (par == null) outer = Math.max(outer, pos[id].ring); /* See ADR-091: inner rings had no seat for last unlinked track */
+      if (par == null) outer = Math.max(outer, pos[id].ring);
     }
     return { pos: pos, anchor: anchor, rings: maxRing };
   }
 
-  // See ADR-091: neighbourhood view selects strongest-link tracks via heap (DR-057)
   function neighbourhood(nodes, links, opts) {
     opts = opts || {};
     var STEPS = opts.steps == null ? 3 : opts.steps, MAX = opts.max == null ? 200 : opts.max;
@@ -235,6 +242,7 @@
   var WDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var WDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
   function parts(d) {
     try {
       var p = {}; new Intl.DateTimeFormat("en-AU", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(toDate(d)).forEach(function (x) { p[x.type] = x.value; });
@@ -242,7 +250,7 @@
       return { y: +p.year, m: +p.month, d: +p.day, wd: wd, hh: p.hour === "24" ? "00" : p.hour, mm: p.minute };
     } catch (e) { return null; }
   }
-  // See ADR-091: date-only ISO strings are never timezone-shifted
+
   function dateOnly(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)); return m ? { y: +m[1], m: +m[2], d: +m[3], wd: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() } : null; }
   function fmt(d, o) { try { return new Intl.DateTimeFormat(LOCALE, Object.assign({ timeZone: TZ }, o)).format(toDate(d)); } catch (e) { return ""; } }
   var format = {
@@ -261,18 +269,21 @@
       if (s < 7 * 86400) return Math.round(s / 86400) + " d ago";
       return format.date(d);
     },
-    // See ADR-091: format durations from seconds (callers convert ms first)
+
     duration: function (sec) {
       if (sec == null || isNaN(sec)) return "–";
       sec = Math.round(sec); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
       return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
     },
+
     span: function (sec) { var m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? h + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; },
     count: function (n) { return n == null ? "–" : Number(n).toLocaleString(LOCALE); },
     bpm: function (b) { return b == null ? "–" : (Math.round(b * 10) / 10).toLocaleString(LOCALE, { maximumFractionDigits: 1 }); },
     percent: function (x, digits) { return x == null ? "–" : (x * 100).toFixed(digits || 0) + "%"; },
     dateOnly: function (s) { var p = dateOnly(s); return p ? p.d + " " + MONTHS[p.m - 1] + " " + p.y : ""; },
+
     dayLong: function (d) { var p = dateOnly(d) || parts(d); return p ? WDAYS_LONG[p.wd] + " " + p.d + " " + MONTHS_LONG[p.m - 1] + " " + p.y : ""; },
+
     range: function (a, b) {
       var p = dateOnly(a), q = dateOnly(b);
       if (!p && !q) return "";
@@ -290,9 +301,10 @@
   function isoOf(y, m, d) { var t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() + "-" + pad2(t.getUTCMonth() + 1) + "-" + pad2(t.getUTCDate()); }
   function utc(iso) { var p = dateOnly(iso); return p ? Date.UTC(p.y, p.m - 1, p.d) : NaN; }
   var calendar = {
-    // See ADR-091: compute today in Australia/Melbourne rather than device UTC
+
     today: function (now) { var p = parts(now || new Date()); return p ? isoOf(p.y, p.m, p.d) : null; },
     iso: isoOf,
+
     month: function (y, m) {
       var first = new Date(Date.UTC(y, m - 1, 1)), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
       var lead = (first.getUTCDay() + 6) % 7, weeks = [], week = [], i;
@@ -305,14 +317,19 @@
       return weeks;
     },
     addDays: function (iso, n) { var t = utc(iso); if (isNaN(t)) return null; t = new Date(t + n * 86400000); return isoOf(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); },
+
     addMonths: function (iso, n) {
       var p = dateOnly(iso); if (!p) return null;
       var k = p.y * 12 + (p.m - 1) + n, y = Math.floor(k / 12), m = k - y * 12 + 1, last = new Date(Date.UTC(y, m, 0)).getUTCDate();
       return isoOf(y, m, Math.min(p.d, last));
     },
+
     compare: function (a, b) { return a === b ? 0 : (a < b ? -1 : 1); },
+
     days: function (a, b) { var x = utc(a), y = utc(b); return isNaN(x) || isNaN(y) ? 0 : Math.abs(Math.round((y - x) / 86400000)) + 1; },
+
     weekStart: function (iso) { var p = dateOnly(iso); return p ? calendar.addDays(iso, -((p.wd + 6) % 7)) : null; },
+
     preset: function (id, today) {
       var t = today || calendar.today(), mon = calendar.weekStart(t);
       switch (id) {
@@ -330,19 +347,26 @@
   };
 
   var STATUS_MAP = {
+
     pending: ["idle", "Queued"], queued: ["idle", "Queued"], running: ["running", "Running"], processing: ["running", "Processing"], in_progress: ["running", "In progress"], validating: ["running", "Validating"],
     completed: ["ok", "Done"], success: ["ok", "Done"], skipped: ["idle", "Skipped"], partial: ["warn", "Partly done"], cancelled: ["idle", "Cancelled"], timeout: ["bad", "Timed out"], failed: ["bad", "Failed"], error: ["bad", "Error"],
     idle: ["idle", "Idle"], disabled: ["idle", "Off"], circuit_open: ["bad", "Paused after errors"], cooldown: ["warn", "Cooling down"],
+
     healthy: ["ok", "Healthy"], ok: ["ok", "OK"], degraded: ["warn", "Degraded"], unhealthy: ["bad", "Down"], critical: ["bad", "Critical"], untested: ["idle", "Not tested"], not_configured: ["idle", "Not set up"], not_initialized: ["idle", "Starting"],
+
     closed: ["ok", "Normal"], half_open: ["warn", "Testing"], open: ["bad", "Paused after errors"],
+
     warning: ["warn", "Warning"], info: ["info", "Note"],
+
     saving: ["running", "Saving…"], saved: ["ok", "Saved"]
   };
   var GLYPH = { ok: "●", fair: "◐", warn: "▲", bad: "✕", info: "i", running: "↻", idle: "–", perfect: "●", compatible: "◐", possible: "○", clash: "✕", unknown: "?" };
+
   var DOMAIN_MAP = {
     confidence: { high: ["ok", "High confidence"], medium: ["fair", "Medium confidence"], low: ["warn", "Low confidence"] },
     priority: { critical: ["bad", "Critical"], high: ["info", "High priority"], medium: ["idle", "Medium priority"], low: ["idle", "Low priority"] }
   };
+
   function status(raw, domain) { var k = String(raw || "").toLowerCase(); var v = (domain && DOMAIN_MAP[domain] && DOMAIN_MAP[domain][k]) || STATUS_MAP[k]; return v ? { status: v[0], label: v[1], glyph: GLYPH[v[0]] } : { status: "info", label: String(raw == null ? "–" : raw), glyph: GLYPH.info }; }
 
   var html = {
@@ -353,13 +377,13 @@
     },
     key: function (k, withName) {
       var c = camelot(k);
-      if (!c) return '<span class="sn-key" data-unknown><span aria-hidden="true">–</span><span class="sn-sr">Key unknown</span></span>';
+      if (!c) return '<span class="sn-key" data-unknown><span aria-hidden="true">–</span><span class="sn-sr">Key not set</span></span>';
       return '<span class="sn-key" data-key="' + c + '" title="' + esc(KEY_NAMES[c]) + '">' + c + (withName ? ' <span class="sn-key__name">' + esc(KEY_NAMES[c]) + "</span>" : "") + "</span>";
     },
     pill: function (raw, label) { var s = status(raw); return '<span class="sn-pill" data-status="' + s.status + '">' + esc(label || s.label) + "</span>"; },
     compat: function (level, label) { return '<span class="sn-pill" data-compat="' + esc(level) + '">' + esc(label || level) + "</span>"; },
     link: function (mod, href, text) { return '<a class="sn-link sn-m-' + esc(mod) + '" href="' + esc(href) + '">' + esc(text) + "</a>"; },
-    title: function (lead, title, size) { return '<h1 class="sn-title ' + (size || "title-l") + '"><span class="sn-lead">' + esc(lead) + ":</span> " + esc(title) + "</h1>"; }
+    title: function (lead, title, size) { return '<h1 class="sn-title ' + (size || "title-m") + '"><span class="sn-lead">' + esc(lead) + ":</span> " + esc(title) + "</h1>"; }
   };
 
   function dateRange(el, opts) {
@@ -417,7 +441,7 @@
       var rows = C.month(y, m).map(function (w) {
         return "<tr>" + w.map(function (c) {
           if (!c) return '<td role="gridcell" class="sn-date-range__blank"></td>';
-          // See ADR-091: show at most two stacked mark codes (DR-047); keep all in label
+
           var r = rangeOf(c.iso), mk = marks[c.iso] || [], codes = mk.filter(function (x) { return x.code; }).slice(0, 2), dot = mk.filter(function (x) { return !x.code; })[0];
           var tip = mk.map(function (x) { return x.name; }).concat(c.iso === today ? ["Today"] : []).join(" · ");
           return '<td role="gridcell"' + (r ? ' aria-selected="true"' : "") + ">" +
@@ -435,7 +459,7 @@
     function render(keepFocus) {
       var had = keepFocus && el.contains(document.activeElement) && document.activeElement.classList.contains("sn-date-range__day");
       monthsEl.innerHTML = monthHtml(view, 0) + monthHtml(C.addMonths(view, 1), 1);
-      // See ADR-091: keep roving tab stop on a rendered day cell
+
       if (!monthsEl.querySelector('[tabindex="0"]')) { var b = monthsEl.querySelector(".sn-date-range__day"); if (b) { b.tabIndex = 0; focusIso = b.getAttribute("data-iso"); } }
       el.querySelectorAll("[data-preset]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === pressed)); });
       sumEl.innerHTML = from ? "<b>" + esc(format.range(from, to || from)) + "</b>" + (to ? " · " + C.days(from, to) + (C.days(from, to) === 1 ? " day" : " days") : " · pick the end date") : "No dates picked";
@@ -513,7 +537,9 @@
     var api = {
       el: el,
       get: function () { return { from: from, to: to, preset: pressed }; },
+
       set: function (a, b, presetId) { from = a || null; to = b || null; if (from && to && to < from) { var x = from; from = to; to = x; } pressed = presetId || null; showRange(); render(false); },
+
       focus: function () { var iso = from || today; if (!visible(iso)) { view = iso.slice(0, 8) + "01"; render(false); } focusIso = iso; monthsEl.querySelectorAll('.sn-date-range__day[tabindex="0"]').forEach(function (b) { b.tabIndex = -1; }); focusDay(iso); },
       show: function (iso) { view = iso.slice(0, 8) + "01"; render(false); }
     };
@@ -521,28 +547,43 @@
   }
   dateRange.n = 0;
 
-  // See ADR-091: OWASP CSV formula-injection guard runs before RFC 4180 quoting
   var CSV_GUARD = /^[=+\-@\t\r]/;
   var CSV_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)$/;
   var csv = {
     BOM: "﻿", EOL: "\r\n",
+
     guarded: function (s) { return CSV_GUARD.test(String(s)); },
+
     cell: function (value, opts) {
       if (value == null || (typeof value === "number" && !isFinite(value))) return "";
       var s = String(value), numeric = typeof value === "number" || !!(opts && opts.numeric && CSV_NUMBER.test(s));
       if (!numeric && CSV_GUARD.test(s)) s = "'" + s;
       return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     },
+
     row: function (values) {
       return values.map(function (v) { return v !== null && typeof v === "object" && "value" in v ? csv.cell(v.value, v) : csv.cell(v); }).join(",");
     },
+
     file: function (header, rows) {
       return csv.BOM + [csv.row(header)].concat((rows || []).map(csv.row)).join(csv.EOL) + csv.EOL;
     }
   };
 
-  // See ADR-091: keep preference in memory when browser storage refuses writes
-  var PREF_KEYS = { theme: "sn-theme", textSize: "sn-text-size", density: "sn-density", motion: "sn-motion" };
+  function tracklistText(name, tracks) {
+    tracks = tracks || []; var t = 0, total = 0, lines = [];
+    tracks.forEach(function (x) { total += Number(x.dur) > 0 ? Number(x.dur) : 0; });
+    lines.push((name ? String(name) + " · " : "") + format.span(total) + " · " + tracks.length + (tracks.length === 1 ? " track" : " tracks"));
+    tracks.forEach(function (x, i) {
+      var key = camelot(x.key) || "–", bpm = knownBpm(x.bpm), clean = function (v) { return String(v == null ? "" : v).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim(); };
+      var tt = Math.round(t), m = Math.floor(tt / 60), sec = tt % 60;
+      lines.push(pad2(i + 1) + "  " + m + ":" + pad2(sec) + "  " + clean(x.artist) + " – " + clean(x.title) + "  [" + key + " · " + (bpm ? Math.round(bpm) : "–") + "]");
+      t += Number(x.dur) > 0 ? Number(x.dur) : 0;
+    });
+    return lines.join("\n") + "\n";
+  }
+
+  var PREF_KEYS = { theme: "sn-theme", textSize: "sn-text-size", density: "sn-density", motion: "sn-motion", singleKey: "sn-single-key" };
   var KEPT = {}, REFUSED = {};
   function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function refused(k, err) {
@@ -561,35 +602,157 @@
   }
   function read(k) { if (hasOwn(KEPT, k)) return KEPT[k]; try { return localStorage.getItem(k); } catch (e) { return null; } }
   var prefs = {
+
     setTheme: function (t) { var root = document.documentElement; if (!t || t === "system") { store(PREF_KEYS.theme, null); prefs.applySystem(); } else { store(PREF_KEYS.theme, t); root.setAttribute("data-theme", t); } },
     applySystem: function () { var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches; document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); },
     setTextSize: function (s) { store(PREF_KEYS.textSize, s); if (s && s !== "m") document.documentElement.setAttribute("data-text-size", s); else document.documentElement.removeAttribute("data-text-size"); },
+
     setMotion: function (m) { store(PREF_KEYS.motion, m === "system" ? null : m); if (m && m !== "system") document.documentElement.setAttribute("data-motion", m); else document.documentElement.removeAttribute("data-motion"); },
+
+    setSingleKey: function (on) { on = on !== false && on !== "off"; store(PREF_KEYS.singleKey, on ? null : "off"); if (on) document.documentElement.removeAttribute("data-single-key"); else document.documentElement.setAttribute("data-single-key", "off"); },
+    singleKeyOn: function () { return read(PREF_KEYS.singleKey) !== "off"; },
+
+    singleKeyBlocked: function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return false; var t = e.target || {}; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") || t.isContentEditable) return true; return !prefs.singleKeyOn(); },
     setDensity: function (d) { store(PREF_KEYS.density, d); document.documentElement.setAttribute("data-density", d === "compact" ? "compact" : "comfortable"); },
-    init: function () { var t = read(PREF_KEYS.theme); if (t) document.documentElement.setAttribute("data-theme", t); else prefs.applySystem(); var s = read(PREF_KEYS.textSize); if (s && s !== "m") document.documentElement.setAttribute("data-text-size", s); document.documentElement.setAttribute("data-density", read(PREF_KEYS.density) === "compact" ? "compact" : "comfortable"); var mo = read(PREF_KEYS.motion); if (mo) document.documentElement.setAttribute("data-motion", mo); },
-    get: function () { return { theme: read(PREF_KEYS.theme) || "system", textSize: read(PREF_KEYS.textSize) || "m", density: read(PREF_KEYS.density) || "comfortable", motion: read(PREF_KEYS.motion) || "system" }; },
+
+    init: function () { var t = read(PREF_KEYS.theme); if (t) document.documentElement.setAttribute("data-theme", t); else prefs.applySystem(); var s = read(PREF_KEYS.textSize); if (s && s !== "m") document.documentElement.setAttribute("data-text-size", s); document.documentElement.setAttribute("data-density", read(PREF_KEYS.density) === "compact" ? "compact" : "comfortable"); var mo = read(PREF_KEYS.motion); if (mo) document.documentElement.setAttribute("data-motion", mo); if (read(PREF_KEYS.singleKey) === "off") document.documentElement.setAttribute("data-single-key", "off"); },
+    get: function () { return { theme: read(PREF_KEYS.theme) || "system", textSize: read(PREF_KEYS.textSize) || "m", density: read(PREF_KEYS.density) || "comfortable", motion: read(PREF_KEYS.motion) || "system", singleKey: read(PREF_KEYS.singleKey) === "off" ? "off" : "on" }; },
+
     keptForVisit: function () { return Object.keys(KEPT); }
   };
 
+  var ROW_ICONS_MAX = 4;
+  function rowActions(list, o) {
+    o = o || {}; var row = o.row || "", pre = (o.id || "ra") + "-", S = window.SongNodes;
+    var visible = [], kebab = [];
+    (list || []).forEach(function (x) { if (!x.menu && !x.danger && visible.length < ROW_ICONS_MAX) visible.push(x); else kebab.push(x); });
+    var icons = visible.map(function (x, i) {
+      var tip = x.tip ? (String(x.tip).indexOf(x.name) === 0 ? x.tip : x.name + ". " + x.tip) : x.name;
+      return { id: pre + "t" + i, label: x.label || (row ? x.name + ": " + row : x.name), tip: tip, icon: x.icon, act: x.act || x.id, state: x.state, pressed: x.pressed, go: x.go, href: x.href };
+    });
+    var h = '<div class="sn-ract-zone sn-ract-zone--icons">' + (S && S.suggestionActions ? S.suggestionActions(icons, { label: row ? "Actions for " + row : "Actions" }) : "");
+    if (kebab.length) {
+      var dangerAt = -1; kebab.forEach(function (x, i) { if (x.danger) dangerAt = i; });
+      if (dangerAt >= 0 && dangerAt !== kebab.length - 1) kebab.push(kebab.splice(dangerAt, 1)[0]);
+      h += '<div class="sn-overflow-menu sn-ract-menu"><button type="button" class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-ract-kebab" id="' + pre + 'kb" aria-haspopup="menu" aria-expanded="false" aria-controls="' + pre + 'menu" aria-label="' + esc(row ? "More actions for " + row : "More actions") + '">' + icon("ellipsis-vertical") + "</button>" +
+        '<div class="sn-overflow-menu__menu sn-ract-panel" role="menu" id="' + pre + 'menu" aria-labelledby="' + pre + 'kb" hidden>' + kebab.map(function (x, i) {
+          var rid = x.reason ? pre + "r" + i : "";
+          return (x.danger ? '<div class="sn-overflow-menu__sep" role="separator"></div>' : "") +
+            '<button type="button" tabindex="-1" role="menuitem" class="sn-overflow-menu__item' + (x.danger ? " sn-overflow-menu__item--danger" : "") + '" data-act="' + esc(x.act || x.id) + '"' + (rid ? ' aria-disabled="true" aria-describedby="' + rid + '"' : "") + ">" +
+            icon(x.danger ? "trash-2" : x.icon || "circle-dot", { size: 16 }) + '<span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">' + esc(x.name) + "</span>" + (rid ? '<span class="sn-overflow-menu__reason" id="' + rid + '">' + esc(x.reason) + "</span>" : "") + "</span></button>";
+        }).join("") + "</div></div>";
+    }
+    return h + "</div>";
+  }
+
+  var rowMenusOn = false, rowMenuAct = null;
+  function rowMenus(onAct) {
+    if (onAct) rowMenuAct = onAct; if (rowMenusOn || typeof document === "undefined") return; rowMenusOn = true;
+    function panelOf(kb) { return document.getElementById(kb.getAttribute("aria-controls")); }
+    function items(p) { return Array.prototype.slice.call(p.querySelectorAll('[role="menuitem"]')); }
+    function close(kb, back) { var p = panelOf(kb); if (p) p.hidden = true; kb.setAttribute("aria-expanded", "false"); if (back) kb.focus(); }
+    function openKb() { return document.querySelector('.sn-ract-kebab[aria-expanded="true"]'); }
+    document.addEventListener("click", function (e) {
+      var kb = e.target.closest ? e.target.closest(".sn-ract-kebab") : null;
+      if (kb) { var was = kb.getAttribute("aria-expanded") === "true", o = openKb(); if (o && o !== kb) close(o, false); if (was) { close(kb, true); return; }
+        var p = panelOf(kb); if (!p) return; p.hidden = false; kb.setAttribute("aria-expanded", "true"); var f = items(p)[0]; if (f) f.focus(); return; }
+      var it = e.target.closest ? e.target.closest('.sn-ract-panel [role="menuitem"]') : null;
+      if (it) { var k = document.querySelector('.sn-ract-kebab[aria-controls="' + it.closest(".sn-ract-panel").id + '"]'); if (it.getAttribute("aria-disabled") === "true") return;
+        close(k, true); if (rowMenuAct) rowMenuAct(it.getAttribute("data-act"), it, k); return; }
+      var ok = openKb(); if (ok && !panelOf(ok).contains(e.target)) close(ok, false);
+    });
+    document.addEventListener("keydown", function (e) {
+      var kb = openKb(); if (!kb) return; var p = panelOf(kb), it = items(p), i = it.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(kb, true); }
+      else if (i < 0) return;
+      else if (e.key === "ArrowDown") { e.preventDefault(); it[(i + 1) % it.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); it[(i - 1 + it.length) % it.length].focus(); }
+      else if (e.key === "Home") { e.preventDefault(); it[0].focus(); }
+      else if (e.key === "End") { e.preventDefault(); it[it.length - 1].focus(); }
+      else if (e.key === "Tab") close(kb, false);
+    }, true);
+  }
+
+  function decisionViews(host, o) {
+    o = o || {}; var scope = o.scope || document, page = o.page || "page", key = "sn-view:" + page, uid = "dv-" + page.replace(/[^\w-]/g, "");
+    var views = (o.views || []).filter(function (v) { return v.id !== "everything"; }).concat([{ id: "everything", label: "Everything", hide: [] }]);
+    var parts = o.parts || [], word = o.choose || "Choose columns";
+    function findView(id) { for (var i = 0; i < views.length; i++) if (views[i].id === id) return views[i]; return null; }
+    var saved = null; try { saved = JSON.parse(read(key) || "null"); } catch (e) { saved = null; }
+    var state = saved && (saved.view === "custom" ? Array.isArray(saved.hidden) : findView(saved.view)) ? saved : { view: (o.start && findView(o.start) ? o.start : views[0].id) };
+    function hiddenOf(st) { var v = st.view === "custom" ? null : findView(st.view); return (v ? v.hide || [] : st.hidden || []).filter(function (id) { for (var i = 0; i < parts.length; i++) if (parts[i].id === id && parts[i].fixed) return false; return true; }); }
+    function sel(id) { return '[data-part~="' + String(id).replace(/"/g, "") + '"]'; }
+    function apply(announce) {
+      var hid = hiddenOf(state);
+      parts.forEach(function (p) { var off = hid.indexOf(p.id) >= 0; Array.prototype.forEach.call(scope.querySelectorAll(sel(p.id)), function (el) { if (off) el.setAttribute("hidden", ""); else el.removeAttribute("hidden"); }); });
+      Array.prototype.forEach.call(bar.querySelectorAll('[role="radio"]'), function (b, i) { var on = b.getAttribute("data-view") === state.view; b.setAttribute("aria-checked", on ? "true" : "false"); b.tabIndex = on || (state.view === "custom" && i === 0) ? 0 : -1; });
+      Array.prototype.forEach.call(pop.querySelectorAll("input[data-part-toggle]"), function (c) { c.checked = hid.indexOf(c.getAttribute("data-part-toggle")) < 0; });
+      count.textContent = (parts.length - hid.length) + "/" + parts.length;
+      store(key, JSON.stringify(state.view === "custom" ? { view: "custom", hidden: hid } : { view: state.view }));
+      if (announce) { live.textContent = ""; live.textContent = announce; }
+      if (o.onChange) o.onChange({ view: state.view, hidden: hid.slice() });
+    }
+    var wrap = document.createElement("div"); wrap.className = "sn-decision-views"; wrap.setAttribute("data-page", page);
+    wrap.innerHTML = '<span class="sn-decision-views__label" id="' + uid + '-l">' + esc(o.label || "View") + "</span>" +
+      '<div class="sn-decision-views__bar" role="radiogroup" aria-labelledby="' + uid + '-l">' + views.map(function (v) {
+        return '<button type="button" role="radio" class="sn-chip sn-decision-views__chip" data-view="' + esc(v.id) + '" aria-checked="false"' + (v.id === "everything" ? " data-everything" : "") + ">" + esc(v.label) + "</button>"; }).join("") + "</div>" +
+      '<div class="sn-decision-views__choose"><button type="button" class="sn-btn sn-btn--sm sn-btn--quiet sn-decision-views__choose-btn" aria-expanded="false" aria-controls="' + uid + '-pop">' + icon(/column/i.test(word) ? "table-2" : "layout-grid", { size: 16 }) + "<span>" + esc(word) + '</span> <span class="sn-decision-views__count"></span></button>' +
+      '<div class="sn-decision-views__pop" id="' + uid + '-pop" role="group" aria-label="' + esc(word) + '" hidden>' +
+      [["Shown in most views", false], ["Optional", true]].map(function (g) {
+        var list = parts.filter(function (p) { return !!p.optional === g[1]; }); if (!list.length) return "";
+        return "<fieldset><legend>" + g[0] + "</legend>" + list.map(function (p) { return '<label class="sn-check"><input type="checkbox" data-part-toggle="' + esc(p.id) + '"' + (p.fixed ? " disabled" : "") + "> <span>" + esc(p.label) + (p.fixed ? ' <span class="sn-dim">(always shown)</span>' : "") + "</span></label>"; }).join("") + "</fieldset>";
+      }).join("") + "</div></div>" +
+      '<p class="sn-sr" role="status"></p>';
+    host.appendChild(wrap);
+    var bar = wrap.querySelector(".sn-decision-views__bar"), btn = wrap.querySelector(".sn-decision-views__choose-btn"), pop = wrap.querySelector(".sn-decision-views__pop"),
+        count = wrap.querySelector(".sn-decision-views__count"), live = wrap.querySelector('[role="status"]');
+    function pick(b) { if (!b) return; state = { view: b.getAttribute("data-view") }; apply("View: " + b.textContent); b.focus(); }
+    bar.addEventListener("click", function (e) { pick(e.target.closest('[role="radio"]')); });
+    bar.addEventListener("keydown", function (e) {
+      var rs = Array.prototype.slice.call(bar.querySelectorAll('[role="radio"]')), i = rs.indexOf(document.activeElement); if (i < 0) return;
+      var d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (d) { e.preventDefault(); pick(rs[(i + d + rs.length) % rs.length]); }
+      else if (e.key === "Home") { e.preventDefault(); pick(rs[0]); } else if (e.key === "End") { e.preventDefault(); pick(rs[rs.length - 1]); }
+    });
+    function close(back) { if (pop.hidden) return; pop.hidden = true; btn.setAttribute("aria-expanded", "false"); if (back) btn.focus(); }
+    btn.addEventListener("click", function () { if (!pop.hidden) { close(true); return; } pop.hidden = false; btn.setAttribute("aria-expanded", "true"); var f = pop.querySelector("input:not([disabled])"); if (f) f.focus(); });
+    pop.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); close(true); } });
+    pop.addEventListener("change", function (e) {
+      var c = e.target.closest("input[data-part-toggle]"); if (!c) return;
+      var hid = hiddenOf(state).filter(function (id) { return id !== c.getAttribute("data-part-toggle"); }); if (!c.checked) hid.push(c.getAttribute("data-part-toggle"));
+      var match = null; views.forEach(function (v) { var h = (v.hide || []).slice().sort().join("|"); if (!match && h === hid.slice().sort().join("|")) match = v.id; });
+      state = match ? { view: match } : { view: "custom", hidden: hid }; apply((c.checked ? "Showing " : "Hiding ") + c.parentNode.textContent.trim());
+    });
+    document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !wrap.querySelector(".sn-decision-views__choose").contains(e.target)) close(false); });
+    apply();
+    return { el: wrap, get: function () { return { view: state.view, hidden: hiddenOf(state) }; },
+      set: function (id) { if (findView(id)) { state = { view: id }; apply(); } },
+
+      refresh: function () { apply(); },
+      show: function (id, on) { var hid = hiddenOf(state).filter(function (x) { return x !== id; }); if (!on) hid.push(id); state = { view: "custom", hidden: hid }; apply(); } };
+  }
 
   function findModule(k) { for (var i = 0; i < MODULES.length; i++) if (MODULES[i].key === k) return MODULES[i]; return null; }
+
   function goIcon(key, opts) {
     var m = findModule(key); if (!m) { if (window.console) console.warn("SongNodes.goIcon: no module \"" + key + "\"."); return ""; }
     var size = (opts && opts.size) || 18;
     return '<span class="sn-go sn-m-' + m.key + '" style="width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' + icon(m.icon, { cls: "sn-go__glyph" }) + icon("external-link", { cls: "sn-go__badge" }) + "</span>";
   }
+
   function sourceLink(o) {
     var m = o.module ? findModule(o.module) : null, other = !!(m && !o.samePage);
     return '<a class="sn-link sn-link--src' + (m ? " sn-m-" + m.key : "") + '" href="' + esc(o.href) + '"' + (other ? ' target="_blank" rel="noopener"' : "") + ">" +
       (other ? goIcon(m.key) : "") + esc(o.text) + (other ? '<span class="sn-sr"> (opens in a new tab)</span>' : "") + "</a>";
   }
+
   function infoTip(o) {
     var id = esc(o.id), about = esc(o.about);
     var btn = '<button type="button" class="sn-infotip__btn" aria-label="' + about + '" aria-expanded="false" aria-controls="' + id + '"' + (o.panel ? ' aria-haspopup="dialog"' : ' aria-describedby="' + id + '"') + ">" + icon("info") + "</button>";
     if (o.panel) return '<span class="sn-infotip">' + btn + '<span class="sn-popover sn-infotip__panel" id="' + id + '" role="dialog" aria-label="' + esc(o.panel.title) + '" hidden><span class="sn-popover__head"><b class="sn-popover__title">' + esc(o.panel.title) + '</b><button type="button" class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-infotip__close" aria-label="Close">' + icon("x") + "</button></span>" + o.panel.html + "</span></span>";
     return '<span class="sn-infotip">' + btn + '<span class="sn-tooltip sn-infotip__tip" id="' + id + '" role="tooltip" hidden>' + esc(o.text) + "</span></span>";
   }
-  // See ADR-091: InfoTip capture-phase Escape and WCAG 1.4.13 hover dismiss
+
   var infoTipsOn = false;
   function infoTips() {
     if (infoTipsOn || typeof document === "undefined") return; infoTipsOn = true;
@@ -600,7 +763,7 @@
       var t = parts(w)[1], up = isPanel(w) ? "sn-popover--up" : "sn-infotip__tip--up", end = isPanel(w) ? "sn-popover--end" : "sn-infotip__tip--end";
       t.classList.remove(up, end);
       if (window.matchMedia && window.matchMedia("(max-width: 767.98px)").matches) return;
-      // See ADR-091: measure InfoTip flip against clipping Dialog/SideSheet ancestor
+
       var box = w.closest("dialog, .sn-dialog, .sn-side-sheet"), lim = box ? box.getBoundingClientRect() : null;
       var bottom = Math.min(window.innerHeight, lim ? lim.bottom : Infinity), right = Math.min(window.innerWidth, lim ? lim.right : Infinity), top = Math.max(0, lim ? lim.top : 0);
       var r = t.getBoundingClientRect(), b = w.getBoundingClientRect();
@@ -652,7 +815,7 @@
       hide(w, w.contains(document.activeElement)); if (hovered) shut = w;
     }, true);
   }
-  // See ADR-091: dismissed warnings expire next Melbourne day with memory fallback
+
   var dismissal = {
     key: function (page, fact) { return "sn-dismiss:" + page + ":" + fact; },
     isDismissed: function (page, fact) { var d = read(dismissal.key(page, fact)); return !!d && d === calendar.today(); },
@@ -660,7 +823,6 @@
     restore: function (page, fact) { store(dismissal.key(page, fact), null); }
   };
 
-  // See ADR-091: confirmation-only Toast queue (1 visible, max 3 queued, 4s/8s)
   var toastState = { region: null, queue: [], current: null, timer: null, remaining: 0, started: 0, from: null, bound: false };
   function toastRegion() {
     var T = toastState;
@@ -716,6 +878,7 @@
       toastShow();
     }, 130);
   }
+
   function toast(o) {
     if (typeof document === "undefined") return null;
     var t = typeof o === "string" ? { text: o } : { text: o.text, html: o.html, action: o.action, onAction: o.onAction, ms: o.ms };
@@ -723,16 +886,17 @@
     var T = toastState, handle = { dismiss: function () { if (T.current === t) toastHide("dismiss"); else { var i = T.queue.indexOf(t); if (i >= 0) { T.queue.splice(i, 1); toastCount(); if (t.done) t.done("dismiss"); } } }, closed: null };
     if (typeof Promise === "function") handle.closed = new Promise(function (res) { t.done = res; });
     toastRegion();
-    if (T.queue.length >= 3) { var old = T.queue.shift(); if (old.done) old.done("dropped"); } /* See ADR-091: cap queued toasts at 3 */
+    if (T.queue.length >= 3) { var old = T.queue.shift(); if (old.done) old.done("dropped"); }
     T.queue.push(t); toastCount(); toastShow();
     return handle;
   }
   function toastCount() { var T = toastState, q = T.current && T.region && T.region.querySelector(".sn-toast__queue"); if (q) { q.textContent = "+" + T.queue.length + " more"; q.hidden = !T.queue.length; } }
   toast.mount = function () { return toastRegion(); };
+
   toast.DEFAULT_MS = { plain: 4000, action: 8000 };
 
   window.SongNodes = {
-    version: "1.19.0", DOMAIN_MAP: DOMAIN_MAP,
+    version: "2.0.0", DOMAIN_MAP: DOMAIN_MAP,
     locale: LOCALE, timeZone: TZ,
     modules: MODULES, module: function (k) { for (var i = 0; i < MODULES.length; i++) if (MODULES[i].key === k) return MODULES[i]; return null; },
     icons: ICONS, icon: icon, iconNames: Object.keys(ICONS),
@@ -740,7 +904,7 @@
     tier: tier, TIER_LABEL: TIER_LABEL, energyStep: energyStep, energyMove: energyMove, bpmStep: bpmStep,
     edgeBand: edgeBand, EDGE_BAND_LABEL: EDGE_BAND_LABEL, EDGE_CUTS_DEFAULT: EDGE_CUTS_DEFAULT, fitEdgeCuts: fitEdgeCuts, edgeVisibility: edgeVisibility, seatBox: seatBox, ringLayout: ringLayout, neighbourhood: neighbourhood,
     format: format, calendar: calendar, dateRange: dateRange, csv: csv, status: status, GLYPH: GLYPH,
-    html: html, prefs: prefs, esc: esc,
+    html: html, prefs: prefs, esc: esc, tracklistText: tracklistText, decisionViews: decisionViews, rowActions: rowActions, rowMenus: rowMenus,
     goIcon: goIcon, sourceLink: sourceLink, infoTip: infoTip, infoTips: infoTips, dismissal: dismissal, toast: toast
   };
 })();

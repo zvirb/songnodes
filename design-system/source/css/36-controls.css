@@ -1,0 +1,45 @@
+/* ===== 36 SliderGroup and OrderList ===== (source/css/36-controls.css, added 1.13.0)
+   Imported from BeanAlliance's linked Slider group and OrderList (v4.21 to v5.7), fitted to SongNodes: Lucide
+   arrows, the sn- namespace, the RangeSlider and DragDrop looks reused (20-inputs.css, 35-drag-drop.css). Behaviour
+   (keys, pointer, rebalancing, announcing) lives in the components; these are the looks. Tokens only. */
+
+/* -- SliderGroup: related weights, each a RangeSlider rail with its number box and its share ----------
+   Row: label, slider (rail only, no head: the row label names the thumb), number box, share in words.
+   Relative mode (default) has no total line. Linked mode sets data-total on the group and adds one
+   .sn-slider-group__total line: data-state="ok" "Total 1.00 of 1.00", "bad" "Total 1.10 of 1.00" (the group
+   also carries aria-invalid). The glyph leads the words: never colour alone. */
+.sn-slider-group { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.sn-slider-group__row { display: grid; grid-template-columns: 9rem minmax(10rem, 1fr) auto 11rem; align-items: center; column-gap: var(--space-3); row-gap: var(--space-1); min-width: 0; }
+.sn-slider-group__label { font: 600 0.875rem/1.3 var(--font-body); color: var(--fg); }
+.sn-slider-group__row > .sn-range-slider { min-width: 0; }
+/* no __main wrapper in a group row, so the rail is a column item: keep its own height; track on the row's centre line */
+.sn-slider-group__row .sn-range-slider__rail { flex: none; --rs-top: calc((var(--touch-min) - var(--slider-track-h)) / 2); }
+.sn-slider-group__share { font: 400 0.8125rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-2); white-space: nowrap; }
+.sn-slider-group__total { --t: var(--fg-2); --t-glyph: ""; display: flex; align-items: baseline; gap: var(--space-1); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); color: var(--t); font: 600 0.8125rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; }
+.sn-slider-group__total::before { content: var(--t-glyph); }
+.sn-slider-group__total[data-state="ok"] { --t: var(--status-ok); --t-glyph: "\25CF"; }
+.sn-slider-group__total[data-state="bad"] { --t: var(--status-bad); --t-glyph: "\2715"; }
+.sn-slider-group:not([data-total]) .sn-slider-group__total { display: none; }
+.sn-slider-group[aria-disabled="true"] { opacity: var(--opacity-disabled); }
+@media (max-width: 639.98px) {
+  .sn-slider-group__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .sn-slider-group__label { grid-column: 1 / -1; grid-row: 1; }
+  .sn-slider-group__row > .sn-range-slider { grid-column: 1; grid-row: 2; }
+  .sn-slider-group__row > .sn-range-slider__num { grid-column: 2; grid-row: 2; }
+  .sn-slider-group__share { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* -- OrderList: a short fixed list whose order is the setting ----------------------------------------
+   Each li: the DragDrop handle (.sn-drag-handle), the rank, the words, then Move up and Move down, which are
+   plain .sn-btn.sn-btn--quiet.sn-btn--sm.sn-btn--icon buttons (00-core.css: 32px, 44px on touch). The held row
+   takes .sn-drag-origin and the landing is marked by .sn-drop-line (35-drag-drop.css). At a list end the button
+   carries aria-disabled="true": still focusable and drawn, dimmed by .sn-btn. */
+ol.sn-order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); max-width: min(100%, var(--prose-max)); }
+.sn-order-list__row { display: flex; align-items: center; gap: var(--space-2); min-height: var(--row-comfortable); padding: var(--space-1) var(--space-2); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--fg); }
+.sn-order-list__n { flex: none; width: var(--space-6); text-align: right; font: 400 0.8125rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-3); }
+.sn-order-list__label { flex: 1 1 auto; min-width: 0; font: 600 0.9375rem/1.3 var(--font-body); color: var(--fg); }
+.sn-order-list__btns { flex: none; display: flex; align-items: center; gap: var(--space-1); }
+.sn-order-list[aria-disabled="true"] .sn-drag-handle { opacity: var(--opacity-disabled); cursor: not-allowed; }
+/* The landing line takes no room: its margins cancel the extra gap, so rows do not jump while dragging. */
+.sn-order-list > .sn-drop-line { margin-block: calc((var(--space-2) + 2px) / -2); }
+@media (pointer: coarse) { .sn-order-list__row { min-height: var(--touch-min); } }

@@ -1,0 +1,12 @@
+# sn- classes used by a component preview that bundle.css does not define (pre-existing in 1.14.0).
+# Format: Component:class-name   (one per line; # starts a comment). The test fails only on classes NOT listed here,
+# and fails on an entry that is no longer undefined or no longer used, so the list can only shrink.
+CopyButton:sn-copy-button__text
+Diagnostics:sn-copy-button__text
+FilterRail:sn-filter-rail__trigger
+LibraryPage:sn-filter-rail__trigger
+LibraryPage:sn-page-library
+LogPage:sn-progress-ring--24
+LogPage:sn-progress-ring--40
+SetBuilderPage:sn-page-sets
+TaskNotice:sn-inline--warn

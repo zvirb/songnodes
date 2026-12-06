@@ -10,10 +10,11 @@
     <div class="sn-page-monitor__section">
       <div id="ph"></div>
       <div id="banner"></div>
+      <div id="views"></div>
     </div>
     <div class="sn-figure-tile-row" role="list" aria-label="Pipeline at a glance" id="tiles"></div>
 
-    <section class="sn-page-monitor__section" aria-labelledby="scr-h">
+    <section class="sn-page-monitor__section" aria-labelledby="scr-h" data-part="scr">
       <div class="sn-section-heading">
         <h2 class="sn-title title-m" id="scr-h"><span class="sn-lead">Pipeline:</span> Scrapers</h2>
         <span class="sn-section-heading__count">6 scrapers</span>
@@ -31,15 +32,15 @@
     </section>
 
     <div class="sn-page-monitor__grid">
-      <section class="sn-card sn-m-pipeline" aria-labelledby="enr-h" id="enrich"></section>
-      <section class="sn-card sn-card--list" aria-labelledby="px-h">
+      <section class="sn-card sn-m-pipeline" aria-labelledby="enr-h" id="enrich" data-part="enrich"></section>
+      <section class="sn-card sn-card--list" aria-labelledby="px-h" data-part="proxies">
         <div class="sn-card__head"><h2 class="sn-title title-s" id="px-h"><span class="sn-lead">Proxies:</span> 12 in the pool</h2></div>
         <ul class="sn-card__list" id="proxies"></ul>
       </section>
     </div>
 
     <div class="sn-page-monitor__grid">
-      <section class="sn-card" aria-labelledby="dq-h">
+      <section class="sn-card" aria-labelledby="dq-h" data-part="dq">
         <div class="sn-section-heading">
           <h2 class="sn-title title-s" id="dq-h"><span class="sn-lead">Data quality:</span> Review queue</h2>
           <div class="sn-section-heading__end"><a class="sn-link sn-m-pipeline" href="#/pipeline/review">Open review queue</a></div>
@@ -47,7 +48,7 @@
         <div class="sn-checklist-summary" id="dq-sum"></div>
         <ul class="sn-checklist" id="dq"></ul>
       </section>
-      <section class="sn-page-monitor__section" aria-labelledby="err-h" id="errors">
+      <section class="sn-page-monitor__section" aria-labelledby="err-h" id="errors" data-part="errors">
         <div class="sn-section-heading">
           <h2 class="sn-title title-s" id="err-h"><span class="sn-lead">Errors:</span> last 24 h</h2>
           <div class="sn-section-heading__end"><a class="sn-link sn-m-pipeline" href="#/pipeline/jobs?status=failed">All failed jobs</a></div>
@@ -126,7 +127,7 @@ function snMenuButton(id, label, items, opts) {
 }
 /** wire every menu button inside root (call after rendering) */
 function snMenusIn(root, onSelect) {
-  root.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
+  root.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]:not(.sn-ract-kebab)').forEach(function (b) {
     if (b._wired) return; b._wired = true;
     snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onSelect) onSelect(it, b); else snSay(it.querySelector(".sn-overflow-menu__text").textContent + " chosen"); });
   });
@@ -337,7 +338,12 @@ var K = (function () {
       '<td data-label="Success rate, 24 h">' + (s[4] ? spark(s[4], s[0]) : '<span class="sn-none">–</span>') + "</td>" +
       '<td class="num" data-label="Jobs today">' + s[5] + "</td>" +
       '<td class="num" data-label="Next run">' + (s[6] ? s[6] === "now" ? '<span class="sn-dim">running</span>' : s[6] : '<span class="sn-none">–</span>') + "</td>" +
-      '<td class="sn-data-table__actions">' + snMenuButton("sm" + i, "More actions for " + s[0], [{ id: "run", icon: "play", label: "Run now", reason: s[2] === "circuit_open" ? "Paused until 21:45 after errors" : off ? "Turn it on first" : "" }, off ? { id: "on", icon: "play", label: "Turn on" } : { id: "pause", icon: "pause", label: "Pause scraper" }, { id: "log", icon: "file-text", label: "View job log" }].map(function (x) { if (!x.reason) delete x.reason; return x; }), { sm: true, icon: "ellipsis-vertical" }) + "</td></tr>";
+      '<td class="sn-data-table__actions">' + S.rowActions([   /* scraper rows repeat down the list: icon actions with Tooltips */
+        { id: "run", name: "Run now", icon: "play", state: s[2] === "circuit_open" || off ? "unavailable" : undefined,
+          tip: s[2] === "circuit_open" ? "Not available: paused until 21:45 after errors." : off ? "Not available: turn it on first." : "Run now: starts a scrape of " + s[0] + " straight away." },
+        off ? { id: "on", name: "Turn on", icon: "plug", tip: "Turn on: " + s[0] + " runs again on its schedule." } : { id: "pause", name: "Pause scraper", icon: "pause", tip: "Pause scraper: " + s[0] + " skips its runs until you turn it on." },
+        { id: "log", name: "View job log", icon: "file-text", tip: "View job log: the last 50 jobs of " + s[0] + "." }
+      ], { row: s[0], id: "sm" + i }) + "</td></tr>";
   }).join("");
 
   /* enrichment run (StagedProgress) */
@@ -369,7 +375,10 @@ var K = (function () {
   var ERR = [["21:02", "1001tracklists", "429 rate limited, 5th in a row; paused until 21:45"], ["20:58", "1001tracklists", "429 rate limited"], ["20:31", "sgp-01 proxy", "Connection refused; removed from rotation"], ["19:12", "Beatport", "Timed out after 30 s on 2 lookups; retried and matched"], ["13:40", "Reddit", "401 API key expired"]];
   $("err-rows").innerHTML = ERR.map(function (e) { return '<tr><td class="sn-mono">' + e[0] + "</td><td>" + e[1] + "</td><td>" + e[2] + "</td></tr>"; }).join("");
 
-  snMenusIn($("main"));
+  S.decisionViews($("views"), { page: "monitoring", scope: $("main"), choose: "Choose sections",
+    views: [{ id: "fix", label: "Fix what is failing", hide: ["dq"] }, { id: "review", label: "Clear the review queue", hide: ["scr", "enrich", "proxies"] }, { id: "capacity", label: "Check scraping capacity", hide: ["dq", "errors"] }],
+    parts: [{ id: "scr", label: "Scrapers" }, { id: "enrich", label: "Enrichment" }, { id: "dq", label: "Data quality" }, { id: "errors", label: "Errors" }, { id: "proxies", label: "Proxies", optional: true }] });
+  snMenusIn($("main")); S.suggestionTips();
   $("ph").addEventListener("click", function (e) {
     var b = e.target.closest('[data-act="run"]');
     if (b && !b.hasAttribute("aria-busy")) { var w = b.offsetWidth; b.style.minWidth = w + "px"; b.setAttribute("aria-busy", "true"); b.innerHTML = '<span class="sn-spinner"></span>Starting…'; setTimeout(function () { b.removeAttribute("aria-busy"); b.innerHTML = I("play") + "Run scrapers now"; snToast("Queued 5 scrapers. 1001tracklists stays paused until 21:45.", null); }, 1200); }

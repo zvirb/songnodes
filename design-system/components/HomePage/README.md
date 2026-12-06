@@ -1,35 +1,39 @@
 # HomePage
 
-The launcher at `/`: what changed since your last visit, one tonal card per module and a health strip, so you can jump anywhere in one tap.
-
-## When to use / not use
-The only page at `/` in both products (the music library uses the same page with its own rows). Not a dashboard: figures are teasers that link into modules; deep monitoring lives in Pipeline.
+The launcher at `/`: changes since last visit, one card per module, and health.
 
 ## Anatomy
-| Region | Component | Notes |
-|---|---|---|
-| Shell | `AppHeader` (lead "SongNodes", title "Home"), `NavDrawer` (Home current), toast region, `.sn-skip` | `.sn-page` on the preview root, `.sn-page__main` around content |
-| Title | `PageHeader` without a module band (decided: Home has no band, since it belongs to no module): `SongNodes: **Home**` (`title-l`), one-line description, `FreshnessStamp` in the meta row | No greeting, no primary action (a launcher has none) |
-| Since your last visit | `SectionHeading` + `FigureTile` row (max 4): figure, label, delta, link in the destination module colour, `StatusPill` only for problems | `.sn-page__section` On a figure layout the row is a `sn-figure-band` of link tiles with one reading sentence (Figure pages). |
-| Modules | `LauncherCard` × 8 in drawer order, tonal per module, attention pill only when needed | 4 columns ≥ 1100px, 2 from 768px, 1 on phones (`.sn-page-home .sn-launcher-card__grid`) |
-| Recently opened | Two `Card`s: 5 sets (`TextLink` sets colour + mono stats + relative time with absolute tooltip) and 5 tracks (`TextLink` library colour + `EnergyBar`, `KeyBadge`, `BpmReadout`) | `.sn-page-home__recent`, `.sn-page__list`, `.sn-page__item` |
-| Health | `ServiceStatus` rows for problems only, then one line of ok `StatusPill`s | Link "Open Pipeline health" |
 
-## Data the page needs
-`HomePageProps` (types/60-pages-a.d.ts): module figures, changes since `lastVisit` (stored per device), recent sets and tracks (per device), health summary, library `dataFrom`.
+- **NAV-109** HomePage shall be a grid of LauncherCards, one per module, in drawer order.
+- **NAV-164** On `HomePage` the `AppHeader` shall read lead "SongNodes" and title "Home", and the `NavDrawer` shall mark Home as current.
+- **PAT-099** The `HomePage` "Since your last visit" section shall be a `SectionHeading` and a row of at most four `FigureTile`s whose links take the destination module colour, with a `StatusPill` only for problems.
+- **PAT-100** `HomePage` `LauncherCard`s shall carry an attention pill only when the module needs attention.
+
+## Data
+
+- **PAT-101** `HomePage` shall store `lastVisit` and the recent sets and tracks per device.
 
 ## States
-- First load: `LoadingState` tiles shaped like the launcher grid (`__tiles`), stamp reads "Loading…". Figures never animate in.
-- Refresh: old figures stay; `FreshnessStamp` shows "Updating…"; changed figures swap in place.
-- Empty (first run): "Since your last visit" becomes an `EmptyState` "Nothing yet. Import a tracklist or run the weekly build." with a Sources link; Recently opened lists hide.
-- Error: a failed module figure shows an en dash (`sn-none`) on its card, and one `ErrorState` replaces only the failed region; cards stay links.
-- Offline: `ConnectionStatus` in the header plus its banner under the header; figures show the last data with its stamp.
+
+- **PAT-102** On first load `HomePage` shall show `LoadingState` tiles shaped like the launcher grid and the stamp "Loading…".
+- **PAT-103** On first run `HomePage` "Since your last visit" shall be an `EmptyState` "Nothing yet. Import a tracklist or run the weekly build." with a Sources link, and Recently opened shall be hidden.
+- **PAT-104** When a module figure fails on `HomePage`, its card shall show an en dash in `sn-none`, one `ErrorState` shall replace only the failed region, and cards shall stay links.
+- **PAT-105** Offline, `HomePage` shall show `ConnectionStatus` in the header and its banner under the header, with figures showing the last data and its stamp.
 
 ## Responsive
-Phone: one column, tiles 2-up, cards stacked; header keeps hamburger, wordmark, search, more. Tablet: 2-up cards. Desktop: 4-up. Wall (≥1920): content stays at `content-max` 1400px, centred. Booth theme: same order, larger type, cards grow taller (no truncation).
 
-## Primary action
-None. Each card is one link; nothing else inside it is focusable.
+- **PAT-106** On phones `HomePage` shall show tiles 2-up and cards stacked, and the header shall keep hamburger, wordmark, search and more.
+- **PAT-107** In the booth theme `HomePage` cards shall grow taller rather than truncate text.
 
-## Replaces
-SongNodes: the `djModeEnabled` switch and onboarding overlay in `App.tsx` (first-run guidance moves to the empty state). Music library: the artifact had no index; its tabs become drawer rows and launcher cards.
+## Regions
+
+| Region | Components | Classes |
+|---|---|---|
+| Shell | `AppHeader` (lead "SongNodes", title "Home"), `NavDrawer` (Home current), toast region, `.sn-skip` | `.sn-page`, `.sn-page__main` |
+| Title | `PageHeader`, no module band: `SongNodes: **Home**` (`title-l`), one-line description, `FreshnessStamp` | – |
+| Since your last visit | `SectionHeading` + `FigureTile` row (max 4) or `sn-figure-band` | `.sn-page__section` |
+| Modules | `LauncherCard` × 8, drawer order | `.sn-page-home .sn-launcher-card__grid` |
+| Recently opened | two `Card`s: 5 sets, 5 tracks | `.sn-page-home__recent`, `.sn-page__list`, `.sn-page__item` |
+| Health | `ServiceStatus` rows only for Spotify or TIDAL connection problems; API and scraper problems as `StatusPill` rows; then one line of ok `StatusPill`s; "Open Pipeline health" | – |
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

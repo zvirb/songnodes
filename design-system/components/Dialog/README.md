@@ -1,12 +1,9 @@
 # Dialog
 
-A modal dialog for a focused task that must be finished or cancelled before going back to the page, such as editing a track's cues and transitions.
-
-## When to use
-- Short, self-contained edits or decisions: "Edit cues: Bicep – Glue", connect a service, export options.
-- Not for details people browse while working (SideSheet), small pick-lists (Popover), destructive confirmation (ConfirmDialog), or long multi-page flows (a page).
+A modal dialog for a focused task that must be finished or cancelled.
 
 ## Anatomy
+
 ```html
 <dialog class="sn-dialog sn-dialog--m" aria-labelledby="t">
   <div class="sn-dialog__head">
@@ -21,42 +18,50 @@ A modal dialog for a focused task that must be finished or cancelled before goin
   </div>
 </dialog>
 ```
-`radius-sheet` (18px), `shadow-3`, `::backdrop` = `overlay`. `sn-dialog__stage` is a contained scrim for documentation and in-panel previews only.
 
-## Fields, the title's InfoTip and what may sit over a dialog
-- Fields side by side in the body are one `.sn-field-row` (`sn-field-row--2` for two columns): labels and controls line up, hints are InfoTips after the labels, a live readout ("130 → 132 BPM (+1.5%)") hangs below its own field.
-- An explanation of the dialog is an `InfoTip` after the title, never a paragraph of help in the body; the one-line `sn-dialog__sub` stays. While a tip is open the first Escape closes the tip and the second closes the dialog. A state or error line stays as text (`InlineMessage`).
-- **Nothing outside an open dialog is drawn over it except a toast.** The backdrop covers the page, the `AppHeader`, a `ConnectionStatus` banner and every fixed bar; popovers, menus and tooltips opened from the page close when the dialog opens. Layers: `z-dialog` 60 is above `z-header` 20, `z-drawer` 40 and `z-overlay` 50; only `z-toast` 80 (and a popover or tooltip that belongs to the dialog itself) is above it.
-- The footer's buttons keep their place for the life of the dialog; the next valid press is the one primary.
+- **INP-213** `sn-dialog__stage` shall be used only for documentation and in-panel previews.
 
 ## Sizes
-`sn-dialog--s` 400px (confirmations, one field) · `--m` 600px (default, forms) · `--l` 800px (tables, previews). Max height 85vh; the body scrolls, head and foot stay.
+
+- **LAY-080** Dialog shall be 400px (small), 600px (medium, the default) or 800px (large) wide, each never wider than the viewport less 32px.
+- **LAY-135** `Dialog` shall have a maximum height of 85vh with the body scrolling and the head and foot fixed.
 
 ## States
-Opening: fade + 8px rise in `duration-base`. Busy save: primary gets `aria-busy` and "Saving…"; fields stay editable. Errors: InlineMessage under the field, focus the first invalid field.
 
-## Content rules
-Thin–bold title naming the object. Footer: Cancel, then the primary, right-aligned; the primary repeats the verb of the title ("Save changes"). Values in mono: "0:32", "130 → 132 BPM (+1.5%)", "5A → 12A".
+- **FBK-113** During a busy save the dialog primary shall take `aria-busy` and "Saving…" while fields stay editable.
+- **FBK-114** On a dialog validation error, the field's error (.sn-field__error) shall show under the field and focus shall move to the first invalid field.
+- **MOT-028** Dialog shall open with a fade and an 8px rise in duration-base.
 
-## Accessibility (WAI-ARIA APG dialog modal)
-- Native `<dialog>` + `showModal()`: page outside becomes inert (focus trap), Esc closes, `aria-modal` implied. Name via `aria-labelledby` the title.
-- Initial focus: the first field (`autofocus`); for read-only content, the title (`tabindex="-1"`).
-- On close, focus returns to the control that opened it.
-- Clicking the scrim does not close a dialog with unsaved edits.
+## Content
 
-## Responsive
-Decided: M and L become a full-screen sheet on phones, below 480px (no radius, `100dvh`, footer buttons share the width). S (confirmations, one field) stays a centred card on phones. Booth: `shadow-3` becomes a 2px white outline.
+- **FBK-112** A dialog's explanation shall be an `InfoTip` after its title and never a help paragraph in the body; only a one-line `sn-dialog__sub` shall stay under the title.
 
-## Do / don't
-- Do keep one primary per dialog.
-- Don't open a dialog from a dialog; use a step inside it.
+## Accessibility
 
-## In SongNodes
-Replaces `ui/Modal.tsx` usage in TrackDetailsModal, EditTrackModal / TrackEditModal, EdgeDetailsModal (or SideSheet when browsing), SettingsPanel and APIKeyManager, ArtistAttributionManager's edit forms, TracklistImporter.
+- **A11Y-158** `Dialog` shall be a native `<dialog>` opened with `showModal()` and named by `aria-labelledby` pointing at its title.
+- **INP-215** Clicking the scrim shall not close a dialog with unsaved edits.
 
-## In the music library
-"Edit cues & transitions" from a running-order row (key shift, tempo change, mix cue in/out), Save set as, export options.
+## Sizes and layers
 
-## Differs from beanAlliance
-- beanAlliance had to move its folder pill under the scrim; SongNodes has no fixed element above `z-dialog` outside a dialog, so the rule is stated and checked and no token changed.
-- The dialog is the native `<dialog>`; the InfoTip's Escape handler prevents the default so the dialog stays open on the first Escape.
+| Class / token | Value |
+|---|---|
+| `sn-dialog--s` | 400px |
+| `sn-dialog--m` | 600px (default) |
+| `sn-dialog--l` | 800px |
+| max height | 85vh |
+| `z-header` / `z-drawer` / `z-overlay` / `z-dialog` / `z-toast` | 20 / 40 / 50 / 60 / 80 |
+
+## Layers
+
+- **LAY-094** While a `Dialog`, `ConfirmDialog` or `SideSheet` is open nothing outside it except a toast shall be drawn over it; a dialog's backdrop and a phone sheet's scrim shall cover the page, the `AppHeader`, a `ConnectionStatus` banner and every fixed bar, and the non-modal desktop sheet shall have no scrim.
+- **LAY-095** No fixed or sticky element outside a dialog or side sheet shall take a layer above `z-dialog` other than the toast region; a popover, menu or tooltip opened from the page shall close when a dialog or sheet opens.
+
+## Usage
+
+- **INP-212** `Dialog` shall be used for short, self-contained edits or decisions, and not for browsed details (`SideSheet`), small pick-lists (`Popover`), destructive confirmation (`ConfirmDialog`) or long multi-page flows. *Review: Reviewer checks each Dialog use against the listed exclusions.*
+
+## Footer
+
+- **INP-214** A dialog-wide secondary action such as reset shall be a quiet button at the footer start (`sn-dialog__foot-start`).
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

@@ -1,17 +1,13 @@
 # PageHeader
 
-The header region at the top of a page's content: module band, thin–bold title, one-line description, freshness stamp and the page's actions in one fixed order.
+PageHeader opens a page's content: module band, thin–bold title, description, meta and actions.
 
 ## When to use
-- Once per page, directly under AppHeader.
-- Not inside cards or dialogs (they have their own heads), and not as the app bar.
 
-## Anatomy and fixed order
-1. **Module band**: tonal strip in `--m-bg` with the module icon and the module name as a link back to its index, optionally "› sub-page".
-2. **Title**: `sn-title title-m`, lead = module name: "Set builder: **Peak time Friday**".
-3. **Description**: one line, `fg-2`, max `prose-max`.
-4. **Meta row**: freshness stamp ("Saved 24 Oct 2026, 21:30 AEDT"), then at most one status pill.
-5. **Actions** at the right, always in this order: secondary buttons (0–2) → More actions (OverflowMenu) → primary (the view's single `sn-btn--primary`, last).
+- **NAV-198** PageHeader shall appear once per page directly under AppHeader and not inside cards or dialogs.
+
+## Markup
+
 ```html
 <header class="sn-page-header sn-m-sets">
   <div class="sn-page-header__band">…icon… <a class="sn-link" href="/sets">Set builder</a><span class="sn-page-header__band-sep" aria-hidden="true">›</span><span class="sn-page-header__band-here">Saved sets</span></div>
@@ -28,35 +24,42 @@ The header region at the top of a page's content: module band, thin–bold title
     </div></div></header>
 ```
 
-## Variants
-- With or without band sub-page ("› Saved sets").
-- Meta with status pill when something needs attention ("✕ 2 paused after errors").
-- No primary: pages that only show data (Key & mood) end with More actions.
+## Anatomy
 
-## States
-Primary busy: `aria-busy="true"` + spinner + "Saving…". Stamp updates in place after save. Band link uses `aria-current="page"` when you are on the module index itself.
+- **COL-147** The PageHeader module band shall never use a status colour.
+- **NAV-199** The PageHeader meta row (`__meta`) shall hold the freshness stamp then at most one status pill.
+- **NAV-200** PageHeader actions shall keep their order when items are missing, and the primary shall never move to the left.
+- **NAV-205** Filters and tabs shall not be placed in PageHeader; they shall go below it.
+
+## Anatomy and fixed order
+
+- **NAV-054** PageHeader shall begin with a full-width module band using --m-bg on .sn-m-<key>.
+- **NAV-055** The PageHeader module band shall show the module icon and the module label as a normal underlined link in --m-ink, with `aria-current="page"` on the module index itself, and "› sub-page" in --m-muted on a sub-page.
+- **NAV-058** The PageHeader description shall be one line in body style using fg-2.
+- **NAV-059** The PageHeader description shall not exceed prose-max width.
+- **NAV-060** The PageHeader description shall say what the page holds, in numbers, and not how to use it. *Review: Pass if the text describes contents and contains no instructions.*
+
+## Variants
+
+- **NAV-201** A page that only shows data shall have no PageHeader primary action, and its actions shall end with More actions.
+- **PAT-141** In the Set builder header Build set shall be primary in every state, Save set secondary, and Copy tracklist, Send to TIDAL and New empty set in More actions; Try another take shall sit on the running order's SectionHeading.
 
 ## Content rules
-Title is a name, not a sentence. Description says what the page holds in numbers ("18 tracks", "92 min"). Stamp verb names the event: Saved, Checked, Imported, Updated.
+
+- **NAV-056** The PageHeader title shall use .sn-title.title-m with a thin .sn-lead span followed by the bold part.
+
+## Content
+
+- **WRT-135** The PageHeader stamp verb shall name the event: Saved, Checked, Imported or Updated.
+- **WRT-136** The PageHeader title shall be a name, not a sentence. *Review: Review page titles.*
 
 ## Accessibility
-The title is the page's only `h1`. The band link is a normal underlined link in `--m-ink`. Actions are a flat row of buttons; More actions follows the menu-button pattern.
+
+- **NAV-202** The PageHeader More actions button shall follow the menu-button pattern (`aria-haspopup="menu"`, `aria-expanded`).
 
 ## Responsive
-Container query on the header:
-- ≤600px: actions move under the text; secondary buttons hide and their `__narrow-only` copies appear inside More actions; the primary stretches to fill the row.
-- Wide and wall: actions stay top-right; the description keeps its `prose-max` measure.
 
-## Do / don't
-- Do keep the order even when items are missing; never move the primary to the left.
-- Don't put filters or tabs in the header; they go below it.
-- Don't use a status colour for the band; it is the module's identity, never health.
+- **NAV-061** PageHeader actions shall sit top-right with the primary last; at a header container width of 600px or less they shall move under the text, secondary buttons shall hide with their `__narrow-only` copies in More actions, and the primary shall fill the row.
+- **NAV-204** On wide and wall screens PageHeader actions shall stay top-right and the description shall keep its `prose-max` measure.
 
-## In SongNodes
-Replaces the ad-hoc panel titles in `SetlistBuilder`, `StatsPanel`, `DataQualityReview` and `TargetTracksManager` (each had its own button row) and the planned monitoring dashboard heading.
-
-## In the music library
-The Set builder's controls header ("Build set", "Try another take", "Save set", "Copy tracklist") maps to: Copy tracklist and Try another take as secondary, Send to TIDAL and New empty set in More actions, Build set or Save set as primary depending on state.
-
-## Every module page (1.18.0)
-Sub-pages carry the band with "› sub-page" and no separate "Back to …" control (NAV-138). The lead is the module label as in the NavDrawer (NAV-137). The AppHeader title is this page's title (NAV-136). A stamp with no known time is left out or reads "Not built yet" (DATA-164).
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

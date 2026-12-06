@@ -1,4 +1,4 @@
-<!-- @dsCard group="Navigation" height=520 subtitle="Desktop library page, graph page with Play/Plan switch, 400px phone; hamburger opens the drawer, overflow menu works" -->
+<!-- @dsCard group="Navigation" height=520 subtitle="Desktop library page, graph page with Play/Plan switch, 400px phone; hamburger opens the drawer; the More menu holds Display preferences and the three Motion choices" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AppHeader — preview</title>
@@ -53,14 +53,15 @@
     menu.addEventListener("click", function (e) {
       var it = e.target.closest('[role^="menuitem"]'); if (!it) return;
       if (it.getAttribute("aria-disabled") === "true") { return; }
-      if (it.hasAttribute("aria-checked")) it.setAttribute("aria-checked", it.getAttribute("aria-checked") === "true" ? "false" : "true");
+      if (it.getAttribute("role") === "menuitemradio") { it.parentNode.querySelectorAll('[role="menuitemradio"]').forEach(function (r) { r.setAttribute("aria-checked", r === it ? "true" : "false"); }); }
+      else if (it.hasAttribute("aria-checked")) it.setAttribute("aria-checked", it.getAttribute("aria-checked") === "true" ? "false" : "true");
       close(true); if (onSelect) onSelect(it);
     });
     document.addEventListener("pointerdown", function (e) { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(false); });
     return { open: open, close: close };
   }
   function snSay(msg) { var l = document.getElementById("sn-live"); if (l) { l.textContent = ""; setTimeout(function () { l.textContent = msg; }, 30); } }
-  /** Menu markup. items: {h:"Heading"} | {sep:1} | {id,icon,label,kbd,reason,danger,checked,cls}. Groups follow each heading. */
+  /** Menu markup. items: {h:"Heading"} | {sep:1} | {id,icon,label,kbd,reason,danger,checked,radio,cls}. Groups follow each heading; radio + checked makes a menuitemradio. */
   function snMenuHtml(id, labelledby, items, cls, title) {
     var S = window.SongNodes, h = '<div class="sn-overflow-menu__menu' + (cls ? " " + cls : "") + '" role="menu" id="' + id + '" ' + (labelledby ? 'aria-labelledby="' + labelledby + '"' : 'aria-label="' + S.esc(title ? "Actions for " + title[0] : "Actions") + '"') + ' hidden>', open = false, n = 0;
     if (title) h += '<div class="sn-overflow-menu__title" role="presentation">' + S.esc(title[0]) + (title[1] ? "<small>" + S.esc(title[1]) + "</small>" : "") + "</div>";
@@ -68,7 +69,7 @@
       if (it.h) { if (open) h += "</div>"; n++; h += '<div role="group" aria-labelledby="' + id + "-h" + n + '"><div class="sn-overflow-menu__heading" id="' + id + "-h" + n + '" role="presentation">' + S.esc(it.h) + "</div>"; open = true; return; }
       if (it.sep) { if (open) { h += "</div>"; open = false; } h += '<div class="sn-overflow-menu__sep" role="separator"></div>'; return; }
       var rid = it.reason ? id + "-r" + (++n) : "";
-      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? "menuitemcheckbox" : "menuitem") + '"' +
+      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? (it.radio ? "menuitemradio" : "menuitemcheckbox") : "menuitem") + '"' +
         (it.checked != null ? ' aria-checked="' + it.checked + '"' : "") + (it.id ? ' data-id="' + it.id + '"' : "") + (it.reason ? ' aria-disabled="true" aria-describedby="' + rid + '"' : "") + ">" +
         (it.checked != null || it.icon ? S.icon(it.checked != null ? "check" : it.icon, { size: 16 }) : '<span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span>') + '<span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">' + S.esc(it.label) + "</span>" +
         (it.reason ? '<span class="sn-overflow-menu__reason" id="' + rid + '">' + S.esc(it.reason) + "</span>" : "") + "</span>" + (it.kbd ? "<kbd>" + S.esc(it.kbd) + "</kbd>" : "") + "</button>";
@@ -179,9 +180,13 @@
   var kb = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
   var menuItems = [
     { h: "This page" }, { id: "reload", icon: "refresh-cw", label: "Reload graph data" }, { id: "import", icon: "file-input", label: "Import tracklist…" },
-    { sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" },
+    { sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Display preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" },
+    { h: "Motion" }, { id: "motion-system", label: "Follow this device’s setting", radio: true, checked: true }, { id: "motion-reduce", label: "Reduce motion", radio: true, checked: false }, { id: "motion-full", label: "Full motion", radio: true, checked: false },
     { sep: 1 }, { id: "signout", icon: "log-out", label: "Sign out" }
   ];
+  /* the Motion group is the same setting as PreferencesPanel › Motion: it reads and writes SongNodes.prefs */
+  var MOTION_SAY = { system: "Motion follows this device", reduce: "Reduce motion on", full: "Full motion on" };
+  function syncMotion() { var m = S.prefs.get().motion; document.querySelectorAll('[data-id^="motion-"]').forEach(function (r) { r.setAttribute("aria-checked", r.getAttribute("data-id") === "motion-" + m ? "true" : "false"); }); }
   function header(n, o) {
     var stamp = new Date(o.stamp);
     return '<header class="sn-app-header"><div class="sn-app-header__bar">' +
@@ -202,8 +207,13 @@
   document.getElementById("h3").innerHTML = header(3, { lead: "Graph", title: "Adjacency", mode: "play", stamp: "2026-10-24T20:55:00+11:00", conn: ["bad", "Offline"], page: "Play mode: force graph and recommendations" });
   document.getElementById("drawerHost").innerHTML = snDrawerHtml("nav", "library", { pipeline: ["2", "scrapers paused", "warn"], sources: ["4", "imports to review"] }, true);
   [1, 2, 3].forEach(function (n) {
-    snMenu(document.getElementById("more" + n + "-btn"), document.getElementById("more" + n), function (it) { snSay(it.textContent.trim() + " chosen"); });
+    snMenu(document.getElementById("more" + n + "-btn"), document.getElementById("more" + n), function (it) {
+      var id = it.getAttribute("data-id") || "";
+      if (id.indexOf("motion-") === 0) { var m = id.slice(7); S.prefs.setMotion(m); syncMotion(); snSay(MOTION_SAY[m]); return; }
+      snSay(it.textContent.trim() + " chosen");
+    });
   });
+  syncMotion();
   document.querySelectorAll(".sn-segmented-control").forEach(function (g) { snSeg(g, function (v) { snSay((v === "play" ? "Play" : "Plan") + " mode"); }); });
   var openers = Array.prototype.slice.call(document.querySelectorAll("[data-opener]"));
   snDrawer(document.getElementById("nav"), openers, function (a) { snSay("Opened " + a.textContent.trim()); });

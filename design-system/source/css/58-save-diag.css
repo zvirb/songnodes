@@ -1,0 +1,15 @@
+/* ---------- QuickSave (from LedgerSchedule QuickSave): the message SongNodes.save places after the pressed control ---------- */
+/* An InlineMessage (warn; role=alert for a save that did not land, role=status for one kept while away). In a wrapping row of
+   buttons it takes a line of its own: glyph, sentence and dismiss on the first line, Try again under the sentence. Diagnostics adds no styles: its button is a CopyButton. */
+.sn-save-said { flex: 1 1 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-1) var(--space-2); margin-block: var(--space-2) 0; }
+.sn-save-said > span:first-child { grid-column: 2; grid-row: 1; }
+.sn-save-said .sn-inline-message__action { grid-column: 2; grid-row: 2; justify-self: start; margin-left: 0; }
+.sn-save-said .sn-inline-message__dismiss { grid-column: 3; grid-row: 1; margin: calc(-1 * var(--space-1)) 0 0; }
+@media print { .sn-save-said { display: none; } }
+
+/* The saved moment (QSV-037, QSV-038): SongNodes.save gives the pressed Button .is-saved for 1.2 s with a check in place of its
+   leading icon; the Button pulses once (a transform, duration-fast). Under both reduced-motion triggers the check shows with no pulse. */
+.sn-btn.is-saved { animation: sn-btn-saved var(--duration-fast) var(--ease-standard) 1; }
+@keyframes sn-btn-saved { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-btn.is-saved { animation: none; } }
+html[data-motion="reduce"] .sn-btn.is-saved { animation: none; }

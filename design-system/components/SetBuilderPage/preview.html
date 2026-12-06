@@ -55,6 +55,7 @@
         <section class="sn-page__section" aria-labelledby="ro-t" id="running-order">
           <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="ro-t"><span class="sn-lead">Running order:</span> 14 slots</h2>
             <div class="sn-section-heading__end"><button class="sn-btn sn-btn--sm" type="button">Try another take</button></div></div>
+          <div id="views"></div>
           <ol class="sn-set-slot-list" id="list" aria-label="Running order, Peak time Friday"></ol>
           <div class="sn-show-more"><span class="sn-show-more__count" role="status">Showing slots <b>1–9</b> of <b>14</b></span><div class="sn-show-more__actions"><button class="sn-btn sn-btn--sm" type="button">Show 5 more slots</button></div></div>
         </section>
@@ -125,7 +126,7 @@
       if (it.h) { if (open) h += "</div>"; n++; h += '<div role="group" aria-labelledby="' + id + "-h" + n + '"><div class="sn-overflow-menu__heading" id="' + id + "-h" + n + '" role="presentation">' + S.esc(it.h) + "</div>"; open = true; return; }
       if (it.sep) { if (open) { h += "</div>"; open = false; } h += '<div class="sn-overflow-menu__sep" role="separator"></div>'; return; }
       var rid = it.reason ? id + "-r" + (++n) : "";
-      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? "menuitemcheckbox" : "menuitem") + '"' +
+      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? (it.radio ? "menuitemradio" : "menuitemcheckbox") : "menuitem") + '"' +
         (it.checked != null ? ' aria-checked="' + it.checked + '"' : "") + (it.id ? ' data-id="' + it.id + '"' : "") + (it.reason ? ' aria-disabled="true" aria-describedby="' + rid + '"' : "") + ">" +
         (it.checked != null || it.icon ? S.icon(it.checked != null ? "check" : it.icon, { size: 16 }) : '<span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span>') + '<span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">' + S.esc(it.label) + "</span>" +
         (it.reason ? '<span class="sn-overflow-menu__reason" id="' + rid + '">' + S.esc(it.reason) + "</span>" : "") + "</span>" + (it.kbd ? "<kbd>" + S.esc(it.kbd) + "</kbd>" : "") + "</button>";
@@ -239,7 +240,8 @@
   /** AppHeader markup. o: {lead, title, stamp, conn:[state,text,sub], mode, menu} */
   function snHeader(o) {
     var st = o.stamp ? new Date(o.stamp) : null;
-    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" }]);
+    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Display preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" },
+      { h: "Motion" }, { id: "motion-system", label: "Follow this device’s setting", radio: true, checked: true }, { id: "motion-reduce", label: "Reduce motion", radio: true, checked: false }, { id: "motion-full", label: "Full motion", radio: true, checked: false }]);
     if (!o.menu || !o.menu.length) menu = menu.slice(1);
     return '<header class="sn-app-header"><div class="sn-app-header__bar">' +
       '<div class="sn-app-header__start"><button class="sn-btn sn-btn--quiet sn-btn--icon" type="button" data-opener aria-expanded="false" aria-controls="nav" aria-label="Open navigation">' + S.icon("menu") + "</button>" +
@@ -281,9 +283,12 @@
     document.getElementById("hdr").innerHTML = snHeader(o);
     document.getElementById("drw").innerHTML = snDrawerHtml("nav", o.current, o.counts || { sources: ["4", "imports to review"], pipeline: ["2", "scrapers paused after errors", "warn"] });
   }
+  var MOTION_SAY = { system: "Motion follows this device", reduce: "Reduce motion on", full: "Full motion on" };
+  function snMotionSync() { var m = S.prefs.get().motion || "system"; document.querySelectorAll('[data-id^="motion-"]').forEach(function (r) { r.setAttribute("aria-checked", r.getAttribute("data-id") === "motion-" + m ? "true" : "false"); }); }
   function snWire(onMenu) {
-    document.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
-      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
+    snMotionSync();
+    document.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]:not(.sn-ract-kebab)').forEach(function (b) {
+      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { var mid = it.getAttribute("data-id") || ""; if (mid.indexOf("motion-") === 0) { var m = mid.slice(7); S.prefs.setMotion(m); snMotionSync(); snSay(MOTION_SAY[m]); return; } if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
     });
     document.querySelectorAll('.sn-segmented-control[role="radiogroup"]').forEach(function (g) { if (!g._wired) { g._wired = 1; snSeg(g, function (v, r) { snSay(r.textContent.trim() + " selected"); }); } });
     var openers = Array.prototype.slice.call(document.querySelectorAll("[data-opener]"));
@@ -384,19 +389,27 @@
       '<span class="sn-energy-bar__target" aria-hidden="true">target ' + tg + (e !== tg ? (e < tg ? " · " + (tg - e) + " under" : " · " + (e - tg) + " over") : "") + "</span>"; }
   function btn(icon, label, extra) { return '<button class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" aria-label="' + label + '"' + (extra || "") + ">" + S.icon(icon) + "</button>"; }
   function note(p, n) { var it = [S.energyStep(p[4], n[4]), S.compat(p[6], n[6]), S.bpmStep(p[7], n[7])]; if (p[8] !== n[8]) it.push({ level: "perfect", label: p[8] + " → " + n[8] });
-    return '<li aria-label="Transition"><div class="sn-transition-note" role="note">' + it.map(function (i) { return '<span class="sn-transition-note__item" data-level="' + i.level + '">' + S.esc(i.label) + '<span class="sn-sr"> (' + i.level + ")</span></span>"; }).join("") + "</div></li>"; }
+    return '<li aria-label="Transition" data-part="notes"><div class="sn-transition-note" role="note">' + it.map(function (i) { return '<span class="sn-transition-note__item" data-level="' + i.level + '">' + S.esc(i.label) + '<span class="sn-sr"> (' + i.level + ")</span></span>"; }).join("") + "</div></li>"; }
   var SHOWN = 9, h = "";
   slots.slice(0, SHOWN).forEach(function (s, i) {
     var n = i + 1, name = s[0] + " – " + s[1], locked = i === 1, last = i === SHOWN - 1;
     h += '<li class="sn-set-slot"' + (locked ? " data-locked" : "") + ' aria-label="Slot ' + n + ": " + S.esc(name) + (locked ? ", locked" : "") + '"><span class="sn-set-slot__n">' + n + '</span><span class="sn-set-slot__energy">' + energy(s[4], s[5]) + "</span>" +
-      '<span class="sn-set-slot__track"><div class="sn-track-cell"><span class="sn-track-cell__title"><span class="sn-track-cell__name" title="' + S.esc(name) + '"><span class="sn-track-cell__artist">' + S.esc(s[0]) + " –</span> " + S.esc(s[1]) + '</span></span><span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + s[2] + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span>' + s[8] + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span class="sn-track-cell__dur">' + S.format.duration(s[3]) + "</span></span></div></span>" +
+      '<span class="sn-set-slot__track"><div class="sn-track-cell"><span class="sn-track-cell__title"><span class="sn-track-cell__name" title="' + S.esc(name) + '"><span class="sn-track-cell__artist">' + S.esc(s[0]) + " –</span> " + S.esc(s[1]) + '</span></span><span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + s[2] + '</span><span class="sn-track-cell__sep" aria-hidden="true" data-part="genre">·</span><span data-part="genre">' + s[8] + '</span><span class="sn-track-cell__sep" aria-hidden="true" data-part="dur">·</span><span class="sn-track-cell__dur" data-part="dur">' + S.format.duration(s[3]) + "</span></span></div></span>" +
       '<span class="sn-set-slot__data"><span class="sn-bpm"><b>' + s[7] + "</b></span>" + S.html.key(s[6]) + "</span>" +
-      '<span class="sn-set-slot__act">' + btn(locked ? "lock" : "lock-open", "Lock slot " + n, ' aria-pressed="' + locked + '"') + btn("arrow-up", "Move slot " + n + " up", i === 0 || locked ? " disabled" : "") + btn("arrow-down", "Move slot " + n + " down", locked ? " disabled" : "") + btn("x", "Remove " + S.esc(name) + " from slot " + n, locked ? " disabled" : "") + "</span></li>";
-    if (i === 4) h += '<li><div class="sn-set-slot__spares"><span class="sn-set-slot__spares-label">Spares for slot 5:</span>' + [["Josh Baker – Nobody Else", 7, "7A"], ["Peggy Gou – Starry Night", 6, "8A"], ["Bicep – Atlas", 7, "8A"]].map(function (sp) {
+      '<span class="sn-set-slot__act">' + btn(locked ? "lock" : "lock-open", "Lock slot " + n, ' aria-pressed="' + locked + '"') + btn("arrow-up", "Move slot " + n + " up", i === 0 || locked ? " disabled" : "") + btn("arrow-down", "Move slot " + n + " down", locked ? " disabled" : "") + S.rowActions([
+        { id: "remove", name: "Remove from the set", icon: "x", state: locked ? "unavailable" : undefined, tip: locked ? "Not available: unlock slot " + n + " first." : "Remove from the set: slot " + n + " empties; Undo puts it back." },
+        { id: "replace", name: "Replace…", icon: "refresh-cw", tip: "Replace…: pick another track for slot " + n + "." },
+        { id: "similar", name: "Find similar tracks", icon: "scan-search", tip: "Find similar tracks: near " + s[7] + " BPM in or next to " + s[6] + "." },
+        { id: "copy", name: "Copy artist and title", icon: "copy", tip: "Copy artist and title: copies “" + name + "”." }
+      ], { row: "slot " + n + ", " + name, id: "sb" + n }) + "</span></li>";
+    if (i === 4) h += '<li data-part="spares"><div class="sn-set-slot__spares"><span class="sn-set-slot__spares-label">Spares for slot 5:</span>' + [["Josh Baker – Nobody Else", 7, "7A"], ["Peggy Gou – Starry Night", 6, "8A"], ["Bicep – Atlas", 7, "8A"]].map(function (sp) {
       return '<button class="sn-set-slot__spare" type="button" aria-label="Swap in ' + S.esc(sp[0]) + '"><span>' + S.esc(sp[0]) + '</span><span class="sn-mono sn-dim">' + sp[1] + "</span>" + S.html.key(sp[2]) + "</button>"; }).join("") + "</div></li>";
     if (!last) h += note(s, slots[i + 1]);
   });
   document.getElementById("list").innerHTML = h;
+  S.decisionViews(document.getElementById("views"), { page: "set-builder", scope: document.getElementById("list"),
+    views: [{ id: "transitions", label: "Check the transitions", hide: ["genre", "dur", "spares"] }, { id: "spares", label: "Swap in spares", hide: ["genre", "dur"] }, { id: "balance", label: "Balance genre and length", hide: ["notes", "spares"] }],
+    parts: [{ id: "notes", label: "Transition notes" }, { id: "genre", label: "Genre", optional: true }, { id: "dur", label: "Duration", optional: true }, { id: "spares", label: "Spares", optional: true }] });
   document.getElementById("list").addEventListener("click", function (e) { var b = e.target.closest('[aria-pressed]'); if (!b || b.disabled) return; var on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.innerHTML = S.icon(on ? "lock" : "lock-open"); b.closest(".sn-set-slot").toggleAttribute("data-locked", on); snSay(b.getAttribute("aria-label") + (on ? ": locked" : ": unlocked")); });
 
   /* ---- saved sets ---- */
@@ -421,7 +434,14 @@
   dlg.addEventListener("click", function (e) { if (e.target.closest("[data-cancel]")) dlg.close(); if (e.target.closest("[data-confirm]")) { dlg.close(); snToast("Running order cleared. <q>Peak time Friday</q> is still saved.", "rotate-ccw", "Undo"); } });
   dlg.addEventListener("close", function () { if (opener) opener.focus(); });
   document.addEventListener("click", function (e) { var b = e.target.closest('[data-act="save"],[data-id="save"]'); if (b) snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo"); });
-  snWire(function (id, it) { if (id === "new") openNew(document.getElementById("pmore-btn")); else if (id === "save") snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo"); else snSay(it.textContent.trim() + " chosen"); });
+  S.suggestionTips();
+  snWire(function (id, it) { if (id === "new") openNew(document.getElementById("pmore-btn")); else if (id === "save") snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo");
+    else if (id === "copy") {   /* Copy tracklist copies exactly SongNodes.tracklistText: slot, cumulative time, Artist – Title, [key · BPM] */
+      var txt = S.tracklistText("Peak time Friday", slots.map(function (s) { return { artist: s[0], title: s[1], dur: s[3], key: s[6], bpm: s[7] }; }));
+      try { if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {}); } catch (x) {}
+      snToast("Copied the tracklist · " + slots.length + " tracks", "copy");
+    }
+    else snSay(it.textContent.trim() + " chosen"); });
   snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo");
 })();
 </script>

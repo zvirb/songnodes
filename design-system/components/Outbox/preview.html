@@ -1,0 +1,51 @@
+<!-- @dsCard group="Feedback" height=900 subtitle="The count in the ConnectionStatus and the list in a SideSheet: this device's changes that are waiting, not saved, not applied or superseded; each stays until it is saved or discarded" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Outbox — preview</title></head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-row">
+    <button class="sn-btn sn-btn--sm" type="button" id="away" aria-pressed="true">Offline</button>
+    <button class="sn-btn sn-btn--sm" type="button" id="back" aria-pressed="false">Back online</button>
+    <button class="sn-btn sn-btn--sm" type="button" id="seed">Start again</button>
+    <span class="sn-connection-status" data-state="offline" role="status" id="conn">Offline <span class="sn-connection-status__sub">data from 21:30</span></span>
+  </div>
+  <div class="sn-side-sheet__layout" id="layout" style="min-height:calc(var(--space-16) * 9);border:1px solid var(--line);border-radius:var(--radius-card)">
+    <div class="sn-side-sheet__main sn-stack" id="main" style="padding:var(--space-4)">
+      <h2 class="sn-title title-s"><span class="sn-lead">Set builder:</span> Peak time Friday</h2>
+      <p class="sn-inline-message" data-status="info">Four changes were made on this device before the page was reloaded. They were kept, and the page found them when it opened.</p>
+      <div id="notices"></div>
+      <div class="sn-tablebox">
+        <table class="sn-table">
+          <thead><tr><th scope="col" class="num">Slot</th><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th></tr></thead>
+          <tbody id="order"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sn-side-sheet__scrim" hidden></div>
+    <aside class="sn-side-sheet" id="sheet" hidden></aside>
+  </div>
+  <p class="sn-lc-say sn-sr" aria-live="polite"></p>
+</div>
+<script>
+  (function () {
+    var S = window.SongNodes, R = S.resp, H = S.html, KEY = "sn-outbox:ds-preview-outbox", away = true, t0 = Date.now() - 42 * 60000;
+    function $(id) { return document.getElementById(id); }
+    $("order").innerHTML = [[1, "Bicep – Glue", 130, "5A"], [2, "Overmono – So U Kno", 132, "8A"], [3, "Interplanetary Criminal – Slow Burner", 134, "11A"], [4, "Ross From Friends – Talk To Me You’ll Drown", 122, "6A"]].map(function (r) {
+      return '<tr><td class="num">' + r[0] + "</td><td>" + S.esc(r[1]) + '</td><td class="num">' + r[2] + "</td><td>" + H.key(r[3]) + "</td></tr>"; }).join("");
+    var seed = [
+      { id: "s1", kind: "set", key: "slot-3", what: "Slow Burner moved in Peak time Friday", from: "slot 5", to: "slot 3", at: t0, state: "waiting", keep: true },
+      { id: "s2", kind: "set", key: "t-glue-energy", what: "Energy for Bicep – Glue", from: 6, to: 8, at: t0 + 4 * 60000, state: "notsaved" },
+      { id: "s3", kind: "set", key: "t-sukno-tags", what: "Tags for Overmono – So U Kno", from: "UK garage", to: "UK garage, peak time", at: t0 + 9 * 60000, state: "refused", why: "The track was removed from the library by the weekly run" },
+      { id: "s4", kind: "set", key: "set-1-note", what: "Set note for Peak time Friday", from: "“Open with the long intro”", to: "“Start cold, no intro”", at: t0 + 15 * 60000, state: "superseded", why: "Phone set “Open with Glue” at 22:31; that change stands" }];
+    function seedNow() { try { localStorage.setItem(KEY, JSON.stringify(seed)); } catch (e) { /* storage refused: the preview then starts empty */ } }
+    R.kind("set", { send: function () { return new Promise(function (res, rej) { if (away) rej({ offline: true }); else setTimeout(res, 600); }); }, show: function () {}, find: function () { return null; } });
+    function conn() { var c = $("conn"); c.setAttribute("data-state", away ? "offline" : "live"); c.firstChild.textContent = away ? "Offline " : "Live "; c.querySelector(".sn-connection-status__sub").textContent = away ? "data from 21:30" : ""; }
+    $("away").addEventListener("click", function () { away = true; this.setAttribute("aria-pressed", "true"); $("back").setAttribute("aria-pressed", "false"); conn(); });
+    $("back").addEventListener("click", function () { away = false; this.setAttribute("aria-pressed", "true"); $("away").setAttribute("aria-pressed", "false"); conn(); R.outbox.flush(); });
+    $("seed").addEventListener("click", function () { seedNow(); R.outbox.close(); R.outbox.init({}); R.outbox.resume(); R.outbox.open(); });
+    seedNow(); R.outbox.init({ page: "ds-preview-outbox", mount: $("conn"), sheet: $("sheet"), notice: $("notices") }); R.outbox.resume(); R.outbox.open();
+  })();
+</script>
+</body>
+</html>

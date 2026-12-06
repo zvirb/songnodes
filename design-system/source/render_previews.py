@@ -31,6 +31,7 @@ async def main():
                 errs = []
                 pg.on("console", lambda msg: errs.append(f"console.{msg.type}: {msg.text}") if msg.type in ("error", "warning") else None)
                 pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
+
                 inject = (f'<link rel="stylesheet" href="file://{PROJ}/tokens.css">'
                           f'<link rel="stylesheet" href="file://{PROJ}/components/bundle.css">'
                           f'<script src="file://{PROJ}/components/bundle.js"></script>')

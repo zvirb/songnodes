@@ -1,48 +1,48 @@
 # PrintSheet
 
-The A4 portrait printout of a set: thin–bold title, set meta, running order (slot, time in, track, BPM, key code and name, energy number with a greyscale pattern bar, transition note with glyph and words) and a traceability footer.
-
-## When to use
-- `/sets/:id/print` from "Print set" in the Set builder's More actions (SongNodes), and the browser's own print in the music library artifact.
-- Not for other pages: they print with the generic rules in 15 Print and export.
+The A4 portrait printout of a set with running order and traceability footer.
 
 ## Anatomy
-| Region | Class / component |
-|---|---|
-| Route root | `.sn-page-print` on `body`; hides app chrome in print (`AppHeader`, `NavDrawer`, `.sn-skip`, `FilterRail`, toasts, tooltips, `CommandPalette`, `[data-print=hide]`) |
-| Screen bar | `.sn-page-print__bar` (`data-print="hide"`): "Print preview · A4 portrait · 1 page", `Checkbox` "Add a notes column", primary **Print** |
-| Paper | `.sn-page-print__paper` with `data-theme="light"` (dark and booth never print), 210 × 297 mm, margins 14/12/18 mm |
-| Head | `.sn-page-print__head`: `sn-title title-l` "Set: Peak time Friday", `__meta` shape, length, tracks, BPM range, genre mix; `__key` pattern legend |
-| Running order | `table.sn-page-print__table`, 9 mm rows, repeated `thead`, `break-inside: avoid` |
-| Energy | `.sn-page-print__energy`: number + `__ebar` ten segments; lit segments by tier: Low 1–4 solid, Building 5–7 hatched, High 8–10 cross-hatched (`repeating-linear-gradient`, `print-color-adjust: exact`) |
-| Key | Text only: "8A A minor" (no colour dependence) |
-| Transition | Worst verdict as glyph + word ("● Perfect", "◐ Compatible") then the parts from `SongNodes.energyStep`, `compat`, `bpmStep` ("energy +1 · same key · +1 BPM") |
-| Locks | `lock` icon after the slot number; spares never print |
-| Footer | `.sn-page-print__foot`: "Peak time Friday · Set builder · SongNodes", full URL, "Printed 24 Oct 2026, 21:30 AEDT · Library as of 24 Oct 2026, 06:00 AEDT", "Page 1 of 1" on screen only (`sn-page-print__pageno`): on paper the page number is in the page margin |
 
-## Data
-`PrintSheetProps` (`61-pages-b.d.ts`): name, shape, slots with play seconds, URL, data freshness.
+- **PRT-006** PrintSheet shall be a print-ready route (/sets/:id/print) that calls window.print() once, after document.fonts.ready.
+- **PRT-026** PrintSheet shall hold up to 24 tracks on one A4 page and use two pages with the header repeated for 25 to 48 tracks.
+- **PRT-027** PrintSheet rows shall be 9mm high.
+- **PRT-028** The PrintSheet header shall show the thin-bold title "Set: <name>", shape, length, track count and BPM range.
+- **PRT-029** PrintSheet columns shall be Slot, Time in (cumulative from "0:00"), Track ("Artist – Title"), BPM, Key (Camelot code and key name, e.g. "8A A minor"), Energy and Transition note.
+- **PRT-034** A locked slot shall print a lock icon after its slot number.
+- **PRT-036** PrintSheet shall add a blank 30mm Notes column only when the person ticks "Add a notes column".
+- **PRT-086** The PrintSheet route root shall put .sn-page-print on body.
+- **PRT-087** The PrintSheet screen bar shall be data-print="hide" and show "Print preview · A4 portrait · N page(s)", the "Add a notes column" Checkbox and the primary Print.
+- **PRT-088** The PrintSheet paper shall carry data-theme="light" and measure 210 × 297 mm.
+- **PRT-089** The PrintSheet head meta shall include the genre mix and a pattern legend (__key).
+- **PRT-090** PrintSheet transitions shall print the worst verdict as glyph and word, then the parts from energyStep, compat and bpmStep.
+- **PRT-091** The PrintSheet footer shall read "<set> · Set builder · SongNodes", the full URL, and "Printed <stamp> · Library as of <stamp>".
+- **PRT-107** A sheet that is measured before printing (to choose tracks per page) shall be measured in the print styles after `document.fonts.ready`, and when a font did not load the fallback stack shall be what is measured and printed. *Review: Block the font file: the measured rows per page equal the printed rows per page.*
 
 ## States
-Waits for `document.fonts.ready`, then calls `window.print()` once. 25–48 slots: two pages with the header repeated. Missing values print "–"; missing key prints "key ?" in the note.
+
+- **PRT-092** PrintSheet missing values shall print "–" and a missing key shall print "key ?" in the note.
 
 ## Responsive
-On screen the paper keeps its A4 size and the desk scrolls sideways on phones. Print: A4 portrait only.
 
-## Primary action
-Print.
+- **PRT-093** On screen the PrintSheet paper shall keep its A4 size and scroll sideways on phones.
 
-## Replaces
-`SetlistBuilder` export-to-print hacks and printing the dark app screen; nothing printed before carried its URL or data freshness.
+## Page number and colour on paper
 
-## Locations (1.4.0)
-The traceability footer prints the web address of the SongNodes view, so the paper leads back to the screen; it never prints a file or folder path. Where a file was saved, say the place in words ("Saved to the Pipeline output folder"). (01-writing, 1.4.0; Q22)
+- **PRT-082** A `PrintSheet` shall not print a typed page number: the page number in its footer shall be `.sn-page-print__pageno`, shown on screen and hidden in print.
+- **PRT-083** On paper colour shall never be the only carrier: every status, tier, compatibility level, pillar and rotation shall print with its word, glyph, number or pattern, compatibility as glyph plus word, so a set list or library sheet reads the same in greyscale.
+- **PRT-084** An icon on paper shall sit beside its word and carry its screen meaning, except the lock after a locked slot's number, which may stand alone; no icon shall be printed for decoration. *Review: Every printed icon other than the slot lock has its word beside it.*
 
-## Page number and colour on paper (1.14.0)
-- **"Page n of N" prints in the bottom-right page margin** of every sheet: `.sn-page-print__paper` takes the named page `sheet`, whose margin box is generated by `build_tokens.py` (a margin box cannot read the page's variables). The number sits at the top of the margin, clear of the footer line. The page number typed in the footer (`sn-page-print__pageno`) shows on screen and is hidden in print, so a two-page set is numbered by the browser's own page counter and not by typed text.
-- **Colour is never the only carrier on paper.** Energy prints as its number and a pattern, the key as its code and name, a transition as a glyph and a word; a pillar or rotation tag prints its word. A set list read under a red booth light or from a greyscale printer loses nothing.
-- **An icon sits beside its word** and means what it means on screen; the lock after a locked slot's number is the one icon that stands alone. No icon is added for decoration.
+## Regions
 
-## Differs from beanAlliance
-- beanAlliance's sheet rules for coloured instruction rows, tick boxes and signatures were not taken: a set list and a library sheet have none.
-- The page number uses a named page (`@page sheet`) because the PrintSheet keeps its own traceability footer; other pages print it from the unnamed `@page`.
+| Region | Class |
+|---|---|
+| Route root | `.sn-page-print` on `body` |
+| Screen bar | `.sn-page-print__bar` (`data-print="hide"`): "Print preview · A4 portrait · 1 page", Checkbox "Add a notes column", primary Print |
+| Paper | `.sn-page-print__paper` `data-theme="light"`, 210 × 297 mm, margins 14/12/18 mm, named page `sheet` |
+| Head | `.sn-page-print__head`: `sn-title title-l`, `__meta`, `__key` pattern legend |
+| Running order | `table.sn-page-print__table`, 9 mm rows, repeated `thead`, `break-inside: avoid` |
+| Energy | `.sn-page-print__energy`: number + `__ebar` (Low solid, Building hatched, High cross-hatched; `print-color-adjust: exact`) |
+| Footer | `.sn-page-print__foot`; `.sn-page-print__pageno` screen only |
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

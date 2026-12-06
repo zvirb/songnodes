@@ -1,0 +1,88 @@
+/* Responsive pages (RSP): Skeleton (SKL), SaveMark (SVM), Outbox (OBX), the stale slot, the kept-size section and the focus
+   item's snap (MOT-084 to MOT-089). Fitted from LedgerSchedule (.sk*, .svm*, .obx*, .stale, .cv-auto, .fci-*). Tokens only. The skeleton's blocks are the
+   existing .sn-skel (LoadingState); these rules only place them. The list is drawn inside a SideSheet and the count
+   inside a ConnectionStatus, with those components' own classes. */
+
+/* -- Skeleton ---------------------------------------------------------------------------- */
+.sn-skeleton { cursor: progress; }
+.sn-skeleton > :not(.sn-skeleton__say, .sn-skeleton__failed), .sn-skeleton td > * { pointer-events: none; }
+.sn-skeleton__say { grid-column: 1 / -1; flex: 1 0 100%; min-height: 1.35em; margin: 0 0 var(--space-2); font-size: 0.8125rem; line-height: 1.35; color: var(--fg-2); text-align: left; visibility: hidden; }
+.sn-skeleton[data-slow] .sn-skeleton__say { visibility: visible; }
+.sn-table tr.sn-skeleton__sayrow:hover > td, .sn-table tr.sn-skeleton__row:hover > td { background: transparent; }
+tr.sn-skeleton__sayrow .sn-skeleton__say { margin: 0; }
+tr.sn-skeleton__row > td { height: var(--row-h); box-sizing: border-box; }
+.sn-skeleton__bar { width: 100%; height: 0.8em; }
+.sn-skeleton__bar[data-w="3"] { width: 72%; }
+.sn-skeleton__bar[data-w="2"] { width: 48%; }
+.sn-skeleton__bar[data-w="1"] { width: 30%; }
+.sn-skeleton__bar[data-end] { margin-left: auto; }
+.sn-skeleton__bar[data-lg] { height: 1.2em; }
+.sn-skeleton__lines { display: flex; flex-direction: column; gap: var(--space-1); }
+.sn-skeleton--grid { position: relative; padding-top: calc(0.8125rem * 1.35 + var(--space-2)); }
+.sn-skeleton--grid > .sn-skeleton__say { position: absolute; top: 0; left: 0; right: 0; margin: 0; }
+.sn-skeleton > .sn-figure-tile--skeleton { box-sizing: border-box; min-height: var(--sn-skeleton-h, 0); }
+.sn-skeleton > .sn-figure-tile--skeleton > .sn-skel:first-child { height: 2.1rem; }
+.sn-skeleton > .sn-figure-tile--skeleton > .sn-skeleton__bar { height: 1.0125rem; }
+.sn-skeleton__card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-3); height: var(--sn-skeleton-h, var(--skeleton-card-h)); padding: var(--space-4); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.sn-skeleton__chart { box-sizing: border-box; height: var(--sn-skeleton-h, var(--skeleton-chart-h)); border-bottom: 1px solid var(--line-strong); background-image: linear-gradient(to bottom, var(--chart-grid) 1px, transparent 0); background-size: 100% 25%; }
+.sn-skeleton--lines .sn-skeleton__bar + .sn-skeleton__bar { margin-top: var(--space-2); }
+.sn-skeleton__failed { grid-column: 1 / -1; flex: 1 0 100%; box-sizing: border-box; display: flex; align-items: flex-start; min-width: 0; }
+.sn-skeleton__failed > .sn-inline-message { flex: 1 1 auto; flex-wrap: wrap; align-items: center; }
+.sn-skeleton__failed > .sn-inline-message > span { flex: 1 1 12rem; min-width: 0; }
+
+/* -- A slot being worked out again, and a built section the browser may skip ------------- */
+.sn-stale { position: relative; pointer-events: none; }
+.sn-stale :is(svg, img, canvas, .sn-icon, .sn-swatch, .sn-energy, .sn-skel) { opacity: var(--opacity-stale); transition: opacity var(--duration-fast) var(--ease-standard); }
+.sn-stale__mark { position: absolute; top: var(--space-2); right: var(--space-2); z-index: var(--z-sticky); padding: var(--space-1) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-chip); background: var(--surface-2); color: var(--fg-2); font: 600 0.75rem/1 var(--font-body); }
+.sn-cv-auto { content-visibility: auto; contain-intrinsic-size: auto var(--skeleton-chart-h); }
+
+/* -- SaveMark ---------------------------------------------------------------------------- */
+.sn-save-mark { --sn-sv-c: var(--status-info); display: inline-flex; align-items: center; gap: var(--space-1) var(--space-2); box-sizing: border-box; min-height: var(--space-6); max-width: 100%; margin-left: var(--space-2); padding: 0 var(--space-2); border: 1px solid var(--sn-sv-c); border-radius: var(--radius-pill); background: var(--surface-3); color: var(--fg); font: 400 0.75rem/1.35 var(--font-body); text-align: left; white-space: normal; vertical-align: middle; }
+.sn-save-mark[data-state="saving"] { border-style: dashed; }
+.sn-save-mark[data-state="waiting"] { --sn-sv-c: var(--line-strong); border-style: dashed; color: var(--fg-2); }
+.sn-save-mark[data-state="saved"] { --sn-sv-c: var(--line-strong); color: var(--fg-2); }
+.sn-save-mark[data-state="back"] { --sn-sv-c: var(--status-warn); flex-wrap: wrap; padding: var(--space-2); border-radius: var(--radius-control); }
+.sn-save-mark > .sn-icon { flex: none; width: 1.1em; height: 1.1em; }
+.sn-save-mark[data-state="back"] > .sn-icon { color: var(--status-warn); }
+.sn-save-mark__words { flex: 1 1 0; min-width: 0; }
+.sn-save-mark:not([data-state="back"]) > .sn-save-mark__words { flex: 0 1 auto; }
+.sn-save-mark__acts { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+td > .sn-save-mark { display: flex; width: fit-content; margin: var(--space-1) 0; padding-top: var(--space-1); padding-bottom: var(--space-1); border-radius: var(--radius-control); }
+[data-save="pending"] { outline: var(--live-mark-w) dashed var(--status-info); outline-offset: calc(var(--live-mark-w) * -1); }
+[data-save="back"] { outline: var(--live-mark-w) solid var(--status-warn); outline-offset: calc(var(--live-mark-w) * -1); }
+
+/* -- Outbox ------------------------------------------------------------------------------ */
+.sn-outbox__count { white-space: nowrap; color: var(--fg); }
+.sn-connection-status:has(> .sn-outbox__count) { flex-wrap: wrap; row-gap: var(--space-1); max-width: 100%; }
+.sn-outbox__count[data-attn] { box-shadow: inset 0 0 0 1px var(--status-warn); }
+.sn-outbox__count[data-attn] > .sn-icon { color: var(--status-warn); }
+body > .sn-outbox.sn-side-sheet--overlay { position: fixed; }
+.sn-outbox__lede { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--fg-2); }
+.sn-outbox__empty { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 0.875rem; color: var(--fg-2); }
+.sn-outbox__list { list-style: none; margin: 0; padding: 0; }
+.sn-outbox__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1.4; }
+.sn-outbox__row:first-child { border-top: 0; padding-top: 0; }
+.sn-outbox__what { min-width: 0; font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+.sn-outbox__val, .sn-outbox__when, .sn-outbox__why, .sn-outbox__acts { grid-column: 1 / -1; min-width: 0; }
+.sn-outbox__val, .sn-outbox__when, .sn-outbox__why { font-size: 0.8125rem; color: var(--fg-2); overflow-wrap: anywhere; }
+.sn-outbox__val, .sn-outbox__when { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.sn-outbox__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.sn-outbox__row.sn-lc-gone { background: transparent; }
+
+/* -- The focus item's snap (MOT-088): SongNodes.resp.focusItem sets html.sn-fci-snap only while the first focus item can be
+   scrolled up to the line just below the stuck AppHeader, and --sn-fci-stuck to the stuck height it measures (the AppHeader's
+   --header-h until then). Proximity, never mandatory; off where an item is wider than a phone screen and under both
+   reduced-motion triggers. Pages never set a snap of their own. */
+html.sn-fci-snap { scroll-snap-type: y proximity; scroll-padding-top: calc(var(--sn-fci-stuck, var(--header-h)) + var(--space-2)); }
+html.sn-fci-snap [data-focus-item] { scroll-snap-align: start; }
+html.sn-fci-snap.sn-fci-wide { scroll-snap-type: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]).sn-fci-snap { scroll-snap-type: none; } }
+html[data-motion="reduce"].sn-fci-snap { scroll-snap-type: none; }
+
+@media print {
+  html.sn-fci-snap { scroll-snap-type: none; }
+  .sn-skeleton, .sn-save-mark, .sn-outbox, .sn-outbox__count { display: none; }
+  [data-save] { outline-width: 0; }
+  .sn-stale :is(svg, img, canvas, .sn-icon, .sn-swatch, .sn-energy, .sn-skel) { opacity: unset; }
+  .sn-stale__mark { display: none; }
+}

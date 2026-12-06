@@ -1,0 +1,19 @@
+{
+  "name": "songnodes-design-system-tests",
+  "version": "1.14.0",
+  "private": true,
+  "description": "Self-contained Playwright Test suite for the SongNodes design system (no app, no server).",
+  "scripts": {
+    "test": "playwright test",
+    "test:previews": "playwright test previews.spec.ts tokens.spec.ts contrast.spec.ts a11y.spec.ts",
+    "test:helpers": "playwright test helpers.spec.ts save-resp.spec.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0",
+    "yaml": "^2.9.1"
+  }
+}

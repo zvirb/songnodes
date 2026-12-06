@@ -1,12 +1,9 @@
 # OverflowMenu
 
-The predictable home for secondary actions: a "More actions" button with an ellipsis that opens a keyboard-operable menu of grouped actions, destructive last.
+A More actions button opening a keyboard-operable menu of grouped secondary actions.
 
-## When to use
-- Actions people need sometimes but that would crowd the page or row: duplicate, export, rename, delete.
-- Not for navigation (links), not for choosing a value (select or SegmentedControl), not for the primary action (always a visible button).
+## Markup
 
-## Anatomy and markup
 ```html
 <div class="sn-overflow-menu">
   <button class="sn-btn sn-btn--icon" id="more-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more" aria-label="More actions">…ellipsis…</button>
@@ -21,35 +18,49 @@ The predictable home for secondary actions: a "More actions" button with an elli
 ```
 
 ## Variants
-- Page level: secondary (bordered) icon button in PageHeader. Row level: `sn-btn--quiet sn-btn--sm`, labelled with the row ("More actions for Overmono – So U Kno"). Row level under `RowActions`: the trigger is `sn-ract-kebab` with `ellipsis-vertical`, used only when the row type has seven or more actions (four or more in a fixed-height row).
-- `__menu--start` aligns to the left edge; `__menu--up` opens upwards near the bottom of the screen.
-- Checkbox item: `role="menuitemcheckbox"` + `aria-checked`, the check icon shows only when on.
-- Shortcut hint: a `<kbd>` at the right of the item.
-- Item without an icon: put `<span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span>` where the icon would go, so its label lines up with the others. Never use a placeholder glyph (such as `circle-dot`) to fill the column; an item with neither is indented by the same amount automatically.
-- Groups: a rule is drawn between a group and the section after it; `__sep` is still used before the destructive item.
+
+| Class / attribute | Use |
+|---|---|
+| page trigger | secondary bordered icon button in `PageHeader` |
+| row trigger | `sn-btn--quiet sn-btn--sm`, labelled with the row |
+| `sn-ract-kebab` + `ellipsis-vertical` | under `RowActions`, 7+ actions (4+ in a fixed-height row) |
+| `__menu--start` | align to left edge |
+| `__menu--up` | open upwards near the bottom |
+| `role="menuitemcheckbox"` + `aria-checked` | checkbox item; check icon only when on |
+| `<kbd>` at item right | shortcut hint |
+| `__icon-gap` | empty icon column for an item without an icon |
+| `__item--danger` | destructive item |
+
+- **A11Y-168** A checkbox item shall be `role="menuitemcheckbox"` with `aria-checked`, showing its check icon only when on.
+- **INP-229** `__menu--up` shall be used on phones near the bottom of the screen, and `__menu--start` to align the menu to the left edge.
+- **INP-230** An `OverflowMenu` item without an icon shall hold `span.sn-overflow-menu__icon-gap` (`aria-hidden`) in the icon column and shall never use a placeholder glyph.
+- **INP-231** A rule shall be drawn between an `OverflowMenu` group and the section after it, and `__sep` shall precede the destructive item.
+- **NAV-165** The page-level `OverflowMenu` trigger shall be a secondary bordered icon button in `PageHeader`; a row-level trigger shall be `sn-btn--quiet sn-btn--sm` with an accessible name naming the row ("More actions for <row>").
 
 ## States
-Focused item: `surface-2` fill and inner focus ring. Disabled: `aria-disabled="true"`, stays focusable, dimmed, with a one-line reason in `fg-2`. Destructive: `status-bad` text and icon, always last, after a separator, label ends with "…" because it opens a confirmation.
 
-## Content rules
-Verb first, sentence case, name the object: "Export as CSV", "Delete set…". Reasons say what to do: "Connect TIDAL in Services first". Group headings are nouns ("Set", "Share", "View").
+- **INP-232** The keyboard-focused `OverflowMenu` item shall have a `surface-2` fill and a 2px inner `focus` ring.
 
-## Accessibility (WAI-ARIA menu button)
-- Enter, Space or ↓ opens and focuses the first item; ↑ opens on the last.
-- ↑/↓ move and wrap, Home/End jump, typing a letter jumps to the next item starting with it.
-- Esc closes and returns focus to the button; Tab closes and moves on; clicking outside closes.
-- Choosing an item closes the menu, returns focus to the button and announces the result in a status message.
+## Accessibility
+
+- **A11Y-169** Enter, Space or Down on the `OverflowMenu` trigger shall open the menu and focus the first item; Up shall open it on the last item.
+- **A11Y-170** In an open `OverflowMenu`, Up and Down shall move with wrap, Home and End jump, and typing a letter shall jump to the next item starting with it.
+- **A11Y-171** Esc shall close the `OverflowMenu` and return focus to the button; Tab shall close it and move on; a click outside shall close it.
+- **A11Y-172** Choosing an `OverflowMenu` item shall close the menu, return focus to the button and announce the result in a status message.
 
 ## Responsive
-Menu width 264–360px, never wider than the screen minus 32px. Touch: items grow to 44px. On phones near the bottom use `--up`.
 
-## Do / don't
-- Do keep the same order in every menu of the same kind: everyday actions, sharing, view toggles, destructive.
-- Don't hide the only way to do something important in here.
-- Don't nest submenus; use a dialog when choices branch.
+- **LAY-137** The `OverflowMenu` menu shall be 264–360px wide and never wider than the screen minus 32px, and items shall grow to 44px on touch.
 
-## In SongNodes
-Replaces scattered icon rows in `SetlistBuilder`, `TargetTracksManager.tsx` (archive, export JSON), `StatsPanel.tsx` (export CSV/JSON) and the settings cog menu.
+## Do and don't
 
-## In the music library
-"Save set", "Copy tracklist" stay visible; "Send to TIDAL on the weekly run", "New empty set" and delete live here.
+- **COG-114** Menus of the same kind shall keep the same group order: everyday actions, sharing, view toggles, destructive. *Review: Reviewer compares menus of the same kind for group order.*
+- **COG-115** The only way to do something important shall not be hidden in an `OverflowMenu`. *Review: Reviewer checks every important action has a visible path.*
+- **INP-233** `OverflowMenu` shall not nest submenus; branching choices shall use a dialog.
+
+## Usage
+
+- **INP-228** `OverflowMenu` shall not be used for navigation, for choosing a value, or for the primary action. *Review: Reviewer checks menu items are actions, not links, value pickers or the page's primary action.*
+- **PAT-108** In the set builder "Save set" shall stay visible, and Copy tracklist, "Send to TIDAL on the weekly run", "New empty set" and delete shall live in the OverflowMenu.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

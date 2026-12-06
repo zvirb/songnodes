@@ -1,11 +1,9 @@
 # TextField
 
-A single- or multi-line text input with a visible label, its help in an `InfoTip` after the label, an inline error tied to the input, an optional character count, and clear optional, read-only and disabled states.
+Single- or multi-line text input with label, InfoTip help, inline error and optional count.
 
-## When to use / not use
-Use for free text: set names, notes, ISRCs, IDs. Use NumberField for numbers with units, SelectField for short fixed lists, ChipInput for several short values, SecretField for keys.
+## Markup
 
-## Anatomy & markup
 ```html
 <div class="sn-field sn-text-field">
   <div class="sn-text-field__head"><label class="sn-text-field__label" for="name"><span>Set name</span></label>
@@ -14,48 +12,53 @@ Use for free text: set names, notes, ISRCs, IDs. Use NumberField for numbers wit
   <input class="sn-input" id="name" aria-describedby="name-help name-err" aria-invalid="true">
   <span class="sn-field__error" id="name-err">Enter a set name.</span>
 </div>
-```
-Order: the head (`sn-text-field__head`: label, its InfoTip, the count pushed to the end), input, error. A field with no help keeps the label alone (with the count inside it, as before). **Every field's help is an `InfoTip` after its label, however short** (1.6.0, imported from BeanAlliance v4.19.1, Markus 1 Nov 2026): no guidance text stays under a field. The input still points `aria-describedby` at the tip's id, so a screen reader hears the help whether or not the tip is open. `.sn-field__help` is deprecated for guidance (removed in 2.0.0); it stays only for a value the field reports back ("Filled from the Spotify match"). Use `sn-input--data` for IDs and codes (mono), `sn-textarea` for multi-line.
 
-## States
-| State | Markup | Look |
-|---|---|---|
-| Error | `aria-invalid="true"` + `sn-field__error` in `aria-describedby` | 2px `status-bad` border, ✕ + message in `status-bad` |
-| Optional | `<span class="sn-text-field__optional">(optional)</span>` in the label | Mark optional fields; required is the default and is not marked |
-| Read-only | `readonly` | dashed border, transparent fill, `fg-2` text; still focusable and copyable |
-| Disabled | `disabled` + `sn-text-field__reason` with a lock icon | `opacity-disabled`; always say why and how to enable it |
-| Count | `sn-text-field__count`, `data-over` when over | "18 / 40"; over limit turns `status-bad` with ✕ |
-
-## Content rules
-Labels are nouns in sentence case ("Set name", "ISRC"). Help (in the InfoTip) gives a real example ("for example GBCEN2300412"). Errors say what is wrong and how to fix it: "ISRC must be 12 characters. This one has 10." No "Invalid input", no exclamation marks. Validate on blur or submit, not on every keystroke.
-
-## Accessibility
-Always a visible `<label for>`; placeholders are never the label. Help (the InfoTip's tip) and error are linked with `aria-describedby`; the InfoTip sits after the `label` element, never inside it. The character count is announced after typing pauses and only within 10 characters of the limit or over it (GOV.UK character count); let people type past the limit and show the error rather than truncating.
-
-## Responsive
-Full width of the form column; forms stack to one column below `bp-tablet`. Inputs are 40px (44px on touch via the core input height plus padding).
-
-## Do / don't
-- Do keep the label above the input at every width.
-- Don't disable a field without the reason next to it.
-- Don't use read-only for values people can't act on; show them as text instead.
-
-## In SongNodes / in the music library
-Setlist name in `SetlistBuilder/index.tsx`, preset name in `FilterPanel.tsx`, `EditTrackModal.tsx` / `TrackEditModal.tsx` fields. In the Naarm Set Builder: Set name.
-
-## In a row of fields
-Fields that sit side by side are one `.sn-field-row` (a grid aligned to the top), never a page's own flex, grid or table: every label line is one height, every control starts at one height and is `control-md` tall, and an error, a range line or a readout hangs below its own field without moving its neighbours. A field that needs more room spans columns (`sn-field-row__span-2`, `sn-field-row__span-all`); a button beside the fields sits in `sn-field-row__action`. Rules and the rendered check (`linters/check_alignment.js`) are in `22-forms-and-load.md`, *Form alignment*.
-
-A label that shares its line with an InfoTip (`sn-text-field__head`, `sn-field__head`) keeps the label type of a label on its own, so a row of labels reads as one line of the same text (1.14.0).
-
-## A file input in a field
-For one optional file beside other fields (a cover image), a native `<input type="file">` inside `.sn-field` has no border, ground or padding of its own: only its Choose file button is a box, at `control-md`. Imports of data still use `FileDrop`.
-```html
 <div class="sn-field"><div class="sn-field__head"><label class="sn-field__label" for="cover">Cover image</label>…InfoTip…</div>
   <input type="file" id="cover" accept="image/jpeg,image/png"></div>
 ```
 
-## Differs from beanAlliance
-- The row is `.sn-field-row` (beanAlliance `.adjform` of `.fld`); the label line is the 24px height of the InfoTip button so a label with a tip and one without start and end together.
-- A three-part `DateField` does not share a row with single-control fields (its Day, Month and Year labels sit between the legend and the inputs); beanAlliance's date field is one control.
-- The status line beside a form's buttons is a plain `InlineMessage`; no `formmsg` class was added.
+## Anatomy
+
+- **INP-462** The TextField head (sn-text-field__head) shall hold the label, its InfoTip and the count pushed to the end, followed by the input and then the error.
+- **INP-463** IDs and codes shall use sn-input--data (mono), and multi-line text sn-textarea.
+
+## States
+
+| State | Markup | Look |
+|---|---|---|
+| Error | `aria-invalid="true"` + `sn-field__error` in `aria-describedby` | 2px `status-bad` border, ✕ + message in `status-bad` |
+| Optional | `sn-text-field__optional` "(optional)" in the label | required is unmarked |
+| Read-only | `readonly` | dashed border, transparent fill, `fg-2` text |
+| Disabled | `disabled` + `sn-text-field__reason` with lock icon | `opacity-disabled` |
+| Count | `sn-text-field__count`, `data-over` | "18 / 40"; over turns `status-bad` with ✕ |
+
+Modifiers: `sn-input--data` (mono, IDs and codes), `sn-textarea` (multi-line).
+
+- **INP-464** A read-only TextField shall have a dashed border, transparent fill and fg-2 text and stay focusable and copyable.
+- **INP-465** A disabled TextField shall be at opacity-disabled with sn-text-field__reason and a lock icon saying why and how to enable it.
+- **INP-466** The TextField count shall read '<n> / <max>' and, when over, carry data-over and turn status-bad with ✕.
+- **INP-468** Read-only shall not be used for values people cannot act on; those shall be shown as text. *Review: Reviewer checks readonly inputs hold actionable values.*
+
+## Content
+
+- **WRT-169** TextField labels shall be sentence-case nouns. *Review: Reviewer checks labels are nouns in sentence case.*
+- **WRT-170** TextField help shall give a real example (e.g. 'for example GBCEN2300412'). *Review: Reviewer checks help includes an example.*
+
+## Accessibility
+
+- **A11Y-271** The character count shall be announced after typing pauses and only within 10 characters of the limit or over it.
+- **INP-467** TextField shall let people type past the limit and show the error rather than truncating.
+
+## Responsive
+
+- **LAY-195** TextField shall fill the form column, forms shall stack to one column below bp-tablet, and inputs shall be 40px (44px on touch).
+
+## File input
+
+- **INP-163** A native file input inside a field shall have no border, ground or padding of its own, so only its Choose file button is a box, at `control-md`.
+
+## Usage
+
+- **INP-461** TextField shall be used for free text; numbers with units shall use NumberField, short fixed lists SelectField, several short values ChipInput and keys SecretField. *Review: Reviewer checks input type choices.*
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

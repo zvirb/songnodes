@@ -1,135 +1,141 @@
 # Interaction and accessibility
 
-Target: WCAG 2.2 AA everywhere, AAA contrast (7:1) in the booth theme. These rules say how every control looks in every state and how it works by keyboard, pointer, touch and screen reader.
+How controls look in each state and work by keyboard, pointer, touch and screen reader.
 
 ## States
 
 | State | Treatment | Markup |
 |---|---|---|
-| Hover | `hover-bg` wash on rows, menu items, quiet buttons; `surface-2` on secondary buttons; `brand-strong` on primary; links thicken underline to 2px. Transition `duration-fast` | `:hover` (pointer devices only, `@media (hover: hover)`) |
-| Focus | 2px solid `focus` ring, 2px offset (3px in booth). Never removed | `:focus-visible` |
-| Pressed | `surface-3` fill on secondary; `brand-strong` on primary | `:active`, `aria-pressed="true"` for toggles |
-| Selected | `brand-soft` fill, `fg` text; chips invert to `fg` fill with ✓ | `aria-selected="true"` (rows, tabs, options), `aria-pressed` (chips), `aria-checked` (segments) |
-| Current | Page in drawer: `brand-soft` row + bold label; current link: dotted underline; now-playing / current slot: amber `now` 3px inset bar (its own token, never `brand`) | `aria-current="page"` / `"step"` / `"true"` |
-| Disabled | `opacity-disabled` (0.45), `fg-disabled` label, `cursor: not-allowed`, no hover change; a reason is shown nearby or in `aria-describedby` | `aria-disabled="true"` (keeps focus) or `disabled` for form fields |
-| Busy | Label changes to the ongoing verb ("Saving…"), `.sn-spinner` replaces the icon, width does not change, further clicks ignored | `aria-busy="true"` on the button or region |
-| Invalid | `status-bad` border, ✕ message under the field | `aria-invalid="true"`, `aria-describedby` → error id |
+| Hover | `hover-bg` on rows, menu items, quiet buttons; `surface-2` on secondary; `brand-strong` on primary; link underline 2px; `duration-fast` | `:hover` inside `@media (hover: hover)` |
+| Focus | 2px solid `focus` ring, 2px offset (3px booth) | `:focus-visible` |
+| Pressed | `surface-3` on secondary; `brand-strong` on primary | `:active`, `aria-pressed="true"` |
+| Selected | `brand-soft` fill, `fg` text; chips invert to `fg` fill with ✓ | `aria-selected`, `aria-pressed` (chips), `aria-checked` (segments) |
+| Current | drawer: `brand-soft` row + bold; link: dotted underline; now: `now` 3px inset bar | `aria-current="page"` / `"step"` / `"true"` |
+| Disabled | `opacity-disabled` 0.45, `fg-disabled`, `cursor: not-allowed` | `aria-disabled="true"` or `disabled` |
+| Busy | ongoing verb label, `.sn-spinner` replaces icon, fixed width | `aria-busy="true"` |
+| Invalid | `status-bad` border, ✕ message under field | `aria-invalid="true"`, `aria-describedby` |
 
-- Selected and current are different: selected is what you picked, current is where you are or what is playing.
-- Never signal state by colour alone (1.4.1): every state above also changes a glyph, weight, outline or text.
+- **A11Y-003** Hover treatment shall be a hover-bg wash on rows (DataTable rows included), menu items, quiet buttons and FilterChips, surface-2 on secondary buttons, and brand-strong on primary buttons.
+- **A11Y-004** Links shall thicken their underline to 2px on hover.
+- **A11Y-005** Hover styles shall be applied only inside `@media (hover: hover)`, with transition `duration-fast`.
+- **A11Y-006** Every interactive element shall show focus on :focus-visible as a solid focus ring at least 2px thick around the whole control with a 2px offset (3px in booth); the ring shall never be removed, and outline: none shall not be set without an equal replacement indicator.
+- **A11Y-007** Pressed state shall be a `surface-3` fill on secondary buttons and `brand-strong` on primary buttons, with `:active` and `aria-pressed="true"` for toggles.
+- **A11Y-008** Selected state shall be a brand-soft fill with fg text, and selected chips shall invert to a fg fill with a check mark.
+- **A11Y-009** Selected items shall expose `aria-selected="true"` (rows, tabs, options), `aria-pressed` (chips) or `aria-checked` (segments).
+- **A11Y-012** Current items shall expose `aria-current="page"`, `"step"` or `"true"`.
+- **A11Y-013** Disabled controls shall use `opacity-disabled` (0.45), `fg-disabled` label, `cursor: not-allowed` and no hover change.
+- **A11Y-014** A disabled control shall show a reason nearby or in `aria-describedby`.
+- **A11Y-015** Disabled controls shall use `aria-disabled="true"` (keeps focus) or `disabled` for form fields.
+- **A11Y-016** A busy button shall change its label to the ongoing verb with an ellipsis ("Testing…"), replace its icon with .sn-spinner, keep its width and ignore further presses; a save control run by SongNodes.save shall read "Saving", then "Still saving" after 1 s, without an ellipsis, and shall stay pressable and queue the later save.
+- **A11Y-017** A busy button or region shall set aria-busy="true".
+- **A11Y-018** An invalid field shall set a 2px `status-bad` border and show a cross-glyph message under the field.
+- **A11Y-019** An invalid field shall set aria-invalid="true" and aria-describedby pointing to the error element id.
+- **A11Y-020** Selected and current states shall not share the same visual treatment.
+- **A11Y-021** State shall never be signalled by colour alone; every state shall also change a glyph, weight, outline or text.
 
 ## Focus ring
 
-- Every interactive element shows the `focus` ring on `:focus-visible`. Do not set `outline: none` without an equal replacement. The ring holds 3:1 on every surface (1.4.11) and is at least 2px thick around the whole control (2.4.13, AAA, met by default).
-- Inside tonal cards and on module fills the ring stays `focus` (brand), not the module hue.
-- Focus is never hidden under the sticky header or a toast (2.4.11): use `scroll-padding-top` and keep toasts bottom-aligned away from focused content.
-- When a `Dialog`, `SideSheet` or `NavDrawer` opens, focus moves to its heading or first field; on close it returns to the control that opened it.
+- **A11Y-026** Inside tonal cards and on module fills the focus ring shall stay `focus` (brand), not the module hue.
+- **A11Y-028** Focus shall never be hidden under a toast; toasts shall be bottom-aligned away from focused content.
+- **A11Y-029** When a Dialog or SideSheet opens, focus shall move to its heading or first field; when NavDrawer opens, focus shall move to its current page row, or the first row when no row is current.
+- **A11Y-030** When a `Dialog`, `SideSheet` or `NavDrawer` closes, focus shall return to the control that opened it.
 
 ## Keyboard access
 
-- Everything operable by pointer is operable by keyboard (2.1.1), in a logical order (2.4.3), with no traps (2.1.2). `Esc` closes the topmost layer only.
-- First focusable element on every page: the skip link `.sn-skip` "Skip to content", targeting `<main id="main" tabindex="-1">` (2.4.1).
-- Composite widgets use one tab stop and arrow keys inside: `Tabs`, `SegmentedControl`, `DataTable` rows (when rows are selectable), `CamelotWheel` segments, `ContextMenu`, `OverflowMenu`, `CommandPalette` results.
-- `SetSlot` reordering: drag handle plus "Move up" and "Move down" buttons, and Alt+↑ / Alt+↓ when a slot has focus (2.5.7: dragging always has a single-pointer alternative).
-- The graph canvas is focusable (`tabindex="0"`, `role="application"` with an `aria-label` "Track graph, 2,410 tracks"); arrow keys move between neighbours, Enter opens the node, + / − zoom, 0 resets.
+- **A11Y-032** Esc shall close the topmost layer only, one layer per press; with no layer open it shall clear the selection.
+- **A11Y-033** The first focusable element on every shell page shall be the skip link .sn-skip "Skip to content", targeting <main id="main" tabindex="-1">.
+- **A11Y-034** Composite widgets (`Tabs`, `SegmentedControl`, selectable `DataTable` rows, `CamelotWheel` segments, `ContextMenu`, `OverflowMenu`, `CommandPalette` results) shall use one tab stop with arrow keys inside.
+- **A11Y-037** The graph canvas shall be focusable with `tabindex="0"`, `role="application"` and an `aria-label` such as "Track graph, 2,410 tracks".
+- **A11Y-038** With the graph canvas focused, arrow keys shall pan, + and − zoom, F or 0 fit, Escape clear the selection, Tab and Shift+Tab cycle the selected tracks, Enter open track info and Shift+F10 open the context menu.
 
 ## Screen-reader semantics
 
-- Landmarks: `header` (`AppHeader`), `nav` (`NavDrawer`, labelled "Main"), `main`, `aside` for `FilterRail` and docked panels (labelled "Filters", "Track detail"), `footer` only where there is one.
-- One `h1` per page (the `PageHeader` title, including its lead-in); `SectionHeading` is `h2`; card titles `h3`. Never skip levels.
-- Names: every control has a visible label or an `aria-label` that contains the visible text (2.5.3). Icon buttons: "Lock slot 4", "Remove Bicep – Glue from set".
-- Tables are real `<table>` with `<th scope="col">`; sortable headers are buttons inside `th` with `aria-sort`.
-- `EnergyBar` reads "Energy 7 of 10, building tier"; `KeyBadge` reads "8A, A minor"; `CompatibilityBadge` reads its word, not its glyph.
-- Live regions (4.1.3):
-
-| Event | Region | Example announcement |
-|---|---|---|
-| Set rebuilt | `role="status"` (polite) on the running order summary | "Built Peak time Friday: 24 tracks, 1 h 52 min, 2 clashes." |
-| Saved | `role="status"` via `Toast` | "Saved Peak time Friday." |
-| Filters applied | `role="status"` result count | "412 tracks." |
-| Background job finished | `role="status"` | "Weekly run finished: 38 new tracks." |
-| Save failed, connection lost | `role="alert"` (assertive) via `Banner` or `InlineMessage` | "Couldn’t save. The connection dropped." |
-
-- Use `alert` only for errors that need action now. Never announce every WebSocket update; batch them into one status at most every 10 s.
+- **A11Y-039** Pages shall use landmarks: `header` (`AppHeader`), `nav` (`NavDrawer`, labelled "Main"), `main`, `aside` for `FilterRail` and docked panels (labelled "Filters", "Track detail"), and `footer` only where there is one.
+- **A11Y-042** Heading levels shall not be skipped.
+- **A11Y-043** Every control shall have a visible label or an `aria-label` that contains the visible text.
+- **A11Y-045** Tables shall be real `<table>` elements with `<th scope="col">`.
+- **A11Y-046** Sortable table headers shall be buttons inside `th`, and only the sorted `th` shall carry `aria-sort`.
+- **A11Y-050** A set rebuild shall be announced through `role="status"` (polite) on the running order summary.
+- **A11Y-051** A save shall be announced politely through `role="status"`: the Toast region or the save control's own message line.
+- **A11Y-053** A finished background job shall be announced through `role="status"`.
+- **A11Y-054** A save failure or lost connection shall be announced through `role="alert"` (assertive) via `Banner` or `InlineMessage`.
+- **A11Y-055** `role="alert"` shall be used only for errors that need action now. *Review: Every role=alert usage is an error requiring action.*
+- **A11Y-056** WebSocket updates shall not be announced individually; they shall be batched into one status announcement at most every 10 s. *Review: Live-region updates from WebSocket occur at most once per 10 s.*
+- **A11Y-278** While a modal layer is open (`Dialog`, `ConfirmDialog`, a phone `SideSheet`, the open `NavDrawer`), `SongNodes.save`, `SongNodes.resp` and `SongNodes.live` shall speak in a polite live region inside the topmost open layer, and in the page's region when none is open.
 
 ## Small repeated controls
 
-- Slot actions (lock, up, down, remove), energy chips, row "Add to set" buttons: visual 32px (`control-sm`), hit area at least 24 × 24px with 8px between neighbours on pointer devices (2.5.8), 44 × 44px on touch.
-- Repeated actions in a row are hidden behind an `OverflowMenu` when more than 3 per row, except on the running order where lock, up, down and remove stay visible.
-- Row actions are always in the DOM and reachable by keyboard; they may appear on hover visually only on `hover: hover` devices and must be visible on focus-within.
+- **A11Y-057** Small repeated controls (slot actions, energy chips, row "Add to set" buttons) shall have a 32px (`control-sm`) visual size.
+- **A11Y-060** Seven actions or more on a card, and four or more in a DataTable row or SetSlot, shall show the main action as one default button (never .sn-btn--primary) and one kebab; every other action shall be a kebab item.
+- **A11Y-061** Row actions shall always be in the DOM and reachable by keyboard.
+- **A11Y-062** Row actions may appear on hover only on `hover: hover` devices and shall be visible on focus-within.
 
 ## Gestures
 
-| Gesture | Where | Effect | Alternative (2.5.1) |
-|---|---|---|---|
-| Drag | Graph canvas | Pan | Arrow keys; pan buttons in `GraphControls` |
-| Pinch / Ctrl + wheel | Graph canvas | Zoom | + / − keys; zoom buttons in `GraphControls` |
-| Drag handle | `SetSlot` | Reorder | Move up / Move down buttons, Alt+↑ / Alt+↓ |
-| Long-press (500 ms) | Graph node, table row on touch | Opens `ContextMenu` | Shift+F10 or the Menu key; `OverflowMenu` button |
-| Right-click | Graph node, edge, canvas | Opens `ContextMenu` | as above |
-
-- No swipe-to-delete, no swipe between pages, no shake. Actions fire on pointer up, not down (2.5.2), so a press can be cancelled by moving away.
+- **A11Y-063** Graph canvas panning by drag shall have an arrow-key alternative, with Fit and Reset in GraphControls.
+- **A11Y-064** Graph canvas zoom by pinch or Ctrl + wheel shall have + / - key and `GraphControls` zoom-button alternatives.
+- **A11Y-067** Swipe-to-delete, swipe between pages, and shake gestures shall not be used.
+- **A11Y-068** Actions shall fire on pointer up, not pointer down, so a press can be cancelled by moving away.
 
 ## Keyboard shortcuts
 
-The global set is listed in `ShortcutSheet` (open with ?).
+- **A11Y-069** The global keyboard shortcut set shall be listed in ShortcutSheet, the only place in the UI that documents shortcuts, available on any page and opened with ?, from the drawer's "Keyboard shortcuts" row or from More actions.
+- **A11Y-073** The Everywhere shortcuts shall be Ctrl/⌘ K or / for quick search, ? for the list, [ ] for previous/next period, G then L / S / G to go to Library / Set builder / Graph, and Esc to close the top-most layer.
+- **A11Y-075** With the graph canvas focused, Space shall pause or resume the layout; Space shall not be used as a list shortcut (review skip and recommendation pick use S).
+- **A11Y-077** Reload graph shall be a `Button` labelled "Reload graph" in `GraphControls`.
+- **A11Y-078** Single-character shortcuts (?, /, G sequences, graph and set-slot keys and DataTable row keys) shall fire only when focus is not in a text input, textarea, select, contenteditable or dialog.
+- **A11Y-079** Single-character shortcuts shall be able to be turned off in `PreferencesPanel` -> "Single-key shortcuts".
+- **A11Y-080** Every keyboard shortcut shall map to a visible control. *Review: For each registered shortcut a visible control triggers the same action.*
 
-| Keys | Action |
-|---|---|
-| Ctrl/Cmd K, or / | Open `CommandPalette` (search tracks, artists, pages) |
-| ? | Open `ShortcutSheet` |
-| Esc | Close the topmost layer; then clear selection |
-| G then L / S / G / P | Go to Library, Set builder, Graph, Pathfinder |
-| 1–4 (graph focused) | Select, Path, Set, Filter tools |
-| Alt+↑ / Alt+↓ (slot focused) | Move slot |
-| Space (graph focused) | Set selected node as now playing |
+## WCAG 2.2 AA checklist
 
-- Never override browser or OS shortcuts: Ctrl/Cmd R, F, P, L, T, W, N, D, S, Z, C, V, A, Tab, F5. `App.tsx` currently overrides Ctrl/Cmd R (reload graph), F (search panel) and P (path panel); remove all three. Reload graph becomes a `Button` "Reload graph" in `GraphControls`, search is Ctrl/Cmd K or /, path panel is G then P.
-- Single-character shortcuts (1–4, ?, /, G sequences) fire only when focus is not in a text input, textarea, select or contenteditable, and can be turned off in `PreferencesPanel` → "Single-key shortcuts" (2.1.4). `App.tsx` checks inputs and textareas only; add select and contenteditable.
-- Shortcuts are hints, never the only way: every shortcut maps to a visible control.
-
-## WCAG 2.2 AA checklist mapped to components
-
-| Criterion | Requirement | Components most at risk |
-|---|---|---|
-| 1.1.1 Non-text content | Icons named or hidden; charts have a text summary or table | `Button` (icon), `ChartFrame`, `EnergyWave`, `Heatmap`, `CamelotWheel` |
-| 1.3.1 Info and relationships | Real tables, lists, headings, labels | `DataTable`, `KeyValueGrid`, `Checklist`, `TextField` |
-| 1.3.4 Orientation | Works in portrait and landscape | `GraphExplorerPage`, `PhotoCapture` |
-| 1.4.1 Use of colour | Glyph or word with every colour meaning. Booth uses the same traffic-light status hues as dark, so no theme is relied on as colour-blind-safe: the glyph and word are mandatory everywhere | `StatusPill`, `CompatibilityBadge`, `EnergyBar`, `KeyBadge`, graph edges |
-| 1.4.3 / 1.4.6 Contrast | 4.5:1 text; 7:1 in booth | all text; checked by `build_tokens.py` |
-| 1.4.4 Resize text | 200% without loss | `DataTable`, `AppHeader`, `SetSlot` |
-| 1.4.10 Reflow | 320 CSS px, no page scroll sideways | `LibraryPage`, `SetBuilderPage`, `MonitoringPage` |
-| 1.4.11 Non-text contrast | 3:1 control edges, focus, chart marks | `TextField`, `Checkbox`, `Switch`, `RangeSlider`, `ProgressBar` |
-| 1.4.12 Text spacing | No clipping | `FilterChip`, `Tabs`, `StatusPill` |
-| 1.4.13 Content on hover or focus | Dismissible (Esc), hoverable, persistent. `Tooltip` and the `InfoTip` tooltip form show immediately on keyboard focus (and on a tap) and after 500 ms on mouse hover (DR-055); `Tooltip` hides at once on leave or blur, `InfoTip` after a 300 ms grace | `Tooltip`, `InfoTip`, `Popover`, graph node hover card |
-| 2.1.1 / 2.1.2 Keyboard, no trap | All operable, Esc exits | `Dialog`, `SideSheet`, graph canvas, `CommandPalette` |
-| 2.1.4 Character key shortcuts | Off switch, input-aware | `ShortcutSheet`, `PreferencesPanel` |
-| 2.2.1 Timing adjustable | Toasts with actions stay until dismissed; others ≥ 6 s | `Toast` |
-| 2.2.2 Pause, stop, hide | Graph simulation and live updates can pause | `GraphControls`, `MonitoringPage` |
-| 2.4.1 Bypass blocks | Skip link | `AppHeader` |
-| 2.4.2 Page titled | `<title>` = "Set builder: Peak time Friday – SongNodes" | every page |
-| 2.4.3 Focus order | Visual order = DOM order | `PageHeader`, `FilterRail` |
-| 2.4.6 Headings and labels | Descriptive | `SectionHeading`, `TextField` |
-| 2.4.7 / 2.4.11 Focus visible, not obscured | Ring visible, not under sticky UI | all interactive; `AppHeader` |
-| 2.5.1 Pointer gestures | Single-pointer alternatives | graph, `RangeSlider` |
-| 2.5.2 Pointer cancellation | Act on up-event | `Button`, `ContextMenu` |
-| 2.5.3 Label in name | Accessible name contains visible label | `Button`, `TextLink` |
-| 2.5.7 Dragging movements | Non-drag alternative | `SetSlot`, `RangeSlider`, graph |
-| 2.5.8 Target size (minimum) | 24px or spacing | `SetSlot` actions, `FilterChip`, `Checkbox` |
-| 3.2.3 / 3.2.4 Consistent navigation and identification | Same order, same names | `NavDrawer`, `PageHeader`, module icons |
-| 3.2.6 Consistent help | Help in the same place | `AppHeader` help menu |
-| 3.3.1 / 3.3.3 Error identification and suggestion | Text error with fix | `TextField`, `KeyPicker`, `TracklistPaste` |
-| 3.3.4 Error prevention | Confirm or undo destructive actions | `ConfirmDialog`, `Toast` with Undo |
-| 3.3.7 Redundant entry | Don't ask twice in one flow | `TracklistPaste`, `SettingsPage` |
-
-| 3.3.8 Accessible authentication | No cognitive tests; paste allowed in `SecretField` | `SecretField`, `AuthCallbackPage` |
-| 4.1.2 Name, role, value | Correct ARIA on custom widgets | `Switch`, `SegmentedControl`, `Tabs`, `CamelotWheel` |
-| 4.1.3 Status messages | Live regions as above | `Toast`, `Banner`, `StagedProgress` |
+- **A11Y-081** Icons shall be named or hidden, and charts shall have a text summary or table.
+- **A11Y-082** Information and relationships shall use real tables, lists, headings and labels.
+- **A11Y-083** Pages shall work in both portrait and landscape orientation.
+- **A11Y-084** Every colour meaning shall be accompanied by a glyph or word, in every theme including booth.
+- **A11Y-085** Text shall meet 4.5:1 contrast.
+- **A11Y-086** Text shall remain usable when resized to 200% without loss.
+- **A11Y-087** Pages and layouts shall reflow at 320 CSS px without sideways page scroll.
+- **A11Y-088** Control edges, focus indicators (the focus ring on every surface) and chart marks shall have 3:1 non-text contrast.
+- **A11Y-089** Text spacing overrides shall not cause clipping.
+- **A11Y-090** Tooltips and popovers shall be dismissible (Esc), hoverable and persistent.
+- **A11Y-094** The 2D graph layout and live updates shall be pausable.
+- **A11Y-096** Focus order shall match visual order (DOM order equals visual order).
+- **A11Y-097** Headings and labels shall be descriptive. *Review: Reviewer confirms headings and labels describe their content.*
+- **A11Y-100** Dragging movements (`SetSlot`, `RangeSlider`, graph) shall have non-drag alternatives.
+- **A11Y-101** Navigation order and identification (`NavDrawer`, `PageHeader`, module icons) shall be the same on every page.
+- **A11Y-102** Help shall be in the same place on every page (the `AppHeader` help menu).
+- **A11Y-103** Errors shall be identified in text with a suggested fix (`TextField`, `KeyPicker`, `TracklistPaste`). *Review: Error messages state the problem and the fix in text.*
+- **A11Y-104** Destructive actions shall be confirmed or offer undo (`ConfirmDialog`, `Toast` with Undo). *Review: Each destructive action has a ConfirmDialog or Undo toast.*
+- **A11Y-105** Information already entered in one flow shall not be requested twice (`TracklistPaste`, `SettingsPage`). *Review: Walk the flow; no field repeats previously entered data.*
+- **A11Y-106** Authentication shall require no cognitive tests, and paste shall be allowed in `SecretField`.
+- **A11Y-107** Custom widgets (`Switch`, `SegmentedControl`, `Tabs`, `CamelotWheel`) shall expose correct ARIA name, role and value.
+- **A11Y-108** Status messages (`Toast`, `Banner`, `StagedProgress`) shall use live regions.
 
 ## Card overviews and detail sub-routes
-- **Focus return**: When navigating back from a detail sub-route (e.g. `/settings/:settingId`) to a card grid overview page (`/settings`), keyboard focus must return to the card action element (`Open setting page →`) that initiated navigation.
-- **Live result count**: Search fields that filter card grids live must announce the matching card count using an `aria-live="polite"` region.
-- **Two ways back**: Sub-route detail pages must offer both a top `PageHeader` back action button and a card-foot return link, plus support the `Escape` key to return to the parent overview page.
 
-## Primary actions and empty states
-- **One primary action when empty state carries it (INT-001, DR-058)**: A view shall present at most one primary action (`.sn-btn--primary`). While a page's `EmptyState` displays the primary action (the empty state is the primary view), the `PageHeader` primary action is not rendered. Once content exists and the empty state is dismissed or replaced by content, the `PageHeader` renders the primary action.
+- **A11Y-189** When navigating back from a detail sub-route such as /settings/:settingId to its card grid overview, focus shall return to the card action that opened it.
+- **NAV-217** On a detail sub-route page, Escape outside a text input or open layer shall navigate back to the parent overview page.
+
+## Live region announcements
+
+| Event | Region | Example |
+|---|---|---|
+| Set rebuilt | `role="status"` on running order summary | "Built Peak time Friday: 24 tracks, 1 h 52 min, 2 clashes." |
+| Saved | `role="status"` via `Toast` | "Saved Peak time Friday." |
+| Filters applied | `role="status"` | "412 tracks." |
+| Background job finished | `role="status"` | "Weekly run finished: 38 new tracks." |
+| Save failed, connection lost | `role="alert"` via `Banner` or `InlineMessage` | "Couldn’t save. The connection dropped." |
+
+## Skip link
+
+```html
+<a class="sn-skip" href="#main">Skip to content</a>
+<main id="main" tabindex="-1">…</main>
+```
+
+## Conformance
+
+- **A11Y-001** Pages shall meet WCAG 2.2 AA. *Review: Accessibility audit finds no WCAG 2.2 AA failures.*
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

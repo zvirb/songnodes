@@ -1,12 +1,13 @@
 # SideSheet
 
-A right-side panel for details and filters that sits beside the work (non-modal) on desktop and becomes a modal bottom sheet with a grab handle on phones.
+SideSheet is a right-side details or filters panel that becomes a bottom sheet on phones.
 
 ## When to use
-- Browsing details while keeping context: track details, edge details, node neighbours, graph filters, crate filters on mobile.
-- Not for a task that must be completed (Dialog) or a short pick-list (Popover).
 
-## Anatomy
+- **IA-065** SideSheet shall not be used for a task that must be completed or a short pick-list. *Review: Reviewer checks tasks use Dialog and pick-lists Popover.*
+
+## Markup
+
 ```html
 <div class="sn-side-sheet__layout">
   <div class="sn-side-sheet__main">…graph or table…</div>
@@ -20,42 +21,56 @@ A right-side panel for details and filters that sits beside the work (non-modal)
   </aside>
 </div>
 ```
-Width `--sheet-w` 380px. The layout should fill the app area under the header.
 
 ## Variants
-- **Push** (default): the main area narrows; the graph re-fits.
-- **Overlay** `sn-side-sheet--overlay`: floats over the content edge with `shadow-3` (use when the content can't reflow, e.g. the PIXI canvas mid-gesture).
-- Content changes in place when another node or row is selected; the sheet doesn't close and reopen.
+
+- **INP-195** Selecting another node or row shall change the SideSheet content in place without closing and reopening.
+- **LAY-126** A push SideSheet (default) shall narrow the main area and the graph shall re-fit.
+- **LAY-127** An overlay SideSheet (`sn-side-sheet--overlay`) shall float over the content edge with `shadow-3`, used where the content cannot reflow.
 
 ## States
-Open/closed (`hidden`). On phones: slides up `duration-base`, scrim `overlay`, max 85% height.
 
-## Content rules
-Title names the object (thin–bold "Track: Bicep – Glue", or "Graph filters"). Facts as label/value pairs; missing values "–" in `sn-none`. Footer: up to two actions, primary last ("Add to set"); filters footer "Reset" + "Show 412 tracks".
+- **MOT-067** On phones the SideSheet shall slide up over `duration-base` with an `overlay` scrim and at most 85% height.
+
+## Content
+
+- **INP-196** A SideSheet footer shall hold up to two actions with the primary last; a filters footer shall hold "Reset" and "Show N tracks".
+- **TYP-090** The SideSheet title shall name the object, thin–bold where it has a type. *Review: Reviewer checks sheet titles.*
 
 ## Accessibility
-- Desktop: a complementary landmark (`aside`) named by its title; not modal, Tab moves freely; Esc closes when focus is inside.
-- Opening by a button moves focus to the title; closing returns focus to the opener (or the selected node/row).
-- Phones: becomes `role="dialog"` `aria-modal="true"`, the rest is `inert`, focus is trapped, Esc and scrim tap close. The grab handle is decorative; drag-to-dismiss is optional because the close button is always there.
+
+- **A11Y-141** On desktop the SideSheet shall be a non-modal `aside` named by its title, Tab shall move freely, and Escape shall close it when focus is inside.
+- **A11Y-142** The SideSheet grab handle shall be decorative and a close button shall always be present.
 
 ## Responsive
-Tablet, desktop and wall (≥ 768): beside the content, push by default, `--overlay` where reflow is costly. Phones (< 768): bottom sheet, footer buttons share the width, body scrolls with `overscroll-behavior: contain`.
 
-## Do / don't
-- Do keep the selection visible in the main area while the sheet is open.
-- Don't stack two side sheets; replace the content.
+- **LAY-079** SideSheet shall be `--sheet-w` wide (380px by default; a page may set its own `--sheet-w`), never wider than its container, and its layout shall fill the app area under the header.
+- **LAY-128** At 768px and wider the SideSheet shall sit beside the content, push by default and overlay where reflow is costly.
+- **LAY-129** Below 768px the SideSheet shall be a bottom sheet whose footer buttons share the width and whose body scrolls with `overscroll-behavior: contain`.
 
-## In SongNodes
-The Outbox ("Changes waiting") opens in the page's SideSheet (class `sn-outbox` while open), replacing its content and handing it back on close; where the page has none, the helper makes an overlay sheet.
-Replaces SidePanel.tsx and the PLAN right tab panel's detail use, EdgeDetailsModal and TrackDetailsModal when browsing from the graph, GraphFilterPanel / FilterPanel (the emoji "🔧 Filters" button becomes a labelled `sliders-horizontal` button), and MobileTrackExplorer's detail view.
+## Variants and layers
 
-## In the music library
-Filter rail on phones (search, Pillar, Energy tier, Rotation, Heard on, Tags, checkboxes) and track details from the crate.
+| Variant | Class | Layer |
+|---|---|---|
+| Push (default) | `sn-side-sheet` | in flow |
+| Overlay | `sn-side-sheet--overlay`, `shadow-3` | `z-drawer` |
+| Phone bottom sheet | below 768px | `z-dialog`, scrim one step under |
+| Outbox | `sn-outbox` while open | |
 
-## Over and inside a side sheet (1.14.0)
-- **Nothing outside an open side sheet is drawn over it except a toast.** The overlay sheet (`z-drawer`) and the phone bottom sheet (`z-dialog`, with its scrim one step under) sit above the page, the `AppHeader` and every sticky bar; a `ConnectionStatus` banner stays in the page flow under the scrim. No fixed element outside the sheet takes a layer above it, and at each button of `sn-side-sheet__foot` the button itself is the top element.
-- An explanation of the sheet is an `InfoTip` after its title; while a tip is open the first Escape closes the tip, the second closes the sheet. A tip opens inside the sheet's box. A state or error line stays as text.
-- The footer's buttons keep their place; the next valid press is the one primary ("Add to set"), the rest are secondary or quiet.
+## Do and don't
 
-## Differs from beanAlliance
-- The pushing (non-modal) sheet beside the graph has no scrim, so the rule there is only that no fixed bar overlaps it; beanAlliance's drawer is always modal.
+- **ICO-044** The SideSheet filters button shall be a labelled `sliders-horizontal` button, not an emoji.
+- **INP-197** The selection shall stay visible in the main area while the SideSheet is open.
+
+## Layers
+
+- **LAY-130** An overlay SideSheet shall sit on `z-drawer` and the phone bottom sheet on `z-dialog` with its scrim one step under.
+- **LAY-131** At each button of `sn-side-sheet__foot` the button itself shall be the top element.
+- **LAY-132** A ConnectionStatus banner shall stay in the page flow under the SideSheet scrim.
+- **LAY-133** A pushing SideSheet shall not be overlapped by any fixed bar.
+
+## Outbox
+
+- **OBX-026** The Outbox shall open in the page's SideSheet, one side sheet at a time, replacing its content while open and handing it back on close for the page to redraw through onClose; where the page has none, the helper shall make an overlay sheet.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

@@ -36,7 +36,8 @@
 .sn-loading-state__bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: var(--progress-fill); animation: sn-loading-state-slide 1.4s var(--ease-standard) infinite; }
 .sn-loading-state[aria-busy="true"] .sn-loading-state__bar { opacity: 1; }
 @keyframes sn-loading-state-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
-@media (prefers-reduced-motion: reduce) { .sn-loading-state__bar::after { animation-name: none; width: 100%; opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-loading-state__bar::after { animation-name: none; width: 100%; opacity: 0.5; } }
+html[data-motion="reduce"] .sn-loading-state__bar::after { animation-name: none; width: 100%; opacity: 0.5; }
 .sn-loading-state__stamp { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; line-height: 1.35; color: var(--fg-3); white-space: nowrap; }
 .sn-loading-state__stamp time { font-family: var(--font-data); }
 .sn-loading-state__inline { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 0.8125rem; color: var(--fg-2); }
@@ -122,7 +123,7 @@
 @media (min-width: 1100px) { .sn-toast__region { left: auto; right: var(--space-6); transform: none; align-items: flex-end; } }
 .sn-toast { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-3); row-gap: var(--space-1); min-height: 48px; max-width: min(30rem, 100%); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--surface-3); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); font-size: 0.875rem; line-height: 1.4; animation: sn-toast-in var(--duration-base) var(--ease-standard); }
 /* BAN-130 / LIV fitted: sentence keeps the first line; actions that do not fit take the next line, end-aligned; a button never wraps inside itself */
-.sn-toast__text { flex: 1 1 12rem; min-width: 12rem; font-weight: 500; }   /* basis 12rem, not auto: a long sentence keeps its first line beside the icon and wraps inside itself (1.14.0) */
+.sn-toast__text { flex: 1 1 12rem; min-width: 12rem; font-weight: 500; }   /* basis 12rem, not auto: a long sentence keeps its first line beside the icon and wraps inside itself */
 .sn-toast__action, .sn-toast__close, .sn-toast__queue { flex: none; white-space: nowrap; }
 .sn-toast__icon { display: grid; place-items: center; color: var(--fg); }
 .sn-toast__text q { quotes: "“" "”"; font-weight: 600; }
@@ -177,7 +178,8 @@ dialog.sn-dialog::backdrop { background: var(--overlay); }
 .sn-confirm-dialog__armed[data-armed] { background: var(--status-bad-bg); border-color: var(--status-bad); color: var(--status-bad); }
 .sn-confirm-dialog__armed[data-armed]::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--status-bad); transform-origin: left; animation: sn-confirm-dialog-fuse 3s linear forwards; }
 @keyframes sn-confirm-dialog-fuse { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { .sn-confirm-dialog__armed[data-armed]::after { animation-name: none; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-confirm-dialog__armed[data-armed]::after { animation-name: none; } }
+html[data-motion="reduce"] .sn-confirm-dialog__armed[data-armed]::after { animation-name: none; }
 
 /* -- SideSheet --------------------------------------------------------------------------- */
 .sn-side-sheet__layout { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; }

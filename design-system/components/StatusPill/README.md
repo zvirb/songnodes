@@ -1,43 +1,69 @@
 # StatusPill
-The one status vocabulary: seven statuses, each a pill with a glyph and a word, mapped from every backend enum through `SongNodes.status()`.
+
+StatusPill is the single status vocabulary: seven statuses, each a glyph and word.
 
 ## When to use
-- Health and state of things that run: scraper jobs, scrapers, proxies, enrichment, circuit breakers, connections, save state.
-- Don't use for categories (genre, pillar, rotation, source): those are CategoryTag. Don't use for completion; progress bars stay neutral.
 
-## Anatomy and markup
-`sn-pill sn-status-pill` with `data-status`. The glyph comes from CSS `::before` (hidden from screen readers with `content: … / ""`, set in mono so ◐ renders); the word is the text.
+- **DATA-009** StatusPill shall be used for system or job status from a backend enum and not for categories or compatibility. *Review: Pass if StatusPill values come from a backend status enum.*
+
+## Markup
+
 ```html
 <span class="sn-pill sn-status-pill" data-status="bad">Paused after errors</span>
 ```
-React: `<StatusPill raw={scraper.status} />` calls `SongNodes.status(raw)` → `{status, label}`.
+```tsx
+<StatusPill raw={scraper.status} />  // SongNodes.status(raw) → {status, label}
+```
+
+## Anatomy
+
+- **DATA-236** StatusPill shall be `sn-pill sn-status-pill` with `data-status`, its glyph drawn by CSS `::before` in mono and hidden from screen readers, and the word as its text.
+
+## Anatomy and markup
+
+- **LAY-203** A pill's text end shall be its side padding plus `pill-edge-k` (1 − π/4) of its radius, and a leading icon or dot shall sit concentric with the round end; StatusPill, FilterChip, CategoryTag and the LiveChange tag shall take their side padding from tokens, not literals.
 
 ## Vocabulary
-| status | glyph | meaning | example words |
-|---|---|---|---|
-| `ok` | ● | healthy, done | Healthy, Done, Saved, Normal |
-| `fair` | ◐ | acceptable, partial confidence | Medium confidence |
-| `warn` | ▲ | needs attention | Degraded, Partly done, Testing, Expired |
-| `bad` | ✕ | failed, stopped | Failed, Timed out, Paused after errors, Down |
-| `info` | i | neutral fact | Note |
-| `running` | ↻ | in progress | Running, In progress, Saving… |
-| `idle` | – | not started or off | Queued, Idle, Off, Not tested, Not set up |
 
-## Mapping (backend → design status)
-TaskStatus: pending → idle "Queued", running → running, completed → ok "Done", failed → bad, cancelled → idle, timeout → bad "Timed out". ScraperStatus: idle, running, error → bad, disabled → idle "Off", circuit_open → bad "Paused after errors". ProxyStatus: healthy → ok, degraded → warn, failed → bad, untested → idle "Not tested". EnrichmentStatus: pending, in_progress → running, completed, failed, partial → warn "Partly done". CircuitState: closed → ok "Normal", half_open → warn "Testing", open → bad. Health strings: healthy, degraded, unhealthy → bad "Down", not_configured → idle "Not set up". Save: saving → running "Saving…", saved → ok, error → bad. Unknown strings fall back to `info` with the raw text; add them to the map rather than shipping raw enums.
+| status | glyph | example words |
+|---|---|---|
+| `ok` | ● | Healthy, Done, Saved, Normal |
+| `fair` | ◐ | Medium confidence |
+| `warn` | ▲ | Degraded, Partly done, Testing, Expired |
+| `bad` | ✕ | Failed, Timed out, Paused after errors, Down |
+| `info` | i | Note |
+| `running` | ↻ | Running, In progress, Saving… |
+| `idle` | – | Queued, Idle, Off, Not tested, Not set up |
+
+- **COL-132** StatusPill shall use exactly seven statuses (ok ●, fair ◐, warn ▲, bad ✕, info i, running ↻, idle –).
+
+## Mapping
+
+| Enum | Raw → status "label" |
+|---|---|
+| TaskStatus | pending → idle "Queued"; running → running; completed → ok "Done"; failed → bad; cancelled → idle; timeout → bad "Timed out" |
+| ScraperStatus | idle; running; error → bad; disabled → idle "Off"; circuit_open → bad "Paused after errors" |
+| ProxyStatus | healthy → ok; degraded → warn; failed → bad; untested → idle "Not tested" |
+| EnrichmentStatus | pending; in_progress → running; completed; failed; partial → warn "Partly done" |
+| CircuitState | closed → ok "Normal"; half_open → warn "Testing"; open → bad |
+| Health | healthy; degraded; unhealthy → bad "Down"; not_configured → idle "Not set up" |
+| Save | saving → running "Saving…"; saved → ok; error → bad |
 
 ## Variants
-Filled (default); `sn-pill--outline` for dense tables and lists of many pills; `sn-status-pill--lg` for the page-level save state.
+
+- **DATA-237** `sn-pill--outline` shall be used in dense tables and lists of many pills, and `sn-status-pill--lg` for the page-level save state. *Review: Reviewer checks variant use.*
 
 ## Accessibility
-Colour is never the only cue: the glyph shape and the word carry the meaning (WCAG 1.4.1). When a status changes live, announce it in one polite live region near the object ("1001tracklists scraper paused after errors"), not by making every pill live.
 
-## Booth theme
-Booth uses the same traffic-light hues as dark (ok green, warn amber, bad red), lifted to 7:1 on black. No theme is colour-blind-safe on hue alone, so the glyph and the word are mandatory on every pill in every theme; never refer to statuses by colour in copy ("the red ones").
+- **A11Y-143** A live status change shall be announced in one polite live region near the object, and pills themselves shall not be live regions.
 
-## Do / don't
-- Do keep words short (1–3 words); details go next to the pill.
-- Don't invent new colours or glyphs per screen. Map to the seven.
+## Do and don't
 
-## In SongNodes
-Replaces the ✅/❌ emoji in `SettingsPanel.tsx`, the ad hoc badges in `DataQualityReview.tsx` and the status colours in `ui/Badge.tsx`. It is the status column for the planned Pipeline monitoring (scraper jobs, proxies, enrichment).
+- **COL-133** No screen shall invent a new status colour or glyph.
+
+## Content
+
+- **WRT-123** Copy shall not refer to statuses by colour.
+- **WRT-124** StatusPill words shall be 1–3 words, with details next to the pill.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

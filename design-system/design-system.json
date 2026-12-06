@@ -850,9 +850,9 @@
   ],
   "lastChange": {
     "by": "Markus",
-    "at": "2026-12-05T06:14:00Z",
+    "at": "2026-12-07T00:00:00Z",
     "via": "Claude",
-    "note": "1.19.0: Markus's answers of 5 Dec 2026. Graph first view of the 35 strongest links with '+N weaker links', Connected clusters / All tracks, three label zoom tiers, ring guides in Neighbourhood, Previous anchor ring and one travel pulse; chips and segments 44px on touch; the track-cell dash stays decorative. Five graph tokens, rules DATA-166 to DATA-170, MOT-065, LAY-097. Brought up from the repo copy, which also carried 1.18.0 (12 rules from the interface review of 5 Dec 2026), 1.17.0 (3D graph page) and 1.16.0 (ring layout sector). 2,166 rules. Before that: 1.15.0: Queue monitor colours and rules. Ten colour tokens added as aliases of existing tokens (queue-done, queue-ready, queue-running, queue-waiting, queue-tile-ink, origin-original, origin-split, origin-followup, origin-planner, origin-chat); WorkQueue card gains a Queue monitor section with WKQ-001 to WKQ-010 and preview tiles; contrast report extended. 2,147 rules. Before that, 1.14.0 test sui"
+    "note": "2.0.0: rules live once in rules/rules.yaml (3,333 rules, 436 merged ids kept as aliases, no conflicting rules); guideline pages and component cards are generated from it and rules/pages.yaml by source/build_docs.py; history, rule sheets, sources, traceability and generated copies removed; prose comments removed from code."
   },
   "layout": "files",
   "libraries": [],

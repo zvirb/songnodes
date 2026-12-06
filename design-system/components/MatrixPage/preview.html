@@ -399,7 +399,7 @@ var K = (function () {
       var x = +rect.getAttribute("x"), y = +rect.getAttribute("y"), w = +rect.getAttribute("width"), h = +rect.getAttribute("height");
       ring.setAttribute("x", x - 1); ring.setAttribute("y", y - 1); ring.setAttribute("width", w + 2); ring.setAttribute("height", h + 2);
       ring.setAttribute("class", "sn-heatmap__ring" + (focus ? " sn-heatmap__ring--focus" : "")); ring.setAttribute("visibility", "visible");
-      count.textContent = rect._v; count.setAttribute("x", x + w / 2); count.setAttribute("y", y + h / 2 + 3.5); count.style.fill = step(rect._v) >= 5 ? "var(--on-brand)" : "var(--fg)"; count.setAttribute("visibility", "visible");
+      count.textContent = rect._v; count.setAttribute("x", x + w / 2); count.setAttribute("y", y + h / 2 + 3.5); count.setAttribute("data-step", step(rect._v)); count.setAttribute("visibility", "visible");
       var i = rect._rc[0], j = rect._rc[1];
       read.innerHTML = H.key(keys[i], true) + " · energy <b>" + (j + 1) + "</b>: <b>" + rect._v + "</b> " + (rect._v === 1 ? "track" : "tracks");
     }

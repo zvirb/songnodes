@@ -1,33 +1,46 @@
 # Card
-A 14px container that groups one thing: neutral by default, tonal in its module's colours on hub pages, with media, compact list and whole-card link variants.
+
+Card is a 14px container that groups one self-contained thing.
 
 ## When to use
-- A self-contained summary that links or acts: a radio show, a saved set, a module tile, a "this week" summary.
-- Don't nest cards, and don't use a card only to put a border round a form section.
+
+- **LAY-100** A Card shall not be used only to put a border round a form section. *Review: Reviewer checks no card wraps only a form section.*
 
 ## Anatomy and markup
-Core `sn-card` (`surface-1`, `line`, `radius-card`, `shadow-1`) with `__head`, `__eyebrow`, `sn-title title-s`, `__text` and `__foot` (pinned to the bottom so heights align). Grid: `sn-card-grid` (auto-fill, min `--sn-card-min`, default 220px; cards stretch to equal height).
+
+- **LAY-067** Card footers (`.sn-card__foot`) shall align at the bottom using `margin-top: auto`.
 
 ## Variants
-- Neutral: `sn-card`.
-- Tonal: `sn-card sn-card--tonal` inside `sn-m-<module>`. Fill, border, text, tags and secondary buttons all take module shades; only status pills keep status colours. Hub pages only.
-- Media: `sn-card--media` with `__media` (16:9 image flush to the 14px top corners, Ghost-style) then `__body`. Without an image use `__media--placeholder` (module-tinted; the only place a gradient is allowed) with a Lucide icon.
-- Compact list: `sn-card--list` with `__list` rows (40px; the value on the right never wraps).
-- Clickable: `sn-card--link` with exactly one `a.sn-card__primary` in the title; its `::after` covers the card so the whole card is the target. Any other link or button inside takes `sn-card__raise` to stay clickable. The focus ring draws round the whole card.
-- Footer actions: `__foot` holds a secondary and a quiet button, never the page's primary.
-- Holding a table or a lone state: when a card's only child is a `.sn-tablebox`, a `DataTable`, or one `EmptyState` / `LoadingState` / `ErrorState`, the card is flush (padding 0, clipped corners) and the table cells or state panel carry the inset. This rule has the same specificity as `.sn-card`, so a page's own card padding still wins. Put a title above such a card (a `SectionHeading`), not inside it; with a title inside, the card is padded as normal.
+
+- **INP-174** A Card `__foot` shall hold a secondary and a quiet button, never the page's primary button.
+- **LAY-101** A tonal Card (`sn-card--tonal`) shall be used on hub pages only. *Review: Reviewer checks .sn-card--tonal appears only on hub pages.*
+- **LAY-102** A media Card (`sn-card--media`) shall show a 16:9 image flush to the 14px top corners in `__media`, then `__body`.
+- **LAY-103** A media Card without an image shall use `__media--placeholder`, module-tinted, with a Lucide icon.
+- **LAY-104** A compact list Card (`sn-card--list`) shall have 40px `__list` rows whose right-hand value never wraps.
+- **LAY-105** The flush Card rule shall have the same specificity as `.sn-card` (its selector wrapped in `:where()`).
+- **LAY-106** A flush Card's title shall be a SectionHeading above the card, not inside it; a card with a title inside shall be padded as normal.
+- **NAV-140** A clickable Card (`sn-card--link`) shall hold exactly one `a.sn-card__primary` in its title, whose `::after` covers the whole card.
+- **NAV-141** Any other link or button inside a clickable Card shall carry `sn-card__raise`.
 
 ## States
-Hover on link cards: the border takes the module colour. Loading: `sn-skel` lines in place of text. Empty: say what will appear here and how to get it.
+
+- **COL-125** On hover, a link Card's border shall take the module colour.
 
 ## Accessibility
-Use `article` or `section` with `aria-labelledby` pointing at the title. A clickable card has one accessible link (the title); don't wrap a card holding other controls in `<a>`.
 
-## Responsive
-The grid reflows from 4 across to 1 on phones. On wall displays raise `--sn-card-min` rather than stretching cards.
+- **A11Y-111** A Card shall be an `article` or `section` with `aria-labelledby` pointing at its title.
+- **A11Y-112** A clickable Card shall have one accessible link (the title), and a card holding other controls shall not be wrapped in `<a>`.
 
-## Do / don't
-- No left-border accent cards, no glow, no shadow beyond `shadow-1`.
+## Classes
 
-## In SongNodes
-Replaces `ui/Card.tsx` and `InfoCard.tsx`; the tonal module tiles are the hub/home layout.
+| Part / variant | Class |
+|---|---|
+| Core | `sn-card` (`surface-1`, `line`, `radius-card`, `shadow-1`) |
+| Parts | `__head`, `__eyebrow`, `sn-title title-s`, `__text`, `__foot` |
+| Grid | `sn-card-grid` (auto-fill, min `--sn-card-min`, default 220px) |
+| Tonal | `sn-card sn-card--tonal` inside `sn-m-<module>` |
+| Media | `sn-card--media` with `__media` (16:9) then `__body`; `__media--placeholder` |
+| Compact list | `sn-card--list` with `__list` rows (40px) |
+| Clickable | `sn-card--link` with one `a.sn-card__primary`; other controls `sn-card__raise` |
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

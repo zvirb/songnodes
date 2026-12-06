@@ -27,6 +27,7 @@
             <button class="sn-btn sn-btn--sm sn-btn--quiet" type="button" data-bulk="clear">Clear selection</button>
           </div>
         </div>
+        <div id="views"></div>
         <div class="sn-tablebox sn-data-table__box" style="--sn-data-table-max: none">
           <table class="sn-table">
             <caption>Target tracks, newest first · <span class="sn-sr">Column headers with buttons are sortable.</span><span aria-hidden="true">Sort by any column header</span></caption>
@@ -133,7 +134,7 @@ function snMenuButton(id, label, items, opts) {
 }
 /** wire every menu button inside root (call after rendering) */
 function snMenusIn(root, onSelect) {
-  root.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
+  root.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]:not(.sn-ract-kebab)').forEach(function (b) {
     if (b._wired) return; b._wired = true;
     snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onSelect) onSelect(it, b); else snSay(it.querySelector(".sn-overflow-menu__text").textContent + " chosen"); });
   });
@@ -345,7 +346,7 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
     { id: "c", label: "Found", sort: function (x) { return x.c; } },
     { id: "plays", label: "In tracklists", num: true, sort: function (x) { return x.plays; } },
     { id: "at", label: "Last searched", num: true, sort: function (x) { return x.at; } },
-    { id: "added", label: "Added", hidden: true, sort: function (x) { return x.id; } }
+    { id: "added", label: "Added", num: true, optional: true, sort: function (x) { return x.id; } }
   ];
   function shown() {
     var anyPri = PRI.some(function (p) { return st.pri[p]; });
@@ -356,7 +357,7 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
   function head(rows) {
     var n = rows.filter(function (x) { return st.sel[x.id]; }).length;
     var h = '<th scope="col" class="sn-data-table__sel"><input type="checkbox" id="all" aria-label="Select all ' + rows.length + ' shown target tracks"' + (n && n === rows.length ? " checked" : "") + (rows.length ? "" : " disabled") + "></th>";
-    COLS.forEach(function (c) { if (c.hidden) return; var on = st.sort === c.id; h += '<th scope="col"' + (c.num ? ' class="num"' : "") + " data-sortable" + (on ? ' aria-sort="' + st.dir + '"' : "") + '><button type="button" data-sort="' + c.id + '">' + c.label + "</button></th>"; });
+    COLS.forEach(function (c) { var on = st.sort === c.id; h += '<th scope="col"' + (c.id === "track" ? "" : ' data-part="' + c.id + '"') + (c.num ? ' class="num"' : "") + " data-sortable" + (on ? ' aria-sort="' + st.dir + '"' : "") + '><button type="button" data-sort="' + c.id + '">' + c.label + "</button></th>"; });
     h += '<th scope="col" class="sn-data-table__actions"><span class="sn-sr">Actions</span></th>';
     $("head").innerHTML = h;
     var all = $("all"); all.indeterminate = n > 0 && n < rows.length;
@@ -379,19 +380,27 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
     return "<tr data-id=\"" + x.id + "\"" + (st.sel[x.id] ? " data-selected" : "") + ">" +
       '<td class="sn-data-table__sel"><input type="checkbox" data-id="' + x.id + '" aria-label="Select ' + S.esc(name) + '"' + (st.sel[x.id] ? " checked" : "") + "></td>" +
       '<td class="sn-data-table__track">' + snTrack({ a: x.a, t: x.t, mix: x.g.join(", "), label: x.terms.length + (x.terms.length === 1 ? " search term" : " search terms"), flagInfo: x.none ? "Not found yet" : "" }) + "</td>" +
-      '<td data-label="Priority">' + priCell(x.p) + "</td>" +
-      '<td data-label="State">' + snPill(STATE[x.s][0], STATE[x.s][1], true) + "</td>" +
-      '<td data-label="Found">' + ring(x.c / 4, "Found for " + name, detail) + "</td>" +
-      '<td class="num" data-label="In tracklists">' + (x.plays ? F.count(x.plays) : '<span class="sn-none">–</span>') + "</td>" +
-      '<td class="num" data-label="Last searched">' + searched(x) + "</td>" +
-      '<td class="sn-data-table__actions">' + snMenuButton(menuId, "More actions for " + name, items, { sm: true, icon: "ellipsis-vertical" }) + "</td></tr>";
+      '<td data-part="p" data-label="Priority">' + priCell(x.p) + "</td>" +
+      '<td data-part="s" data-label="State">' + snPill(STATE[x.s][0], STATE[x.s][1], true) + "</td>" +
+      '<td data-part="c" data-label="Found">' + ring(x.c / 4, "Found for " + name, detail) + "</td>" +
+      '<td class="num" data-part="plays" data-label="In tracklists">' + (x.plays ? F.count(x.plays) : '<span class="sn-none">–</span>') + "</td>" +
+      '<td class="num" data-part="at" data-label="Last searched">' + searched(x) + "</td>" +
+      '<td class="num" data-part="added" data-label="Added">#' + x.id + "</td>" +
+      '<td class="sn-data-table__actions">' + S.rowActions(items.filter(function (i) { return !i.sep; }).map(function (i) {
+        return { id: i.id, name: i.label, icon: i.icon, danger: i.danger, state: i.reason ? "unavailable" : undefined,
+          tip: i.reason ? "Not available: " + i.reason.toLowerCase() + "." : i.label + ": " + ROWTIP[i.id] };
+      }), { row: name, id: menuId }) + "</td></tr>";
   }
+  var views = null;
+  /* what a press on each row icon changes, after the action's name (the Tooltip leads with the name) */
+  var ROWTIP = { edit: "change the search terms and priority.", now: "searches the tracklist sites for it now, not at the next weekly run.", paused: "stops searching for it until you resume.",
+    active: "searches for it again on the next weekly run.", archived: "moves it out of the list; Undo or Restore brings it back.", "delete": "removes it for good after you confirm." };
   function render() {
     var rows = shown();
     head(rows);
     $("body").innerHTML = rows.length ? rows.map(row).join("") :
-      '<tr class="sn-data-table__state" data-state="empty"><td colspan="8"><div class="sn-data-table__state-inner"><span class="sn-data-table__state-title">No target tracks match these filters</span><span>None of the 12 target tracks is ' + PRI.filter(function (p) { return st.pri[p]; }).map(function (p) { return S.status(p, "priority").label.toLowerCase(); }).join(" or ") + " in the states shown. Clear a filter to see more.</span><button class=\"sn-btn sn-btn--sm\" type=\"button\" data-clear-all>Clear filters</button></div></td></tr>";
-    snMenusIn($("body"), function (it, btn) { act(it.getAttribute("data-id"), [Number(btn.closest("tr").getAttribute("data-id"))], btn); });
+      '<tr class="sn-data-table__state" data-state="empty"><td colspan="9"><div class="sn-data-table__state-inner"><span class="sn-data-table__state-title">No target tracks match these filters</span><span>None of the 12 target tracks is ' + PRI.filter(function (p) { return st.pri[p]; }).map(function (p) { return S.status(p, "priority").label.toLowerCase(); }).join(" or ") + " in the states shown. Clear a filter to see more.</span><button class=\"sn-btn sn-btn--sm\" type=\"button\" data-clear-all>Clear filters</button></div></td></tr>";
+    if (views) views.refresh();
     summary();
   }
   function setState(ids, s) { var prev = {}; T.forEach(function (x) { if (ids.indexOf(x.id) >= 0) { prev[x.id] = x.s; x.s = s; } }); return prev; }
@@ -510,6 +519,12 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
       '<td data-label="Result">' + snRaw(r[5]) + (why ? ' <span class="body-s sn-dim">' + S.esc(why) + "</span>" : "") + "</td>" +
       '<td class="sn-data-table__actions"><a class="sn-link sn-m-pipeline" href="#pipeline/jobs">Job log<span class="sn-sr"> for ' + F.day(r[0]) + "</span></a></td></tr>";
   }).join("");
+  views = S.decisionViews($("views"), { page: "log-targets", scope: $("dt"),
+    views: [{ id: "chase", label: "Chase what is still missing", hide: ["plays", "added"] }, { id: "run", label: "Check the last run", hide: ["p", "c", "added"] }],
+    parts: COLS.filter(function (c) { return c.id !== "track"; }).map(function (c) { return { id: c.id, label: c.label, optional: !!c.optional }; }) });
+  S.suggestionTips();
+  S.rowMenus(function (a, it, kb) { var tr = kb && kb.closest("#body tr[data-id]"); if (tr) act(a, [Number(tr.getAttribute("data-id"))], kb); });
+  $("body").addEventListener("click", function (e) { var b = e.target.closest(".sn-sugact__btn"); if (!b || b.getAttribute("aria-disabled") === "true") return; act(b.getAttribute("data-act"), [Number(b.closest("tr").getAttribute("data-id"))], b); });
   chips(); render(); snTips(document.getElementById("root"));
 })();
 </script>

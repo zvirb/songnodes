@@ -1,66 +1,192 @@
 # Writing and content
 
-Every word in SongNodes and the music library reads like a knowledgeable booth-mate: someone who knows the crate, tells you what you need between tracks, and gets out of the way. Plain, direct, specific. These rules apply to every label, message, tooltip, export header and page title in both products.
+Voice, capitalisation, spelling, number, date, label, message and glossary rules for all UI copy.
 
 ## Voice and tone
 
-- Say what is true and what to do next. Lead with the fact, not the feeling.
-- Be specific: name the track, the set, the source, the number. "3 tracks need an energy check", not "Some items need attention".
-- Use the words a DJ uses: set, crate, slot, key, BPM, drop, peak. Use our glossary terms exactly (see the end of this page).
-- No hype, no jokes in system messages, no apologies ("Sorry", "Oops"), no exclamation marks, no emoji.
-- Address the person as "you" only when it removes ambiguity. Never refer to the product as "we" in UI.
-- Tone flexes by severity, voice does not: success is one short line; errors are calm and exact.
-
-| Situation | Write | Not |
-|---|---|---|
-| Set built | Built "Peak time Friday": 24 tracks, 1 h 52 min. | Awesome! Your set is ready to rock! |
-| Missing data | 12 tracks have no key. Add keys in Track detail or run key analysis. | Oops, looks like some data is missing. |
-| Transition hint | Energy +1, same key, +2 BPM | Smooth transition detected! |
-| Scraper failed | 1001tracklists stopped after 5 failed requests. It retries at 21:45 AEDT. | Error: circuit_open |
-| Onboarding | Pick two tracks to find a route between them. | Welcome to the future of DJing! |
+- **WRT-001** Copy shall lead with the fact and then state what to do next, not the feeling. *Review: Message opens with a concrete fact; next step follows; no leading sentiment.*
+- **WRT-002** Copy shall name the specific track, set, source or number rather than using generic wording. *Review: Message contains a named object or a number instead of phrases like 'some items'.*
+- **WRT-003** Copy shall use DJ vocabulary (set, crate, slot, key, BPM, drop, peak). *Review: Domain nouns match DJ vocabulary; no generic substitutes.*
+- **WRT-004** Copy shall use the glossary terms (Energy, Tier, Pillar, Rotation, Crate, Set, Slot, Spare, Transition, Camelot key, Adjacency, Waypoint, Target track, Source, Run) exactly with their defined meanings.
+- **WRT-005** Copy shall not contain hype or jokes in system messages. *Review: System messages contain no promotional or humorous phrasing.*
+- **WRT-006** Copy shall not contain apologies.
+- **WRT-007** Voice shall be plain, direct and specific like a knowledgeable booth-mate, never cute, never apologetic, and copy shall not contain exclamation marks.
+- **WRT-009** Copy shall address the person as 'you' only where it removes ambiguity. *Review: Each 'you' in UI copy is needed to disambiguate actor.*
+- **WRT-010** Copy shall not refer to the product as 'we'.
+- **WRT-011** Success messages shall be one short line. *Review: Success toast/message is a single sentence.*
+- **WRT-012** Error messages shall be calm and exact. *Review: Error copy states specifics without alarm words or blame.*
+- **WRT-013** Voice shall remain constant across message severities; only tone shall vary. *Review: Same vocabulary and register at success, warning and error levels.*
 
 ## Capitalisation
 
-- Sentence case everywhere: page titles, section headings, buttons, tabs, menu items, column headers, chart titles, toasts. "Build set", "Running order", "Last heard".
-- Capitalise proper nouns only: artists, labels, shows, services, places, months, days. "Heard on PBS Soul Time", "Send to TIDAL".
-- Write service names as the service writes them: TIDAL in prose and buttons for the music library (its brand mark is uppercase), Spotify, Beatport, MusicBrainz, Discogs, Deezer, SoundCloud, YouTube, Setlist.fm, 1001tracklists, MixesDB, ARIA Club Chart, triple j (lowercase), 3RRR, PBS.
-- Genres and pillars are common nouns in sentences ("a house set") and capitalised as category values in tags and filters ("House", "Techno", "UK garage").
-- Uppercase appears only through the `label` text style (`.sn-eyebrow`, `th`, `.sn-preview__label`). Type the source text in sentence case; CSS uppercases it. Never type "PLAY" or "ENERGY TIER" in caps. The SongNodes mode switch reads "Play" and "Plan" in source.
-- Never Title Case ("Track Analysis", "Fix Artist Attribution" in `DJInterface.tsx` become "Track analysis", "Fix artist attribution").
+- **WRT-014** Copy shall use sentence case everywhere, including page titles, section headings, buttons, tabs, menu items, column headers, CSV header rows, chart titles and toasts, and shall not use Title Case.
+- **WRT-015** Capitalisation in prose shall be limited to proper nouns (artists, labels, shows, services, places, months, days). *Review: Capitalised words mid-sentence are proper nouns.*
+- **WRT-016** Service names shall be written as the service writes them (TIDAL, Spotify, Beatport, MusicBrainz, Discogs, Deezer, SoundCloud, YouTube, Setlist.fm, 1001tracklists, MixesDB, ARIA Club Chart, triple j, 3RRR, PBS).
+- **WRT-017** Genres and pillars shall be written as common nouns in sentences. *Review: Genre in a sentence is lowercase (e.g. 'a house set').*
+- **WRT-018** Genres and pillars shall be capitalised when shown as category values in tags and filters.
 
 ## Spelling and locale
 
-- en-AU spelling: colour, analyse, centre, catalogue, licence (noun), license (verb), organise, behaviour, favourite, programme (radio), program (software).
-- Locale code `en-AU`; time zone `Australia/Melbourne`. Both are constants in `SongNodes.locale` and `SongNodes.timeZone`; never pass a different locale to `Intl`.
-- Use "–" (en dash) between artist and title: "Bicep – Glue". Never a hyphen.
+- **WRT-022** Copy shall use en-AU spelling (colour, analyse, centre, catalogue, licence as noun, license as verb, organise, behaviour, favourite, programme for radio, program for software).
+- **WRT-023** The locale shall be en-AU and the time zone Australia/Melbourne, defined as constants SongNodes.locale and SongNodes.timeZone.
+- **WRT-024** Code shall not pass a locale other than SongNodes.locale to Intl.
+- **WRT-025** Track names shall be written "Artist – Title": an en dash shall separate artist and title and a hyphen shall not.
 
 ## Numbers
+
+- **WRT-026** Counts shall be formatted with grouped thousands and no decimals via format.count.
+- **WRT-029** Energy (stored as the dj_1_10 integer) shall be shown as an integer from 1 to 10 and never as a decimal, via html.energy.
+- **WRT-030** Energy changes shall be shown as a signed integer.
+- **WRT-034** Percentages shall be shown as integers by default and with 1 decimal place only when the difference matters, via format.percent.
+- **WRT-035** Weights, ratios and scores shall be shown to 2 decimal places.
+- **WRT-037** The unit shall follow the number after a space, except '%' which shall be closed up.
+- **WRT-038** Signed changes shall always carry a sign, and zero shall be written as a word ('energy hold', 'same key', 'same BPM').
+- **WRT-039** Durations received in milliseconds shall be converted to seconds once at the API boundary (duration_ms / 1000).
+- **WRT-040** Components shall not format milliseconds and shall pass seconds to format.duration.
+
+## Dates and times
+
+- **WRT-043** The UI shall convert stored UTC (ISO 8601 with Z) to Australia/Melbourne on display and shall not show UTC or a server string.
+- **WRT-044** Every date, time, duration, count and BPM shown on screen shall be formatted through SongNodes.format or lib/format.ts that mirrors it, with a date-only value passed as its "YYYY-MM-DD" string so it is formatted from its parts without a time-zone shift.
+- **WRT-045** Times shall be shown in the Australia/Melbourne time zone on the 24-hour clock, with no am/pm and a leading zero on hours.
+- **WRT-046** Midnight shall be written 00:00 and shall start the day, and end of day shall be written 23:59.
+- **WRT-047** Dates shall not use ordinals.
+- **WRT-048** Days of the month shall not have a leading zero.
+- **WRT-049** Dates shall be formatted as D Mon YYYY via format.date, except the weekday-led forms of DateField (short weekday, then D Mon YYYY) and PeriodNav day labels (full weekday, then D Mon YYYY).
+- **WRT-050** Days within the current week or a run shall be formatted as Ddd D Mon via format.day.
+- **WRT-051** Times shall be formatted as HH:mm via format.time.
+- **WRT-052** Dates with times shall be formatted as D Mon YYYY, HH:mm via format.dateTime.
+- **WRT-053** Stamps for freshness, logs and exports shall include the zone abbreviation via format.stamp.
+- **WRT-054** Relative times (e.g. "3 h ago") shall be shown only together with the absolute stamp in a Tooltip, via format.relative.
+- **WRT-055** Numeric ranges shall use an en dash with no spaces and date ranges shall use a spaced en dash.
+- **WRT-056** Stamps shall show the zone abbreviation AEST or AEDT computed per date via format.zone and shall not hard-code it.
+- **WRT-057** File names containing dates shall use ISO dates in the export file name pattern songnodes-<what>-<yyyy-mm-dd>-<hhmm>.<ext>.
+- **WRT-058** ISO dates shall not appear in the interface other than in file names; CSV and JSON exports shall carry ISO 8601 times.
+
+## Action labels
+
+- **WRT-060** Action labels shall say what is affected when it is not obvious from the place (e.g. 'Remove from set', 'Delete set'). *Review: Bare 'Remove' or 'Delete' without an object fails.*
+- **WRT-061** Action labels shall say who is affected when the action reaches beyond this device or this person. *Review: Shared/remote actions name the audience (e.g. 'Save set for everyone').*
+- **WRT-062** The button that confirms a dialog shall repeat the action verb and shall not read 'OK' or 'Yes'.
+
+## Caveats and method text
+
+- **FBK-204** An InfoTip shall use the tooltip form for text of 40 words or fewer and the panel form for longer text or a list.
+- **WRT-064** A caveat that always holds, or that says how a figure is worked out, what a column means or where data comes from, shall be an InfoTip after the SectionHeading title, column header or FigureTile label it qualifies; the SectionHeading caveat line shall hold only a one-sentence fact about the data right now that the person must see without asking.
+- **WRT-066** Method text shall not be placed as an open block above the data or on a separate help page.
+- **WRT-067** Footnotes shall reference a column by its header text and not by colour. *Review: Footnote text names the column header; no colour words.*
+
+## Warnings
+
+- **FBK-207** A warning shall be shown as a Banner or InlineMessage, except a stale-data warning, which stays on the FreshnessStamp.
+- **FBK-208** Every warn and bad Banner and InlineMessage, a stale FreshnessStamp phrase, a flagged row's reason and a data-caused ErrorState shall end with one sn-link--src naming the page and the place on it where the cause is changed, unless its own button fixes the cause on the page.
+- **FBK-209** A warning whose cause is outside SongNodes shall name the service and link to the page where that service's data comes in. *Review: Reviewer checks external-cause warnings name the service and link to its source page.*
+- **NAV-229** A warning link to another page shall open in a new tab and be led by that page's go icon.
+- **WRT-150** A warning sentence shall run in the order fact, consequence, link. *Review: Reviewer reads each warning and checks it states fact, then consequence, then the fix link.*
+- **WRT-151** A warning's link text shall not be 'Click here', 'Details' or a bare icon.
+
+## External identifiers
+
+- **WRT-068** External identifiers shall be named exactly as their source does (ISRC, Spotify ID, Spotify URI, Beatport ID, TIDAL ID, MusicBrainz ID, Discogs release ID, Deezer ID, 1001tracklists ID).
+- **WRT-069** External identifier values (Spotify ID, ISRC and others, KeyValueGrid included) shall be rendered in data-s mono (.sn-mono).
+- **WRT-070** External identifier values shall not be truncated in the middle when they fit.
+- **WRT-071** Each external identifier, in a KeyValueGrid or elsewhere, shall have a CopyButton labelled "Copy <identifier name>" (e.g. "Copy ISRC").
+- **WRT-072** External identifiers shall be shown with the label in a KeyValueGrid row.
+- **WRT-073** External identifiers shall link out with .sn-link--ext only where the source has a public page. *Review: a.sn-link--ext present only for identifier types with public pages.*
+
+## System locations
+
+- **WRT-074** A page shall never print a file or folder location (Mac, Linux, Windows, container or cloud-drive paths and share links): a place, folder name included, shall be named in words, not mono and with no CopyButton, a file by its file name in data-s, and a URL in data-s, middle-truncated.
+- **WRT-075** A listed file's row shall carry in its last cell an icon-only CopyButton (sn-btn--icon sn-btn--quiet sn-btn--sm, copy icon, aria-label "Copy the path of <file name>"), and the file's full path shall appear only in that button's tooltip (title in static artifacts; the Tooltip component in the app, shown on keyboard focus, path on a second line in sn-tooltip__data, not linked by aria-describedby) and in its fallback box when copying fails; a truncated URL shall give its full value in a Tooltip and a CopyButton.
+- **WRT-076** Non-admin views shall not show container paths, hostnames, ports, queue names or stack traces.
+- **WRT-077** Technical system messages shall be rewritten as plain human statements (e.g. 'The scraping service is unreachable.'). *Review: Message states the user-facing condition, not the system identifier.*
+- **WRT-078** Hostnames and ports shall appear only in admin views (MonitoringPage), in data-s inside a Disclosure labelled "Technical details".
+
+## Glyphs
+
+| Glyph | Meaning | Where |
+|---|---|---|
+| ● | ok / perfect | `StatusPill`, `CompatibilityBadge` |
+| ◐ | fair / compatible | `StatusPill`, `CompatibilityBadge` |
+| ○ | possible | `CompatibilityBadge` |
+| ✕ | bad / clash / field error | `StatusPill`, `.sn-field__error` |
+| ▲ | warn | `StatusPill`, flagged rows |
+| ↻ | running | `StatusPill` |
+| – | idle, missing value, ranges | `.sn-none`, `StatusPill` |
+| ↑ ↓ | sort direction, move slot | `DataTable` headers, `SetSlot` |
+| ↗ | opens outside the app | `.sn-link--ext` |
+| × | multiplication and dimensions only | never a close icon |
+| → | from-to transitions, steps | `TransitionNote` |
+| · | meta line separator | "124 BPM · 8A · 6:12" |
+
+## Symbols, glyphs and punctuation
+
+- **WRT-081** The glyph ● shall denote ok or perfect and shall be used in StatusPill and CompatibilityBadge.
+- **WRT-082** The glyph ◐ shall denote fair or compatible and shall be used in StatusPill and CompatibilityBadge.
+- **WRT-083** The glyph ○ shall denote possible compatibility and shall be used in CompatibilityBadge.
+- **WRT-084** The glyph ✕ shall denote bad, clash or field error and shall be used in StatusPill and .sn-field__error.
+- **WRT-085** The glyph ▲ shall denote warn and shall be used in StatusPill and flagged rows.
+- **WRT-086** The glyph ↻ shall denote running and shall be used in StatusPill.
+- **WRT-087** The en dash glyph – shall denote idle, missing value and ranges and shall be used in .sn-none and StatusPill.
+- **WRT-088** The glyphs ↑ and ↓ shall denote sort direction and shall be used only in DataTable headers; slot movement shall use the arrow-up and arrow-down icons.
+- **WRT-089** The glyph ↗ shall denote a link that opens outside the app and shall be used with .sn-link--ext.
+- **WRT-090** The glyph × shall be used only for multiplication and dimensions and shall not be used as a close icon; a Close action shall use the Lucide x icon.
+- **WRT-091** The glyph → shall be used for from-to transitions and steps (e.g. in TransitionNote).
+- **WRT-092** The glyph · shall be used as the separator in meta lines.
+- **WRT-093** Negative numbers shall use the true minus (−, U+2212) and a hyphen shall be used only inside words.
+- **WRT-094** Quotation marks and apostrophes shall be curly in UI text, and straight quotes only in code and IDs.
+- **WRT-095** The ellipsis character … shall be used only for truncation, for actions that open a dialog needing more input, for busy labels and loading messages other than a save control's "Saving" and "Still saving", and for an empty prompt that waits for input ("Paste a tracklist on the left…").
+- **WRT-096** Labels, buttons, headings and single-sentence tooltips shall not end with a full stop.
+- **WRT-097** Sentences in messages and help shall end with a full stop.
+
+## Questions and confirmations
+
+- **WRT-101** Confirmation dialog titles shall be the question ending with '?', with the object in curly quotes, for example "Delete “Peak time Friday”?".
+
+## Error messages
+
+- **WRT-106** Error messages shall state what happened, why if known, and what to do next. *Review: Message contains cause/event plus next action.*
+- **WRT-107** Error messages shall be one or two sentences.
+- **WRT-108** Error messages shall not show raw exception text, HTTP codes or 'Unknown error'.
+- **WRT-109** Raw exception text and HTTP codes shall be placed in a 'Technical details' Disclosure.
+
+## Glossary
+
+| Term | Meaning | Write |
+|---|---|---|
+| Energy | Intensity, integer 1–10 | Energy 7 |
+| Tier | Energy band: Low 1–4, Building 5–7, High 8–10 | Building tier |
+| Pillar | Top-level genre: House, Techno, UK garage | Pillar: House |
+| Rotation | How often a track is pulled: High, Standard, Vault | Rotation: Vault |
+| Crate | The filtered set of library tracks being worked from | 412 tracks in the crate |
+| Set | An ordered list of tracks with a shape and length | Set “Peak time Friday” |
+| Slot | One position in a set's running order | Slot 7 |
+| Spare | An alternative suggested for a slot (3 per slot) | Swap in spare |
+| Transition | The move between two consecutive slots | Transition 6 → 7 |
+| Camelot key | Key on the Camelot wheel, 1A–12B | 8A (A minor) |
+| Adjacency | Two tracks played next to each other in real sets | Played next to each other 14 times |
+| Waypoint | A track a Pathfinder route must pass through | Add waypoint |
+| Target track | A track SongNodes is actively searching sources for | Target track |
+| Source | Where a play or a track record came from | Source: 3RRR Superfreak |
+| Run | One execution of a scheduled job | Weekly run, Sat 31 Oct |
+
+## Number formats
 
 | Value | Format | Example | Producer |
 |---|---|---|---|
 | Counts | Grouped thousands, no decimals | 1,284 tracks | `format.count` |
 | BPM | 0–1 dp, drop trailing .0 | 124 BPM, 128.5 BPM | `format.bpm` |
-| BPM change | Signed with true minus, integer | +2 BPM, −3 BPM | `bpmStep` |
-| Energy | Integer 1–10, never a decimal | Energy 7 | `html.energy` |
+| BPM change | Signed, true minus, integer | +2 BPM, −3 BPM | `bpmStep` |
+| Energy | Integer 1–10 | Energy 7 | `html.energy` |
 | Energy change | Signed integer | energy +1, drop −3 | `energyStep` |
 | Key | Camelot code, mono | 8A | `camelot` |
-| Track duration | m:ss from seconds; h:mm:ss over 1 h | 6:12, 1:02:40 | `format.duration(sec)` |
-| Set length | h and min, rounded to minutes | 1 h 52 min, 92 min in inputs | `format.span(sec)` |
-| Percentages | Integer by default, 1 dp only when the difference matters | 86%, 99.4% uptime | `format.percent` |
-| Weights, ratios, scores | 2 dp | Genre mix 0.45, similarity 0.82 | local `toFixed(2)` |
+| Track duration | m:ss; h:mm:ss over 1 h | 6:12, 1:02:40 | `format.duration(sec)` |
+| Set length | h and min, rounded to minutes | 1 h 52 min; 92 min in inputs | `format.span(sec)` |
+| Percentages | Integer; 1 dp when the difference matters | 86%, 99.4% | `format.percent` |
+| Weights, ratios, scores | 2 dp | 0.45, 0.82 | `toFixed(2)` |
 | Confidence | Word first, number in detail | Medium confidence (0.64) | `status` |
 
-- Put the unit after the number with a space ("124 BPM", "92 min", "3 h ago"), except "%" which is closed up.
-- Signed changes always carry a sign; zero is written as the word: "energy hold", "same key", "same BPM".
-- Durations arrive from the backend in milliseconds (`duration_ms` in `types/index.ts`, `types/pathfinding.ts`). Convert once at the API boundary (`duration_ms / 1000`) and pass seconds to `format.duration`. No component formats milliseconds.
-- Missing values are an en dash in `.sn-none`: `<span class="sn-none">–</span>`. Never "N/A", "null", "undefined", "0", "---", "Unknown" or a made-up default (the current `EnergyMeter` renders missing energy as 5; it must render "–").
-
-## Dates and times
-
-- Time zone of record: Australia/Melbourne. The server stores UTC (ISO 8601 with Z); the UI converts on display. Never show UTC or a server string.
-- Every date and time on screen comes from `SongNodes.format` (or the React app's single `lib/format.ts` that mirrors it). No `toLocaleString()`, `toLocaleDateString()`, `toISOString()` or template-literal dates in components. Current offenders: `APIKeyManager.tsx` "Last tested", `TargetTracksManager.tsx` "Last searched", `FilterPanel.tsx` preset dates, `StatsPanel.tsx` export timestamps.
-- 24-hour clock, no "am/pm", leading zero on hours: 06:00, 21:30. Midnight is 00:00 and starts the day; end of day is 23:59.
-- No ordinals, no leading zero on days.
+## Date and time formats
 
 | Use | Format | Example | Producer |
 |---|---|---|---|
@@ -68,123 +194,14 @@ Every word in SongNodes and the music library reads like a knowledgeable booth-m
 | Day in this week or a run | Ddd D Mon | Sat 24 Oct | `format.day` |
 | Time | HH:mm | 21:30 | `format.time` |
 | Date and time | D Mon YYYY, HH:mm | 24 Oct 2026, 21:30 | `format.dateTime` |
-| Stamp (freshness, logs, exports) | with zone abbreviation | 24 Oct 2026, 06:00 AEDT | `format.stamp` |
+| Stamp | with zone abbreviation | 24 Oct 2026, 06:00 AEDT | `format.stamp` |
 | Relative | only with the absolute stamp in a Tooltip | 3 h ago | `format.relative` |
-| Ranges | en dash, no spaces for numbers, spaced for dates | 122–128 BPM; 18 Oct – 24 Oct 2026 | |
+| Ranges | en dash; unspaced for numbers, spaced for dates | 122–128 BPM; 18 Oct – 24 Oct 2026 | |
 
-- Show the zone abbreviation (AEST or AEDT) in every stamp. It changes on daylight-saving boundaries, so it is computed per date (`format.zone`), never hard-coded.
-- File names use ISO dates because they sort: `peak-time-friday_2026-10-24.json`. That is the only place ISO dates appear.
+## File paths and locations
 
-## Action labels
+- **INP-421** A folder shall be chosen with the system picker labelled 'Choose folder…' and shall not be typed or copied.
+- **INP-422** A setting whose value is a location shall be a TextField showing the value being edited, with no copy button.
+- **WRT-152** There shall be no labelled 'Copy path' button anywhere.
 
-- Verb + object, sentence case, 1–3 words: "Build set", "Save set", "Copy tracklist", "Add to set", "Connect Spotify", "Clear queue".
-- Say what is affected when it is not obvious from the place: "Remove from set" (not "Remove"), "Delete set" (not "Delete"), "Clear all queued jobs".
-- Say who an action affects when it reaches beyond this device or this person: "Send to TIDAL on the weekly run", "Save set for everyone".
-- The button that confirms a dialog repeats the action verb: "Delete set", never "OK" or "Yes".
-- No icon-only buttons without an accessible name; the name is the same verb + object ("Lock slot 4").
-
-## Caveats and method text
-
-**Explain once, then get out of the way** (1.6.0, imported from BeanAlliance v4.18 and v4.19.1, Markus 1 Nov 2026). Text a person reads once and then knows is an `InfoTip`: one `info` button after the heading, label or figure it explains, with the words moved verbatim into a tooltip (40 words or fewer) or a panel (more, or a list).
-
-- A caveat that always holds, or how a figure is worked out ("Energy is Mixed In Key's 1–10 scale; 12 tracks are estimates"), is an InfoTip after the `SectionHeading` title, the column header or the `FigureTile` label. A caveat about today may be one too ("Plays from 3RRR are a day behind this week").
-- Longer method text ("How the set is built", "How confidence is scored") is the InfoTip's panel form after the heading of the chart or table it qualifies. Never above the data and never in a separate help page. Text already behind a closed `Disclosure` stays there.
-- Every field's help is an InfoTip after its label (12-inputs).
-- What stays as text: anything the person must act on or must not miss (a warning, an error, a clash, a locked slot's reason), and a one-line subtitle. A warning is a `Banner` or `InlineMessage` and ends with its source link.
-- Footnotes reference a column by its header text, not by colour.
-
-## Warnings name where to fix them
-
-A warning's last words are a link to the page, and the place on it, where its cause is changed (1.6.0, imported from BeanAlliance v4.19): "Add keys in Key & mood", "Open Settings · Streaming services", "Open Sources · Radio". The sentence runs fact, consequence, link. Never "Click here", "Details" or a bare icon. Another page opens in a new tab, led by its go icon; a place on this page is a plain same-page link. A cause outside SongNodes names the service and links to the page where that data comes in. Rules in `Banner`.
-
-## External identifiers
-
-- Name each identifier exactly as its source does: ISRC, Spotify ID, Spotify URI, Beatport ID, TIDAL ID, MusicBrainz ID (recording MBID in detail tooltips), Discogs release ID, Deezer ID, 1001tracklists ID.
-- Render values in `data-s` (`.sn-mono`), never truncated in the middle of the value itself if it fits; always with a `CopyButton` labelled "Copy ISRC".
-- Show the label in a `KeyValueGrid` row: "ISRC" → `GBCFB2100123`. Link out with `.sn-link--ext` only where the source has a public page.
-
-## File paths and system locations
-
-**A page never prints a file or folder location** (1.4.0, imported from BeanAlliance CopyPath v4.17/v4.17.1, chosen by Markus 28 Oct 2026). Not a Mac or Linux path (`/Users/…`, `/Volumes/Crates/…`, `~/Music/…`), not a Windows path (`C:\…`, `\\nas\…`), not a container path (`/app/data`, `/data/exports`), not a cloud-drive or share link (Dropbox, Google Drive, OneDrive). Paths are long, private to one machine, and useless to read; the person needs to know *which place*, not its address.
-
-| The thing is… | What the page shows | How its path reaches the clipboard |
-|---|---|---|
-| a **place** (a folder, a drive, a share) | its name in words: "Music library folder", "Pipeline output folder", "Crate drive", "Your own folder (this device only)". No button | It doesn't. A folder is chosen with the system picker ("Choose folder…"), never typed or copied |
-| a **file** listed in a table or list (an export, a backup, an analysed audio file) | its file **name** in `data-s` mono: `overmono-so-u-kno.aiff`, `songnodes-set-peak-time-friday-2026-10-24-2130.csv` | The row's icon-only `CopyButton` (`copy` icon, `aria-label` "Copy the path of overmono-so-u-kno.aiff"); its `title` tooltip holds the full path. That tooltip is the only place a path appears |
-
-- There is no labelled "Copy path" button anywhere, and no path in a toast, banner, empty state, error message, log line, `KeyValueGrid`, `TextLink` or print sheet.
-- File **names** stay visible in mono, because people match them against a folder or a DJ app. A folder's name on its own is part of a location: words, not mono.
-- Where the place matters to a choice, the words say so: "Saved to the Pipeline output folder", "Kept in your own folder on this device only".
-- If the copy fails, `CopyButton`'s fallback box shows the path selected, so it can be copied by hand. That is the one time a path is drawn on the page.
-- A setting whose value *is* a location (the pipeline's output folder on the server) is a `TextField` showing the value being edited, with no copy button; that is editing, not printing.
-- Non-admin views never show container paths, hostnames, ports, queue names or stack traces (`/app/data`, `redis:6379`, `scraper-orchestrator`). Say the human thing: "The scraping service is unreachable."
-- Admin views (`MonitoringPage`) may show hostnames and ports in `data-s` inside a `Disclosure` labelled "Technical details"; never a file or folder path.
-- Not covered: the web address of a SongNodes view (the `PrintSheet` traceability footer prints `songnodes.local/sets/peak-time-friday` so paper leads back to the screen) and public source links (`.sn-link--ext`, "Open on Beatport"). Those are pages, not places on a disk (Q22). Guidelines and READMEs written for builders may still name repository files.
-
-## Symbols, glyphs and punctuation
-
-No emoji anywhere in the UI. Replace every emoji in the current code (the music-note wordmark, the play and clipboard emoji on the Play/Plan switch, the wrench on Filters, the gear on Settings, the palette on Fix artist attribution, the memo on Import tracklist, the target on Targets, the tick and cross in alerts) with a Lucide icon plus a word.
-
-| Glyph | Meaning | Where |
-|---|---|---|
-| ● | ok / perfect | `StatusPill`, `CompatibilityBadge` |
-| ◐ | fair / compatible | `StatusPill`, `CompatibilityBadge` |
-| ○ | possible (compat) | `CompatibilityBadge` |
-| ✕ | bad / clash / field error | `StatusPill`, `.sn-field__error` |
-| ▲ | warn | `StatusPill`, flagged rows |
-| ↻ | running | `StatusPill` |
-| – | idle, missing value, ranges | `.sn-none`, `StatusPill` |
-| ↑ ↓ | sort direction, move slot | `DataTable` headers, `SetSlot` |
-| ↗ | opens outside the app | `.sn-link--ext` |
-| × | multiplication and dimensions only (2 × 4 bars) | never as a close icon; Close uses Lucide `x` |
-| → | from-to transitions, steps | "House → Techno" in `TransitionNote` |
-| · | separator in meta lines | "124 BPM · 8A · 6:12" |
-
-- True minus (−, U+2212) for negative numbers; hyphen only inside words.
-- Curly quotes and apostrophes: “Peak time Friday”, You’ll. Straight quotes only in code and IDs.
-- Ellipsis character (…) only for truncation and for actions that open a dialog needing more input ("Import tracklist…"). Busy labels use it: "Saving…".
-- No full stop on labels, buttons, headings or single-sentence tooltips. Full stops on sentences in messages and help.
-
-## Questions and confirmations
-
-- Never `window.alert`, `window.confirm` or `window.prompt` (`DJInterface.tsx` `clearQueue` uses both). Use `ConfirmDialog` for destructive or irreversible actions and an armed `Button` (click once to arm, again within 4 s to confirm) for low-stakes removes such as clearing a slot.
-- Question titles end with "?" and name the object: "Clear 37 queued jobs?"
-- The body states the consequence and what survives: "Jobs in all queues stop and are removed. Completed results stay in the database."
-- Buttons: the verb ("Clear queue", `.sn-btn--danger`) and "Cancel". Cancel is the default focus.
-
-## Error messages
-
-Pattern: what happened + why if known + what to do next. One or two sentences.
-
-- "Couldn’t save “Peak time Friday”. The connection dropped. Your changes are kept on this device; try again."
-- "TIDAL didn’t accept the playlist: 3 tracks have no TIDAL ID. Remove them or add links, then send again."
-- "Key must be a Camelot code like 8A, or a key like A minor." (field error, under the field)
-- Never show raw exception text, HTTP codes or "Unknown error" as the message; put them in a "Technical details" `Disclosure`.
-
-## Empty states
-
-Pattern: what this area holds + why it is empty + one action. Use `EmptyState`.
-
-- "No saved sets yet. Build a set from the library and save it to see it here." Action: "Build a set".
-- "No tracks match these filters. 1,284 tracks are hidden by Energy 8–10 and Pillar: UK garage." Action: "Clear filters".
-- "Nothing scraped in the last 24 h. The next run starts Sun 25 Oct, 06:00 AEDT."
-
-## Glossary
-
-| Term | Meaning | Write |
-|---|---|---|
-| Energy | Mixed In Key-style intensity, integer 1–10 | Energy 7 |
-| Tier | Energy band: Low 1–4, Building 5–7, High 8–10 | Building tier |
-| Pillar | Top-level genre of the library: House, Techno, UK garage | Pillar: House |
-| Rotation | How often a track is pulled: High, Standard, Vault | Rotation: Vault |
-| Crate | The filtered set of library tracks you are working from | 412 tracks in the crate |
-| Set | An ordered list of tracks with a shape and length | Set “Peak time Friday” |
-| Slot | One position in a set's running order | Slot 7 |
-| Spare | An alternative suggested for a slot (3 per slot) | Swap in spare |
-| Transition | The move between two consecutive slots: energy, key, BPM, genre | Transition 6 → 7 |
-| Camelot key | Key on the Camelot wheel, 1A–12B (A minor, B major) | 8A (A minor) |
-| Adjacency | Two tracks played next to each other in real sets | Played next to each other 14 times |
-| Waypoint | A track a Pathfinder route must pass through | Add waypoint |
-| Target track | A track SongNodes is actively searching sources for | Target track |
-| Source | Where a play or a track record came from | Source: 3RRR Superfreak |
-| Run | One execution of a scheduled job (weekly library run, scrape run) | Weekly run, Sat 31 Oct |
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

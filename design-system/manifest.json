@@ -43,6 +43,7 @@
     "components/CopyButton/README.md",
     "components/DailyViewPage/README.md",
     "components/DataTable/README.md",
+    "components/DecisionViews/README.md",
     "components/DateField/README.md",
     "components/Dialog/README.md",
     "components/Disclosure/README.md",
@@ -294,6 +295,11 @@
       "name": "DataTable",
       "group": "Data",
       "summary": "The table for every list of records: sortable headers, sticky header, right-aligned numbers, selection, row actions, grouping, flagged and now rows, density, a…"
+    },
+    {
+      "name": "DecisionViews",
+      "group": "Data",
+      "summary": "A chip bar of named views, each named after the decision it serves, with Everything last and Choose columns beside it; hides optional columns or sections in place and remembers the choice per page."
     },
     {
       "name": "DateField",

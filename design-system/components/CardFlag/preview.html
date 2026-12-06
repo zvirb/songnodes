@@ -1,0 +1,95 @@
+<!-- @dsCard group="Music" height=1000 subtitle="Generated lines on a track row, set slot or set card as icon-only InfoTip buttons: tone from state, a count when several, words kept on a clash, a source link on every warning" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>CardFlag — preview</title>
+<style>
+  .pv-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
+  .pv-col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .pv-open { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-preview__label">Crate table: one flag row in the Flags cell, in group order</div>
+  <div class="sn-tablebox">
+    <table class="sn-table">
+      <caption class="sn-sr">Crate tracks with flags</caption>
+      <thead><tr><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th><th scope="col">Flags</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="sn-preview__label">Set slot: flags end the track's second line; a clash keeps its words</div>
+  <ol class="sn-set-slot-list" id="slots" aria-label="Running order, Peak time Friday"></ol>
+  <div class="pv-two">
+    <div class="pv-col">
+      <div class="sn-preview__label">Set card: one flag for several lines, with a count</div>
+      <div class="sn-m-sets" id="card"></div>
+    </div>
+    <div class="pv-col">
+      <div class="sn-preview__label">Open: the meaning, the line's words, then the source link</div>
+      <div class="pv-open" id="open"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes;
+  function cell(t, flags) {
+    var name = t.a + " – " + t.t;
+    return '<div class="sn-track-cell"><span class="sn-track-cell__title"><span class="sn-track-cell__name" title="' + S.esc(name) + '"><span class="sn-track-cell__artist">' + S.esc(t.a) + " –</span> " + S.esc(t.t) + "</span></span>" +
+      '<span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + S.esc(t.mix) + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span class="sn-track-cell__dur">' + S.format.duration(t.dur) + "</span>" + (flags || "") + "</span></div>";
+  }
+  var tracks = [
+    { a: "Bicep", t: "Glue", mix: "Original mix", dur: 269, b: 130, k: "8A", flags: [] },
+    { a: "Interplanetary Criminal", t: "Slow Burner", mix: "Original mix", dur: 341, b: 128, k: "9A", flags: [
+      { flag: "check-energy", id: "cf-r2-energy", data: { energy: 7 }, href: "#key-mood-slow-burner" } ] },
+    { a: "Fred again..", t: "Delilah (pull me out of this)", mix: "Original mix", dur: 260, b: null, k: null, flags: [
+      { flag: "not-on-service", id: "cf-r3-svc", data: { service: "TIDAL" }, href: "#track-delilah" },
+      { flag: "no-key", id: "cf-r3-key", href: "#key-mood-delilah" },
+      { flag: "no-bpm", id: "cf-r3-bpm", href: "#track-delilah" },
+      { flag: "check-match", id: "cf-r3-match", data: { service: "Beatport" }, href: "#sources-delilah" } ] },
+    { a: "Sammy Virji", t: "If U Need It", mix: "Original mix", dur: 223, b: null, k: null, flags: [
+      { flag: "analysis-pending", id: "cf-r4-run", data: { date: "Sat 14 Nov 2026" } } ] }
+  ];
+  document.getElementById("rows").innerHTML = tracks.map(function (t) {
+    return "<tr><td>" + cell(t) + '</td><td class="num">' + (t.b || "–") + "</td><td>" + S.html.key(t.k) + '</td><td class="sn-cflags-cell">' +
+      S.cardFlags(t.flags, { label: "Flags for " + t.a + " – " + t.t }) + "</td></tr>";
+  }).join("");
+
+  function slot(n, t, flags, locked) {
+    return '<li class="sn-set-slot"' + (locked ? " data-locked" : "") + ' aria-label="Slot ' + n + ": " + S.esc(t.a + " – " + t.t) + (locked ? ", locked" : "") + '"><span class="sn-set-slot__n">' + n + '</span><span class="sn-set-slot__energy"><span class="sn-energy"><span class="sn-energy__n">' + t.e + '</span></span></span>' +
+      '<span class="sn-set-slot__track">' + cell(t, S.cardFlags(flags, { label: "Flags for slot " + n })) + '</span><span class="sn-set-slot__data"><span class="sn-bpm"><b>' + t.b + "</b></span>" + S.html.key(t.k) + '</span><span class="sn-set-slot__act"></span></li>';
+  }
+  document.getElementById("slots").innerHTML =
+    slot(4, { a: "Peggy Gou", t: "(It Goes Like) Nanana", mix: "Edit", dur: 238, e: 7, b: 124, k: "8A" }, [
+      { flag: "locked-off-target", id: "cf-s4-lock", data: { energy: 7, target: 9, slot: 4 }, href: "#slot-4" } ], true) +
+    slot(5, { a: "Overmono", t: "So U Kno", mix: "Extended mix", dur: 372, e: 8, b: 136, k: "3B" }, [
+      { flag: "key-clash", id: "cf-s5-key", data: { from: "8A", to: "3B", prev: 4, slot: 5 }, href: "#slot-5" },
+      { flag: "bpm-jump", id: "cf-s5-bpm", data: { from: 124, to: 136, prev: 4, gap: 12, slot: 5 }, href: "#slot-5" } ]) +
+    slot(6, { a: "Bicep", t: "Glue", mix: "Original mix", dur: 269, e: 6, b: 130, k: "8A" }, [
+      { flag: "duplicate", id: "cf-s6-dup", data: { other: 2 }, href: "#slot-2" } ]);
+
+  document.getElementById("card").innerHTML = '<article class="sn-card sn-card--tonal sn-set-card" aria-labelledby="pv-set"><div class="sn-card__head"><span class="sn-tag sn-category-tag">Journey two peaks</span></div>' +
+    '<h3 class="sn-set-card__name" id="pv-set">Garage journey</h3><div class="sn-set-card__stats"><span>120 min</span><span>24 tracks</span><span>2 peaks</span></div>' +
+    '<div class="sn-set-card__meta">' + S.cardFlags([
+      { flag: "key-clash", id: "cf-c1-key", lines: ["8A to 3B after slot 4: these keys clash.", "11B to 5A after slot 12: these keys clash.", "2A to 9B after slot 19: these keys clash."], href: "#set-garage-journey" },
+      { flag: "no-key", id: "cf-c1-nokey", lines: ["Slot 7, Fred again.. – Delilah (pull me out of this), has no key.", "Slot 15, Sammy Virji – If U Need It, has no key."], href: "#key-mood" },
+      { flag: "not-on-service", id: "cf-c1-svc", data: { service: "TIDAL" }, lines: ["Slot 7, Fred again.. – Delilah (pull me out of this), is not available on TIDAL, so the weekly run leaves it out of the playlist."], href: "#track-delilah" }
+    ], { label: "Flags for Garage journey" }) + "</div></article>";
+
+  /* Shown open (documentation only): the tip drawn in the flow. */
+  function shown(o) {
+    var h = S.cardFlag(o).replace(' hidden>', ">").replace("sn-infotip__tip sn-cflag__tip", "sn-infotip__tip sn-infotip__tip--static sn-cflag__tip\" style=\"margin-top:0").replace('aria-expanded="false"', 'aria-expanded="true"');
+    return h.replace('<span class="sn-infotip sn-cflag', '<span style="align-items:flex-start;gap:var(--space-1)" class="sn-infotip sn-cflag');
+  }
+  document.getElementById("open").innerHTML =
+    shown({ flag: "no-key", id: "cf-o1", href: "#key-mood-delilah" }) +
+    shown({ flag: "key-clash", id: "cf-o2", data: { from: "8A", to: "3B", prev: 4, slot: 5 }, href: "#slot-5" }) +
+    shown({ flag: "duplicate", id: "cf-o3", lines: ["Also in slot 2.", "Also in slot 11."], href: "#slot-2", data: { other: 2 } }) +
+    shown({ flag: "analysis-pending", id: "cf-o4", data: { date: "Sat 14 Nov 2026" } });
+  S.infoTips();
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); }); });
+})();
+</script>
+</body>
+</html>

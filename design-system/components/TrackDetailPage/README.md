@@ -1,38 +1,38 @@
 # TrackDetailPage
 
-Everything about one track: key, tempo, energy, sections, where it was heard, what it plays well with and its IDs.
-
-## When to use / not use
-Opened directly at `/track/:id` (or `/library/:trackId`). From a list, the same content opens in a `SideSheet` (`?track=`). Not for editing (Edit track is a `Dialog`).
+Everything about one track: key, tempo, energy, sections, plays, connections and IDs.
 
 ## Anatomy
-| Region | Component | Notes |
-|---|---|---|
-| Trail | `Breadcrumbs` Library › Bicep › Glue (library colour) | Never starts with Home |
-| Header | `PageHeader` "Track: **Bicep – Glue**", band Library › Track detail; primary "Add to set", secondary "Open in graph", `OverflowMenu` (Edit track…, Find a path from here, Copy Spotify link, Flag for an energy check) | |
-| Identity | `Card` row: `KeyBadge --lg` with name, `BpmReadout --lg`, `EnergyBar --lg` with tier, length, `SourceBadge` saying where the values came from | `.sn-page-track__identity` |
-| Audio | `ChartFrame` + `WaveformStrip`: intro/outro, breakdowns, vocal lane, cues A–D, energy curve | |
-| Heard on | `ChartFrame` table: `SourceBadge` per source + `Sparkline` plays per week (12 weeks), total, last heard | |
-| Plays well with | `SectionHeading` + `DataTable --stack`: `TrackCell` linking to each track, edge type `CategoryTag` with icon, weight (sets or strength), `KeyBadge` + `CompatibilityBadge`, BPM, `EnergyBar` | Strongest first |
-| Raw data | `Disclosure` with a `KeyValueGrid` of values per source | Shows disagreements |
-| Aside | `CamelotWheel` (now key ring, dashed compatible keys) + compatible keys list and a Key & mood link; `KeyValueGrid` identifiers with `CopyButton`s (ISRC, Spotify ID, TIDAL ID, Beatport ID, missing Discogs as `sn-none`); sets containing it (`TextLink` sets colour); service links (`TextLink --ext`) | `.sn-page-track__aside` 360px |
 
-## Data
-`TrackDetailPageProps`: track with IDs and `valuesFrom`, analysis, weekly plays per source, connected tracks with edges, sets, raw values.
+- **NAV-234** The TrackDetailPage trail shall be Breadcrumbs Library › artist › title in the library colour and shall never start with Home.
+- **PAT-197** The TrackDetailPage header shall have primary 'Add to set', secondary 'Open in graph' and an OverflowMenu with Edit track…, Find a path from here, Copy Spotify link and Flag for an energy check.
+- **PAT-199** The Heard on region shall be a ChartFrame table with a SourceBadge per source, a 12-week plays Sparkline, total and last heard.
+- **PAT-201** The 360px aside shall hold a CamelotWheel (now key ring, dashed compatible keys) with a compatible keys list and Key & mood link, identifiers with CopyButtons, sets containing the track as sets-colour TextLinks, and service links as TextLink --ext.
 
 ## States
-- First load: identity row and KeyValueGrid as `sn-skel`; waveform frame with a skeleton band.
-- Refresh: values stay; `FreshnessStamp` in the header meta updates.
-- Empty: no analysis yet → waveform replaced by `EmptyState` "Not analysed yet" + "Queue audio analysis"; no connections → "No connections yet. Import a tracklist that includes it."
-- Error: per region (waveform, plays, connections), each with its own `ErrorState`.
-- Offline: cached detail with stamp; Add to set queues locally.
-- Optimistic edits use SaveMark; the Outbox count sits in the ConnectionStatus; first loads of known-shape slots use Skeleton (20-responsive-pages).
+
+- **PAT-202** With no analysis the waveform shall be replaced by EmptyState 'Not analysed yet' with 'Queue audio analysis'.
+- **WRT-171** With no connections the page shall say 'No connections yet. Import a tracklist that includes it.'
 
 ## Responsive
-≥1100px: main column + 360px aside. Below: one column, aside after Raw data; connected tracks become stacked cards below 600px; the heard-on table scrolls inside its box. Wall: capped at 1400px. Booth: same content, larger type.
 
-## Primary action
-"Add to set".
+- **LAY-196** At 1100px and wider TrackDetailPage shall show the main column with a 360px aside; below, one column with the aside after Raw data.
 
-## Replaces
-`TrackDetailsModal`, the "Track analysis" and "Key & mood" tabs, `EditTrackModal` entry point, and the separate `CamelotWheel.tsx` / `camelotData.ts` colours.
+## Regions
+
+| Region | Component |
+|---|---|
+| Trail | `Breadcrumbs` Library › artist › title |
+| Header | `PageHeader` "Track: <name>"; primary "Add to set", secondary "Open in graph", `OverflowMenu` |
+| Identity | `Card` row `.sn-page-track__identity` |
+| Audio | `ChartFrame` + `WaveformStrip` |
+| Heard on | `ChartFrame` table: `SourceBadge` + `Sparkline` |
+| Plays well with | `SectionHeading` + `DataTable --stack` |
+| Raw data | `Disclosure` + `KeyValueGrid` |
+| Aside | `.sn-page-track__aside` 360px: `CamelotWheel`, identifiers, sets, service links |
+
+## Usage
+
+- **IA-072** TrackDetailPage shall not be used for editing; Edit track shall be a Dialog.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

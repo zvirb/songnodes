@@ -55,9 +55,9 @@
 .sn-go { position: relative; display: inline-block; flex: none; width: 1.125em; height: 1.125em; color: var(--m, currentColor); line-height: 0; }
 .sn-go > .sn-icon { position: absolute; display: block; }
 .sn-go__glyph { left: 0; top: 0; width: 84% !important; height: 84% !important;
-  -webkit-mask: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='55' y='55' width='80' height='80' rx='12' fill='black'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  -webkit-mask: linear-gradient(black, black), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='55' y='55' width='80' height='80' rx='12' fill='black'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   -webkit-mask-composite: source-out;
-  mask: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='55' y='55' width='80' height='80' rx='12' fill='black'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: linear-gradient(black, black), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='55' y='55' width='80' height='80' rx='12' fill='black'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   mask-composite: subtract; }
 .sn-go__badge { right: 0; bottom: 0; width: 50% !important; height: 50% !important; stroke-width: 3; }
 @media print { .sn-go { display: none; } }

@@ -1,11 +1,9 @@
 # NumberField
 
-A number input with its unit inside the box (BPM, min, %, bars), minus and plus steppers, a stated range and mono digits.
+Number input with unit in the box, minus and plus steppers and a stated range.
 
-## When to use / not use
-Use for exact numbers people type or nudge: target BPM, set length, genre share, tolerance. For a range between two values use RangeSlider; for rough values on a scale a single slider is fine, always with this field beside it. A number that only has a few named values is a `SegmentedControl` or `SelectField`. Never hand-build a stepper from a minus button, a plus button and a number input (`INP-STEPPER`): this is the stepper.
+## Markup
 
-## Anatomy & markup
 ```html
 <div class="sn-field sn-number-field">
   <label for="bpm" id="bpm-l">Target BPM</label>
@@ -21,38 +19,41 @@ Use for exact numbers people type or nudge: target BPM, set length, genre share,
   <span class="sn-field__error" hidden></span>
 </div>
 ```
-Set `--nf-ch` on the input to the longest value's digit count (min 3). The equivalent line `__equiv` is optional (below).
+
+## Anatomy
+
+- **LAY-178** The NumberField input width shall be set with --nf-ch to the longest value's digit count, minimum 3.
 
 ## States
-Default, focus (ring on the whole box), at limit (that stepper `disabled`, still drawn), invalid (`data-invalid` on the box, `aria-invalid` on the input, error message), disabled (`data-disabled`, `disabled` on input and steppers).
+
+| State | Hook |
+|---|---|
+| Focus | ring on `__box` |
+| At limit | that stepper `disabled`, still drawn |
+| Invalid | `data-invalid` on box, `aria-invalid` on input, error shown |
+| Disabled | `data-disabled`; `disabled` on input and steppers |
+
+- **INP-445** At a limit, the matching stepper shall be disabled but still drawn.
+- **INP-446** An invalid NumberField shall set data-invalid on the box, aria-invalid on the input and show the error message.
+- **INP-447** A disabled NumberField shall set data-disabled and disable the input and both steppers.
 
 ## Behaviour
-A text input with `inputmode`, not `type="number"` (no scroll-wheel surprises, no locale bugs; GOV.UK guidance). Arrow Up/Down step, Shift+arrow and Page Up/Down step by the big step (`data-big`, default 10 steps), Home/End jump to min/max (APG spinbutton). Steppers and keys clamp and snap to the step.
 
-**Bounds and steps come from the page.** Minimum, maximum and step are the page's (the set-length limits, a BPM tolerance); the field never invents a bound. A bound the page leaves out is no bound, and steps count from the minimum, or from 0 when there is none.
-
-**A typed value is never changed for you.** It is checked on change or blur. When it is off the step or outside the bounds the field keeps what was typed, shows the error and says how to fix it: "Enter a length in 5-minute steps, for example 90 or 95." (BeanAlliance snaps to the nearest step on blur; SongNodes does not.)
-
-**Equivalents.** Where the value has another unit people think in (set length 90 min = 1 h 30 min), the page may show `__equiv` after the range line. It is worked out exactly by the page, left out when it cannot be, and never shown as 0. It is plain text tied to the input with `aria-describedby`.
-
-## Content rules
-Units after the number in mono: "128 BPM", "90 min" with a space; percent with no space: "100%", "65%" (also in the range line "0–100%" and in `aria-valuetext`). Inside the box the `%` unit sits tight against the digits (`data-unit="%"`). Range line "60–200 BPM" with an en dash. Errors: "Enter a tolerance from 0 to 8 BPM." Negative numbers use a true minus "−1".
+- **INP-068** NumberField arrow keys and steppers shall step the value, clamped to the bounds and snapped to the step; Shift+arrow shall step by 10, Page Up and Page Down by the big step (data-big, default 10 steps), and Home and End shall jump to the minimum and maximum.
+- **INP-448** A typed NumberField value shall be checked on change or blur.
 
 ## Accessibility
-`role="spinbutton"` with `aria-valuenow/min/max/valuetext`; the unit is part of the name via `aria-labelledby`. Steppers are `tabindex="-1"` because the keyboard already steps; they are 36px wide (`touch-min` on touch). A committed change made with a stepper button is read once; a keyboard step is read by the spinbutton itself.
+
+- **A11Y-247** The NumberField input shall carry aria-valuenow, aria-valuemin, aria-valuemax and aria-valuetext including the unit.
+- **A11Y-248** A committed change made with a stepper button shall be announced once.
+- **INP-449** NumberField steppers shall have tabindex='-1' and be 36px wide, touch-min on touch.
 
 ## Responsive
-The box keeps its natural width; it never stretches across a phone screen.
 
-## Do / don't
-- Do show the unit; never make people guess whether 90 is minutes or BPM.
-- Don't auto-correct an out-of-range or off-step typed value silently; show the error.
-- Don't build your own minus and plus buttons beside a number input.
+- **LAY-179** The NumberField box shall keep its natural width and shall not stretch across a phone screen.
 
-## In SongNodes / in the music library
-Replaces the `type="number"` BPM min/max and confidence fields in `AdvancedSearch.tsx` and `TrackSearch.tsx`. In the Naarm Set Builder: Length (min), and the paired number box on each genre mix slider.
+## Field row hooks
 
-## In a row of fields
-Fields that sit side by side are one `.sn-field-row` (a grid aligned to the top), never a page's own flex, grid or table: every label line is one height, every control starts at one height and is `control-md` tall, and an error, a range line or a readout hangs below its own field without moving its neighbours. A field that needs more room spans columns (`sn-field-row__span-2`, `sn-field-row__span-all`); a button beside the fields sits in `sn-field-row__action`. Rules and the rendered check (`linters/check_alignment.js`) are in `22-forms-and-load.md`, *Form alignment*.
+`.sn-field-row`, `sn-field-row__span-2`, `sn-field-row__span-all`, `sn-field-row__action`
 
-In a row the stepper box is `control-md` tall like the inputs beside it, and the range line ("30–360 min") hangs below.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

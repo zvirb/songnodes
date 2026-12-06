@@ -1,0 +1,25 @@
+[
+ {
+  "origin": "chat:2026-12-06-ds-coverage:research",
+  "type": "deviation",
+  "priority": 1,
+  "role": "frontend",
+  "description": "Coverage research: work out how best to give every automatable design-system rule an executable test in a project this large (about 2,800 rules without a check), before the per-rule coverage rows start",
+  "observation": "On 6 Dec 2026 the stripped design system has 3,333 rules in design-system/rules/rules.yaml; tests/coverage.py reports 2,832 automatable rules and 501 judgement rules, with only a handful checked. One queue row per uncovered rule was filed at Markus's request; each depends on this task.",
+  "source": "Markus in chat Sun 6 Dec 2026: 'add to the queue one row per test required for coverage. But also one row for research how to best achieve this coverage in such a large project with so many rules.'",
+  "criteria": [
+   "Starts only once design-system/rules/rules.yaml holds the stripped rule set (fields id, statement, check_type, test, owner, section, aliases) and design-system/tests/rule-engine.ts, rule-checks.spec.ts, rule_lint.py, coverage.py and tests/checks/ exist on main; otherwise release with that as the remainder",
+   "Research best practice for test coverage of large rule sets and design systems (rule-to-test traceability, table-driven and data-driven checks, shared check templates per rule kind, visual regression, axe and lint rules, mutation testing to prove a check can fail, test sharding and run time budgets) and cite the sources in the report",
+   "Group the uncovered rules (python3 design-system/tests/coverage.py --list) by how they can be checked: design-system previews (layer ds), the running app (layer app), source text (layer src, rule_lint.py), the linter (linters/check.py citing the id), existing spec tests titled [ID], or rules that are really judgement; give counts per group and per family",
+   "Propose the method: where checks live (default tests/design-system/checks/<FAMILY>.yaml at the repo root, because queue runs may not write design-system/; the design-system suite, coverage.py and rule_lint.py read checks from there as well as design-system/tests/checks), which reusable check templates rule-engine.ts needs (a change to design-system/ is proposed to Markus, not made by a queue run) so similar rules share one, how each check is shown to fail when its rule is broken, how long the full suite may take and how it is sharded, and how the app layer runs (cloud fixture vs the running stack on tuf-boi)",
+   "Say whether one row per rule is the right size or whether rows should be grouped (for example by component card or family, within the ~400-line budget of Q023), and list the exact amend commands (queue.py amend / Retired with a named successor) that would regroup the coverage rows; do not apply them without Markus's yes in chat",
+   "Write the report to docs/design-system/coverage-method.md and put the decisions Markus needs to make under 'For Markus' as multiple-choice questions, one per decision",
+   "Build at least one worked example per check layer (ds, app, src, linter) for real rules, run them, show each passes on the current system and fails on a deliberately broken copy, and record the commands and results"
+  ],
+  "resources": [
+   "file:docs/design-system/coverage-method.md",
+   "folder:tests/design-system"
+  ],
+  "dependencies": []
+ }
+]

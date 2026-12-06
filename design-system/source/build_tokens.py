@@ -39,7 +39,7 @@ def oklch_to_rgb_lin(L, C, H):
             -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
             -0.0041960863*l - 0.7034186147*m + 1.7076147010*s)
 def oklch(L, C, H):
-    # See ADR-091: reduce chroma until colour fits in sRGB gamut
+
     c = C
     while c > 0:
         r, g, b = oklch_to_rgb_lin(L, c, H)
@@ -54,7 +54,7 @@ def cr(a, b):
 
 THEMES = [("dark", "Dark"), ("light", "Light"), ("booth", "Booth")]
 
-NEUTRAL = {  # See ADR-091: dark charcoal, light warm-neutral, and pure black booth bases
+NEUTRAL = {
   "bg":          {"dark": "#222222", "light": "#f4f4f1", "booth": "#000000"},
   "surface-1":   {"dark": "#2d2d2d", "light": "#ffffff", "booth": "#0f0f0f"},
   "surface-2":   {"dark": "#373737", "light": "#ecece8", "booth": "#1c1c1c"},
@@ -73,7 +73,7 @@ BRAND = {
   "brand-soft":   {"dark": "#332b45", "light": "#ebe5f7", "booth": "#271e3d"},
   "on-brand":     {"dark": "#160f26", "light": "#ffffff", "booth": "#000000"},
 }
-# See ADR-091: studio palette moves harmony off lavender brand accent
+
 MODULES = [
   ("graph",    "Graph",       "#6fa8dc", "Explore the track graph: nodes, edges, neighbourhoods."),
   ("library",  "Library",     "#c9a85c", "The crate: every track, filters, rotation, sources."),
@@ -84,7 +84,7 @@ MODULES = [
   ("pipeline", "Pipeline",    "#7fa1b3", "Scrapers, jobs, enrichment, health and data quality."),
   ("services", "Services",    "#a5a07b", "Connected services and settings: Spotify, TIDAL, API keys."),
 ]
-STATUS = {  # See ADR-091: traffic-light status tokens always paired with glyph and word
+STATUS = {
   "ok":     {"dark": "#5fd08f", "light": "#1d7a45", "booth": "#6fe0a0"},
   "fair":   {"dark": "#b6d35a", "light": "#5d7414", "booth": "#c6e36a"},
   "warn":   {"dark": "#efb54a", "light": "#8a5a00", "booth": "#f7c35a"},
@@ -92,7 +92,7 @@ STATUS = {  # See ADR-091: traffic-light status tokens always paired with glyph 
   "info":   {"dark": "#bbbbbb", "light": "#47474b", "booth": "#e8e8e8"},
 }
 ENERGY = ["#3b3a8f","#4c3fa6","#6a43b3","#8a47b5","#a94ba9","#c55394","#db6278","#ea795c","#f39a45","#f7c04a"]
-CHART = {  # See ADR-091: Okabe-Ito colour-blind-safe chart palette
+CHART = {
   "dark":  ["#56b4e9","#e69f00","#3fc29a","#cc79a7","#e8d95a","#5aa0e0","#f08a4b","#999999"],
   "light": ["#0072b2","#b36b00","#007a5a","#b0477f","#8a7d00","#005a8c","#b34700","#6b6b6b"],
 }
@@ -177,7 +177,7 @@ for i, c in enumerate(ENERGY, 1):
 for theme in ("dark",):
     pass
 for n in range(1, 13):
-    H = (165 - (n - 1) * 30) % 360  # See ADR-091: Camelot wheel hue steps 30 degrees per position
+    H = (165 - (n - 1) * 30) % 360
     for letter, Ld, Ll, Lb in (("A", 0.64, 0.52, 0.72), ("B", 0.80, 0.62, 0.86)):
         code = f"{n}{letter}"
         add(f"key-{code.lower()}", {"dark": oklch(Ld, 0.13, H), "light": oklch(Ll, 0.13, H), "booth": oklch(Lb, 0.14, H)},
@@ -189,13 +189,13 @@ add("chart-grid", {"dark": "#353535", "light": "#e4e4df", "booth": "#3a3a3a"}, "
 add("chart-axis", "{fg-3}", "Axis labels and tick text.")
 add("chart-ref", {"dark": "#d9d9d9", "light": "#3a3a3d", "booth": "#ffffff"}, "Reference and target lines (target wave, average, threshold): 1.5px dashed 5 4.")
 add("on-now", {"dark": "#1f1600", "light": "#ffffff", "booth": "#000000"}, "Text on a solid now fill (the small \"Now\" tag).")
-add("now", {"dark": "#f7c04a", "light": "#9a6400", "booth": "#ffd166"}, "The marker for 'now' (choice \"now-marker: c\"): the playing track, the current slot, today's column, the current time on a timeline. Amber, so it never reads as 'selected' (brand lavender). A mark (3:1), not body text.")
+add("now", {"dark": "#f7c04a", "light": "#8a5900", "booth": "#ffd166"}, "The marker for 'now' (choice \"now-marker: c\"): the playing track, the current slot, today's column, the current time on a timeline. Amber, so it never reads as 'selected' (brand lavender). A mark (3:1), not body text.")
 add("sim", {"dark": "#8f8f8f", "light": "#76767a", "booth": "#bdbdbd"}, "Simulated or hypothetical data (a proposed set, a preview of a rebuild): hatched with this colour and labelled 'Preview'.")
 add("svc-spotify", "#1db954", "Spotify's own green: only on the 'Connect Spotify' button and Spotify source badge, per Spotify's brand rules.")
 add("on-svc-spotify", "#000000", "Text on svc-spotify.")
 add("svc-tidal", {"dark": "#000000", "light": "#000000", "booth": "#000000"}, "TIDAL's black: only on the 'Connect TIDAL' button (with a 1px white border on dark grounds).")
 add("on-svc-tidal", "#ffffff", "Text on svc-tidal.")
-# See ADR-091: WorkQueue tokens alias existing tokens so every theme follows
+
 add("queue-done", "{status-ok}", "Queue monitor (WorkQueue): fill of a task tile whose task is complete. Solid, with the origin letter in queue-tile-ink; the state word is in the tile's name and the legend, never colour alone.")
 add("queue-ready", "{status-warn}", "Queue monitor: fill of a task tile that is ready for a run to pick up. Solid, letter in queue-tile-ink.")
 add("queue-running", "{fg}", "Queue monitor: fill of a task tile a run has claimed (In progress). The inverse of the page (fg), so it stands out in every theme; letter in queue-tile-ink.")
@@ -206,6 +206,8 @@ add("origin-split", "{chart-1}", "Queue monitor: bottom edge and chart fill for 
 add("origin-followup", "{chart-2}", "Queue monitor: bottom edge and chart fill for a follow-up a run added. Letter F.")
 add("origin-planner", "{chart-3}", "Queue monitor: bottom edge and chart fill for a task the planner added. Letter P.")
 add("origin-chat", "{chart-4}", "Queue monitor: bottom edge and chart fill for a task added from a chat session. Letter C.")
+add("heatmap-count-4", {"dark": "{on-brand}", "light": "{fg}", "booth": "{on-brand}"}, "Heatmap count text on the step-4 chart-1 fill: whichever of fg and on-brand reaches 4.5:1 in each theme. Used only by .sn-heatmap__count.")
+add("heatmap-count-5", {"dark": "{on-brand}", "light": "#000000", "booth": "{on-brand}"}, "Heatmap count text on the step-5 chart-1 fill; in light neither fg nor on-brand reaches 4.5:1 there, so it is black. Used only by .sn-heatmap__count.")
 
 def val(name, theme):
     t = next(x for x in tokens if x["name"] == name)
@@ -243,14 +245,13 @@ for th, _ in THEMES:
     for b in ("bg", "surface-1", "surface-2"): need("now", b, 3, th)
     need("on-now", "now", 4.5, th)
     for i in range(1, 9): need(f"chart-{i}", "surface-1", 3, th)
+
     for q in ("queue-done", "queue-ready", "queue-running"): need("queue-tile-ink", q, 4.5, th); need(q, "surface-1", 3, th)
     need("queue-waiting", "surface-1", 3, th); need("fg-2", "surface-1", 4.5, th)
     for n in range(1, 13):
         for l in "ab": need(f"key-{n}{l}", "surface-1", 3, th)
 print("CONTRAST FAILS:" if fails else "Contrast: all pairs pass.")
 for f in fails: print("  ", f)
-# See ADR-091: enforce booth ok/bad lightness separation for colour-blind contrast
-
 
 SP = [("space-0","0px","No gap."),("space-0.5","2px","Hairline nudges: energy segment gap, icon-to-badge."),("space-1","4px","Tight: chip padding block, icon-to-label in dense rows."),
       ("space-2","8px","Default gap inside controls and between chips."),("space-3","12px","Gap between form fields in a row; table cell inline padding."),
@@ -266,7 +267,7 @@ SIZE = [("control-sm","32px","Small buttons and inputs in dense toolbars and tab
         ("touch-min","44px","Minimum hit area for anything tappable on phone and tablet (pad small visuals to reach it)."),("row-compact","32px","Table row height in compact density."),
         ("row-comfortable","40px","Table row height, default density."),("row-two-line","56px","Two-line rows (title + meta) in lists and the running order."),
         ("skeleton-card-h","320px","Skeleton: height held for a SetCard whose height is not yet remembered on this device."),("skeleton-chart-h","240px","Skeleton: height held for a ChartFrame plot (axes only, no marks) whose height is not yet remembered on this device."),("header-h","56px","App header height."),("drawer-w","300px","Navigation drawer width (max 86vw on phones)."),("rail-w","248px","Filter rail width on desktop."),
-        ("content-max","1400px","Max content width; wider screens centre it."),("print-wide-h","150mm","Print only: tallest drawing a wide figure may have on an A4 landscape page (182 mm content height less about 30 mm for the title, caption and figure notes), so the figure and its notes stay on one page."),("print-wide-w","273mm","Print only: content width of an A4 landscape page (@page wide, 297 mm less 12 mm margins). Wide print blocks (sn-print-wide) take it, because Chromium keeps block widths from the portrait layout on a named landscape page."),("prose-max","68ch","Max line length for running text and help."),
+        ("content-max","1400px","Max content width; wider screens centre it."),("print-wide-h","150mm","Print only: tallest drawing a wide figure may have on an A4 landscape page (182 mm content height less about 30 mm for the title, caption and figure notes), so the figure and its notes stay on one page."),("print-wide-w","273mm","Print only: content width of an A4 landscape page (@page wide, 297 mm less 12 mm margins). Wide print blocks (sn-print-wide) take it, because Chromium keeps block widths from the portrait layout on a named landscape page."),("prose-max","68ch","Max line length for running text and help."),("search-max","560px","Widest a page SearchField may be (the Settings overview search)."),("card-grid-min","320px","Narrowest column of an overview card grid: repeat(auto-fill, minmax(card-grid-min, 1fr)) (Settings overview)."),("detail-card-max","720px","Widest a focused single-setting card may be (a Settings detail page)."),
         ("slider-track-h","6px","Drawn height of a slider track and its fill (1.13.0). The hit area is touch-min, never the drawn height."),("slider-thumb","22px","Visible diameter of a slider thumb, ring included (1.13.0). Grows slightly (scale 1.15) on hover."),("slider-thumb-ring","3px","Width of the brand ring round the thumb's fg disc (1.13.0).")]
 Z = [("z-base","0","Page content."),("z-sticky","10","Sticky table headers, sticky filter rail."),("z-header","20","App header."),("z-drawer","40","Navigation drawer and side sheets."),
      ("z-overlay","50","Scrim."),("z-dialog","60","Dialogs and the media viewer."),("z-popover","70","Menus, popovers, context menu, select lists."),("z-toast","80","Toasts."),("z-tooltip","90","Tooltips.")]
@@ -343,7 +344,6 @@ TYPE = {
     {"name": "data-strong", "fontSize": "0.8125rem", "lineHeight": 1.4, "fontWeight": 600, "sample": "+1 key · +2 BPM", "usage": "Emphasised data: the transition verdict, the current value."},
     {"name": "data-s", "fontSize": "0.6875rem", "lineHeight": 1.35, "fontWeight": 400, "sample": "trk_01HF9Z", "usage": "External IDs (ISRC, Spotify ID), chart tick labels."}]}]}
 
-# See ADR-091: generate type-scale tokens from named styles only (TYP-086/087)
 TYPESCALE = []
 for _g in TYPE["groups"]:
     for _s in _g["styles"]:
@@ -352,7 +352,7 @@ for _g in TYPE["groups"]:
                       ("fw-" + _s["name"], str(_s["fontWeight"]), "Font weight of the %s style." % _s["name"])]
 
 tok = {
- "name": "SongNodes", "version": "1.19.0",
+ "name": "SongNodes", "version": "2.0.0",
  "meta": {"source": "Decisions page 24 Oct 2026 + songnodes repo audit + Naarm Set Builder", "generator": "source/build_tokens.py"},
  "color": {"themes": [{"id": t, "name": n} for t, n in THEMES], "tokens": tokens},
  "type": TYPE,
@@ -412,6 +412,7 @@ for fnt in TYPE["fonts"]:
     lines.append(f"@font-face {{ font-family: \"{fnt['family']}\"; src: url(\"{fnt['file']}\") format(\"woff2\"); font-weight: {fnt['weight']}; font-style: {fnt['style']}; font-display: swap; }}")
 with open(os.path.join(OUT, "tokens.css"), "w", encoding="utf-8") as f:
     f.write("\n".join(lines) + "\n")
+
 def light_decls():
     out=[]
     for t in tokens:
@@ -422,7 +423,7 @@ def light_decls():
 media = "/* generated by build_tokens.py: light values for 'system' before JS runs, and for print */\n"
 media += "@media (prefers-color-scheme: light) {\n:root:not([data-theme]) {\n" + light_decls() + "\n  color-scheme: light;\n}\n}\n"
 media += "@media print {\n:root, [data-theme] {\n" + light_decls() + "\n  color-scheme: light;\n}\n}\n"
-# See ADR-091: interpolate token values into @page margin boxes (no CSS vars)
+
 def _tok(name):
     for t in tokens:
         if t["name"] == name: return t["value"]["light"] if isinstance(t["value"], dict) else t["value"]
@@ -432,7 +433,7 @@ _pgno = ('@bottom-right { content: "Page " counter(page) " of " counter(pages); 
 media += "@media print {\n"
 media += "  @page doc { size: A4 portrait; margin: 14mm 12mm 18mm; " + _pgno + " }\n"
 media += "  @page wide { size: A4 landscape; margin: 12mm 12mm 16mm; " + _pgno + " }\n"
-# See ADR-091: put Page n of N on all printed pages; clear PrintSheet footer
+
 media += "  @page { " + _pgno + " }\n"
 media += "  @page sheet { size: A4 portrait; margin: 14mm 12mm 18mm; " + _pgno.replace("; color:", "; vertical-align: top; padding-top: 1mm; color:") + " }\n"
 media += "}\n"

@@ -1,49 +1,61 @@
 # Sparkline
 
-A word-sized trend: plays per week over the last 12 weeks, drawn as a thin neutral line with the latest point emphasised, and the low and high points revealed on hover or focus.
+Word-sized neutral trend line of plays per week over twelve weeks.
 
-**Use** in table rows (crate table "Plays, 12 weeks"), figure tiles (library stats row) and source cards. **Don't** use when the reader needs values or axes (ChartFrame), or to compare magnitudes across rows: each sparkline is scaled to its own min and max, so it shows shape, not size.
+## Markup
 
-## Anatomy
 ```html
 <span class="sn-sparkline" role="img" aria-label="Plays per week, last 12 weeks: latest 12, low 2 in the week of 3 Aug, high 12 in the week of 19 Oct">
   <svg width="96" height="22" aria-hidden="true">
     <polyline class="sn-sparkline__line" points="…"/>
-    <circle class="sn-sparkline__ext" r="2.5"/><circle class="sn-sparkline__ext" r="2.5"/>  <!-- low, high -->
+    <circle class="sn-sparkline__ext" r="2.5"/><circle class="sn-sparkline__ext" r="2.5"/>
     <circle class="sn-sparkline__end" r="3"/>
   </svg>
   <span class="sn-sparkline__val" aria-hidden="true">12</span>
   <span class="sn-sparkline__tip" aria-hidden="true">low <b>2</b> 3 Aug · high <b>12</b> 19 Oct</span>
 </span>
 ```
+recharts: `<LineChart>` with no axes, `dot={false}`, `strokeWidth={1.5}`, `isAnimationActive={false}`, custom end dot.
 
 ## Spec
+
 | Part | Spec |
 |---|---|
 | Size | table 96 × 22, tile 132 × 32; 3px inner padding |
-| Line | 1.5px `fg-3`, round join and cap; no fill, no axis, no grid |
-| Endpoint | r 3 `fg` with 1.5px `--chart-surface` ring; latest value beside it in data font 13px 600 (omit when the tile's figure already shows it) |
-| Low / high | r 2.5 hollow (`--chart-surface` fill, 1.5px `fg-2`), opacity 0 until hover/focus, with a small tip "low 2 3 Aug · high 12 19 Oct" |
-| Scale | x = week index, y = own min..max; flat series draws mid-height |
-| Now | when the series runs into the current week or time, a 1px amber `--now` tick at that x (the ChartFrame now line, without the tag); never `brand` |
-recharts: `<LineChart>` with no axes, `dot={false}`, `strokeWidth={1.5}`, `isAnimationActive={false}`, plus a custom end dot.
+| Line | 1.5px `fg-3`, round join and cap; no fill, axis or grid |
+| Endpoint | r 3 `fg`, 1.5px `--chart-surface` ring; value in data font 13px 600 |
+| Low / high | r 2.5 hollow (`--chart-surface` fill, 1.5px `fg-2`), opacity 0 until hover/focus |
+| Scale | x = week index, y = own min..max; flat series mid-height |
+| Now | 1px `--now` tick |
+| Loading | `sn-skel` 96 × 14 |
+
+- **DATA-404** Sparkline shall be 96 × 22 in tables and 132 × 32 in tiles with 3px inner padding.
+- **DATA-405** The Sparkline line shall be 1.5px fg-3 with round join and cap, and no fill, axis or grid.
+- **DATA-406** The Sparkline endpoint shall be r 3 in fg with a 1.5px --chart-surface ring, with the latest value beside it in the data font 13px weight 600 unless the tile's figure already shows it.
+- **DATA-407** Sparkline low and high points shall be r 2.5 hollow (--chart-surface fill, 1.5px fg-2) at opacity 0 until hover or focus, with a tip 'low <n> <date> · high <n> <date>'.
+- **DATA-408** Each Sparkline shall scale y to its own min and max, and a flat series shall draw at mid-height.
 
 ## States
-No data: `<span class="sn-none">–</span>`. Fewer than 3 weeks: show the number only. Loading: `sn-skel` 96 × 14.
+
+- **DATA-409** A Sparkline with no data shall render <span class='sn-none'>–</span>; with fewer than 3 weeks it shall show the number only; while loading it shall show sn-skel 96 × 14.
 
 ## Content
-Always name the period near it (column header "Plays, 12 weeks", tile caption "12 weeks to 24 Oct"). Week labels are week-start dates "3 Aug".
+
+- **DATA-410** Sparkline week labels shall be week-start dates (e.g. '3 Aug').
+- **WRT-166** The Sparkline period shall always be named nearby (e.g. column header 'Plays, 12 weeks', tile caption '12 weeks to 24 Oct'). *Review: Reviewer checks a period label sits near each sparkline.*
 
 ## Accessibility
-`role="img"` with a sentence giving latest, low and high with their weeks; the visible tip is decorative. In table rows the sparkline is not focusable (the row is); in figure tiles it has `tabindex="0"` so keyboard users get the same low/high reveal.
+
+- **A11Y-267** Sparkline shall be role='img' with an aria-label giving the latest, low and high with their weeks; the visible tip shall be aria-hidden.
+- **A11Y-268** In table rows a Sparkline shall not be focusable; in figure tiles it shall have tabindex='0'.
 
 ## Responsive
-Fixed size; on phones the crate table hides the column and the track detail shows a full ChartFrame instead.
 
-## Do / don't
-- Do keep it neutral; trend direction is not good or bad.
-- Don't colour the line green or red, add area fill, or animate it.
-- Don't compare rows by line height.
+- **LAY-192** Sparkline shall have a fixed size; on phones the crate table shall hide the sparkline column and track detail shall show a full ChartFrame instead.
 
-## In SongNodes / the music library
-New "Plays, 12 weeks" column in the crate table and trend line in the library stats row tiles; also the trend in the planned monitoring dashboard's "Recently scraped data" tiles and in the stats panel's graph metrics.
+## Usage
+
+- **DATA-403** Sparkline shall not be used where the reader needs values or axes (use ChartFrame) or to compare magnitudes across rows. *Review: Reviewer checks sparklines are not used for value reading or cross-row comparison.*
+- **DATA-411** The Sparkline line shall be neutral: no green or red, no area fill and no animation.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

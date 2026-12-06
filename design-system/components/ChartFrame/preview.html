@@ -56,10 +56,15 @@
         <button class="sn-btn sn-btn--sm" type="button">Clear show filter</button>
       </div>
       <div class="sn-preview__label">Loading</div>
-      <div class="sn-chart-frame__state" aria-busy="true" aria-label="Loading plays per week">
-        <div class="sn-chart-frame__skel" aria-hidden="true" id="skel"></div>
-        <p class="sn-chart-frame__state-help">Loading plays…</p>
-      </div>
+      <section class="sn-card sn-card--compact" aria-labelledby="skelT">
+        <figure class="sn-chart-frame">
+          <div class="sn-chart-frame__head"><div>
+            <h3 class="sn-title title-s" id="skelT"><span class="sn-lead">Plays:</span> Per week</h3>
+            <p class="sn-chart-frame__sub">PBS Soul Time · 3 Aug – 24 Oct</p>
+          </div></div>
+          <div class="sn-chart-frame__plot" id="skel"></div>
+        </figure>
+      </section>
     </div>
   </div>
 </div>
@@ -307,7 +312,8 @@ var K = (function () {
   document.getElementById("legendRow").innerHTML = lg.map(function (l) { return '<li><span class="sn-chart-frame__key" style="--c: var(--chart-' + l[1] + ')"></span>' + l[0] + "</li>"; }).join("") +
     '<li><span class="sn-chart-frame__key sn-chart-frame__key--ref"></span>Rotation target</li>' +
     '<li><svg class="sn-chart-frame__keysvg" width="12" height="12" aria-hidden="true"><defs><pattern id="lgH" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" class="sn-chart-frame__hatch"/></pattern></defs><rect x="0.5" y="0.5" width="11" height="11" rx="2" fill="url(#lgH)" class="sn-chart-frame__sim" style="opacity:1;stroke-dasharray:none"/></svg>Preview</li>';
-  document.getElementById("skel").innerHTML = [40, 62, 90, 78, 66, 52, 38, 24].map(function (h) { return '<span class="sn-skel" style="height:' + h + '%"></span>'; }).join("");
+  /* loading: the Skeleton chart form (grid and zero line, no marks), held so the preview stays on the loading state */
+  SongNodes.resp.skeleton(document.getElementById("skel"), { shape: "chart", say: "Loading plays per week…", slow: true });
 })();
 </script>
 </body>

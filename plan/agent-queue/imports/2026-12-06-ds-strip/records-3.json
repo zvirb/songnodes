@@ -1,0 +1,39 @@
+[
+ {
+  "origin": "chat:2026-12-06-ds-strip:SR11-e2e",
+  "type": "deviation",
+  "priority": 2,
+  "role": "e2e",
+  "description": "SR11: full container rebuild and e2e run after the design-system strip follow-ups (SR1-SR10 and the SR6 Decision views)",
+  "observation": "The stripped design system and its follow-up app tasks change preferences, row actions, Decision views, stale content, settings sub-pages and the rule runner; none has been checked live on the stack together.",
+  "source": "Markus in chat Sun 6 Dec 2026: 'add the rest of the tasks to the queue'.",
+  "criteria": [
+   "Rebuild the containers from current main on tuf-boi and run the full frontend e2e suite, the unit tests, the design-system suite (design-system/tests) and frontend/tests/e2e/rule-checks.spec.ts against the running stack at 390 px and 1440 px in dark, light and booth",
+   "Record every command and its result in the stage and apply notes; a check that could not run is written 'not run' with the reason (Q017, Q020)",
+   "Every failure gets one root-cause follow-up task grouped by rule (Q023), naming the failing command, test title, viewport and measured value; nothing failing is closed as verified"
+  ],
+  "resources": [
+   "folder:tests/e2e-runs"
+  ],
+  "dependencies": [
+   "WQ03091-8443ef1e45dc48a6bb973dce3eb2eeb7",
+   "WQ03092-7f993454b158454fa487fb2aabb4d9ab",
+   "WQ03093-8f9d3b1b44b749a797153d598b0ca6f2",
+   "WQ03094-2c5fd0b1f93d41f094b3b6216b1b8acb",
+   "WQ03095-16c16e2183884ef98362b02406e9ab26",
+   "WQ03096-87c97a025f7a42bb9dafc075b8bf096b",
+   "WQ03097-8cf62a9d8a22497ca29982692d902a24",
+   "WQ03098-ba26f7e3e0d84fe4b6e158fa57ced36f",
+   "WQ03099-02090ad4d5b44e68905dcca72c7ab8ab",
+   "WQ03100-0fe4d741fadc43ba879ea97df7340bde",
+   "WQ03101-74a1e71e7f9e4cf08f8fe4ec30f46bd7",
+   "WQ03102-736caad97c1848d08347aa2e4ba41920",
+   "WQ03103-7860f82eabda4267931aa98057fdb36f",
+   "WQ03104-7ab4be3448b1490ca860620a4bf99eb3",
+   "WQ03105-aac35bead61949c1b72e35ad62f7d3a4",
+   "WQ03106-afcd976bb1fb4434864041c36adbc6cc",
+   "WQ03107-83efb08d8fe04d65acb58825d8c303d2",
+   "WQ03108-62c33e7589354dd59526a6457abf7500"
+  ]
+ }
+]

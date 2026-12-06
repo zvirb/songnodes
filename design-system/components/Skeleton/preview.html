@@ -1,0 +1,108 @@
+<!-- @dsCard group="Feedback" height=1700 subtitle="A DataTable row, a FigureTile row, SetCards and a ChartFrame hold their shape under the loading sentence, then fill in place; one slot fails at the same height" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Skeleton — preview</title></head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-row">
+    <button class="sn-btn sn-btn--sm" type="button" id="again">Load again</button>
+    <button class="sn-btn sn-btn--sm" type="button" id="hold" aria-pressed="false">Hold the skeletons</button>
+  </div>
+
+  <section class="sn-stack" aria-labelledby="k1">
+    <div class="sn-preview__label" id="k1">FigureTile row · the labels are known, the figures are not</div>
+    <div class="sn-figure-tile-row" role="list" aria-label="Library at a glance" id="tiles"></div>
+  </section>
+
+  <section class="sn-stack" aria-labelledby="k2">
+    <div class="sn-preview__label" id="k2">DataTable rows · the header is real from the start</div>
+    <div class="sn-tablebox">
+      <table class="sn-table" style="--row-h:var(--row-two-line)">
+        <thead><tr><th scope="col">Energy</th><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sn-stack" aria-labelledby="k3">
+    <div class="sn-preview__label" id="k3">SetCards · no wave is drawn until the set is read</div>
+    <div class="sn-card-grid sn-m-sets" id="cards" style="--sn-card-min:260px"></div>
+  </section>
+
+  <section class="sn-stack" aria-labelledby="k4">
+    <div class="sn-preview__label" id="k4">ChartFrame · axes only, no marks</div>
+    <div class="sn-card">
+      <figure class="sn-chart-frame" aria-labelledby="ct">
+        <div class="sn-chart-frame__head"><div class="sn-chart-frame__titles">
+          <h3 class="sn-title title-s" id="ct"><span class="sn-lead">Library:</span> Tracks by BPM</h3>
+          <p class="sn-chart-frame__sub">1,284 tracks · 5 BPM bands</p>
+        </div></div>
+        <div class="sn-chart-frame__plot" id="chart"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sn-stack" aria-labelledby="k5">
+    <div class="sn-preview__label" id="k5">A read that fails · same height, what failed, Try again</div>
+    <div class="sn-card" id="fail"></div>
+  </section>
+  <section class="sn-stack" aria-labelledby="k6">
+    <div class="sn-preview__label" id="k6">Not a skeleton · a search with rows on screen keeps them, dimmed, until the new rows arrive</div>
+    <div class="sn-row"><button class="sn-btn sn-btn--sm" type="button" id="search" aria-busy="true"><span class="sn-spinner" aria-hidden="true"></span>Searching 1,284 tracks…</button></div>
+    <div class="sn-tablebox">
+      <table class="sn-table">
+        <thead><tr><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th></tr></thead>
+        <tbody id="old"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="sn-lc-say sn-sr" aria-live="polite"></p>
+</div>
+<script>
+  (function () {
+    var S = window.SongNodes, R = S.resp, H = S.html, timers = [], held = false;
+    function $(id) { return document.getElementById(id); }
+    function later(fn, ms) { if (!held) timers.push(setTimeout(fn, ms)); }
+    var TILES = [["1,284", "Tracks in the library", "+38 added last run"], ["47", "Need an energy check", "12 from the last import"], ["6", "Saved sets", "2 sent to TIDAL"], ["128", "Median BPM", "range 96 to 174"]];
+    var TRACKS = [[6, "Bicep – Glue", "Bicep · 2017", 130, "5A"], [7, "Overmono – So U Kno", "Is U · 2022", 132, "8A"], [8, "Interplanetary Criminal – Slow Burner", "Slow Burner · 2023", 134, "11A"], [5, "Ross From Friends – Talk To Me You’ll Drown", "Family Portrait · 2018", 122, "6A"]];
+    var SETS = [["Peak time three waves", "Peak time Friday", "92 min", "18 tracks", "3 peaks", [5, 6, 7, 8, 9, 7, 6, 7, 8, 9, 10, 7, 6, 7, 8, 9, 9, 7], ["ok", "Sent to TIDAL 9 Nov"]], ["Warm-up opener", "Sunday warm-up at Section 8", "60 min", "12 tracks", "no peak", [3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7], ["idle", "Queued for Sunday’s run"]]];
+    var BANDS = [["96–110", 96], ["111–124", 312], ["125–130", 498], ["131–140", 301], ["141–174", 77]];
+    function tiles() { return TILES.map(function (t) { return '<div class="sn-figure-tile" role="listitem"><span class="sn-figure-tile__figure">' + t[0] + '</span><span class="sn-figure-tile__label">' + t[1] + '</span><span class="sn-figure-tile__delta">' + t[2] + "</span></div>"; }).join(""); }
+    function rows() { return TRACKS.map(function (r) { return "<tr><td>" + H.energy(r[0]) + '</td><td><span class="sn-skeleton__lines"><span>' + S.esc(r[1]) + '</span><span class="sn-eyebrow">' + S.esc(r[2]) + '</span></span></td><td class="num">' + r[3] + "</td><td>" + H.key(r[4]) + "</td></tr>"; }).join(""); }
+    function cards() { return SETS.map(function (s, i) { return '<article class="sn-card sn-card--tonal sn-set-card" aria-labelledby="sk-set' + i + '"><div class="sn-card__head"><span class="sn-tag sn-category-tag">' + s[0] + '</span></div><h3 class="sn-set-card__name" id="sk-set' + i + '">' + s[1] + '</h3><div class="sn-set-card__stats"><span>' + s[2] + "</span><span>" + s[3] + "</span><span>" + s[4] + '</span></div><div class="sn-set-card__wave" role="img" aria-label="Energy wave: ' + s[5].join(", ") + '">' + s[5].map(function (e) { return '<i data-e="' + e + '" style="height:' + e * 10 + '%"></i>'; }).join("") + '</div><div class="sn-set-card__meta"><span class="sn-pill sn-status-pill" data-status="' + s[6][0] + '">' + s[6][1] + '</span></div><div class="sn-set-card__meta"><time datetime="2026-11-10T09:15:00Z">Updated 10 Nov 2026</time></div><div class="sn-card__foot"><a class="sn-link" href="#set-' + i + '" aria-label="Open ' + s[1] + '">Open set</a><button class="sn-btn sn-btn--sm" type="button" aria-label="Duplicate ' + s[1] + '">' + S.icon("copy") + 'Duplicate</button></div></article>'; }).join(""); }
+    function chart() {
+      var g = "", max = 500, w = 600, h = 240, bw = 24;
+      [0, 0.25, 0.5, 0.75].forEach(function (f) { g += '<line x1="0" x2="' + w + '" y1="' + (h * f + 0.5) + '" y2="' + (h * f + 0.5) + '" style="stroke:var(--chart-grid)"/>'; });
+      BANDS.forEach(function (b, i) { var x = (i + 0.5) * w / BANDS.length, bh = b[1] / max * (h - 24); g += '<rect x="' + (x - bw / 2) + '" y="' + (h - bh) + '" width="' + bw + '" height="' + bh + '" rx="4" style="fill:var(--chart-1)"/><text x="' + x + '" y="' + (h - bh - 6) + '" text-anchor="middle" style="fill:var(--fg-2);font:0.6875rem var(--font-data)">' + b[1] + "</text>"; });
+      g += '<line x1="0" x2="' + w + '" y1="' + (h - 0.5) + '" y2="' + (h - 0.5) + '" style="stroke:var(--line-strong)"/>';
+      return '<svg viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Tracks by BPM: ' + BANDS.map(function (b) { return b[0] + " BPM " + b[1]; }).join(", ") + '" style="height:var(--skeleton-chart-h)">' + g + "</svg>";
+    }
+    function load() {
+      timers.forEach(clearTimeout); timers = [];
+      ["tiles", "rows", "cards", "chart", "fail"].forEach(function (id) { $(id).textContent = ""; });
+      var a = R.skeleton($("tiles"), { shape: "tiles", n: 4, labels: TILES.map(function (t) { return t[1]; }), say: "Loading the library figures…", ready: "Library figures ready", slow: held });
+      var b = R.skeleton($("rows"), { shape: "rows", n: 4, cols: ["w2", "w3 two", "w1 end", "w1"], say: "Loading 1,284 tracks…", slow: held });
+      var c = R.skeleton($("cards"), { shape: "cards", n: 2, say: "Loading 6 saved sets…", slow: held });
+      var d = R.skeleton($("chart"), { shape: "chart", say: "Drawing tracks by BPM…", slow: held });
+      var e = R.skeleton($("fail"), { shape: "lines", n: 3, say: "Loading plays from 3RRR…", slow: held });
+      later(function () { a.fill(tiles()); }, 1500);
+      later(function () { b.fill(rows(), 4); }, 1900);
+      later(function () { c.fill(cards()); }, 2300);
+      later(function () { d.fill(chart()); }, 2700);
+      later(function () { e.fail("Plays from 3RRR could not be loaded: the station feed did not answer within 15 s.", load); }, 2000);
+    }
+    $("old").innerHTML = TRACKS.slice(0, 2).map(function (r) { return "<tr><td>" + S.esc(r[1]) + ' <span class="sn-eyebrow">' + S.esc(r[2]) + '</span></td><td class="num">' + r[3] + "</td><td>" + H.key(r[4]) + "</td></tr>"; }).join("");
+    function search() {
+      var b = $("search"); R.stale($("old"), true); b.setAttribute("aria-busy", "true"); b.innerHTML = '<span class="sn-spinner" aria-hidden="true"></span>Searching 1,284 tracks…';
+      if (!held) setTimeout(function () { R.stale($("old"), false); b.removeAttribute("aria-busy"); b.textContent = "Search again"; }, 4000);
+    }
+    $("search").addEventListener("click", function () { if (this.getAttribute("aria-busy") !== "true") search(); });
+    search();
+    $("again").addEventListener("click", function () { load(); });
+    $("hold").addEventListener("click", function () { held = !held; this.setAttribute("aria-pressed", String(held)); load(); });
+    if (/[?&]hold\b/.test(location.search)) { held = true; $("hold").setAttribute("aria-pressed", "true"); }
+    load();
+  })();
+</script>
+</body>
+</html>

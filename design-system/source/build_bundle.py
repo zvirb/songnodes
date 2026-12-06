@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds components/bundle.css (all source/css/*.css in name order) and components/bundle.js
+"""Builds components/bundle.css (all source/css/*.css in name order, so a new file there is picked up by its number) and components/bundle.js
 (source/bundle.src.js with the Lucide icon map inlined). Run from project/: python3 source/build_bundle.py"""
 import json, glob, os, re
 here = os.path.dirname(os.path.abspath(__file__)); proj = os.path.dirname(here)
@@ -17,9 +17,9 @@ for p in sorted(glob.glob(os.path.join(proj, "assets", "Icons", "*.svg"))):
 js = open(os.path.join(here, "bundle.src.js"), encoding="utf-8").read().replace("__ICONS__", json.dumps(icons, ensure_ascii=False))
 header = '/* @ds-bundle: {"format":4,"namespace":"SongNodes","components":[]} */\n'
 js = header + js
-# See ADR-091: append livechange.src.js after window.SongNodes exists
+
 js += "\n" + open(os.path.join(here, "livechange.src.js"), encoding="utf-8").read()
-# See ADR-091: append helper modules in sorted name order
+
 for p in sorted(glob.glob(os.path.join(here, "js", "*.src.js"))):
     js += "\n" + open(p, encoding="utf-8").read()
 assert "</script" not in js.lower() and "<!--" not in js

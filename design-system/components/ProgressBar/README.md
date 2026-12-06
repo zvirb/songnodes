@@ -1,10 +1,9 @@
 # ProgressBar
 
-Shows how much of a job is done: a neutral bar with a label and a count or percent, an indeterminate bar while there is no estimate, and a segmented bar for jobs that run in stages. Health (is it going well?) is never the bar's colour; it is a separate `sn-pill` beside it.
+Shows how much of a job is done; health sits in a pill beside it.
 
-**Use** for imports, scrape jobs, enrichment, audio analysis, TIDAL/Spotify sync and the weekly library run. **Don't** use for scores or levels (energy, confidence) or for a ring-sized summary on a card (ProgressRing).
+## Markup
 
-## Anatomy
 ```html
 <div class="sn-progress-bar">
   <div class="sn-progress-bar__head">
@@ -18,18 +17,56 @@ Shows how much of a job is done: a neutral bar with a label and a count or perce
 ```
 
 ## Variants
-| Variant | Markup | Use |
-|---|---|---|
-| Determinate | `--p` on the track | Count known. Value "312 of 500 · 62%"; percent alone when items aren't meaningful |
-| Indeterminate | `sn-progress-bar--indeterminate`, no `aria-valuenow`, `aria-valuetext` says what it waits for | Rate limits, queued, waiting for a source. Value shows "–" |
-| Sizes | `--sm` 4px (table rows), default 8px, `--lg` 12px (booth, hero) | |
-| Held scale | `sn-progress-bar--held`; `--p` planned and `--removed` removed, both as a share of the set length; `__removed` after `__fill`; `__caption` under the track | A set against its length where a ring does not fit. Default or `--lg` height only |
-| Segmented | `sn-progress-bar__segs` > `sn-progress-bar__seg[data-state]` with `--p`, plus `ol.sn-progress-bar__stages` | Staged jobs: Fetch plays → Match tracks → Enrich → Validate → Publish. States `done`, `current`, `queued`, `failed` |
 
-Fill is `progress-fill` on `progress-track`; a failed stage stops at its percent in `fg-3`, and the reason goes in a `bad` pill ("Failed: analyser timed out").
+| Variant | Markup |
+|---|---|
+| Determinate | `--p` on the track |
+| Indeterminate | `sn-progress-bar--indeterminate`, no `aria-valuenow` |
+| Sizes | `--sm` 4px, default 8px, `--lg` 12px |
+| Held scale | `sn-progress-bar--held`; `--p`, `--removed`; `__removed` after `__fill`; `__caption` |
+| Segmented | `sn-progress-bar__segs` > `sn-progress-bar__seg[data-state=done|current|queued|failed]` with `--p`; `ol.sn-progress-bar__stages` |
 
-## Held scale (1.14.0): a set against its length
-The linear form of the held ProgressRing, for saved-set lists and phone rows. The full bar is the set length; it is never the current planned total, so a bar is not redrawn fuller because a track left the set.
+- **DATA-371** A determinate ProgressBar value shall read "N of M · P%", or the percent alone when items are not meaningful.
+- **DATA-372** An indeterminate ProgressBar shall use sn-progress-bar--indeterminate with no aria-valuenow, an aria-valuetext saying what it waits for, and value "–".
+- **DATA-373** ProgressBar sizes shall be --sm 4px for table rows, default 8px and --lg 12px for booth and hero use.
+- **DATA-374** A segmented ProgressBar shall use sn-progress-bar__seg[data-state] with states done, current, queued and failed, plus an ol.sn-progress-bar__stages list.
+- **DATA-375** A failed stage shall stop at its percent in fg-3 with the reason in a bad pill.
+
+## Held scale
+
+- **FIG-030** A held bar shall read left to right in one order: planned, removed, still to fill.
+- **FIG-031** The removed part of a held bar shall be the card's ground with a dashed start edge and a diagonal line-strong hatch; the hatch shall not be dropped and the part shall not take a status colour.
+- **FIG-032** A held bar shall be `role="progressbar"` with `aria-valuemax` the set length, `aria-valuenow` the minutes planned capped at the length, and an `aria-valuetext` that says planned, the length, time left or over, and the removed amount.
+- **FIG-033** A held bar shall not be used at the small 4px size.
+- **FIG-034** On paper the removed part and its key swatch shall print with exact colours, so a mono print reads the hatch and the caption.
+- **FIG-054** A held bar with nothing removed shall have no __removed element.
+
+## States and motion
+
+- **MOT-060** `ProgressBar` shall ease between real values over at most `duration-base` (200 ms) and shall not animate from 0 on page load when the job was already running.
+- **MOT-078** The indeterminate ProgressBar shall slide a 32% segment in a loop, and under reduced motion shall be a full-width fill at 35% opacity pulsing slowly.
+
+## Content
+
+- **FBK-197** The ProgressBar foot shall give the start time and an honest estimate or what slowed it, and when done "Finished HH:MM".
+- **WRT-145** The ProgressBar label shall be the job in sentence case with its object. *Review: Review labels such as 'Scrape job: MixesDB, October archive'.*
+
+## Accessibility
+
+- **A11Y-228** The ProgressBar track shall be role="progressbar" labelled by the visible label with aria-valuetext in words; segmented bars shall read "Stage n of m, <stage>, P%".
+- **A11Y-229** The ProgressBar stage list shall be aria-hidden.
+- **A11Y-230** Only stage changes and completion shall be announced in the page's live region, not every tick.
+
+## Responsive
+
+- **LAY-167** On narrow widths the ProgressBar value shall wrap under the label, segments shall keep equal width and stage labels shall truncate to the stage word.
+
+## Do / don't
+
+- **FBK-198** A spinner and a ProgressBar shall not be shown for the same job.
+
+## Held scale markup
+
 ```html
 <div class="sn-progress-bar sn-progress-bar--held">
   <div class="sn-progress-bar__head"><span class="sn-progress-bar__label" id="s2">Warm-up opener</span><span class="sn-progress-bar__value">61 of 90 min · 68%</span></div>
@@ -39,37 +76,7 @@ The linear form of the held ProgressRing, for saved-set lists and phone rows. Th
   </div>
   <div class="sn-progress-bar__caption">29 min still to fill · 2 tracks removed since the last save (11 min)</div>
 </div>
+<ul class="sn-progress-bar__key"><li><span class="sn-progress-bar__swatch" data-part="filled"></span>Planned</li>…</ul>
 ```
-- Reads left to right in one order: planned, removed, still to fill (open track).
-- The removed part is the card's ground with a dashed `line-strong` start edge and a diagonal `line-strong` hatch. The hatch is never dropped: without it the part is almost the track's colour. It never takes a status colour, because removing a track is an edit, not a fault. A bar with nothing removed has no `__removed`.
-- The value stays on the set as it stands ("61 of 90 min · 68%"); the removed amount is in the caption and the `aria-valuetext`, never folded into either figure.
-- Over the set length the fill is the full bar, the value reads past 100% ("2 h 8 min of 2 h · 107%") and the caption says "8 min over the set length".
-- One key under the list, not one per row: `ul.sn-progress-bar__key` with `__swatch[data-part="filled|open|removed"]`: Planned, Still to fill, Removed since the last save. The last entry appears only when a row has a removed part.
-- Not at `--sm` (4px): the hatch cannot be read there.
-- On paper the removed part and its swatch print with `print-color-adjust: exact`, so a mono print reads the hatch and the caption.
 
-## States and motion
-Fill width eases over `duration-base`; never animate from 0 on page load if the job was already running. Indeterminate slides a 32% segment; under reduced motion it becomes a full, pulsing 35% fill.
-
-## Content
-Label = the job in sentence case with its object ("Scrape job: MixesDB, October archive"). Foot = when it started and the honest estimate ("about 6 min left"), or what slowed it ("slowed by retries"). Done: "Finished 21:15". Counts with thousands separators.
-
-## Accessibility
-`role="progressbar"` on the track, labelled by the visible label, `aria-valuetext` in words (segmented: "Stage 3 of 5, Enrich, 40%"). Stage list is `aria-hidden` because the value text already says it. Don't announce every tick; announce only stage changes and completion in the page's live region.
-
-## Responsive
-Head wraps the value under the label on narrow widths; segments keep equal width; stage labels truncate to the stage word.
-
-## Do / don't
-- Do put health in a pill next to the bar.
-- Don't turn the fill green, amber or red.
-- Don't show a spinner and a bar for the same job.
-
-## In SongNodes
-The held form is for saved sets against their length (SetBuilderPage's saved-set column, the sets hub). Replaces the text-only "Progress:" `progress-indicator` in `DataQualityReview.tsx` (review queue: "42 of 180 reviewed"), and is the bar for the backend jobs that have no UI yet: scraper jobs, enrichment, audio analysis and the planned monitoring dashboard's "pipeline progress". Job enums map through `SongNodes.status()` into the pill. In the music library it shows the weekly run and "Send to TIDAL on the weekly run".
-
-## Differs from beanAlliance
-- beanAlliance's `Meter` on a held scale becomes a ProgressBar variant; the scale is the set length, not the row's highest planned total of the day.
-- Order is planned, removed, open track (beanAlliance puts the removed part at the end of the bar); here the removed part sits where the tracks were taken from, straight after the fill, as on the ring.
-- No under-way fill and no expected-by-now mark: a set is not built against a clock.
-- Removed work is measured since the last save, and the key entry reads "Removed since the last save".
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

@@ -1,4 +1,4 @@
-<!-- @dsCard group="Pages" width=1280 height=2580 subtitle="Services module: section list, Spotify, TIDAL and Beatport connections with connect buttons, API keys with Test, embedded appearance preferences, export and import, danger zone with a typed confirmation, about" -->
+<!-- @dsCard group="Pages" width=1280 height=2580 subtitle="Services module: /settings overview (search above a grid of setting cards, no-match empty state) and the setting pages, each one 720px card: streaming services, API keys, display preferences, data storage with a typed confirmation" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>SettingsPage — preview</title></head>
@@ -8,63 +8,82 @@
   <div id="hdr" data-drawer-inert></div>
   <main class="sn-page__main sn-page-settings" id="main" tabindex="-1" data-drawer-inert>
     <div id="ph"></div>
-    <div class="sn-page-settings__layout">
-      <nav class="sn-page-settings__toc sn-m-services" aria-label="Settings sections"><ol>
-        <li><a class="sn-link" href="#services" aria-current="true">Services</a></li><li><a class="sn-link" href="#keys">API keys</a></li><li><a class="sn-link" href="#preferences">Preferences</a></li>
-        <li><a class="sn-link" href="#data">Data</a></li></ol></nav>
-      <div class="sn-page-settings__sections">
-        <section class="sn-page__section" id="services" aria-labelledby="c-t">
-          <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="c-t">Services</h2>
-            <p class="sn-section-heading__caveat">Streaming services SongNodes reads links from and sends sets to. Each connection saves as soon as the service confirms it.</p></div>
-          <div class="sn-service-status-list" id="svc"></div>
-        </section>
-        <section class="sn-page__section sn-m-services" id="keys" aria-labelledby="k-t">
-          <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="k-t">API keys</h2>
-            <p class="sn-section-heading__caveat">Keys are stored encrypted on the SongNodes server and never shown again in full. Test a key before you save it.</p></div>
-          <div class="sn-page-settings__keys" id="keyGrid"></div>
-          <div class="sn-page-settings__actions"><button class="sn-btn" type="button" id="saveKeys">Save API keys</button></div>
-        </section>
-        <section class="sn-page__section" id="preferences" aria-labelledby="pp-title">
-          <section class="sn-preferences-panel" aria-labelledby="pp-title">
-            <div class="sn-preferences-panel__head"><h2 class="sn-title title-m" id="pp-title">Preferences</h2></div>
-            <div class="sn-preferences-panel__body">
-              <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-theme">Theme</span>
-                <div class="sn-preferences-panel__themes" role="radiogroup" aria-labelledby="lbl-theme" aria-describedby="theme-help" id="theme"></div>
-                <p class="sn-preferences-panel__help" id="theme-help">Booth is pure black with larger type and the highest contrast, for dark DJ booths.</p></div>
-              <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-size">Text size</span><div id="size"></div></div>
-              <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-density">Row density</span><div id="density"></div>
-                <p class="sn-preferences-panel__help">Compact fits more tracks on screen: 32px rows instead of 40px.</p></div>
-              <fieldset class="sn-preferences-panel__set"><legend>Reduce motion</legend><div class="sn-preferences-panel__radios">
-                <label class="sn-check"><input type="radio" name="motion" value="system" checked> <span>Follow this device’s setting</span></label>
-                <label class="sn-check"><input type="radio" name="motion" value="reduce"> <span>Always reduce motion</span></label></div></fieldset>
-            </div>
-            <div class="sn-preferences-panel__foot"><span>Applies straight away · saved on this device only</span><button class="sn-btn sn-btn--quiet sn-btn--sm" type="button" id="reset">Reset to defaults</button></div>
-          </section>
-        </section>
-        <section class="sn-page__section" id="data" aria-labelledby="d-t">
-          <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="d-t">Data</h2>
-            <p class="sn-section-heading__caveat">Exports are files for your own backups; imports are checked before anything changes.</p></div>
-          <div class="sn-page-settings__actions">
-            <button class="sn-btn" type="button">${download}Export library as CSV</button>
-            <button class="sn-btn" type="button">${download}Export saved sets as JSON</button>
-            <button class="sn-btn" type="button">${download}Export target tracks as JSON</button>
-          </div>
-          <div id="drop"></div>
-        </section>
-        <section class="sn-page__section" aria-labelledby="x-t"><!-- part of #data: no anchor of its own -->
-          <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="x-t">Danger zone</h2>
-            <p class="sn-section-heading__caveat">These can’t be undone. Each one asks you to confirm and names what goes.</p></div>
-          <div class="sn-page-settings__danger">
-            <div class="sn-page-settings__danger-row"><p><b>Disconnect every service.</b> Spotify and TIDAL sign-ins are removed; Monday’s TIDAL run stops until you reconnect.</p><button class="sn-btn" type="button" data-open="svc">Disconnect all…</button></div>
-            <div class="sn-page-settings__danger-row"><p><b>Delete all 12 saved sets.</b> Running orders and TIDAL playlists made by SongNodes go; tracks stay in the library.</p><button class="sn-btn" type="button" data-open="sets">Delete all saved sets…</button></div>
-          </div>
-        </section>
-        <section class="sn-page__section" aria-labelledby="a-t"><!-- page foot: no anchor -->
-          <div class="sn-section-heading sn-section-heading--rule"><h2 class="sn-title title-m" id="a-t">About</h2></div>
-          <dl class="sn-key-value-grid" id="aboutKv"></dl>
-        </section>
+    <div class="sn-page-settings__overview" id="overview">
+      <form class="sn-search-field sn-page-settings__search" role="search" data-empty onsubmit="return false">
+        <label class="sn-sr" for="setq">Search settings</label>
+        <div class="sn-search-field__box">
+          <span class="sn-search-field__icon" id="setq-icon"></span>
+          <input class="sn-input sn-search-field__input" type="search" id="setq" aria-keyshortcuts="/ Control+K Meta+K" aria-describedby="setq-meta" placeholder="Search settings" autocomplete="off">
+          <span class="sn-search-field__end"><kbd class="sn-search-field__kbd" aria-hidden="true">/</kbd></span>
+        </div>
+        <div class="sn-search-field__meta" id="setq-meta" aria-live="polite">6 settings</div>
+      </form>
+      <ul class="sn-page-settings__grid" id="cards" aria-label="Settings"></ul>
+      <div class="sn-empty-state" id="noMatch" hidden>
+        <div class="sn-empty-state__icon" id="noMatch-icon"></div>
+        <h2 class="sn-empty-state__title" id="noMatch-t">No setting matches</h2>
+        <p class="sn-empty-state__text">Try a shorter word, such as “key” or “TIDAL”.</p>
+        <div class="sn-empty-state__actions"><button class="sn-btn" type="button" id="clearq">Clear search</button></div>
       </div>
     </div>
+
+    <div class="sn-preview__label">Setting page · /settings/streaming-services</div>
+    <section class="sn-card sn-page-settings__detail" id="services" aria-labelledby="c-t">
+      <p class="sn-card__eyebrow">Services</p>
+      <h2 class="sn-title title-m" id="c-t">Streaming services</h2>
+      <p class="sn-page-settings__desc">Streaming services SongNodes reads links from and sends sets to. Each connection saves as soon as the service confirms it.</p>
+      <div class="sn-service-status-list" id="svc"></div>
+    </section>
+
+    <div class="sn-preview__label">Setting page · /settings/api-keys</div>
+    <section class="sn-card sn-page-settings__detail sn-m-services" id="keys" aria-labelledby="k-t">
+      <p class="sn-card__eyebrow">Services</p>
+      <h2 class="sn-title title-m" id="k-t">API keys</h2>
+      <p class="sn-page-settings__desc">Keys are stored encrypted on the SongNodes server and never shown again in full. Test a key before you save it.</p>
+      <div class="sn-page-settings__keys" id="keyGrid"></div>
+      <div class="sn-page-settings__actions"><button class="sn-btn" type="button" id="saveKeys">Save API keys</button></div>
+    </section>
+
+    <div class="sn-preview__label">Setting page · /settings/display-preferences</div>
+    <section class="sn-card sn-page-settings__detail" id="preferences" aria-labelledby="pp-title">
+      <p class="sn-card__eyebrow">Display</p>
+      <h2 class="sn-title title-m" id="pp-title">Display preferences</h2>
+      <p class="sn-page-settings__desc">Applies straight away and is saved on this device only.</p>
+      <div class="sn-preferences-panel__body">
+        <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-theme">Theme</span>
+          <div class="sn-preferences-panel__themes" role="radiogroup" aria-labelledby="lbl-theme" aria-describedby="theme-help" id="theme"></div>
+          <p class="sn-preferences-panel__help" id="theme-help">Booth is pure black with larger type and the highest contrast, for dark DJ booths.</p></div>
+        <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-size">Text size</span><div id="size"></div></div>
+        <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-density">Row density</span><div id="density"></div>
+          <p class="sn-preferences-panel__help">Compact fits more tracks on screen: 32px rows instead of 40px.</p></div>
+        <fieldset class="sn-preferences-panel__set"><legend>Motion</legend><div class="sn-preferences-panel__radios">
+          <label class="sn-check"><input type="radio" name="motion" value="system" checked> <span>Follow this device’s setting</span></label>
+          <label class="sn-check"><input type="radio" name="motion" value="reduce"> <span>Reduce motion</span></label>
+          <label class="sn-check"><input type="radio" name="motion" value="full"> <span>Full motion</span></label></div></fieldset>
+        <div class="sn-preferences-panel__set"><ul class="sn-switch-list"><li class="sn-switch">
+          <div class="sn-switch__text"><span class="sn-switch__label" id="lbl-singlekey">Single-key shortcuts</span>
+            <span class="sn-switch__desc" id="singlekey-help">Keys such as ?, /, [ ], G then a letter, and the row keys in tables.</span></div>
+          <button type="button" role="switch" class="sn-switch__control" id="singlekey" aria-checked="true" aria-labelledby="lbl-singlekey" aria-describedby="singlekey-help"><span class="sn-switch__state" aria-hidden="true">On</span><span class="sn-switch__track" aria-hidden="true"><span class="sn-switch__thumb"></span></span></button>
+        </li></ul></div>
+      </div>
+      <div class="sn-card__foot sn-page-settings__foot"><span>Saved on this device only</span><button class="sn-btn sn-btn--quiet sn-btn--sm" type="button" id="reset">Reset to defaults</button></div>
+    </section>
+
+    <div class="sn-preview__label">Setting page · /settings/data-storage</div>
+    <section class="sn-card sn-page-settings__detail" id="data" aria-labelledby="d-t">
+      <p class="sn-card__eyebrow">Data</p>
+      <h2 class="sn-title title-m" id="d-t">Data storage</h2>
+      <p class="sn-page-settings__desc">Exports are files for your own backups; imports are checked before anything changes. The actions at the foot can’t be undone; each asks you to confirm and names what goes.</p>
+      <div class="sn-page-settings__actions">
+        <button class="sn-btn" type="button">${download}Export library as CSV</button>
+        <button class="sn-btn" type="button">${download}Export saved sets as JSON</button>
+      </div>
+      <div id="drop"></div>
+      <div class="sn-page-settings__danger">
+        <div class="sn-page-settings__danger-row"><p><b>Clear saved credentials.</b> Spotify and TIDAL sign-ins and the API keys are removed; Monday’s TIDAL run stops until you reconnect.</p><button class="sn-btn" type="button" data-open="svc">Clear credentials…</button></div>
+        <div class="sn-page-settings__danger-row"><p><b>Reset preferences.</b> Theme, text size, density, motion and shortcuts go back to their defaults on this device.</p><button class="sn-btn" type="button" data-open="prefs">Reset preferences…</button></div>
+      </div>
+    </section>
   </main>
   <div id="drw"></div>
   <dialog class="sn-dialog sn-dialog--s sn-confirm-dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d"></dialog>
@@ -120,7 +139,7 @@
       if (it.h) { if (open) h += "</div>"; n++; h += '<div role="group" aria-labelledby="' + id + "-h" + n + '"><div class="sn-overflow-menu__heading" id="' + id + "-h" + n + '" role="presentation">' + S.esc(it.h) + "</div>"; open = true; return; }
       if (it.sep) { if (open) { h += "</div>"; open = false; } h += '<div class="sn-overflow-menu__sep" role="separator"></div>'; return; }
       var rid = it.reason ? id + "-r" + (++n) : "";
-      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? "menuitemcheckbox" : "menuitem") + '"' +
+      h += '<button type="button" tabindex="-1" class="sn-overflow-menu__item' + (it.danger ? " sn-overflow-menu__item--danger" : "") + (it.cls ? " " + it.cls : "") + '" role="' + (it.checked != null ? (it.radio ? "menuitemradio" : "menuitemcheckbox") : "menuitem") + '"' +
         (it.checked != null ? ' aria-checked="' + it.checked + '"' : "") + (it.id ? ' data-id="' + it.id + '"' : "") + (it.reason ? ' aria-disabled="true" aria-describedby="' + rid + '"' : "") + ">" +
         (it.checked != null || it.icon ? S.icon(it.checked != null ? "check" : it.icon, { size: 16 }) : '<span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span>') + '<span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">' + S.esc(it.label) + "</span>" +
         (it.reason ? '<span class="sn-overflow-menu__reason" id="' + rid + '">' + S.esc(it.reason) + "</span>" : "") + "</span>" + (it.kbd ? "<kbd>" + S.esc(it.kbd) + "</kbd>" : "") + "</button>";
@@ -234,7 +253,8 @@
   /** AppHeader markup. o: {lead, title, stamp, conn:[state,text,sub], mode, menu} */
   function snHeader(o) {
     var st = o.stamp ? new Date(o.stamp) : null;
-    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" }]);
+    var menu = (o.menu || []).concat([{ sep: 1 }, { id: "prefs", icon: "sliders-horizontal", label: "Display preferences" }, { id: "keys", icon: "keyboard", label: "Keyboard shortcuts", kbd: "?" },
+      { h: "Motion" }, { id: "motion-system", label: "Follow this device’s setting", radio: true, checked: true }, { id: "motion-reduce", label: "Reduce motion", radio: true, checked: false }, { id: "motion-full", label: "Full motion", radio: true, checked: false }]);
     if (!o.menu || !o.menu.length) menu = menu.slice(1);
     return '<header class="sn-app-header"><div class="sn-app-header__bar">' +
       '<div class="sn-app-header__start"><button class="sn-btn sn-btn--quiet sn-btn--icon" type="button" data-opener aria-expanded="false" aria-controls="nav" aria-label="Open navigation">' + S.icon("menu") + "</button>" +
@@ -276,9 +296,12 @@
     document.getElementById("hdr").innerHTML = snHeader(o);
     document.getElementById("drw").innerHTML = snDrawerHtml("nav", o.current, o.counts || { sources: ["4", "imports to review"], pipeline: ["2", "scrapers paused after errors", "warn"] });
   }
+  var MOTION_SAY = { system: "Motion follows this device", reduce: "Reduce motion on", full: "Full motion on" };
+  function snMotionSync() { var m = S.prefs.get().motion || "system"; document.querySelectorAll('[data-id^="motion-"]').forEach(function (r) { r.setAttribute("aria-checked", r.getAttribute("data-id") === "motion-" + m ? "true" : "false"); }); }
   function snWire(onMenu) {
+    snMotionSync();
     document.querySelectorAll('.sn-overflow-menu > button[aria-haspopup="menu"]').forEach(function (b) {
-      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
+      snMenu(b, document.getElementById(b.getAttribute("aria-controls")), function (it) { var mid = it.getAttribute("data-id") || ""; if (mid.indexOf("motion-") === 0) { var m = mid.slice(7); S.prefs.setMotion(m); snMotionSync(); snSay(MOTION_SAY[m]); return; } if (onMenu) onMenu(it.getAttribute("data-id"), it); else snSay(it.textContent.trim() + " chosen"); });
     });
     document.querySelectorAll('.sn-segmented-control[role="radiogroup"]').forEach(function (g) { if (!g._wired) { g._wired = 1; snSeg(g, function (v, r) { snSay(r.textContent.trim() + " selected"); }); } });
     var openers = Array.prototype.slice.call(document.querySelectorAll("[data-opener]"));
@@ -293,9 +316,41 @@
   document.querySelectorAll("button").forEach(function (b) { if (b.innerHTML.indexOf("${download}") >= 0) b.innerHTML = b.innerHTML.replace("${download}", S.icon("download")); });
   snShell({ lead: "Services", title: "Settings", current: "services" });
   document.getElementById("ph").innerHTML = snPageHeader({ mod: "services", lead: "Services", title: "Settings",
-    desc: "Services, API keys, preferences and your data, on one page. Sections save on their own; preferences apply straight away.",
+    desc: "One card per setting. Search by name, or open a setting to change it; each setting saves on its own.",
     pill: '<span class="sn-pill sn-status-pill" data-status="warn">TIDAL needs a sign-in</span>',
     menu: [{ h: "Settings" }, { id: "exp", icon: "download", label: "Export settings as JSON" }, { id: "keys", icon: "keyboard", label: "Show keyboard shortcuts", kbd: "?" }] });
+
+  /* ---- overview: one card per setting, filtered live by title, description, eyebrow and keywords ---- */
+  var CARDS = [
+    { id: "streaming-services", eyebrow: "Services", title: "Streaming services", desc: "Spotify, TIDAL and Beatport sign-ins.", snip: S.html.pill("warn", "TIDAL needs a sign-in"), kw: "spotify tidal beatport connect sign in" },
+    { id: "api-keys", eyebrow: "Services", title: "API keys", desc: "Setlist.fm, Discogs and YouTube keys, tested before saving.", snip: S.html.pill("failed", "Discogs key refused"), kw: "key token secret setlist discogs youtube" },
+    { id: "display-preferences", eyebrow: "Display", title: "Display preferences", desc: "Theme, text size, row density, motion and single-key shortcuts.", snip: '<span class="sn-mono">System · M · Comfortable</span>', kw: "theme dark light booth text size density motion shortcuts keyboard" },
+    { id: "data-storage", eyebrow: "Data", title: "Data storage", desc: "Export and import, clear credentials, reset preferences.", snip: '<span class="sn-mono">12 saved sets · 1,284 tracks</span>', kw: "export import csv json clear reset delete" },
+    { id: "about-system", eyebrow: "About", title: "About this system", desc: "Versions, locale, time zone and API endpoint.", snip: '<span class="sn-mono">SongNodes ' + S.version + "</span>", kw: "version locale time zone api endpoint" },
+    { id: "notifications", eyebrow: "Services", title: "Weekly runs", desc: "When the Monday TIDAL run and the library refresh happen.", snip: '<span class="sn-mono">Mon 06:00 AEDT</span>', kw: "schedule run monday refresh tidal" }
+  ];
+  document.getElementById("setq-icon").innerHTML = S.icon("search");
+  document.getElementById("noMatch-icon").innerHTML = S.icon("search");
+  document.getElementById("cards").innerHTML = CARDS.map(function (c) {
+    return '<li class="sn-card sn-page-settings__card" data-q="' + S.esc((c.title + " " + c.desc + " " + c.eyebrow + " " + c.kw).toLowerCase()) + '" aria-labelledby="sc-' + c.id + '">' +
+      '<p class="sn-card__eyebrow">' + c.eyebrow + '</p><h2 class="sn-title title-s" id="sc-' + c.id + '">' + c.title + '</h2><p class="sn-page-settings__desc">' + c.desc + "</p>" +
+      '<div class="sn-page-settings__snippet">' + c.snip + "</div>" +
+      '<div class="sn-card__foot"><a class="sn-link" href="#/settings/' + c.id + '" aria-label="Open setting page: ' + c.title + '">Open setting page →</a></div></li>';
+  }).join("");
+  var q = document.getElementById("setq"), meta = document.getElementById("setq-meta"), none = document.getElementById("noMatch");
+  function filter() {
+    var t = q.value.trim().toLowerCase(), n = 0;
+    document.querySelectorAll(".sn-page-settings__card").forEach(function (c) { var on = !t || c.getAttribute("data-q").indexOf(t) >= 0; c.hidden = !on; if (on) n++; });
+    none.hidden = n > 0; meta.textContent = n + (n === 1 ? " setting" : " settings");
+    q.closest(".sn-search-field").toggleAttribute("data-empty", !t);
+  }
+  q.addEventListener("input", filter);
+  document.getElementById("clearq").addEventListener("click", function () { q.value = ""; filter(); q.focus(); snSay("Search cleared"); });
+  document.addEventListener("keydown", function (e) {
+    var typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;
+    if ((e.key === "/" && !typing && !S.prefs.singleKeyBlocked(e)) || ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey))) { e.preventDefault(); e.stopImmediatePropagation(); q.focus(); }
+    else if (e.key === "Escape" && e.target === q && q.value) { q.value = ""; filter(); }
+  }, true);
 
   var SVC = [
     { svc: "Spotify", mark: "Sp", status: "ok", word: "Connected", detail: 'Signed in as <span class="sn-mono">markusz</span> · renews itself, next 25 Oct 2026, 21:30 AEDT', act: '<button class="sn-btn sn-btn--quiet sn-btn--sm" type="button">Disconnect</button>' },
@@ -339,8 +394,15 @@
   var th = snSeg(document.getElementById("theme"), function (v) { P.setTheme(v); snSay("Theme set to " + v); }); document.getElementById("theme")._wired = 1;
   var sz = snSeg(document.querySelector("#size .sn-segmented-control"), function (v) { P.setTextSize(v); snSay("Text size " + v.toUpperCase()); }); document.querySelector("#size .sn-segmented-control")._wired = 1;
   var dn = snSeg(document.querySelector("#density .sn-segmented-control"), function (v) { P.setDensity(v); snSay(v === "compact" ? "Compact rows" : "Comfortable rows"); }); document.querySelector("#density .sn-segmented-control")._wired = 1;
-  document.querySelectorAll('input[name="motion"]').forEach(function (r) { r.addEventListener("change", function () { P.setMotion(r.value); snSay(r.value === "reduce" ? "Motion always reduced" : "Motion follows this device"); }); });
-  document.getElementById("reset").onclick = function () { th.set("system"); sz.set("m"); dn.set("comfortable"); document.querySelector('input[name="motion"][value="system"]').checked = true; P.setMotion("system"); snSay("Appearance reset to defaults"); };
+  var MS = { system: "Motion follows this device", reduce: "Motion reduced", full: "Full motion" }, mNow = P.get().motion;
+  var mIn = document.querySelector('input[name="motion"][value="' + mNow + '"]'); if (mIn) mIn.checked = true;
+  document.querySelectorAll('input[name="motion"]').forEach(function (r) { r.addEventListener("change", function () { P.setMotion(r.value); snSay(MS[r.value]); }); });
+  var sk = document.getElementById("singlekey");
+  function showSk(on) { sk.setAttribute("aria-checked", on ? "true" : "false"); sk.querySelector(".sn-switch__state").textContent = on ? "On" : "Off"; }
+  showSk(P.singleKeyOn());
+  sk.addEventListener("click", function () { var on = sk.getAttribute("aria-checked") !== "true"; P.setSingleKey(on); showSk(on); snSay("Single-key shortcuts " + (on ? "on" : "off")); });
+  function resetPrefs() { th.set("system"); sz.set("m"); dn.set("comfortable"); document.querySelector('input[name="motion"][value="system"]').checked = true; P.setMotion("system"); P.setSingleKey(true); showSk(true); snSay("Display preferences reset to defaults"); }
+  document.getElementById("reset").onclick = resetPrefs;
 
   /* ---- FileDrop ---- */
   document.getElementById("drop").innerHTML = '<div class="sn-file-drop" id="fd"><span class="sn-file-drop__label" id="fd-l">Import sets or target tracks</span><div class="sn-file-drop__zone">' + S.icon("upload") +
@@ -349,23 +411,20 @@
     '<ul class="sn-file-drop__files" aria-label="Selected files"><li class="sn-file-drop__file">' + S.icon("file-json") + '<div class="sn-file-drop__name"><b>target-tracks-2026-10.json</b><span class="sn-file-drop__size">12 KB</span></div><button type="button" class="sn-btn sn-btn--quiet sn-btn--icon sn-btn--sm" aria-label="Remove target-tracks-2026-10.json">' + S.icon("x") + '</button>' +
     '<div class="sn-file-drop__result">' + S.html.pill("ok", "Read") + "<span>42 target tracks: 38 new, 4 already in the list</span></div></li></ul></div>";
 
-  document.getElementById("aboutKv").innerHTML = [["Version", '<span class="sn-mono">SongNodes ' + S.version + "</span>"], ["Design system", '<span class="sn-mono">1.0.0</span>'], ["Library data", '<span class="sn-mono">' + S.format.stamp("2026-10-23T19:00:00Z") + "</span>"], ["Source", '<a class="sn-link sn-link--ext" href="#" target="_blank" rel="noopener">github.com/songnodes<span class="sn-sr">, opens in a new tab</span></a>']]
-    .map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("");
-
   /* ---- danger zone: ConfirmDialog ---- */
   var dlg = document.getElementById("dlg"), opener = null;
   var D = {
-    svc: ["plug", "Disconnect Spotify and TIDAL?", "<p class=\"sn-confirm-dialog__text\">SongNodes forgets both sign-ins. <strong>Monday’s TIDAL run stops</strong> until you reconnect.</p><ul class=\"sn-confirm-dialog__facts\"><li>Playlists already on TIDAL and Spotify stay there.</li></ul>", "Disconnect all", false],
-    sets: ["trash-2", "Delete all 12 saved sets?", "<p class=\"sn-confirm-dialog__text\">Every running order is removed <strong>for everyone the sets are shared with</strong>, and SongNodes-made TIDAL playlists are deleted. <strong>This can’t be undone.</strong> Tracks stay in the library.</p><div class=\"sn-field sn-confirm-dialog__typed\"><label for=\"typed\">Type <span class=\"sn-mono\">delete 12 sets</span> to confirm</label><input class=\"sn-input\" id=\"typed\" autocomplete=\"off\" spellcheck=\"false\"></div>", "Delete 12 sets", true]
+    svc: ["plug", "Clear saved credentials?", "<p class=\"sn-confirm-dialog__text\">SongNodes forgets the Spotify and TIDAL sign-ins and the Setlist.fm, Discogs and YouTube keys. <strong>Monday’s TIDAL run stops</strong> until you reconnect. <strong>This can’t be undone.</strong></p><div class=\"sn-field sn-confirm-dialog__typed\"><label for=\"typed\">Type <span class=\"sn-mono\">clear credentials</span> to confirm</label><input class=\"sn-input\" id=\"typed\" autocomplete=\"off\" spellcheck=\"false\"></div>", "Clear credentials", "clear credentials"],
+    prefs: ["rotate-ccw", "Reset display preferences?", "<p class=\"sn-confirm-dialog__text\">Theme, text size, row density, motion and single-key shortcuts go back to their defaults on this device.</p>", "Reset preferences", null]
   };
   document.addEventListener("click", function (e) {
     var o = e.target.closest("[data-open]");
     if (o) { opener = o; var d = D[o.dataset.open];
       dlg.innerHTML = '<div class="sn-dialog__head"><span class="sn-confirm-dialog__icon">' + S.icon(d[0]) + '</span><h2 class="sn-title title-s sn-dialog__title" id="dlg-t">' + d[1] + '</h2></div><div class="sn-dialog__body" id="dlg-d">' + d[2] + '</div><div class="sn-dialog__foot"><button class="sn-btn" type="button" data-cancel>Cancel</button><button class="sn-btn sn-btn--danger" type="button" data-confirm' + (d[4] ? " disabled" : "") + ">" + d[3] + "</button></div>";
       dlg.showModal(); var ty = dlg.querySelector("#typed");
-      if (ty) { ty.addEventListener("input", function () { dlg.querySelector("[data-confirm]").disabled = ty.value.trim() !== "delete 12 sets"; }); ty.focus(); } else dlg.querySelector("[data-cancel]").focus(); }
+      if (ty) { ty.addEventListener("input", function () { dlg.querySelector("[data-confirm]").disabled = ty.value.trim() !== D[opener.dataset.open][4]; }); ty.focus(); } else dlg.querySelector("[data-cancel]").focus(); }
     if (e.target.closest("#dlg [data-cancel]")) dlg.close();
-    if (e.target.closest("#dlg [data-confirm]")) { dlg.close(); snToast("Done (preview only: nothing was changed).", "info"); }
+    if (e.target.closest("#dlg [data-confirm]")) { var which = opener && opener.dataset.open; dlg.close(); if (which === "prefs") resetPrefs(); else snToast("Done (preview only: nothing was changed).", "info"); }
   });
   dlg.addEventListener("close", function () { if (opener) opener.focus(); });
   snWire();

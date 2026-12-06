@@ -1,0 +1,89 @@
+<!-- @dsCard group="Feedback" height=640 subtitle="A set's running order changing under you: moved on another device (glide, outline, tag), a move waiting on the server, saved or put back with an InlineMessage, a track arriving while it is analysed, removed elsewhere; waits while you point at the list; still under Reduce motion" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>LiveChange — preview</title>
+<style>
+  .lc-demo { display: grid; gap: var(--space-2); }
+  #root { display: grid; gap: var(--space-3); }
+  .lc-demo .sn-table td:first-child { width: 3.5rem; }
+  .lc-row { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <section class="sn-card lc-demo" aria-labelledby="h">
+    <h3 class="sn-title title-s" id="h"><span class="sn-lead">Running order:</span> Friday warm-up</h3>
+    <div class="lc-row" role="group" aria-label="Simulate a change">
+      <button class="sn-btn sn-btn--sm" type="button" id="lc-remote">Moved on Phone</button>
+      <button class="sn-btn sn-btn--sm" type="button" id="lc-ok">My move saves</button>
+      <button class="sn-btn sn-btn--sm" type="button" id="lc-fail">My move fails</button>
+      <button class="sn-btn sn-btn--sm" type="button" id="lc-gen">Track arrives</button>
+      <button class="sn-btn sn-btn--sm" type="button" id="lc-del">Removed on Laptop</button>
+      <button class="sn-btn sn-btn--sm" type="button" id="lc-reset">Reset</button>
+    </div>
+    <p class="sn-inline-message" data-status="info" id="lc-queue" hidden></p>
+    <table class="sn-table" aria-label="Running order">
+      <thead><tr><th scope="col">Slot</th><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th></tr></thead>
+      <tbody id="lc-tb"></tbody>
+    </table>
+  </section>
+  <section class="sn-card lc-demo" aria-labelledby="h2">
+    <h3 class="sn-title title-s" id="h2">The states, held still</h3>
+    <table class="sn-table" aria-label="LiveChange states">
+      <thead><tr><th scope="col">Slot</th><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th></tr></thead>
+      <tbody>
+        <tr class="sn-lc-remote" title="Re-ordered by weekly run · 03:00"><td class="num sn-lc-host">1<span class="sn-lc-tag remote" aria-hidden="true">Re-ordered by weekly run · 03:00</span></td><td>Mall Grab – Sunflower</td><td class="num">124</td><td>8A</td></tr>
+        <tr class="sn-lc-pending"><td class="num sn-lc-host">2<span class="sn-lc-tag pending" aria-hidden="true">Saving · try 2 of 5</span></td><td>Peggy Gou – (It Goes Like) Nanana</td><td class="num">125</td><td>8A</td></tr>
+        <tr class="sn-lc-failed" title="Not saved: put back"><td class="num sn-lc-host">3<span class="sn-lc-tag failed" aria-hidden="true">Not saved: put back</span></td><td>Josh Baker – Lost In Muzik</td><td class="num">127</td><td>9A</td></tr>
+        <tr class="sn-lc-gen" aria-busy="true" aria-disabled="true"><td class="num"><span class="sn-lc-bar w1"></span></td><td><span class="sn-lc-bar w3"></span></td><td class="num"><span class="sn-lc-bar w1 end"></span></td><td><span class="sn-lc-bar w1"></span></td></tr>
+        <tr class="sn-lc-gone" inert><td class="num sn-lc-host">5<span class="sn-lc-tag gone" aria-hidden="true">Removed on Laptop · 22:10</span></td><td>Chaos In The CBD – Midnight In Peckham</td><td class="num">122</td><td>4A</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+<script>
+(function () {
+  var NEXT = ["Floating Points – Last Bloom (Extended Mix)", "123", "11A"];
+  var L = window.SongNodes.live, tb = document.getElementById("lc-tb"), q = document.getElementById("lc-queue");
+  var base = [["t1","Peggy Gou – (It Goes Like) Nanana","125","8A"],["t2","Josh Baker – Lost In Muzik","127","9A"],["t3","Chaos In The CBD – Midnight In Peckham","122","4A"],["t4","Mall Grab – Sunflower","124","8A"]]
+    .map(function (r, i) { return '<tr data-key="' + r[0] + '"><td class="num">' + (i + 1) + '</td><td>' + r[1] + '</td><td class="num">' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join("");
+  function rows() { return Array.prototype.slice.call(tb.rows); }
+  function renumber() { rows().forEach(function (r, i) { if (r.cells[0] && !r.classList.contains("sn-lc-gen")) r.cells[0].textContent = i + 1; }); }
+  function now() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function reset() { L.cancel && L.cancel(tb); tb.innerHTML = base; q.hidden = true; document.querySelectorAll(".sn-lc-said").forEach(function (s) { s.remove(); }); }
+  reset();
+  var $ = function (id) { return document.getElementById(id); };
+  $("lc-remote").addEventListener("click", function () {
+    var r = rows(), moved = r[r.length - 1].dataset.key;
+    var res = L.remote(tb, function () { tb.insertBefore(rows()[rows().length - 1], rows()[0]); renumber(); }, [{ key: moved, on: "Phone", at: now() }],
+      { onQueued: function (n, apply) { q.hidden = false; q.innerHTML = n + (n === 1 ? " change" : " changes") + ' from Phone waiting. <button class="sn-btn sn-btn--sm sn-inline-message__action" type="button">Show</button>'; q.querySelector("button").onclick = function () { q.hidden = true; apply(); }; } });
+    if (!res || !res.queued) q.hidden = true;
+  });
+  function mine(ok) {
+    var r = rows(), k = r[0].dataset.key;
+    L.flip(tb, function () { tb.appendChild(rows()[0]); renumber(); });
+    L.send(tb, k, function () { return new Promise(function (res, rej) { setTimeout(function () { ok ? res() : rej(new Error("SongNodes server unreachable")); }, ok ? 1400 : 300); }); },
+      function () { tb.insertBefore(tb.querySelector('[data-key="' + k + '"]'), rows()[0]); renumber(); },
+      { words: "Couldn’t save moving “" + r[0].cells[1].textContent + "”: it is back in slot 1.", retry: function () { mine(true); } }).catch(function () { /* said by the InlineMessage */ });
+  }
+  $("lc-ok").addEventListener("click", function () { mine(true); });
+  $("lc-fail").addEventListener("click", function () { mine(false); });
+  $("lc-gen").addEventListener("click", function () {
+    var k = "t" + Date.now();
+    L.generating(tb, function () {
+      var tr = document.createElement("tr"); tr.dataset.key = k; tr.className = "sn-lc-gen";
+      /* LIV-021: the expected shape of the row it becomes (the import knows the title, BPM and key it is analysing) */
+      tr.innerHTML = '<td class="num"><span class="sn-lc-shape" aria-hidden="true">5</span></td><td><span class="sn-lc-shape" aria-hidden="true">' + NEXT[0] + '</span></td><td class="num"><span class="sn-lc-shape" aria-hidden="true">' + NEXT[1] + '</span></td><td><span class="sn-lc-shape" aria-hidden="true">' + NEXT[2] + '</span></td>';
+      tb.appendChild(tr);
+    }, { key: k, label: "imported track (analysing BPM and key)" });
+    setTimeout(function () {
+      var tr = tb.querySelector('[data-key="' + k + '"]'); if (!tr) return;
+      L.filled(tr, function () { tr.innerHTML = '<td class="num"></td><td>' + NEXT[0] + '</td><td class="num">' + NEXT[1] + '</td><td>' + NEXT[2] + '</td>'; renumber(); }, { label: NEXT[0] });
+    }, 2500);
+  });
+  $("lc-del").addEventListener("click", function () { var r = rows(); if (r.length > 1) L.remove(tb, r[1].dataset.key, { on: "Laptop", at: now(), label: r[1].cells[1].textContent }); });
+  $("lc-reset").addEventListener("click", reset);
+})();
+</script>
+</body>
+</html>

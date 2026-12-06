@@ -1,0 +1,25 @@
+/* RowActions (1.12.0 from LedgerSchedule v5.10 RAC): six or fewer = equal-button group; seven or more = primary + kebab.
+   Page-level OverflowMenu keeps the ellipsis icon (preserved SongNodes rule); a row kebab uses the vertical three-dot. */
+.sn-ract-zone { display: flex; align-items: flex-start; justify-content: flex-end; gap: var(--space-2); flex: none; }
+.sn-ract { display: inline-grid; gap: var(--space-2); align-items: stretch; }
+.sn-ract--col { grid-template-columns: minmax(0, 1fr); }
+.sn-ract--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sn-ract > .sn-btn { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-ract-menu { position: relative; flex: none; }
+.sn-ract-kebab[aria-expanded="true"] { background: var(--accent-wash, var(--hover-bg)); border-color: var(--accent, var(--line-strong)); }
+.sn-ract-panel { min-width: var(--menu-min, 12rem); max-width: calc(100vw - 32px); }
+@media print { .sn-ract-zone { display: none !important; } }
+
+/* TaskNotice (1.12.0 from LedgerSchedule v5.12 TSK): a data finding as a shared task. SongNodes warnings stay InlineMessages;
+   a TaskNotice is used when the finding needs Done / Defer / Dismiss-until-fact-changes kept in a shared store. */
+.sn-banner.task, .sn-inline.task { flex-wrap: wrap; align-items: flex-start; }
+.sn-task-acts { display: flex; gap: var(--space-1); flex: none; align-items: center; margin-left: auto; }
+.sn-task-defer { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; flex: 1 0 100%; justify-content: flex-end; }
+.sn-task-defer[hidden] { display: none; }
+.sn-task-days { width: 5rem; height: var(--control-h-sm, 2rem); box-sizing: border-box; font: inherit; font-variant-numeric: tabular-nums; text-align: right; padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); }
+.sn-task-msg { flex: 1 0 100%; margin: 0; text-align: right; font-size: 0.8125rem; color: var(--status-crit, var(--fg)); }
+.sn-task-msg:empty { display: none; }
+.sn-btn.tasked { background: transparent; border-color: transparent; color: var(--fg-2); }
+.sn-btn.tasked.done { color: var(--status-ok, var(--fg)); }
+.sn-btn.tasked.deferred { color: var(--status-info, var(--fg)); }
+@media print { .sn-banner.task, .sn-inline.task, .sn-task-row, .sn-btn.tasked { display: none !important; } }

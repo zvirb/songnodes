@@ -1,0 +1,6 @@
+{"vars": {"info":"status-info","warn-ink":"status-warn","info-ink":"status-info","ink":"fg","ink-2":"fg-2","ink-3":"fg-3","surface":"surface-1","surface-2":"surface-2","border":"line","border-2":"line-strong","raised":"surface-3",
+ "underline-h":"live-mark-w","dash":"dash","space-sm":"space-2","space-xs":"space-1","layer-raised":"z-sticky","badge-h":"control-sm","radius-pill":"radius-pill","font-sans":"font-body","strip-h":"live-bar-h","crit-ink":"status-bad"},
+ "pass": ["live-","sn-","ease-"],
+ "literal": {"--lc-c":"--sn-lc-c","--lc-phase":"--sn-lc-phase","var(--border-w)":"1px","calc(var(--fs-caption)*var(--fs,1))":"0.75rem","calc(var(--fs-table)*var(--fs,1))":"0.8125rem",
+  "transition:outline-color .4s ease-out":"transition:outline-color var(--live-glide-max) var(--ease-exit)","transition:box-shadow .4s ease-out":"transition:box-shadow var(--live-glide-max) var(--ease-exit)","transition:opacity .4s ease-out":"transition:opacity var(--live-glide-max) var(--ease-exit)",
+  ".btn{":".sn-btn{","!important":""}}

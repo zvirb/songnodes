@@ -195,7 +195,7 @@ var K = (function () {
       var v = rect._v;
       if (typeof v === "number" && ch >= 14) {
         count.textContent = v; count.setAttribute("x", x + w / 2); count.setAttribute("y", y + h / 2 + 3.5);
-        count.style.fill = step(v) >= 5 ? "var(--on-brand)" : "var(--fg)";
+        count.setAttribute("data-step", step(v));
         count.setAttribute("visibility", "visible");
       } else count.setAttribute("visibility", "hidden");
       read.innerHTML = cfg.readout(rect._rc[0], rect._rc[1], v);

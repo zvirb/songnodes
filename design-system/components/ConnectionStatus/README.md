@@ -1,14 +1,9 @@
 # ConnectionStatus
-Shows whether live updates (the WebSocket) are flowing: Live, Reconnecting (with the attempt), Offline (with the age of the data on screen), or a named source unreachable.
 
-## When to use
-- Compact form at the right of the app header whenever a page shows live data (graph, Play mode, pipeline monitoring).
-- Banner form below the header when people need to know their view is frozen or a source is down.
-- Don't use for scheduled data age (FreshnessStamp) or service sign-ins (ServiceStatus).
+Shows whether live updates are flowing, reconnecting, offline or partly unreachable.
 
-## Anatomy and markup
-Compact: `sn-connection-status[data-state]` with a glyph (● live, ↻ reconnecting, ✕ offline, ▲ partial), words, optional `__sub`.
-Banner: `sn-connection-status-banner[data-state]` → `__msg` (bold state + what it means) + one action (Retry now, or a link to Pipeline).
+## Markup
+
 ```html
 <span class="sn-connection-status" data-state="reconnecting" role="status">Reconnecting <span class="sn-connection-status__sub">attempt 2</span></span>
 <div class="sn-connection-status-banner" data-state="offline" role="status">
@@ -17,25 +12,47 @@ Banner: `sn-connection-status-banner[data-state]` → `__msg` (bold state + what
 </div>
 ```
 
+## Anatomy
+
+- **FBK-108** The `ConnectionStatus` banner shall be `.sn-connection-status-banner[data-state]` with a `__msg` (bold state plus what it means) and exactly one action (Retry now or a link to Pipeline).
+- **FBK-225** The compact ConnectionStatus shall be .sn-connection-status[data-state] with the state glyph (● live, ↻ reconnecting, ✕ offline, ▲ partial), words and an optional __sub.
+
 ## States
-| state | glyph / colour | compact words | banner |
+
+| `data-state` | Glyph / colour | Compact words | Banner |
 |---|---|---|---|
 | live | ● ok | Live | none |
 | reconnecting | ↻ warn | Reconnecting · attempt 2 | after 2 failed attempts: attempt N of 5, next try in 8 s |
-| offline | ✕ bad | Offline · data from 21:30 | what is shown, that edits are kept, Retry now |
+| offline | ✕ bad | Offline · data from 21:30 | what is shown, edits kept, Retry now |
 | partial | ▲ warn | 1001tracklists unreachable | what paused, what carries on, Open Pipeline |
 
-## Changes waiting (1.14.0)
-While this device holds changes that are waiting or not saved, the compact form holds one more child: the Outbox count, a quiet small button (`sn-outbox__count`) reading "3 changes waiting" or "3 waiting, 1 not saved"; it opens the Outbox. `SongNodes.resp.outbox.init({ mount })` adds and removes it; do not write it by hand. With the count present the status may wrap onto two lines. The offline banner's "Changes you make are kept on this device and sent when the connection is back" is the Outbox's promise.
+- **FBK-109** The reconnecting banner shall appear only after 2 failed attempts and say "attempt N of 5, next try in N s".
+- **FBK-110** The offline banner shall say what data is shown, that edits are kept, and offer Retry now.
+- **FBK-111** The partial banner shall say what paused and what carries on, and offer Open Pipeline.
+- **PLT-030** ConnectionStatus shall show ✕ Offline with the time of the data on screen ("Offline · data from 21:30") when the device is offline.
+- **PLT-031** ConnectionStatus shall show ↻ Reconnecting with the attempt number ("Reconnecting · attempt 2") while retrying with backoff.
+
+## Changes waiting
+
+- **OBX-028** With the Outbox count present, the compact `ConnectionStatus` shall be allowed to wrap onto two lines without overflow.
 
 ## Accessibility
-`role="status"` (polite). Announce each state change once, not every retry; update the attempt count without re-announcing. The ↻ glyph is static; no spinning.
+
+- **A11Y-157** `ConnectionStatus` shall use `role="status"` and announce each state change once, updating the attempt count without re-announcing.
 
 ## Responsive
-The compact form drops `__sub` below 480px (keep it in `title`). The banner wraps, with its action under the text on phones.
 
-## In SongNodes
-Replaces the connection text in `LiveDataLoader.tsx` and the WebSocket status in `PerformanceMonitor.tsx`; used by the planned monitoring dashboard.
+- **RSP-044** Below 480px the compact `ConnectionStatus` shall drop `__sub` and keep its text in `title`.
+- **RSP-045** On phones the `ConnectionStatus` banner shall wrap with its action under the text.
 
-## Where the state comes from (1.18.0)
-The state is read from the app's own requests (FBK-091). Browser offline → `offline`. Latest REST or graph API request failed (network error or 5xx) and none has succeeded since → `partial`, "SongNodes API unreachable". Otherwise empty. `navigator.onLine` alone never shows a healthy state.
+## Where the state comes from
+
+- **FBK-091** The `ConnectionStatus` state shall come from the app's own requests: Offline when the browser reports no network, and partial ("SongNodes API unreachable", warn) while the latest request to the REST or graph API failed with a network error or a 5xx answer and none has succeeded since; the browser reporting a network shall never by itself be shown as a healthy state.
+
+## Usage
+
+- **FBK-105** The compact `ConnectionStatus` shall sit at the right of the `AppHeader` on every page that shows live data.
+- **FBK-106** The `ConnectionStatus` banner form shall sit below the header when the view is frozen or a source is down.
+- **FBK-107** `ConnectionStatus` shall not be used for scheduled data age or service sign-ins. *Review: Reviewer checks data age uses FreshnessStamp and sign-ins use ServiceStatus.*
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

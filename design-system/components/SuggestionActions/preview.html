@@ -1,0 +1,87 @@
+<!-- @dsCard group="Actions" height=620 subtitle="Up to four icon actions on a next-track suggestion: add to set, preview, open in graph, dismiss; ready, playing, queued, not available and done; each with its words in a tooltip" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SuggestionActions — preview</title>
+<style>
+  .pv-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-3); }
+  .pv-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .pv-state p { margin: 0; font-size: 0.8125rem; color: var(--fg-2); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-preview__label" id="pv-h" tabindex="-1">Next track after slot 5, Overmono – So U Kno (136 BPM, 9A, energy 8)</div>
+  <ul class="sn-sugrow-list" id="pv-list" aria-labelledby="pv-h"></ul>
+  <div class="sn-preview__label">States, each with its tip shown</div>
+  <div class="pv-states" id="pv-states"></div>
+  <div class="sn-toast__region" id="pv-toasts" aria-live="polite"></div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes;
+  var rows = [
+    { id: "s1", a: "Sammy Virji", t: "If U Need It", mix: "Original mix", dur: 223, b: 134, k: "9A", fit: ["perfect", "Perfect"], state: {} },
+    { id: "s2", a: "Interplanetary Criminal", t: "Slow Burner", mix: "Original mix", dur: 341, b: 132, k: "10A", fit: ["compatible", "Compatible"], state: { add: "queued" } },
+    { id: "s3", a: "Fred again..", t: "Delilah (pull me out of this)", mix: "Original mix", dur: 260, b: 135, k: "9B", fit: ["perfect", "Perfect"], state: { preview: "unavailable" } },
+    { id: "s4", a: "Bicep", t: "Glue", mix: "Original mix", dur: 269, b: 130, k: "8A", fit: ["possible", "Possible"], state: { add: "done" } }
+  ];
+  function acts(r) {
+    var name = r.a + " – " + r.t, st = r.state;
+    var add = st.add === "done" ? { label: name + " is in slot 6", tip: "Added to slot 6 at 21:14. Take it out in the running order.", state: "done" }
+      : st.add === "queued" ? { label: "Add " + name + " to the set, waiting to send", tip: "Waiting: offline. It is added to slot 6 as soon as the connection is back, and is never dropped.", state: "queued" }
+      : { label: "Add " + name + " to the set", tip: "Add to slot 6 of Peak time Friday, after Overmono – So U Kno." };
+    add.id = r.id + "-add"; add.icon = "plus"; add.act = "add";
+    var pv = st.preview === "unavailable" ? { label: "Preview " + name, tip: "Not available: neither TIDAL nor Spotify has a preview clip of this track.", state: "unavailable", icon: "play" }
+      : { label: (r.playing ? "Pause" : "Play") + " preview of " + name, tip: r.playing ? "Pause the preview." : "Play the 30 second preview clip.", icon: r.playing ? "pause" : "play", pressed: !!r.playing };
+    pv.id = r.id + "-pv"; pv.act = "preview";
+    return S.suggestionActions([add, pv,
+      { id: r.id + "-graph", label: "Open " + name + " in the graph (opens in a new tab)", tip: "Open in the graph, centred on this track, in a new tab.", go: "graph", href: "#graph-" + r.id },
+      { id: r.id + "-x", label: "Dismiss " + name, tip: "Hide this suggestion for slot 6. Undo brings it back.", icon: "x", act: "dismiss" }
+    ], { label: "Actions for " + name });
+  }
+  function row(r) {
+    var name = r.a + " – " + r.t;
+    return '<li class="sn-sugrow"' + (r.state.add === "done" ? ' data-state="done"' : "") + ' data-id="' + r.id + '"><span class="sn-sugrow__track"><div class="sn-track-cell"><span class="sn-track-cell__title"><span class="sn-track-cell__name" title="' + S.esc(name) + '"><span class="sn-track-cell__artist">' + S.esc(r.a) + " –</span> " + S.esc(r.t) + "</span></span>" +
+      '<span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + r.mix + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span class="sn-track-cell__dur">' + S.format.duration(r.dur) + "</span></span></div></span>" +
+      '<span class="sn-sugrow__data"><span class="sn-bpm"><b>' + r.b + "</b></span>" + S.html.key(r.k) + '<span class="sn-pill sn-compatibility-badge" data-compat="' + r.fit[0] + '">' + r.fit[1] + "</span></span>" + acts(r) + "</li>";
+  }
+  var list = document.getElementById("pv-list"), toasts = document.getElementById("pv-toasts");
+  function draw() { list.innerHTML = rows.map(row).join(""); }
+  function toast(text, undo) {
+    toasts.innerHTML = '<div class="sn-toast" role="status"><span class="sn-toast__text">' + S.esc(text) + '</span><button type="button" class="sn-btn sn-btn--sm sn-btn--quiet sn-toast__action" id="pv-undo">' + S.icon("undo-2") + "Undo</button></div>";
+    document.getElementById("pv-undo").addEventListener("click", function () { toasts.innerHTML = ""; undo(); });
+  }
+  function focusAct(id, act) { var b = list.querySelector('[data-id="' + id + '"] [data-act="' + act + '"]'); if (b) b.focus(); }
+  draw();
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest(".sn-sugact__btn"); if (!b) return;
+    if (b.tagName === "A") { e.preventDefault(); return; }
+    var li = b.closest(".sn-sugrow"), id = li.getAttribute("data-id"), act = b.getAttribute("data-act"), i, r;
+    for (i = 0; i < rows.length; i++) if (rows[i].id === id) { r = rows[i]; break; }
+    var name = r.a + " – " + r.t;
+    if (act === "add") { r.state.add = "done"; draw(); focusAct(id, "add"); toast("Added " + name + " to slot 6", function () { delete r.state.add; draw(); focusAct(id, "add"); }); }
+    if (act === "preview") { var on = !r.playing; rows.forEach(function (x) { x.playing = false; }); r.playing = on; draw(); focusAct(id, "preview"); }
+    if (act === "dismiss") {
+      var at = i; rows.splice(at, 1); draw();
+      var next = rows[at] || rows[at - 1]; if (next) focusAct(next.id, "add"); else document.getElementById("pv-h").focus();
+      toast("Suggestion hidden: " + name, function () { rows.splice(at, 0, r); draw(); focusAct(id, "dismiss"); });
+    }
+  });
+
+  function shown(label, o) {
+    /* Documentation only: the tip drawn in the flow, under its button. */
+    var h = S.suggestionActions([o]).replace(" hidden>", ">").replace('class="sn-tooltip sn-sugact__tip"', 'class="sn-tooltip sn-sugact__tip sn-sugact__tip--static"')
+      .replace('class="sn-sugact__item"', 'class="sn-sugact__item" style="flex-direction:column;align-items:flex-start;gap:var(--space-1)"');
+    return '<div class="pv-state"><p>' + label + "</p>" + h + "</div>";
+  }
+  document.getElementById("pv-states").innerHTML =
+    shown("Ready", { id: "d1", label: "Add Sammy Virji – If U Need It to the set", tip: "Add to slot 6 of Peak time Friday, after Overmono – So U Kno.", icon: "plus" }) +
+    shown("Playing (a toggle)", { id: "d2", label: "Pause preview of Sammy Virji – If U Need It", tip: "Pause the preview.", icon: "pause", pressed: true }) +
+    shown("Queued", { id: "d3", label: "Add Interplanetary Criminal – Slow Burner to the set, waiting to send", tip: "Waiting: offline. It is added to slot 6 as soon as the connection is back, and is never dropped.", icon: "plus", state: "queued" }) +
+    shown("Not available", { id: "d4", label: "Preview Fred again.. – Delilah (pull me out of this)", tip: "Not available: neither TIDAL nor Spotify has a preview clip of this track.", icon: "play", state: "unavailable" }) +
+    shown("Done", { id: "d5", label: "Bicep – Glue is in slot 6", tip: "Added to slot 6 at 21:14. Take it out in the running order.", icon: "plus", state: "done" });
+  S.suggestionTips();
+})();
+</script>
+</body>
+</html>

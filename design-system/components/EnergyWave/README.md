@@ -1,14 +1,12 @@
 # EnergyWave
 
-The set's energy wave: one bar per running-order slot coloured by its energy (1–10), the chosen shape's target wave dashed over it, the Building tier shaded, the now slot marked and every rule-breaking transition flagged above its bar.
+EnergyWave charts a set's energy per running-order slot against the target wave.
 
-**Use** in Set builder above the running order, in Pathfinder for energy-curve presets, and in a saved-set summary (compact). **Don't** use for energy of a single track over time; that is the energy curve in WaveformStrip.
+## Markup
 
-## Anatomy
-Built on ChartFrame (`sn-chart-frame sn-energy-wave` inside an `sn-card`), with a legend row because it carries five encodings.
 ```html
 <figure class="sn-chart-frame sn-energy-wave" aria-labelledby="t">
-  <div class="sn-chart-frame__head">…title "Set builder: Peak time Friday", subtitle "Energy per slot, 1–10 · 14 tracks · 92 min"…</div>
+  <div class="sn-chart-frame__head">…title, subtitle "Energy per slot, 1–10 · 14 tracks · 92 min"…</div>
   <ul class="sn-chart-frame__legend">Energy per slot · Target wave · Building 5–7 · ✕ Too steep · ○ Drop 2–3 at once instead</ul>
   <div class="sn-chart-frame__plot"><svg tabindex="0" role="group" aria-roledescription="energy wave chart">…</svg></div>
   <div class="sn-energy-wave__summary">sn-pill[data-compat] per problem</div>
@@ -16,33 +14,70 @@ Built on ChartFrame (`sn-chart-frame sn-energy-wave` inside an `sn-card`), with 
 ```
 
 ## Spec
-| Part | Spec |
-|---|---|
-| y | 0–10, ticks 0 2 4 6 8 10 in `chart-axis` data font 11px; tier words "Low", "Building", "High" in the right margin (`fg-3` 11px) |
-| Building band | rect from 4.5 to 7.5, fill `chart-grid` (`sn-energy-wave__band`); no other gridlines |
-| Bars | `var(--energy-N)` fill, width ≤ 28px, 22% band gap, 4px rounded top, square base. No number on the bar |
-| x | slot number centred under each bar (data font 11px); the now slot's number in `fg` 700 with a 3px amber `--now` underline |
-| Target wave | polyline through slot centres, 1.5px `chart-ref`, dash `5 4` |
-| Now | 2px amber `--now` line from the plot top to just above the bar, "Now" tag (ChartFrame now tag). Amber is the now token only; a selected slot uses `brand`, and an energy-10 bar is told apart from now by the line and tag |
-| Problems | glyph 13px 700 centred 6px above the arriving bar: `✕` in `compat-clash` (energy +2 or more), `○` in `compat-possible` (second −1 in a row); from `SongNodes.energyStep()` |
-| Preview | rebuild proposal: region from the first re-planned slot hatched (`--sim`, 45°, 40%), bars at 55% fill opacity with hatch over them, "Preview" label top right; primary "Use this order" + quiet "Discard" in the header |
+
+- **DATA-147** EnergyWave shall draw bars per slot in energy-* with the set shape's target wave dashed in chart-ref behind the slot bars.
+- **DATA-149** EnergyWave shall mark the current slot with an amber --now line and a "Now" tag while the selected slot stays brand.
+- **MUS-016** EnergyWave shall shade only the Building tier band, from 4.5 to 7.5, in chart-grid, marking the tier boundaries, and shall draw no other gridlines.
 
 ## States
-Hover or focus a bar: `fg` 1.5px outline and tooltip "Slot 5 · Overmono – So U Kno" with energy (rect key, tier), target (dashed key) and the transition verdict. Empty set: ChartFrame empty state "No tracks in this set yet · Build set or add tracks from the library." Loading during Build set: ChartFrame skeleton.
+
+- **DATA-223** Hovering or focusing an EnergyWave bar shall show a 1.5px `fg` outline and a tooltip with slot, track, energy and tier, target and the transition verdict.
+- **FBK-099** An empty set's EnergyWave shall show the ChartFrame empty state "No tracks in this set yet · Build set or add tracks from the library."
+- **MOT-007** EnergyWave bars shall not animate on load or on rebuild: a rebuild swaps the bars at once, and the target line stays still.
+- **SKL-024** While Build set runs, EnergyWave shall show the ChartFrame skeleton.
 
 ## Content
-Energy as a bare number ("8"), tier words from `TIER_LABEL`. Verdict text from `energyStep()` labels ("energy +2: too steep, step up one at a time"). Shape names as in the set builder ("Peak time, three waves").
+
+- **DATA-224** EnergyWave shall show energy as a bare number, tier words from `TIER_LABEL` and verdict text from `energyStep()` labels.
 
 ## Accessibility
-One tab stop; Left/Right move slot by slot, Home/End jump; each move is announced ("Slot 5 · Overmono – So U Kno. Energy 8, target 7. energy +2: too steep…"). `<desc>` summarises the shape and names the problem slots. "View as table" lists slot, track, `sn-energy` meter, target and transition pill; the now row gets `tr[data-now]`. Problems carry a glyph and words, not colour alone.
+
+- **A11Y-122** EnergyWave shall be one tab stop where Left and Right move slot by slot, Home and End jump, and each move is announced with slot, track, energy, target and verdict.
+- **A11Y-123** The EnergyWave `<desc>` shall summarise the shape and name the problem slots.
+- **A11Y-124** EnergyWave "View as table" shall list slot, track, `sn-energy` meter, target and transition pill, with `tr[data-now]` on the now row.
 
 ## Responsive
-Redraws at container width. At 400px 14 slots still fit (≈20px per slot); above 24 slots on a phone, label every 2nd slot and keep bars ≥ 6px. Header actions wrap below the title. Compact variant (`h ≈ 9rem`) for saved-set cards.
 
-## Do / don't
-- Do keep tier gaps meaningful: band = Building only.
-- Don't colour the target line or flags by energy; they must read on any bar.
-- Don't animate bars on load; a rebuild swaps instantly.
+- **DATA-225** Saved-set cards shall use the compact EnergyWave about 9rem high.
+- **LAY-112** At 400px EnergyWave shall fit 14 slots; above 24 slots on a phone it shall label every 2nd slot and keep bars at least 6px wide.
 
-## In SongNodes / the music library
-Replaces the Naarm Set Builder's energy chart (bars + dashed target wave) and the energy curve presets drawing in `PathBuilder.tsx`; adds the problem flags the transition strip already computes.
+## Spec values
+
+| Part | Value |
+|---|---|
+| y | 0–10, ticks 0 2 4 6 8 10, `chart-axis` data 11px; tier words `fg-3` 11px in right margin |
+| Building band | 4.5–7.5, `chart-grid` (`sn-energy-wave__band`) |
+| Bars | `var(--energy-N)`, ≤ 28px, 22% gap, 4px top radius |
+| x | slot number data 11px; now slot `fg` 700 with 3px `--now` underline |
+| Target wave | 1.5px `chart-ref`, dash `5 4` |
+| Problems | 13px 700 glyph 6px above bar: `✕` `compat-clash`, `○` `compat-possible` |
+| Preview | hatch `--sim` 45° 40%; bars 55% fill opacity |
+| Compact | height ≈ 9rem |
+
+## Do and don't
+
+- **COL-130** The EnergyWave target line and flags shall not be coloured by energy.
+
+## When to use
+
+- **DATA-216** EnergyWave shall not be used for the energy of a single track over time. *Review: Reviewer checks single-track energy curves use WaveformStrip.*
+
+## Axes
+
+- **DATA-217** The EnergyWave y axis shall run 0–10 with ticks 0, 2, 4, 6, 8, 10 in `chart-axis` data font 11px, and tier words Low, Building, High in the right margin in `fg-3` 11px.
+- **DATA-219** The EnergyWave x axis shall centre the slot number under each bar in data font 11px; the now slot's number shall be `fg` 700 with a 3px `--now` underline.
+
+## Bars
+
+- **DATA-218** EnergyWave bars shall be filled `var(--energy-N)`, at most 28px wide, with a 22% band gap, 4px rounded top and square base, and no number on the bar.
+
+## Problems
+
+- **DATA-220** EnergyWave shall flag each problem transition with a 13px 700 glyph centred 6px above the arriving bar: `✕` in `compat-clash` for energy +2 or more, `○` in `compat-possible` for a second −1 in a row, from `SongNodes.energyStep()`.
+- **DATA-221** EnergyWave shall list one `sn-pill[data-compat]` per problem in `sn-energy-wave__summary`.
+
+## Preview
+
+- **DATA-222** A rebuild proposal shall hatch the region from the first re-planned slot (`--sim`, 45°, 40%), draw its bars at 55% fill opacity with hatch, label it "Preview" top right, and offer primary "Use this order" and quiet "Discard" in the header.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

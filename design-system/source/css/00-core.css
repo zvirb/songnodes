@@ -215,3 +215,4 @@ html[data-motion="reduce"] .sn-skel { animation: none !important; }
 .sn-preview { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); background: var(--bg); color: var(--fg); min-height: 100%; }
 .sn-preview__row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .sn-preview__label { font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }

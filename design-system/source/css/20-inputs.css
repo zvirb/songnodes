@@ -56,7 +56,7 @@
 .sn-filter-chip-preset__remove .sn-icon { width: 14px; height: 14px; }
 .sn-filter-chip-preset__remove:hover { background: var(--hover-bg); color: var(--fg); }
 .sn-filter-chip-preset > .sn-filter-chip[aria-pressed="true"] + .sn-filter-chip-preset__remove { border-color: var(--fg); }
-@media (pointer: coarse) { .sn-filter-chip-preset__remove { width: 36px; min-height: 36px; } }
+@media (pointer: coarse) { .sn-filter-chip-preset__remove { width: var(--touch-min); min-height: var(--touch-min); } }
 .sn-filter-chip[data-empty]:not([aria-pressed="true"]) { color: var(--fg-3); }
 .sn-filter-chip--emph:not([aria-pressed="true"]) { background: var(--brand-soft); border-color: var(--brand); color: var(--fg); }
 

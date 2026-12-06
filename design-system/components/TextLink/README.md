@@ -1,49 +1,57 @@
 # TextLink
 
-A link takes the colour of the module it opens, is always underlined (1px, offset 3px) and set in weight 600, so colour tells you where you will land and the underline tells you it is a link.
+A link coloured by the module it opens, always underlined, weight 600.
 
-## When to use / not use
-Use for navigation: to another module, a detail page, an external source (1001tracklists, MixesDB, Spotify) or a file, named by its file name (never its path; 01-writing). Don't use a link to run an action (use Button), and don't style plain text as a link.
+## Markup
 
-## Anatomy & markup
 ```html
 <a class="sn-link sn-m-sources" href="/sources/pbs">PBS Soul Time</a>
 <a class="sn-link sn-link--ext" href="https://…" target="_blank" rel="noopener">Open on 1001tracklists<span class="sn-sr">, opens in a new tab</span></a>
-```
-- `sn-link` + `sn-m-<module>`: destination colour (`--m`). Without a module class it uses `link` (lavender: `brand-strong` on dark, decided, so it holds 4.5:1 on `surface-1` and `surface-2`; `brand` on light and booth), or the nearest `sn-m-*` scope it sits in.
-- `sn-link--ext`: appends " ↗" for links that leave SongNodes. Add the hidden ", opens in a new tab" text when you use `target="_blank"`.
-- `aria-current="page"`: dotted underline for "you are here".
-- `sn-link--src` (1.6.0, from BeanAlliance v4.19 and v4.20): a **source link**, the last words of a warning, to the page and place where its cause is changed. To another module it opens in a new tab and is led by that module's **go icon** (its icon at 84% with a half-size `external-link` badge, in the module colour); to a place on this page it is a plain same-page link with no icon. Build it with `SongNodes.sourceLink({ text, href, module })`:
-
-```html
 <a class="sn-link sn-link--src sn-m-harmony" href="/harmony?missing=key" target="_blank" rel="noopener"><span class="sn-go sn-m-harmony" aria-hidden="true">…</span>Add keys in Key &amp; mood<span class="sn-sr"> (opens in a new tab)</span></a>
 ```
 
+## Anatomy
+
+- **A11Y-186** `sn-link--ext` shall append " ↗", and with `target="_blank"` the link shall carry hidden text ", opens in a new tab".
+- **COL-141** The `link` token shall be `brand-strong` on dark and `brand` on light and booth.
+- **INP-005** A text link (TextLink, .sn-link) shall carry the module class of the module it leads to (.sn-link.sn-m-<key>) and be underlined at all times; without a module class it shall take the nearest sn-m-* scope's colour, or the link token outside any scope; a link drawn as a button (a.sn-btn) is not a text link and has no underline.
+- **INP-246** `TextLink` shall be underlined 1px with a 3px offset and set in weight 600.
+
 ## Variants
+
 | Class | Use |
 |---|---|
-| `sn-text-link--on-tonal` | Any link inside a `sn-card--tonal`. Text takes the destination `--m-ink` (always passes on a tonal fill); the 2px underline keeps the destination hue. |
-| `sn-text-link--path` | File names and IDs: `font-data`, breaks anywhere. Never a file or folder path (01-writing, 1.4.0); the class keeps its name. |
-| `sn-text-link--break` | Long URLs in prose: `overflow-wrap: anywhere`, never horizontal scroll. |
-| `sn-text-link-list` | A vertical list of related links. |
-| `sn-link--src` | A warning's source link (`Banner`, `InlineMessage`, a stale `FreshnessStamp`, a data-caused `ErrorState`). Not for ordinary navigation: a link in prose to another module opens in the same tab and has no go icon. |
+| `sn-link` + `sn-m-<module>` | destination colour (`--m`) |
+| `sn-link` alone | `link` token or nearest `sn-m-*` scope |
+| `sn-link--ext` | leaves SongNodes; appends " ↗" |
+| `sn-link--src` | a warning's source link; build with `SongNodes.sourceLink({ text, href, module })` |
+| `sn-text-link--on-tonal` | inside `sn-card--tonal`: text `--m-ink`, 2px underline in destination hue |
+| `sn-text-link--path` | file names and IDs: `font-data`, breaks anywhere |
+| `sn-text-link--break` | long URLs in prose: `overflow-wrap: anywhere` |
+| `sn-text-link-list` | vertical list of related links |
 
-## States
-Hover thickens the underline to 2px at full colour. Focus shows the `focus` ring. Visited links are not styled differently (decided): no `:visited` rule, because the colour encodes the destination module, not history.
+- **COL-142** Any link inside `sn-card--tonal` shall use `sn-text-link--on-tonal`: text in the destination `--m-ink` with a 2px underline in the destination hue.
+- **INP-247** `sn-text-link--path` shall be used for file names and IDs in `font-data`, breaking anywhere, and `sn-text-link--break` for long URLs in prose, with `overflow-wrap: anywhere`.
 
-## Content rules
-Link text names the destination: "Open running order", "PBS Soul Time", "Get an API key". Never "click here" or a bare URL when a name exists; when you must show a URL, drop the protocol ("mixesdb.com/w/…"). Sentence case.
+## Content
+
+- **WRT-133** Link text shall name the destination and never be "click here" or a bare URL when a name exists; a shown URL shall drop the protocol.
 
 ## Accessibility
-Destination colour is never the only cue: the underline is always present and the text names the place. Module hues pass 4.5:1 on `bg`, `surface-1` and every `status-*-bg`; on tonal cards use `--on-tonal`. External links and source links announce that they open a new tab; the go icon is `aria-hidden`.
+
+- **A11Y-187** External links and source links shall announce that they open a new tab, and the go icon shall be `aria-hidden`.
 
 ## Responsive
-Inline in prose at every width. Long file names and URLs wrap rather than overflow; on phones keep links at least 24px tall when they stand alone (WCAG 2.2 target size), for example in a `sn-text-link-list` with `gap: space-2`.
 
-## Do / don't
-- Do colour by destination, not by the page you are on.
-- Don't remove the underline, even in navigation-dense tables.
-- Don't use status colours for links.
+- **A11Y-188** On phones a standalone link shall be at least 24px tall, e.g. in a `sn-text-link-list` with `gap: space-2`.
 
-## In SongNodes / in the music library
-Track and artist names in the library table linking to Graph, source names linking to Sources, the external "Open on …" links in the track details modal, file names in the Pipeline audio-analysis view. In the Naarm Set Builder: the TIDAL/Deezer/Beatport links column and the "Heard on" show names.
+## Do and don't
+
+- **COL-143** Links shall be coloured by destination, not by the current page, and shall never use status colours.
+
+## Source link
+
+- **NAV-172** A source link (`sn-link--src`) shall be built with `SongNodes.sourceLink({ text, href, module })`.
+- **NAV-173** `sn-link--src` shall be used only for a warning's source link (`Banner`, `InlineMessage`, a stale `FreshnessStamp`, a data-caused `ErrorState`); a prose link to another module shall open in the same tab with no go icon.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

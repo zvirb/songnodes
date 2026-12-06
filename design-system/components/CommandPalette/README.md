@@ -1,13 +1,9 @@
 # CommandPalette
 
-Quick search across tracks, artists, sets, pages and actions, opened with Ctrl/⌘ K or / from anywhere, showing key, BPM and energy in track rows.
+Quick search across tracks, artists, sets, pages and actions, opened from anywhere.
 
-## When to use
-- Jumping to anything by name, key (8A) or BPM (124), and running common actions without hunting for them.
-- Not as the library's filter (use the filter rail), not for long result lists (open Library with the query instead).
+## Anatomy
 
-## Anatomy and markup
-Modal dialog → combobox input → grouped listbox → footer key hints.
 ```html
 <div class="sn-command-palette__scrim">
   <div class="sn-command-palette" role="dialog" aria-modal="true" aria-label="Quick search">
@@ -22,34 +18,47 @@ Modal dialog → combobox input → grouped listbox → footer key hints.
     <div class="sn-command-palette__foot">↑↓ move · Enter open · Esc clear, then close</div>
   </div></div>
 ```
-Group order is fixed: Tracks, Artists, Sets, Pages, Actions. Icons take the destination module colour.
+
+- **INP-472** `CommandPalette` shall be a modal dialog (`role="dialog"`, `aria-modal="true"`) holding a combobox input, a grouped listbox and a footer of key hints.
+- **NAV-154** `CommandPalette` result groups shall appear in the fixed order Tracks, Artists, Sets, Pages, Actions.
+- **NAV-155** `CommandPalette` option icons shall take the destination module colour.
+
+## Anatomy and markup
+
+- **NAV-108** CommandPalette shall list every navigation target and every page-level action by name.
 
 ## States
-- **Before typing**: recent tracks, artists and sets, then a few pages and actions; headings say "Recent tracks".
-- **Results**: matches underlined in `brand` (`mark`), first result active. Track rows show key dot + code, BPM, energy bar.
-- **No match**: icon, "No tracks, artists, sets or pages match “Bicep Atlas remix”.", then what to try next.
-- Active row: `brand-soft` fill and a 3px `brand` inner edge.
 
-## Content rules
-Placeholder lists what can be found. A query that is a Camelot code filters by key; a 2–3 digit number filters by BPM ±1. Actions are verbs: "Build set", "Import tracklist".
-"Copy diagnostics" is always among the actions (Diagnostics, DIA-027): `copy` icon, Pipeline colour; Enter copies, closes the palette and shows the Toast "Diagnostics copied".
+- **FBK-104** With no match, `CommandPalette` shall show an icon, "No tracks, artists, sets or pages match “<query>”." and what to try next.
+- **NAV-156** Before typing, `CommandPalette` shall list recent tracks, artists and sets, then a few pages and actions, with headings such as "Recent tracks".
+- **NAV-157** `CommandPalette` shall underline matched text in `brand` with `mark`, and the first result shall be active.
+- **NAV-158** `CommandPalette` track rows shall show the key dot and code, BPM and energy bar.
+- **NAV-159** The active `CommandPalette` option (`aria-selected="true"`) shall have a `brand-soft` fill and a 3px `brand` inset left edge.
 
-## Accessibility (WAI-ARIA combobox with listbox popup)
-- Focus stays in the input; ↑/↓ move `aria-activedescendant` (wrapping), Enter opens the active result.
-- Esc clears the query, a second Esc closes and returns focus to where it was. Tab is kept inside the dialog.
-- Result counts are announced politely ("6 results", "No results").
-- / opens only when focus is not in a text field.
+## Content
+
+- **NAV-160** The `CommandPalette` placeholder shall list what can be found.
+- **NAV-161** A `CommandPalette` query that is a Camelot code shall filter by key, and a 2–3 digit number shall filter by BPM ±1.
+
+## Accessibility
+
+- **A11Y-153** Focus shall stay in the `CommandPalette` input; Up and Down shall move `aria-activedescendant` with wrapping and Enter shall open the active result.
+- **A11Y-154** In `CommandPalette` the first Esc shall clear the query and a second Esc shall close it and return focus to where it was.
+- **A11Y-155** Tab shall be kept inside the `CommandPalette` dialog.
+- **A11Y-156** `CommandPalette` shall announce result counts politely ("6 results", "No results").
 
 ## Responsive
-Phone: full width with 16px margins, opens near the top; energy bars hide, the number stays. Desktop: 640px wide, 12vh from the top. Wall: same size.
 
-## Do / don't
-- Do keep one palette; header search, / and Ctrl/⌘ K all open it.
-- Don't show more than six tracks; offer "Show all in Library" instead.
-- Don't hijack Ctrl/⌘ F (browser find).
+- **LAY-134** On desktop `CommandPalette` shall be 640px wide and 12vh from the top.
+- **RSP-043** On phones `CommandPalette` shall be full width with 16px margins, open near the top, and hide energy bars while keeping the number.
 
-## In SongNodes
-Replaces `QuickSearch.tsx`, the Ctrl+F search panel toggle in `App.tsx`, `TrackSearch.tsx` in the header and the Cmd/Ctrl+K handler in `IntelligentBrowser/hooks.ts`.
+## Usage
 
-## In the music library
-Search across the crate, saved sets and shows ("PBS Soul Time"), plus actions like "Build set".
+- **NAV-153** `CommandPalette` shall not be used as the library's filter or for long result lists. *Review: Reviewer checks library filtering uses FilterRail and long results open Library with the query.*
+- **NAV-163** In the music library `CommandPalette` shall search the crate, saved sets and shows, plus actions such as "Build set".
+
+## Do and don't
+
+- **NAV-162** `CommandPalette` shall show at most six tracks and offer "Show all in Library" for more.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

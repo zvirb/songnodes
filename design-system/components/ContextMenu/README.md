@@ -1,49 +1,56 @@
 # ContextMenu
 
-The right-click, long-press or Shift+F10 menu on graph nodes, edges, the empty canvas and table rows, using the same look and keyboard model as OverflowMenu.
+ContextMenu is the right-click, long-press or Shift+F10 menu on graph and table targets.
 
-## When to use
-- Shortcuts to actions on the thing under the pointer. Every action here must also exist somewhere visible (OverflowMenu, panel or toolbar), because context menus are hard to discover.
-- Not as the only way to act, and not on plain text or links (leave the browser's menu there).
+## Markup
 
-## Anatomy and markup
-A positioned wrapper around an OverflowMenu menu, with a title naming the target.
 ```html
 <div class="sn-context-menu" style="left: 312px; top: 140px">
   <div class="sn-overflow-menu__menu" role="menu" aria-label="Actions for Bicep – Glue">
     <div class="sn-overflow-menu__title" role="presentation">Bicep – Glue<small>8A · 130 BPM</small></div>
     <div role="group" aria-labelledby="h-route"><div class="sn-overflow-menu__heading" id="h-route" role="presentation">Route</div>
       <button class="sn-overflow-menu__item" role="menuitem" tabindex="-1">Set as starting track</button>
-      …Set as waypoint, Set as finish…
       <button class="sn-overflow-menu__item" role="menuitem" tabindex="-1" aria-disabled="true" aria-describedby="why">Calculate route <span class="sn-overflow-menu__reason" id="why">Set a starting track and a finish first</span></button>
     </div>…</div></div>
 ```
-Targets get `sn-context-menu__target` (context-menu cursor, focus ring) and must be focusable.
+
+## Anatomy
+
+- **A11Y-117** ContextMenu targets shall carry `sn-context-menu__target` and be focusable.
+- **NAV-142** A ContextMenu shall be `sn-context-menu` wrapping an OverflowMenu menu with a title naming the target.
+
+## Anatomy and markup
+
+- **NAV-106** ContextMenu shall be a shortcut copy of actions already reachable elsewhere and shall never be the only path to an action. *Review: Fail if an action exists only in a ContextMenu.*
 
 ## Menus by target
-- **Node**: Route (Set as starting track, Set as waypoint, Set as finish, Calculate route) · Track (View track info, Add to set…, Hide adjacency edges).
-- **Edge**: View connection details, Add both tracks to set…, Hide adjacency edges, Hide this connection.
-- **Empty canvas**: Fit graph to screen (F), Reset view, Pause layout (Space), Show hidden edges, Clear route.
-- **Table row**: View track info, Add to set…, Set as starting track, Show in graph, Remove from crate (destructive, last).
+
+| Target | Items in order |
+|---|---|
+| Node | Route: Set as starting track, Set as waypoint, Set as finish, Calculate route · Track: View track info, Add to set…, Hide adjacency edges |
+| Edge | View connection details, Add both tracks to set…, Hide adjacency edges, Hide this connection |
+| Empty canvas | Fit graph to screen (F), Reset view, Pause layout (Space), Show hidden edges, Clear route |
+| Table row | View track info, Add to set…, Set as starting track, Show in graph, Remove from crate |
+
+- **NAV-143** ContextMenu items for node, edge, empty canvas and table row targets shall be those in the menus-by-target table, in that order.
+- **NAV-144** In a table-row ContextMenu, Remove from crate shall be last.
+- **NAV-145** Canvas ContextMenus shall not hold destructive actions.
 
 ## States
-Calculate route is `aria-disabled` with its reason until both start and finish are set. The target keeps a highlighted state (`data-on`) while its menu is open. `--contained` positions inside a relative parent.
+
+- **INP-175** Calculate route shall be `aria-disabled` with its reason until both start and finish are set.
+- **LAY-109** `sn-context-menu--contained` shall position the menu inside a relative parent.
+- **NAV-146** A ContextMenu target shall keep a highlighted state (`data-on`) while its menu is open.
 
 ## Accessibility
-- Opens with right-click, a 500ms long-press on touch, Shift+F10 or the Menu key on the focused target; focus moves to the first enabled item.
-- Same keys as OverflowMenu: arrows, Home/End, typeahead, Esc closes and returns focus to the target.
-- The menu is named "Actions for <target>"; results are announced in a status message.
+
+- **A11Y-118** Opening a ContextMenu shall move focus to the first enabled item.
+- **A11Y-119** A ContextMenu shall be named "Actions for <target>".
+- **A11Y-120** ContextMenu action results shall be announced in a status message.
 
 ## Responsive
-Clamped inside the viewport; on phones long-press opens it at the finger and items grow to 44px. Wall: same size; never scales with zoom.
 
-## Do / don't
-- Do keep the same item order on every node.
-- Don't block the browser menu on text, inputs or links.
-- Don't put destructive actions in canvas menus.
+- **LAY-110** A ContextMenu shall be clamped inside the viewport.
+- **LAY-111** A ContextMenu shall not scale with zoom.
 
-## In SongNodes
-Replaces `ContextMenu.tsx` and `RadialMenu.tsx` (node, edge and empty-canvas menus) and the path-builder start/end buttons in `PathfinderPanel`.
-
-## In the music library
-Crate rows: add to set, start a route, remove from crate.
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

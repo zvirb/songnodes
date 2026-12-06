@@ -1,104 +1,113 @@
 # Motion
 
-Motion explains a change of place or state; it never decorates. A DJ glancing at the screen mid-mix must never have to wait for an animation or find that the row they were about to tap has moved.
+Durations, easing, reduced motion, layout stability, live changes, scroll and progress animation.
 
 ## Motion allowance
 
-| What moves | Max duration | Easing | Notes |
+| What moves | Max duration | Easing | Animates |
 |---|---|---|---|
-| Hover, press, focus, chip toggle, switch | `duration-fast` 120 ms | `ease-standard` | Colour and opacity only |
-| Drawer, side sheet, dialog, disclosure, tab indicator, toast | `duration-base` 200 ms | `ease-standard` in, `ease-exit` out | Transform and opacity only |
-| Chart transitions (bar heights, line morph), graph camera moves (focus, zoom to fit) | `duration-slow` 320 ms | `ease-standard` | Data marks only |
-| Graph physics (force simulation) | runs until settled, separate budget | – | See "Graph simulation" |
+| Hover, press, focus, chip toggle, switch | `duration-fast` 120 ms | `ease-standard` | colour, opacity |
+| Drawer, side sheet, dialog, disclosure, tab indicator, toast | `duration-base` 200 ms | `ease-standard` in, `ease-exit` out | transform, opacity |
+| Chart transitions, graph camera moves | `duration-slow` 320 ms | `ease-standard` | data marks |
+| Graph physics | until settled, separate budget | – | – |
 
-- Animate `transform` and `opacity`. Never animate `width`, `height`, `top` or `left` of layout boxes (the energy wave animates bar `transform: scaleY`).
-- Nothing loops except a real busy indicator (`.sn-spinner`). The ↻ glyph in a running `StatusPill` is static.
-- No parallax, no bounce or overshoot, no animated gradients, no attention-seeking pulses on badges or the now-playing node.
-- One pulse is allowed because it answers the person's own move: the graph's travel pulse runs once along the travelled link after an anchor change (`duration-slow`), never loops, and is removed under `prefers-reduced-motion` (GraphStyles → Travel cues).
-- Nothing flashes more than 3 times per second (WCAG 2.3.1), including beat-synced visuals.
+- **MOT-001** Motion shall explain a change of place or state and shall not decorate. *Review: Every animation corresponds to a state or position change.*
+- **MOT-002** Hover, press, focus, chip toggle, switch and other state transitions shall last at most duration-fast (120 ms) with ease-standard, animating colour and opacity only; drawer, side sheet, dialog, disclosure, tab indicator and toast transitions at most duration-base (200 ms), ease-standard in and ease-exit out, animating transform and opacity only; and chart transitions and graph camera moves at most duration-slow (320 ms) with ease-standard, animating data marks only.
+- **MOT-005** The graph ring layout shall run once per anchor change and when new tracks arrive, not every frame.
+- **MOT-006** Width, height, top and left of layout boxes shall not be animated: movement shall use transform and opacity, state changes colour and opacity, and the Disclosure its grid-template-rows reveal.
+- **MOT-008** Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`) and the now-playing ring on the graph, and each of them shall loop only while motion is on.
+- **MOT-009** The ↻ glyph in a running `StatusPill` shall be static.
+- **MOT-010** Parallax, bounce or overshoot, animated gradients and attention-seeking pulses on badges shall not be used; the only pulses are the graph travel pulse (MOT-065), the now-playing ring while motion is on and the one saved pulse of a pressed Button (QuickSave).
+- **MOT-011** Nothing shall flash more than 3 times per second, including beat-synced visuals. *Review: Flash frequency of any element is <=3 Hz.*
+- **MOT-081** Motion shall never carry meaning alone: every change it shows shall also have a visible marker or words and a line in the page's polite live region. *Review: With motion off, every change that glides, fades or pulses on screen is still told by a marker or words and is announced once.*
 
 ## Reduced motion
 
-When `prefers-reduced-motion: reduce` is set, or "Reduce motion" is on in `PreferencesPanel`:
-- All UI durations become `duration-instant` (0 ms). `00-core.css` already collapses transitions and animations.
-- Drawers, sheets and dialogs appear in place, without sliding.
-- Chart changes jump to the final state.
-- Graph camera moves cut instead of glide; "Focus in graph" centres the node instantly.
-- The graph simulation computes its layout without drawing intermediate ticks (run ticks off-screen, then render), and pauses once settled. Dragging a node moves only that node; neighbours do not spring.
-- No pulse or shimmer: skeletons are static `surface-2` blocks; the spinner is a static ring next to the busy label ("Saving…"). Text, not motion, says that work is happening.
-- LiveChange (1.11.0): nothing glides or fades; markers, tags, the waiting border and the InlineMessage are unchanged (LIV-016).
-- Real progress (`ProgressBar`, `StagedProgress`) still updates its value, without easing.
-
-This meets WCAG 2.3.3 (Animation from interactions, AAA) and 2.2.2 (Pause, stop, hide).
+- **MOT-012** Under prefers-reduced-motion: reduce or "Reduce motion" in PreferencesPanel, all UI durations shall become duration-instant (0 ms); real progress shall still show its value.
+- **MOT-013** Under reduced motion, drawers, sheets and dialogs shall appear in place without sliding.
+- **MOT-014** Under reduced motion, chart changes shall jump to the final state.
+- **MOT-015** Under reduced motion, graph camera moves shall cut instead of glide, and "Focus in graph" shall centre the node instantly.
+- **MOT-017** Dragging a graph node shall move only that node, which takes the free seat nearest the drop point and keeps it until the anchor changes; neighbours shall not move.
+- **MOT-019** Under reduced motion, the spinner shall be a static ring next to the busy label.
+- **MOT-079** Every looping animation (the spinner, the skeleton pulse, the now-playing ring) shall stop under `prefers-reduced-motion: reduce` and under Preferences › Reduce motion, so Reduce motion is the person's pause for looping motion.
+- **MOT-080** Every reduced-motion style shall be written for both triggers: once under `@media (prefers-reduced-motion: reduce)` scoped to `html:not([data-motion="full"])`, and once under `html[data-motion="reduce"]`.
 
 ## Graph simulation
 
-- The force layout settles within 3 s for up to 5,000 nodes, then stops (`alpha` below threshold). It restarts only when data changes or the person drags a node.
-- `GraphControls` always offers "Pause layout" / "Resume layout" (2.2.2).
-- Live updates add nodes at their final computed positions near their neighbours; existing nodes do not move more than needed.
-- In Play mode the camera follows the now-playing track only when the person turns on "Follow now playing".
+- **MOT-022** Graph tracks shall be re-seated only when the anchor changes; a live update shall re-seat nobody, and new tracks shall take free seats near their neighbours at once.
+- **MOT-025** In Play mode the camera shall follow the now-playing track only when the person turns on "Follow now playing".
 
 ## Reveal and entrance
 
-- No entrance animation for data: table rows, cards, set slots, figure values and chart marks appear in place on load. No staggered fade-ins, no count-up numbers.
-- `NavDrawer` and `SideSheet` slide 200 ms from their edge; `Dialog` fades and scales from 0.98 in 200 ms; `Toast` slides up 200 ms and leaves with `ease-exit`.
-- `Disclosure` expands with a 200 ms height-free reveal (opacity + `grid-template-rows: 0fr → 1fr`), or instantly in reduced motion.
-- `Tooltip` and the `InfoTip` tooltip form appear after 500 ms hover (immediately on keyboard focus) without animation (DR-055).
+- **MOT-026** Nothing shall animate in on load: data (table rows, cards, set slots, figure values, chart marks) shall appear in place with no entrance animation, staggered fade-ins or count-up numbers.
+- **MOT-027** `NavDrawer` and `SideSheet` shall slide in 200 ms from their edge.
+
+## Layout stability
+
+- **FBK-025** Live updates (WebSocket) shall patch rows and values in place, shall not reorder rows under the pointer, and shall announce status changes in one polite live region.
+- **MOT-032** Every slot shall have its final height before its data arrives (a Skeleton of the same shape within one row, a fixed token height or the height it had last time on this device), images and charts shall have fixed aspect ratios, and FigureTile shall reserve the figure line.
+- **MOT-034** Counts, BPM, energy and freshness stamps shall update their text in place without moving neighbours, using tabular numerals.
+- **MOT-035** Rows shall not be reordered, moved or inserted above the pointer or focus by a background update while the person is hovering, focused in or dragging.
+- **MOT-036** While the person is pointing at, focused in or dragging a sorted table, live inserts shall wait behind an "N new tracks – Show" Button at the top of the table, applied on click.
+- **MOT-038** On set rebuild, slots shall keep their positions and their row-two-line height, and changed slots shall swap content in place.
+- **MOT-041** Removing a slot shall grey it in place and make it inert for its Undo window, then let it fade with its neighbours gliding into the gap, and the Undo toast shall restore it in the same place.
 
 ## Layout stability when data changes
 
-- Reserve space for content that will arrive: skeletons have the final height; images and charts have fixed aspect ratios; `FigureTile` reserves the figure line. Target cumulative layout shift below 0.1.
-- Update numbers in place: counts, BPM, energy, freshness stamps change their text without moving neighbours (tabular numerals keep widths stable).
-- Never reorder or insert rows above the pointer or focus while the person is interacting. Live inserts into a sorted table queue behind a "38 new tracks – Show" `Button` at the top of the table, applied on click.
-- A row being hovered, focused or dragged never moves because of a background update.
-- Set rebuild ("Build set", "Try another take"): slots keep their positions; changed slots swap content in place; the `EnergyWave` animates bar heights only (`scaleY`, 320 ms), the target line stays still. Locked slots never change.
-- Removing a slot collapses the gap instantly (or in 120 ms); the Undo toast restores it in the same place.
-- While the answer to the person's own filter, search, tab or period change loads, the old content stays in place dimmed (`sn-stale`, `opacity-stale`, a `duration-fast` opacity change); it is never emptied first (20-responsive-pages).
+- **MOT-083** Before a slot re-renders with data on screen (a filter, sort, tab or view change), the page shall hold the slot at its current height as `min-height` and release it once the new content is drawn.
 
-## When the data changes under you: LiveChange (1.11.0)
+## LiveChange
 
-Imported from LedgerSchedule v5.9 LiveChange and fitted to SongNodes (rules LIV-001 to LIV-021; component `LiveChange`, helper `SongNodes.live`). Five changes may move on their own in a list, set or table; anything else stays still.
+- **LIV-022** Under reduced motion, LiveChange markers, tags, the waiting border and the not-saved InlineMessage shall still be shown unchanged.
 
-| Change | What the person sees | Motion (full) | Reduce motion |
-|---|---|---|---|
-| Moved on another device or by the weekly run | The item glides from where it was; `status-info` outline `live-mark-w` and a tag "Moved on Phone · 22:14" / "Re-ordered by weekly run · 03:00" for `live-mark-hold` after it is seen | glide `live-glide-short`/`-mid`/`-max` by distance, `live-ease` | jumps; outline and tag the same |
-| My move, waiting on the server | Stays where I put it; after `live-pending-after` a still dashed border and "Saving", then "Saving · try n of 5" | none (the border does not march) | same |
-| My move, not saved after five tries | Glides back to where the server has it; `status-warn` outline "Not saved: put back"; an InlineMessage (warn, `role=alert`) after the list with **Try again**. Never a warning toast: toasts are confirmations only (*Feedback and system status*) | glide | jumps |
-| An item that arrived and is still being made (an imported track being analysed, a slot being filled) | Still placeholder bars in its own shape and the height of the row it becomes (`.sn-lc-shape` when the content is known, LIV-021), `aria-busy`, no input; filled in place with a `live-fade-in` fade; not filled within `live-stall`, a failed item with **Try again** and **Remove** | fade only | no fade |
-| Removed here or elsewhere | Greys in place and becomes inert (Undo window here, until I am back elsewhere), then fades and its neighbours close the gap | fade, glide | jumps |
+## Scroll position
 
-- The rule above still wins: nothing moves while the person points at, is focused in or drags the list. `SongNodes.live.remote` queues the change and the page offers "N changes – Show".
-- More than `live-glide-limit` (12) items on screen in one update: nothing glides; each changed item carries its marker.
-- Only `transform` and `opacity` animate, only on screen. One polite live region per page says each update once.
-- Nothing loops (Motion allowance): the Bean Alliance sweep over placeholders and the marching waiting border are not adopted: SongNodes' existing rule is preserved (DR-060).
-- `data-motion="full"` on `html` overrides a reduced-motion system setting for LiveChange as everywhere else.
+- **MOT-042** Back and Forward shall restore the exact scroll position and the open `SideSheet`.
+- **MOT-043** Changing a filter shall keep the page in place if the results header is in view, otherwise move to the results header so the first matching row is visible.
+- **MOT-044** Changing sort shall keep the results header in place while rows re-sort beneath it.
+- **MOT-045** Switching `Tabs` shall restore each tab's own scroll position.
+- **MOT-046** Opening and closing a `SideSheet` or `Dialog` shall not move the page underneath.
+- **MOT-047** Changing density or text size shall keep the first visible row at the top.
+- **MOT-048** The app shall set `history.scrollRestoration = 'manual'` and store `scrollY` per history entry (`location.key`) in `sessionStorage`.
+- **MOT-049** Scroll restoration shall run in a layout effect after the first render with data, not after the skeleton. *Review: Restore happens after data render, not skeleton.*
+- **MOT-050** For density, text size and live updates, scroll shall anchor to the first visible row's id by recording its `getBoundingClientRect().top` before the change and correcting with `scrollBy` after. *Review: Code records row top before and calls scrollBy delta after change.*
+- **MOT-051** CSS scroll anchoring shall stay on (`overflow-anchor: auto`) and shall not be disabled on tables.
+- **MOT-052** While a modal layer is open, page scroll shall be locked with `overflow: hidden` on `html` plus `scrollbar-gutter: stable`.
 
 ## Preserving scroll position
 
-Rules:
-- Back and Forward restore the exact scroll position and the open `SideSheet`.
-- Changing a filter keeps the page where it is if the results header is in view; if the person has scrolled past the top of the results, move to the results header (not the page top) so the first matching row is visible.
-- Changing sort keeps the results header in place; rows re-sort beneath it.
-- Switching `Tabs` restores each tab's own scroll position.
-- Opening and closing a `SideSheet` or `Dialog` never moves the page underneath.
-- Changing density or text size keeps the first visible row at the top.
-
-Implementation notes:
-- Set `history.scrollRestoration = 'manual'` and store `scrollY` per history entry (`location.key`) in `sessionStorage`; restore in a layout effect after the first render with data, not after the skeleton.
-- For density, text size and live updates, anchor to the first visible row's id: record its `getBoundingClientRect().top` before the change and correct `scrollBy` after.
-- Keep CSS scroll anchoring on (`overflow-anchor: auto`, the default); do not disable it on tables.
-- Lock page scroll with `overflow: hidden` on `html` (plus scrollbar-gutter `stable`) while a modal layer is open, so the page does not jump sideways.
+- **MOT-082** When the row a re-sort, re-filter, density change or live update was anchored to is gone after the change, the page shall anchor to the nearest surviving row above it. *Review: Delete or filter out the anchored first visible row during a change: the nearest earlier row that remains is at the anchored offset afterwards (within 1 px).*
+- **MOT-084** A long list the person reads down (crate table sections, set slots, library groups, log days) shall mark each item it keeps the reader on with `data-focus-item` holding the item's stable id (track id, slot id, section key), never its position, index or a value that changes with the data.
+- **MOT-085** The page shall remember the focus item's id and how far into it the person had read, per page and per view (crate, filter, sort), on this device only, taken when the person's own scroll comes to rest and cleared when they are back at the top. *Review: Scroll to the third item, reload: the same item and offset return; scroll to top, reload: the page opens at the top; a programmatic scroll writes nothing.*
+- **MOT-086** After a reload, a redraw, a skeleton that fills, a lazy section built above it or a live change, the focus item's top shall be back within 1 px of where it was, scrolled to whole pixels, and any scroll the person starts shall end the restore at once.
+- **MOT-087** When the remembered focus item is gone, the nearest item that followed it shall take its place; with none left, the page shall open at the top. *Review: Remove the remembered item and reload: the next surviving item is at the top line; remove all following items: the page opens at the top.*
+- **MOT-088** A page with focus items shall snap by proximity, never mandatory, to the line just below the AppHeader, only while the first focus item can be scrolled up to that line; under reduced motion the snap shall be off and a restore shall never be a smooth scroll.
+- **MOT-089** Rules, code and page text shall say "focus item" or "keyboard focus", never "focus" alone; the focus item shall never move keyboard focus, set `tabindex`, `aria-current` or `aria-selected`, or be announced. *Review: Read the rule text and the module: no bare 'focus' for the focus item; the module sets none of the listed attributes and writes no live-region line.*
 
 ## Programmatic scrolling
 
-- Scroll only in response to an explicit action: "Focus in graph", "Jump to slot 7", "Show in library", a `CommandPalette` result, a validation error link ("Go to field").
-- Never auto-scroll on data refresh, WebSocket updates, job completion or timers. Never scroll a list to follow the now-playing track unless "Follow now playing" is on.
-- Programmatic scrolls use `scrollIntoView({ block: 'nearest' })`, smooth only when reduced motion is off, and move focus to the target so keyboard and screen-reader users land there too.
-- Account for the sticky header with `scroll-margin-top: calc(var(--header-h) + var(--space-2))` on targets.
+- **MOT-053** Scrolling shall happen only in response to an explicit action ("Focus in graph", "Jump to slot 7", "Show in library", a `CommandPalette` result, a validation error link). *Review: Every scrollTo/scrollIntoView call is reachable only from a user action handler.*
+- **MOT-054** Auto-scroll shall not occur on data refresh, WebSocket updates, job completion or timers.
+- **MOT-055** A list shall not scroll to follow the now-playing track unless "Follow now playing" is on.
+- **MOT-056** Programmatic scrolls shall use `scrollIntoView({ block: 'nearest' })`, smooth only when reduced motion is off.
+- **MOT-057** Programmatic scrolls shall move focus to the target.
 
 ## Animated progress
 
-- Animate progress only when it reflects real measured progress: items processed, bytes uploaded, steps complete. `ProgressBar` eases between real values over at most 200 ms.
-- Use the indeterminate form only when the total is truly unknown (waiting for a first server response). Switch to determinate as soon as a total is known.
-- No decorative spinners: no spinner on a page that is idle, on a "Live" indicator, beside a value that is not loading, or as branding.
-- Never show 100% before the work is confirmed done; never move backwards except on a real reset, which is labelled ("Restarted: 0 of 42").
+- **FBK-019** Progress bars shall move and be animated only with real measured progress, and an unknown total shall be described as what is being done and how many so far, not a fake percentage. *Review: Progress value derives from measured counts; no timer-driven percentage.*
+- **MOT-061** The indeterminate progress form shall be used only when the total is truly unknown, switching to determinate as soon as a total is known. *Review: Indeterminate used only before a total exists.*
+- **MOT-062** Spinners shall not be used decoratively: not on an idle page, on a "Live" indicator, beside a value that is not loading, or as branding. *Review: Every `.sn-spinner` is paired with an in-flight request.*
+- **MOT-063** Progress shall not show 100% before the work is confirmed done. *Review: Progress reaches 100% only upon completion confirmation.*
+- **MOT-064** Progress shall not move backwards except on a labelled real reset (e.g. "Restarted: 0 of 42"). *Review: Decreasing progress values only accompany a "Restarted" label.*
+
+## LiveChange motion
+
+| Change | Motion (full) | Reduce motion |
+|---|---|---|
+| Moved elsewhere | glide `live-glide-short` / `-mid` / `-max` by distance, `live-ease`; `status-info` outline `live-mark-w`, tag, held `live-mark-hold` | jump; outline and tag same |
+| My move waiting | none; still dashed border after `live-pending-after`, "Saving" | same |
+| Not saved after `live-tries` | glide back; `status-warn` outline "Not saved: put back" | jump |
+| Being generated | placeholder bars (`.sn-lc-shape`), `aria-busy`; fill with `live-fade-in`; failed after `live-stall` | no fade |
+| Removed | grey, inert, then fade; neighbours glide | jump |
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->

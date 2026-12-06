@@ -1,0 +1,81 @@
+/* -- CardFlag (1.14.0, from LedgerSchedule v5.21, v5.23, v5.29; CFL rules) ---------------------------
+   One icon-only InfoTip button per generated line on a track row, set slot or set card.
+   Markup: span.sn-cflags > span.sn-infotip.sn-cflag[data-tone] > button.sn-infotip__btn.sn-cflag__btn + span.sn-tooltip.sn-infotip__tip.sn-cflag__tip
+   Behaviour is InfoTip's (SongNodes.infoTips); 40-flags.src.js only places the open tip. Print: .sn-infotip already does not print. */
+.sn-cflags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; vertical-align: middle; }
+.sn-cflags:empty { display: none; }
+.sn-cflags > .sn-infotip.sn-cflag { margin-left: 0; }
+.sn-track-cell__meta > .sn-cflags { flex: none; flex-wrap: nowrap; margin-left: var(--space-1); }
+.sn-cflag > .sn-cflag__btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); font: 600 0.75rem/1 var(--font-body); }
+.sn-cflag[data-tone="info"] > .sn-cflag__btn { color: var(--status-info); }
+.sn-cflag[data-tone="warn"] > .sn-cflag__btn { color: var(--status-warn); }
+.sn-cflag[data-tone="bad"] > .sn-cflag__btn { color: var(--status-bad); }
+.sn-cflag > .sn-cflag__btn--n, .sn-cflag--words > .sn-cflag__btn { width: auto; min-width: var(--space-6); padding: 0 var(--space-1); }
+/* A track cell clips its second line, so the focus ring is drawn inside the button there. */
+.sn-track-cell__meta .sn-cflag__btn:focus-visible { outline-offset: -2px; }
+.sn-cflag__n { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.sn-cflag__w { white-space: nowrap; }
+.sn-cflag__head { display: block; font-weight: 700; }
+.sn-cflag__tip ol { margin: 0; padding-left: var(--space-4); }
+.sn-cflag__src { display: block; margin-top: var(--space-1); }
+.sn-cflag__tip .sn-link, .sn-cflag__tip .sn-go { color: inherit; }
+/* Open tip, 768px and wider: fixed beside its button (set by SongNodes, 40-flags.src.js), so a clipped row never cuts it. */
+.sn-cflag__tip[data-fixed], .sn-cflag__tip[data-fixed].sn-infotip__tip--up, .sn-cflag__tip[data-fixed].sn-infotip__tip--end, .sn-sugact__tip[data-fixed] { position: fixed; top: var(--sn-tip-y, 0); left: var(--sn-tip-x, 0); right: auto; bottom: auto; }
+.sn-table td.sn-cflags-cell { white-space: normal; }
+
+/* -- RowActions, completed (1.14.0; the group, kebab and print rules stay in 57-row-task.css) ---------
+   .sn-ract--line: the visible group in a fixed-height row (DataTable row, SetSlot): one line of equal buttons.
+   The kebab is an OverflowMenu: div.sn-overflow-menu.sn-ract-menu > button.sn-ract-kebab + div.sn-overflow-menu__menu.sn-ract-panel */
+.sn-ract-zone[hidden] { display: none; }
+.sn-ract--line { grid-auto-flow: column; grid-auto-columns: 1fr; }
+.sn-ract-zone > .sn-overflow-menu.sn-ract-menu { display: inline-flex; }
+.sn-ract-menu > .sn-ract-kebab[aria-expanded="true"] { background: var(--surface-3); border-color: var(--line-strong); color: var(--fg); }
+.sn-overflow-menu__menu.sn-ract-panel { min-width: min(16.5rem, calc(100vw - var(--space-8))); }
+.sn-card__foot > .sn-ract-zone { flex: 1 1 100%; }
+.sn-card__foot > .sn-ract-zone > .sn-ract { display: grid; flex: 1 1 auto; }
+
+/* In-row ask: the question in place of the pressed "Remove…" button; the danger look is on its confirm step only.
+   span.sn-rask[role=group][aria-label=question] > span.sn-rask__q + button.sn-btn[data-rask=no] + button.sn-btn.sn-btn--danger[data-rask=yes] */
+.sn-rask { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
+.sn-rask[hidden] { display: none; }
+.sn-rask__q { flex: 1 1 12rem; min-width: 0; font: 600 0.8125rem/1.35 var(--font-body); color: var(--fg); text-align: right; }
+@media (max-width: 767.98px) { .sn-rask { justify-content: flex-start; } .sn-rask__q { flex-basis: 100%; text-align: left; } }
+@media print { .sn-rask { display: none; } }
+
+/* -- SuggestionActions (1.14.0, from LedgerSchedule v5.35; SUG rules) ---------------------------------
+   Up to four icon actions on a suggestion row, each with its words in a tooltip.
+   div.sn-sugact > span.sn-sugact__item > (button | a).sn-btn.sn-btn--sm.sn-btn--icon.sn-btn--quiet.sn-sugact__btn + span.sn-tooltip.sn-sugact__tip */
+.sn-sugact { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; }
+.sn-sugact__item { position: relative; display: inline-flex; }
+.sn-sugact__btn { position: relative; }
+.sn-sugact__btn[data-state="done"], .sn-sugact__btn[data-state="done"]:hover { color: var(--status-ok); }
+.sn-sugact__btn[aria-pressed="true"], .sn-sugact__btn[aria-pressed="true"]:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.sn-sugact__btn[data-state="queued"]::after { content: ""; position: absolute; top: var(--space-1); right: var(--space-1); width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--fg-3); box-shadow: 0 0 0 var(--stroke-mark) var(--surface-1); }
+.sn-sugact__tip { top: calc(100% + var(--space-1)); right: 0; width: max-content; max-width: 16rem; }
+.sn-sugact__tip--static { position: relative; top: auto; right: auto; display: block; width: auto; }
+@media (pointer: coarse) { .sn-sugact { gap: var(--space-3); } .sn-sugact__btn::before { content: ""; position: absolute; inset: calc((var(--touch-min) - var(--control-sm)) / -2); } }
+@media (max-width: 767.98px) {
+  .sn-sugact__tip, .sn-sugact__tip[data-fixed], .sn-cflag__tip[data-fixed] { position: fixed; top: auto; left: max(var(--space-4), env(safe-area-inset-left, 0px)); right: max(var(--space-4), env(safe-area-inset-right, 0px)); bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; }
+  .sn-sugact__tip--static { position: relative; left: auto; right: auto; bottom: auto; }
+}
+@media print { .sn-sugact { display: none; } }
+
+/* Suggestion row: one proposed next track a person may take or leave.
+   ul.sn-sugrow-list > li.sn-sugrow > __track (TrackCell) + __data (BPM, key, fit) + SuggestionActions */
+.sn-sugrow-list { list-style: none; margin: 0; padding: 0; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+.sn-sugrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--space-3); min-height: var(--row-two-line); padding: 0 var(--space-2) 0 var(--space-3); border-top: 1px solid var(--line); }
+.sn-sugrow:first-child { border-top: 0; }
+.sn-sugrow__track { min-width: 0; }
+.sn-sugrow__data { display: flex; align-items: center; gap: var(--space-2); font-size: 0.8125rem; color: var(--fg-2); white-space: nowrap; }
+.sn-sugrow[data-state="done"] { background: var(--sunk); }
+@media (max-width: 767.98px) {
+  .sn-sugrow { grid-template-columns: minmax(0, 1fr) auto; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+  .sn-sugrow__data { grid-column: 1; grid-row: 2; }
+  .sn-sugrow > .sn-sugact { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* -- Row icon actions: the icon form on rows that repeat down a list (SongNodes.rowActions)
+   div.sn-ract-zone.sn-ract-zone--icons > div.sn-sugact + div.sn-overflow-menu.sn-ract-menu > button.sn-ract-kebab (quiet, control-sm) */
+.sn-ract-zone--icons { align-items: center; gap: var(--space-1); margin-inline-start: auto; }
+.sn-ract-zone--icons > .sn-overflow-menu.sn-ract-menu { display: inline-flex; position: relative; }
+@media (pointer: coarse) { .sn-ract-zone--icons { gap: var(--space-3); } .sn-ract-zone--icons .sn-ract-kebab { position: relative; } .sn-ract-zone--icons .sn-ract-kebab::before { content: ""; position: absolute; inset: calc((var(--touch-min) - var(--control-sm)) / -2); } }

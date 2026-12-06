@@ -1,13 +1,15 @@
 # CamelotWheel
 
-The Camelot wheel as a selector and a map: 12 numbers around a clock face, outer ring B (major, lighter key colours), inner ring A (minor, darker), the playing key ringed in `--now`, its clean mixes outlined, selected keys ticked, and optional track counts per key.
+The Camelot wheel as a key selector and map of compatible keys.
 
-**Use** on Key & mood, as the key filter in the library and graph filters, and next to the now-playing deck. **Don't** use where a key is just a value in a row; that is `sn-key` ("● 8A").
+## Mapping
 
-## Mapping (standard Camelot)
-Number n sits at n o'clock (12 at the top, clockwise). 8A = A minor, 8B = C major, 9A = E minor, 9B = G major, 1A = A♭ minor, 1B = B major … names from `SongNodes.keyName()`. Colours: segment fill `var(--key-<n><a|b>)` via `[data-key]`.
+- **COL-134** `CamelotWheel` segment fill shall be `var(--key-<n><a|b>)` selected by `[data-key]`.
+- **DATA-239** `CamelotWheel` number n shall sit at n o'clock, with 12 at the top and numbers running clockwise.
+- **DATA-240** `CamelotWheel` key names shall come from `SongNodes.keyName()`.
 
 ## Anatomy
+
 ```html
 <div class="sn-camelot-wheel">
   <svg class="sn-camelot-wheel__svg" viewBox="0 0 420 420" role="group" aria-label="Camelot wheel. Now playing 8A, A minor">
@@ -19,29 +21,48 @@ Number n sits at n o'clock (12 at the top, clockwise). 8A = A minor, 8B = C majo
 ```
 
 ## Spec
+
 | Part | Spec |
 |---|---|
 | Geometry (viewBox 420) | centre 210; inner ring A r 100–152; outer ring B r 154–206; hub r 94 `surface-2`; segment 30°, 2px gap in `--chart-surface` |
-| Code | data font 13px 700 at mid-radius; colour `bg` or `fg`, whichever contrasts more with that segment's fill in the current theme (computed once per theme) |
-| Count | data font 10px under the code, same ink rule; toggle "Show track counts" |
-| Now | 4px `--now` outline just outside the segment; hub reads "Now playing" |
-| Compatible | from the now key: ±1 same letter and the relative key (7A, 9A, 8B for 8A); 2px dashed (`4 3`) outline inset 3px, in the same ink as the code |
-| Selected | 2.5px solid inset outline + "✓" near the outer edge; `aria-pressed="true"` |
-| Focus | 3px `focus` ring around the focused segment; hub shows the focused key and its move from now ("◐ +1 key from 8A") |
+| Segment fill | `var(--key-<n><a|b>)` via `[data-key]` |
+| Code | data font 13px 700 at mid-radius; `bg` or `fg`, whichever contrasts more with the fill |
+| Count | data font 10px under the code, same ink |
+| Now | 4px `--now` outline outside the segment |
+| Compatible | 2px dashed (`4 3`) outline inset 3px, code ink |
+| Selected | 2.5px solid inset outline + "✓" near outer edge |
+| Focus | 3px `focus` ring |
+
+- **A11Y-149** A focused `CamelotWheel` segment shall carry a 3px `focus` ring, and the hub shall show the focused key and its move from now ("◐ +1 key from 8A").
+- **COL-135** A `CamelotWheel` key code shall be data font 13px weight 700 at mid-radius, in `bg` or `fg`, whichever contrasts more with that segment's fill in the current theme, computed once per theme.
+- **DATA-241** `CamelotWheel` geometry shall follow the spec table: viewBox 420, inner ring r 100–152, outer ring r 154–206, hub r 94 in `surface-2`, 30° segments with a 2px `--chart-surface` gap.
+- **DATA-242** `CamelotWheel` track counts shall be data font 10px under the code in the same ink, shown only when "Show track counts" is on.
+- **DATA-243** The now-playing key on `CamelotWheel` shall carry a 4px `--now` outline just outside its segment, and the hub shall read "Now playing".
+- **DATA-244** `CamelotWheel` shall outline the keys compatible with the now key (±1 same letter and the relative key) with a 2px dashed (`4 3`) outline inset 3px in the code's ink.
+- **INP-210** A selected `CamelotWheel` key shall carry a 2.5px solid inset outline, a "✓" near the outer edge and `aria-pressed="true"`.
 
 ## Interaction and keyboard
-Click or Enter/Space toggles selection (multi-select filter). One tab stop (roving tabindex). Left/Right move anticlockwise/clockwise around the wheel (11 ↔ 12 ↔ 1 wraps), Up moves to the outer ring (B), Down to the inner ring (A). Selection summary is announced ("Filtering the library to ● 9A, ● 10A · 159 tracks"); "Clear selection" empties it.
+
+- **A11Y-150** In `CamelotWheel`, Left and Right shall move anticlockwise and clockwise with wrap between 12 and 1, Up shall move to ring B and Down to ring A.
+- **A11Y-151** `CamelotWheel` shall announce the selection summary ("Filtering the library to ● 9A, ● 10A · 159 tracks") and offer "Clear selection".
+- **INP-211** Click, Enter or Space on a `CamelotWheel` segment shall toggle its selection, allowing several keys to be selected.
 
 ## Accessibility
-Every key has a code and name, not just a colour; selected = tick + outline; now = ring + word; compatible = dashed + words in the segment label. Keys are categories: never status colours.
+
+- **A11Y-152** Each `CamelotWheel` segment's accessible name shall give its code, key name and track count, plus "now playing" or compatibility words where they apply.
+- **COL-136** `CamelotWheel` keys shall never use status colours.
 
 ## Responsive
-SVG scales to its container up to 420px; below 280px hide counts and the hub meta line. Booth: same geometry, larger text via the root size.
 
-## Do / don't
-- Do keep 12 at the top and the clock order.
-- Don't rotate the wheel to put the current key on top; position is memory.
-- Don't fade unselected keys; it hides the map.
+- **RSP-042** The `CamelotWheel` SVG shall scale to its container up to 420px, and below 280px shall hide counts and the hub meta line.
 
-## In SongNodes / the music library
-Replaces `CamelotWheel.tsx` (its private hex colours `#3b82f6`, `#374151`… and grey minor ring) and the 3D `CamelotHelix3D.tsx`, which is retired and deleted; feeds the Key filter in `GraphFilterPanel.tsx` and the library filter rail.
+## Usage
+
+- **DATA-238** `CamelotWheel` shall be used on Key & mood, as the key filter in library and graph filters, and next to the now-playing deck, and shall not be used for a key that is just a value in a row (use `sn-key`). *Review: Reviewer checks every CamelotWheel instance is one of the listed uses and table rows use `.sn-key`.*
+
+## Do and don't
+
+- **DATA-245** `CamelotWheel` shall not rotate to put the current key on top.
+- **DATA-246** `CamelotWheel` shall not fade unselected keys.
+
+<!-- Generated by source/build_docs.py from rules/rules.yaml and rules/pages.yaml. Edit those, not this file. -->
