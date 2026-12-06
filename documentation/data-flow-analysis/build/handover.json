@@ -1,47 +1,46 @@
 {
- "items": [
-  [
-   "Pull request (report)",
-   "https://github.com/zvirb/songnodes/pull/581"
+  "items": [
+    [
+      "Baseline run",
+      "7 Nov 2026 at songnodes commit 7429821 (report merged to main as PR #581, commit edda3e27 in git log)"
+    ],
+    [
+      "This refresh",
+      "Rescanned against songnodes main at 6d74c06e (22 commits since the baseline) and E:\\\\musicLibrary as it stands; four read-only scans plus a re-check of all 81 baseline claims; deltas in build/fragments_delta/, applied by build/apply_delta.py, baseline kept in build/baseline/"
+    ],
+    [
+      "Git",
+      "Nothing was committed, pushed or opened in this run; the work is in the working tree of E:\\\\songnodes (documentation/data-flow-analysis/)"
+    ],
+    [
+      "Deliverables",
+      "documentation/data-flow-analysis/: report/index.html, report/print-sheet.html, DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf and .md, PAGE_CLASSIFICATION_AUDIT.md, ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md, findings.json, figures.json, gates.json, build/"
+    ],
+    [
+      "Tool gaps",
+      "gh is not installed on this host, so PR URLs cannot be confirmed here (gate 10 warns). A stray .git/objects/maintenance.lock in songnodes blocks nothing now but a commit needs delete permission for that folder."
+    ],
+    [
+      "Not yet verified at runtime",
+      "All findings are static reads. Open items are listed under Unverified in the report (token set on the live stack, transition feed mounted, spider quota ordering, AuthProvider mount)."
+    ]
   ],
-  [
-   "Pull request (enhancements and tasks)",
-   "https://github.com/zvirb/songnodes/pull/582"
+  "gates": [],
+  "next": [
+    "Shoot the page atlas against the rebuilt containers (section 6e)",
+    "Decide whether to commit this refresh on a branch and open a PR"
   ],
-  [
-   "Web report artifact",
-   "https://claude.ai/artifact/GJHcY2eLqFRjZx6y4FH1Rd (private until shared)"
-  ],
-  [
-   "Branches",
-   "docs/data-flow-investigation (PR #581, merged with the parallel run's commit 1f296c3), feat/architecture-enhancements-and-gaps (PR #582, merged with d32489b); docs/data-flow-investigation-v2 is a backup copy of the first"
-  ],
-  [
-   "Deliverables",
-   "documentation/data-flow-analysis/: report/index.html, report/print-sheet.html, DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf and .md, PAGE_CLASSIFICATION_AUDIT.md, ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md, findings.json, figures.json, gates.json, 51 SVGs, build/"
-  ],
-  [
-   "Sister task lists",
-   "TODO-ARCHITECTURAL-IMPROVEMENTS.md in songnodes root, frontend/, services/, scrapers/, design-system/ (PR #582) and E:\\musicLibrary (written on tuf-boi, md5 cd0ea9bb, earlier list kept below)"
-  ],
-  [
-   "Design system",
-   "1.10.0 at the source (three design-system commits), frontend copy re-synced; the design-system artifact still holds 1.9.1 (task DS-T01)"
-  ],
-  [
-   "Left on the laptop",
-   "E:\\musicLibrary\\_to_delete\\claude_scan_2026-11-07 (the source snapshot used for the scan; deletes are blocked from here, delete it when convenient)"
-  ],
-  [
-   "Tool gaps",
-   "None blocking. PyMuPDF absent (not needed). musicLibrary has no git, so its file was written directly."
+  "known_exceptions": [
+    {
+      "gate": 5,
+      "pages": [
+        192,
+        196,
+        199,
+        282
+      ],
+      "cause": "design-system print rule .sn-table tbody tr:nth-child(-n+3){break-after:avoid} plus tr break-inside:avoid makes any table of 3 tall rows an unbreakable block, so it moves to the next page. Baseline had the same failure on the same page types.",
+      "proper_fix": "design-system change (relax the first-3-rows chain when rows are tall), version bump + changelog; not patched locally per project rule"
+    }
   ]
- ],
- "gates": [],
- "next": [
-  "Publish design system 1.10.0 to the design-system artifact so it stays mirrored (task DS-T01).",
-  "Close the security gate before PR #577's tunnel merges (wave W1: SN-T01, SN-T02).",
-  "Repair the cross-project contracts (wave W2), then run build.py again: a refresh is a findings.json swap.",
-  "Decide the two open questions: gold layer or silver plus projection; which Set Builder is primary."
- ]
 }

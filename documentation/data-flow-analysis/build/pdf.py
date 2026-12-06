@@ -53,7 +53,8 @@ def main(html_path, pdf_path, footer_path=None):
         targets[m.group(1)] = "%s: %s" % (m.group(2), htmllib.unescape(m.group(3)))
     for m in re.finditer(r'<figure class="sn-figure[^"]*" id="([a-z0-9-]+)" data-figure="([^"]+)"[^>]*><div class="sn-figure__head"><div class="sn-chart-frame__titles"><h3 class="sn-title title-s"><span class="sn-lead">[^<]+:</span> ([^<]+)</h3>', html):
         targets[m.group(1)] = "%s: %s" % (m.group(2), htmllib.unescape(m.group(3)))
-    tmp = Path(pdf_path).with_suffix(".pass1.pdf")
+    import tempfile   # pass 1 lives outside the repo so no delete is needed in a connected folder
+    tmp = Path(tempfile.gettempdir()) / (Path(pdf_path).stem + ".pass1.pdf")
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page()
@@ -65,7 +66,10 @@ def main(html_path, pdf_path, footer_path=None):
         render(pg, html_path, pdf_path)
         found2, total2 = page_map(pdf_path, targets)
         b.close()
-    tmp.unlink()
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
     moved = {k: (found.get(k), found2.get(k)) for k in targets if found.get(k) != found2.get(k)}
     print("pdf: %d pages, %d targets located, %d missing %s, %d moved between passes %s" % (total2, len(found2), len(missing), missing[:5], len(moved), list(moved.items())[:5]))
     Path(pdf_path).with_suffix(".pages.json").write_text(__import__("json").dumps({"pages": total2, "toc": found2, "missing": missing, "moved": moved}, indent=1), encoding="utf-8")

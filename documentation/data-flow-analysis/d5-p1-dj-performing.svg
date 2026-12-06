@@ -837,8 +837,8 @@
 <text class="sn-diagram__t body-strong" x="632.0" y="73.1">3 · Camelot wheel</text>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="632.0" y="91.0">harmony · route</text>
 <text class="sn-diagram__t body-s" x="632.0" y="108.9">check Camelot moves</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="632.0" y="126.0">→ hands off: track id in route /</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="632.0" y="142.8">set draft via /paths or Library…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="632.0" y="126.0">→ hands off: track id in route / set</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="632.0" y="142.8">draft via /paths or Library…</text>
 </g>
 <g class="sn-diagram__edge sn-dg-c3 sn-diagram__edge--built" data-from="sn-fe-graph" data-to="sn-fe-graph" data-edge="P1-1&gt;2" tabindex="0" aria-label="Step 1 → step 2, triggered by: pointer on edge -&gt; &#x47;ET /api/graph/edges">
 <title>Step 1 → step 2, triggered by: pointer on edge -&gt; &#x47;ET /api/graph/edges</title>

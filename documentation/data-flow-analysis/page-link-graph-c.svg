@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1582 870" role="img" aria-labelledby="D4c-t D4c-d" class="sn-diagram"><style>/* SongNodes — generated from tokens.json */
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1622 892" role="img" aria-labelledby="D4c-t D4c-d" class="sn-diagram"><style>/* SongNodes — generated from tokens.json */
 :root, [data-theme="dark"] {
   --bg: #222222;
   --surface-1: #2d2d2d;
@@ -789,223 +789,237 @@
 .sn-chart-frame__tick { fill: var(--chart-axis); font-family: var(--font-data); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .sn-chart-frame__axis-title { fill: var(--chart-axis); font-family: var(--font-body); font-size: 0.6875rem; }</style>
 <title id="D4c-t">Page link graph: musicLibrary &#x28;Built)</title>
-<desc id="D4c-d">19 musicLibrary pages and services coloured by domain; outline shows Production, Non-final or Queued; arrows are navigation links and data flows between pages; red cross badges name violated standing rules.</desc>
-<rect class="sn-diagram__bg" x="0" y="0" width="1582" height="870"/>
+<desc id="D4c-d">20 musicLibrary pages and services coloured by domain; outline shows Production, Non-final or Queued; arrows are navigation links and data flows between pages; red cross badges name violated standing rules.</desc>
+<rect class="sn-diagram__bg" x="0" y="0" width="1622" height="892"/>
 <g class="sn-diagram__groups"></g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-agent-beatport-sync" data-to="ml-cli-confirm" data-edge="ml-agent-beatport-sync&gt;ml-cli-confirm" tabindex="0" aria-label="Beatport sync playbook → run_weekly confirm &#x28;flows 26)">
 <title>Beatport sync playbook → run_weekly confirm &#x28;flows 26)</title>
-<path class="sn-diagram__line" d="M1253.6 249.8 L1355.9 249.8"/>
-<path class="sn-diagram__head" d="M1355.9 249.8 L1348.9 246.0 L1348.9 253.7 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1288.9" y="237.3" width="31.7" height="25.0"/><text class="sn-diagram__t body-strong" x="1304.8" y="254.6" text-anchor="middle">26</text></g>
+<path class="sn-diagram__line" d="M1284.6 249.8 L1386.9 249.8"/>
+<path class="sn-diagram__head" d="M1386.9 249.8 L1379.9 246.0 L1379.9 253.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1319.9" y="237.3" width="31.7" height="25.0"/><text class="sn-diagram__t body-strong" x="1335.8" y="254.6" text-anchor="middle">26</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-agent-weekly-run" data-to="ml-cli-build-db" data-edge="ml-agent-weekly-run&gt;ml-cli-build-db" tabindex="0" aria-label="Weekly run playbook → build_db &#x28;flows 56)">
 <title>Weekly run playbook → build_db &#x28;flows 56)</title>
-<path class="sn-diagram__line" d="M250.5 206.0 L338.7 206.0"/>
-<path class="sn-diagram__head" d="M338.7 206.0 L331.7 202.2 L331.7 209.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="278.7" y="193.5" width="31.8" height="25.0"/><text class="sn-diagram__t body-strong" x="294.6" y="210.8" text-anchor="middle">56</text></g>
+<path class="sn-diagram__line" d="M260.0 206.0 L359.3 206.0"/>
+<path class="sn-diagram__head" d="M359.3 206.0 L352.3 202.2 L352.3 209.8 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="293.9" y="193.5" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="309.7" y="210.8" text-anchor="middle">56</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-cli-build-db" data-to="ml-cli-sync-sets" data-edge="ml-cli-build-db&gt;ml-cli-sync-sets" tabindex="0" aria-label="build_db → run_weekly sync-sets &#x28;flows 57)">
 <title>build_db → run_weekly sync-sets &#x28;flows 57)</title>
-<path class="sn-diagram__line" d="M479.2 206.0 L567.3 206.0"/>
-<path class="sn-diagram__head" d="M567.3 206.0 L560.3 202.2 L560.3 209.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="507.9" y="193.5" width="30.8" height="25.0"/><text class="sn-diagram__t body-strong" x="523.3" y="210.8" text-anchor="middle">57</text></g>
+<path class="sn-diagram__line" d="M499.5 206.0 L598.2 206.0"/>
+<path class="sn-diagram__head" d="M598.2 206.0 L591.2 202.2 L591.2 209.8 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="533.6" y="193.5" width="30.5" height="25.0"/><text class="sn-diagram__t body-strong" x="548.9" y="210.8" text-anchor="middle">57</text></g>
 </g>
-<g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-cli-db" data-to="sn-be-svc-rest-api" data-edge="ml-cli-db&gt;sn-be-svc-rest-api" tabindex="0" aria-label="run_weekly db → &#x52;EST &#x41;PI &#x28;flows 30)">
-<title>run_weekly db → &#x52;EST &#x41;PI &#x28;flows 30)</title>
-<path class="sn-diagram__line" d="M229.6 691.0 L338.8 691.0"/>
-<path class="sn-diagram__head" d="M338.8 691.0 L331.8 687.1 L331.8 694.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="268.1" y="678.5" width="32.2" height="25.0"/><text class="sn-diagram__t body-strong" x="284.2" y="695.8" text-anchor="middle">30</text></g>
+<g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-cli-db" data-to="sn-be-cli-import-music-library" data-edge="ml-cli-db&gt;sn-be-cli-import-music-library" tabindex="0" aria-label="run_weekly db → import-music-library &#x28;flows 94)">
+<title>run_weekly db → import-music-library &#x28;flows 94)</title>
+<path class="sn-diagram__line" d="M239.1 742.3 L338.0 742.3"/>
+<path class="sn-diagram__head" d="M338.0 742.3 L331.0 738.4 L331.0 746.1 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="272.4" y="729.8" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="288.6" y="747.1" text-anchor="middle">94</text></g>
+</g>
+<g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-cli-db" data-to="sn-be-svc-rest-api" data-edge="ml-cli-db&gt;sn-be-svc-rest-api" tabindex="0" aria-label="run_weekly db → &#x52;EST &#x41;PI &#x28;flows 30, 93)">
+<title>run_weekly db → &#x52;EST &#x41;PI &#x28;flows 30, 93)</title>
+<path class="sn-diagram__line" d="M239.1 723.7 L255.4 723.7 L255.4 667.3 L359.4 667.3"/>
+<path class="sn-diagram__head" d="M359.4 667.3 L352.4 663.4 L352.4 671.1 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="277.3" y="654.8" width="60.3" height="25.0"/><text class="sn-diagram__t body-strong" x="307.4" y="672.1" text-anchor="middle">30, 93</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="ml-cli-ingest" data-to="ml-cli-resolve" data-edge="ml-cli-ingest&gt;ml-cli-resolve" tabindex="0" aria-label="run_weekly ingest → run_weekly resolve &#x28;flows 9)">
 <title>run_weekly ingest → run_weekly resolve &#x28;flows 9)</title>
-<path class="sn-diagram__line" d="M489.5 275.0 L577.2 275.0"/>
-<path class="sn-diagram__head" d="M577.2 275.0 L570.2 271.1 L570.2 278.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="522.4" y="262.5" width="22.0" height="25.0"/><text class="sn-diagram__t body-strong" x="533.4" y="279.8" text-anchor="middle">9</text></g>
+<path class="sn-diagram__line" d="M510.0 275.0 L608.2 275.0"/>
+<path class="sn-diagram__head" d="M608.2 275.0 L601.2 271.1 L601.2 278.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="548.1" y="262.5" width="22.0" height="25.0"/><text class="sn-diagram__t body-strong" x="559.1" y="279.8" text-anchor="middle">9</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-cli-process" data-to="ml-agent-beatport-sync" data-edge="ml-cli-process&gt;ml-agent-beatport-sync" tabindex="0" aria-label="run_weekly process → Beatport sync playbook &#x28;flows 32)">
 <title>run_weekly process → Beatport sync playbook &#x28;flows 32)</title>
-<path class="sn-diagram__line" d="M1010.7 275.0 L1113.2 275.0"/>
-<path class="sn-diagram__head" d="M1113.2 275.0 L1106.2 271.1 L1106.2 278.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1046.1" y="262.5" width="31.6" height="25.0"/><text class="sn-diagram__t body-strong" x="1062.0" y="279.8" text-anchor="middle">32</text></g>
+<path class="sn-diagram__line" d="M1041.7 275.0 L1144.2 275.0"/>
+<path class="sn-diagram__head" d="M1144.2 275.0 L1137.2 271.1 L1137.2 278.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1077.1" y="262.5" width="31.6" height="25.0"/><text class="sn-diagram__t body-strong" x="1093.0" y="279.8" text-anchor="middle">32</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="ml-cli-resolve" data-to="ml-cli-process" data-edge="ml-cli-resolve&gt;ml-cli-process" tabindex="0" aria-label="run_weekly resolve → run_weekly process &#x28;flows 34)">
 <title>run_weekly resolve → run_weekly process &#x28;flows 34)</title>
-<path class="sn-diagram__line" d="M747.7 275.0 L835.2 275.0"/>
-<path class="sn-diagram__head" d="M835.2 275.0 L828.2 271.1 L828.2 278.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="775.3" y="262.5" width="32.3" height="25.0"/><text class="sn-diagram__t body-strong" x="791.5" y="279.8" text-anchor="middle">34</text></g>
+<path class="sn-diagram__line" d="M778.7 275.0 L866.2 275.0"/>
+<path class="sn-diagram__head" d="M866.2 275.0 L859.2 271.1 L859.2 278.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="806.3" y="262.5" width="32.3" height="25.0"/><text class="sn-diagram__t body-strong" x="822.5" y="279.8" text-anchor="middle">34</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="ml-cli-scrape" data-to="ml-cli-ingest" data-edge="ml-cli-scrape&gt;ml-cli-ingest" tabindex="0" aria-label="run_weekly scrape → run_weekly ingest &#x28;flows 10)">
 <title>run_weekly scrape → run_weekly ingest &#x28;flows 10)</title>
-<path class="sn-diagram__line" d="M242.5 275.0 L328.3 275.0"/>
-<path class="sn-diagram__head" d="M328.3 275.0 L321.3 271.1 L321.3 278.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="271.0" y="262.5" width="28.9" height="25.0"/><text class="sn-diagram__t body-strong" x="285.4" y="279.8" text-anchor="middle">10</text></g>
+<path class="sn-diagram__line" d="M252.0 275.0 L348.8 275.0"/>
+<path class="sn-diagram__head" d="M348.8 275.0 L341.8 271.1 L341.8 278.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="286.0" y="262.5" width="28.9" height="25.0"/><text class="sn-diagram__t body-strong" x="300.4" y="279.8" text-anchor="middle">10</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-cli-sync-songnodes" data-to="sn-be-svc-rest-api" data-edge="ml-cli-sync-songnodes&gt;sn-be-svc-rest-api" tabindex="0" aria-label="run_weekly sync-songnodes → &#x52;EST &#x41;PI &#x28;flows 35, 50)">
 <title>run_weekly sync-songnodes → &#x52;EST &#x41;PI &#x28;flows 35, 50)</title>
-<path class="sn-diagram__line" d="M235.6 656.2 L338.7 656.2"/>
-<path class="sn-diagram__head" d="M338.7 656.2 L331.7 652.4 L331.7 660.1 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="257.1" y="643.7" width="60.0" height="25.0"/><text class="sn-diagram__t body-strong" x="287.2" y="661.0" text-anchor="middle">35, 50</text></g>
+<path class="sn-diagram__line" d="M245.0 648.7 L359.1 648.7"/>
+<path class="sn-diagram__head" d="M359.1 648.7 L352.1 644.9 L352.1 652.6 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="272.3" y="620.7" width="59.5" height="25.0"/><text class="sn-diagram__t body-strong" x="302.1" y="638.0" text-anchor="middle">35, 50</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="ml-cli-sync-tidal" data-to="ml-cli-confirm" data-edge="ml-cli-sync-tidal&gt;ml-cli-confirm" tabindex="0" aria-label="run_weekly sync-tidal → run_weekly confirm &#x28;flows 37)">
 <title>run_weekly sync-tidal → run_weekly confirm &#x28;flows 37)</title>
-<path class="sn-diagram__line" d="M1278.6 215.0 L1356.4 215.0"/>
-<path class="sn-diagram__head" d="M1356.4 215.0 L1349.4 211.2 L1349.4 218.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1302.1" y="202.5" width="30.9" height="25.0"/><text class="sn-diagram__t body-strong" x="1317.5" y="219.8" text-anchor="middle">37</text></g>
+<path class="sn-diagram__line" d="M1309.6 215.0 L1387.4 215.0"/>
+<path class="sn-diagram__head" d="M1387.4 215.0 L1380.4 211.2 L1380.4 218.8 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1333.1" y="202.5" width="30.9" height="25.0"/><text class="sn-diagram__t body-strong" x="1348.5" y="219.8" text-anchor="middle">37</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-agent-beatport-sync" tabindex="0" aria-label="Beatport sync playbook &#x28;ml-agent-beatport-sync) – ops, cli, Production">
 <title>Beatport sync playbook &#x28;ml-agent-beatport-sync) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="1113.4" y="236.5" width="140.0" height="77.0"/>
-<rect class="sn-diagram__stripe" x="1114.9" y="238.0" width="5" height="74.0"/>
-<text class="sn-diagram__t body-strong" x="1127.4" y="258.8">Beatport sync</text>
-<text class="sn-diagram__t body-strong" x="1127.4" y="279.8">playbook</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1127.4" y="300.8">ops · cli</text>
+<rect class="sn-diagram__box" x="1144.4" y="236.5" width="140.0" height="77.0"/>
+<rect class="sn-diagram__stripe" x="1145.9" y="238.0" width="5" height="74.0"/>
+<text class="sn-diagram__t body-strong" x="1158.4" y="258.8">Beatport sync</text>
+<text class="sn-diagram__t body-strong" x="1158.4" y="279.8">playbook</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1158.4" y="300.8">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-agent-weekly-run" tabindex="0" aria-label="Weekly run playbook &#x28;ml-agent-weekly-run) – ops, cli, Production">
 <title>Weekly run playbook &#x28;ml-agent-weekly-run) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="68.4" y="178.0" width="182.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="69.9" y="179.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="82.4" y="200.3">Weekly run playbook</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="82.4" y="221.3">ops · cli</text>
+<rect class="sn-diagram__box" x="77.9" y="178.0" width="182.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="79.4" y="179.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="91.9" y="200.3">Weekly run playbook</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="91.9" y="221.3">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-cli-build-db" tabindex="0" aria-label="build_db &#x28;ml-cli-build-db) – ops, cli, Production">
 <title>build_db &#x28;ml-cli-build-db) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="338.9" y="178.0" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="340.4" y="179.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="352.9" y="200.3">build_db</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="352.9" y="221.3">ops · cli</text>
+<rect class="sn-diagram__box" x="359.4" y="178.0" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="360.9" y="179.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="373.4" y="200.3">build_db</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="373.4" y="221.3">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="ml-cli-calibrate" tabindex="0" aria-label="calibrate &#x28;ml-cli-calibrate) – library, cli, Production">
 <title>calibrate &#x28;ml-cli-calibrate) – library, cli, Production</title>
-<rect class="sn-diagram__box" x="89.4" y="40.0" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="90.9" y="41.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="103.4" y="62.3">calibrate</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="103.4" y="83.3">library · cli</text>
+<rect class="sn-diagram__box" x="98.9" y="40.0" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="100.4" y="41.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="112.9" y="62.3">calibrate</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="112.9" y="83.3">library · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-cli-confirm" tabindex="0" aria-label="run_weekly confirm &#x28;ml-cli-confirm) – ops, cli, Production">
 <title>run_weekly confirm &#x28;ml-cli-confirm) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="1356.4" y="207.0" width="173.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="1357.9" y="208.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="1370.4" y="229.3">run_weekly confirm</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1370.4" y="250.3">ops · cli</text>
+<rect class="sn-diagram__box" x="1387.4" y="207.0" width="173.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="1388.9" y="208.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="1401.4" y="229.3">run_weekly confirm</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1401.4" y="250.3">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="ml-cli-db" tabindex="0" aria-label="run_weekly db &#x28;ml-cli-db) – library, cli, Production">
 <title>run_weekly db &#x28;ml-cli-db) – library, cli, Production</title>
-<rect class="sn-diagram__box" x="89.4" y="683.0" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="90.9" y="684.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="103.4" y="705.3">run_weekly db</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="103.4" y="726.3">library · cli</text>
+<rect class="sn-diagram__box" x="98.9" y="705.0" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="100.4" y="706.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="112.9" y="727.3">run_weekly db</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="112.9" y="748.3">library · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-cli-ingest" tabindex="0" aria-label="run_weekly ingest &#x28;ml-cli-ingest) – ingest, cli, Production">
 <title>run_weekly ingest &#x28;ml-cli-ingest) – ingest, cli, Production</title>
-<rect class="sn-diagram__box" x="328.4" y="247.0" width="161.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="329.9" y="248.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="342.4" y="269.3">run_weekly ingest</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="342.4" y="290.3">ingest · cli</text>
+<rect class="sn-diagram__box" x="348.9" y="247.0" width="161.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="350.4" y="248.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="362.9" y="269.3">run_weekly ingest</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="362.9" y="290.3">ingest · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="ml-cli-process" tabindex="0" aria-label="run_weekly process &#x28;ml-cli-process) – library, cli, Production">
 <title>run_weekly process &#x28;ml-cli-process) – library, cli, Production</title>
-<rect class="sn-diagram__box" x="835.4" y="247.0" width="175.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="836.9" y="248.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="849.4" y="269.3">run_weekly process</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="849.4" y="290.3">library · cli</text>
+<rect class="sn-diagram__box" x="866.4" y="247.0" width="175.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="867.9" y="248.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="880.4" y="269.3">run_weekly process</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="880.4" y="290.3">library · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-cli-resolve" tabindex="0" aria-label="run_weekly resolve &#x28;ml-cli-resolve) – ingest, cli, Production">
 <title>run_weekly resolve &#x28;ml-cli-resolve) – ingest, cli, Production</title>
-<rect class="sn-diagram__box" x="577.4" y="247.0" width="170.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="578.9" y="248.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="591.4" y="269.3">run_weekly resolve</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="591.4" y="290.3">ingest · cli</text>
+<rect class="sn-diagram__box" x="608.4" y="247.0" width="170.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="609.9" y="248.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="622.4" y="269.3">run_weekly resolve</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="622.4" y="290.3">ingest · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-cli-scrape" tabindex="0" aria-label="run_weekly scrape &#x28;ml-cli-scrape) – ingest, cli, Production">
 <title>run_weekly scrape &#x28;ml-cli-scrape) – ingest, cli, Production</title>
-<rect class="sn-diagram__box" x="76.4" y="247.0" width="166.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="77.9" y="248.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="90.4" y="269.3">run_weekly scrape</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="90.4" y="290.3">ingest · cli</text>
+<rect class="sn-diagram__box" x="85.9" y="247.0" width="166.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="87.4" y="248.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="99.9" y="269.3">run_weekly scrape</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="99.9" y="290.3">ingest · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="ml-cli-status" tabindex="0" aria-label="run_weekly status &#x28;ml-cli-status) – library, cli, Production">
 <title>run_weekly status &#x28;ml-cli-status) – library, cli, Production</title>
-<rect class="sn-diagram__box" x="78.9" y="109.0" width="161.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="80.4" y="110.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="92.9" y="131.3">run_weekly status</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="92.9" y="152.3">library · cli</text>
+<rect class="sn-diagram__box" x="88.4" y="109.0" width="161.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="89.9" y="110.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="102.4" y="131.3">run_weekly status</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="102.4" y="152.3">library · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c4 sn-diagram__node--production" data-node="ml-cli-sync-sets" tabindex="0" aria-label="run_weekly sync-sets &#x28;ml-cli-sync-sets) – sets, cli, Production">
 <title>run_weekly sync-sets &#x28;ml-cli-sync-sets) – sets, cli, Production</title>
-<rect class="sn-diagram__box" x="567.4" y="178.0" width="190.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="568.9" y="179.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="581.4" y="200.3">run_weekly sync-sets</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="581.4" y="221.3">sets · cli</text>
+<rect class="sn-diagram__box" x="598.4" y="178.0" width="190.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="599.9" y="179.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="612.4" y="200.3">run_weekly sync-sets</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="612.4" y="221.3">sets · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-cli-sync-songnodes" tabindex="0" aria-label="run_weekly sync-songnodes &#x28;ml-cli-sync-songnodes) – ops, cli, Production">
 <title>run_weekly sync-songnodes &#x28;ml-cli-sync-songnodes) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="83.4" y="592.5" width="152.0" height="77.0"/>
-<rect class="sn-diagram__stripe" x="84.9" y="594.0" width="5" height="74.0"/>
-<text class="sn-diagram__t body-strong" x="97.4" y="614.8">run_weekly</text>
-<text class="sn-diagram__t body-strong" x="97.4" y="635.8">sync-songnodes</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="97.4" y="656.8">ops · cli</text>
+<rect class="sn-diagram__box" x="92.9" y="614.5" width="152.0" height="77.0"/>
+<rect class="sn-diagram__stripe" x="94.4" y="616.0" width="5" height="74.0"/>
+<text class="sn-diagram__t body-strong" x="106.9" y="636.8">run_weekly</text>
+<text class="sn-diagram__t body-strong" x="106.9" y="657.8">sync-songnodes</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="106.9" y="678.8">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="ml-cli-sync-tidal" tabindex="0" aria-label="run_weekly sync-tidal &#x28;ml-cli-sync-tidal) – services, cli, Production">
 <title>run_weekly sync-tidal &#x28;ml-cli-sync-tidal) – services, cli, Production</title>
-<rect class="sn-diagram__box" x="1088.4" y="167.0" width="190.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="1089.9" y="168.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="1102.4" y="189.3">run_weekly sync-tidal</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1102.4" y="210.3">services · cli</text>
+<rect class="sn-diagram__box" x="1119.4" y="167.0" width="190.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="1120.9" y="168.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="1133.4" y="189.3">run_weekly sync-tidal</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1133.4" y="210.3">services · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="ml-cli-tidal" tabindex="0" aria-label="tidal_cli &#x28;ml-cli-tidal) – services, cli, Production">
 <title>tidal_cli &#x28;ml-cli-tidal) – services, cli, Production</title>
-<rect class="sn-diagram__box" x="89.4" y="316.0" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="90.9" y="317.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="103.4" y="338.3">tidal_cli</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="103.4" y="359.3">services · cli</text>
+<rect class="sn-diagram__box" x="98.9" y="316.0" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="100.4" y="317.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="112.9" y="338.3">tidal_cli</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="112.9" y="359.3">services · cli</text>
 </g>
-<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-cli-weekly" tabindex="0" aria-label="run_weekly weekly &#x28;ml-cli-weekly) – ops, cli, Production">
-<title>run_weekly weekly &#x28;ml-cli-weekly) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="75.4" y="385.0" width="168.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="76.9" y="386.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="89.4" y="407.3">run_weekly weekly</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="89.4" y="428.3">ops · cli</text>
+<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-cli-weekly" tabindex="0" aria-label="Pipeline health + Run history &#x28;ml-cli-weekly) – ops, cli, Production">
+<title>Pipeline health + Run history &#x28;ml-cli-weekly) – ops, cli, Production</title>
+<rect class="sn-diagram__box" x="77.4" y="385.5" width="183.0" height="77.0"/>
+<rect class="sn-diagram__stripe" x="78.9" y="387.0" width="5" height="74.0"/>
+<text class="sn-diagram__t body-strong" x="91.4" y="407.8">Pipeline health + Run</text>
+<text class="sn-diagram__t body-strong" x="91.4" y="428.8">history</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="91.4" y="449.8">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-page-set-builder" tabindex="0" aria-label="Naarm Set Builder &#x28;ml-page-set-builder) – design, artifact, Production">
 <title>Naarm Set Builder &#x28;ml-page-set-builder) – design, artifact, Production</title>
-<rect class="sn-diagram__box" x="79.4" y="454.0" width="160.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="80.9" y="455.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="93.4" y="476.3">Naarm Set Builder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="93.4" y="497.3">design · artifact</text>
+<rect class="sn-diagram__box" x="88.9" y="476.0" width="160.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="90.4" y="477.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="102.9" y="498.3">Naarm Set Builder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="102.9" y="519.3">design · artifact</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-svc-ref-mb" tabindex="0" aria-label="ref-mb Postgres &#x28;ml-svc-ref-mb) – ingest, service-ui, Production">
 <title>ref-mb Postgres &#x28;ml-svc-ref-mb) – ingest, service-ui, Production</title>
-<rect class="sn-diagram__box" x="85.9" y="523.0" width="147.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="87.4" y="524.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="99.9" y="545.3">ref-mb Postgres</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="99.9" y="566.3">ingest · service</text>
+<rect class="sn-diagram__box" x="95.4" y="545.0" width="147.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="96.9" y="546.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="109.4" y="567.3">ref-mb Postgres</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="109.4" y="588.3">ingest · service</text>
+</g>
+<g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="sn-be-cli-import-music-library" tabindex="0" aria-label="import-music-library &#x28;sn-be-cli-import-music-library) – library, cli, Production">
+<title>import-music-library &#x28;sn-be-cli-import-music-library) – library, cli, Production</title>
+<rect class="sn-diagram__box" x="338.4" y="705.0" width="182.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="339.9" y="706.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="352.4" y="727.3">import-music-library</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="352.4" y="748.3">library · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-svc-rest-api" tabindex="0" aria-label="&#x52;EST &#x41;PI &#x28;sn-be-svc-rest-api) – ops, service-ui, Production">
 <title>&#x52;EST &#x41;PI &#x28;sn-be-svc-rest-api) – ops, service-ui, Production</title>
-<rect class="sn-diagram__box" x="338.9" y="643.0" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="340.4" y="644.5" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="352.9" y="665.3">&#x52;EST &#x41;PI</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="352.9" y="686.3">ops · service</text>
+<rect class="sn-diagram__box" x="359.4" y="630.0" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="360.9" y="631.5" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="373.4" y="652.3">&#x52;EST &#x41;PI</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="373.4" y="673.3">ops · service</text>
 </g>
 <g class="sn-diagram__legend" aria-label="Legend">
-<text class="sn-diagram__t body-strong" x="24.0" y="774.3">Key</text>
-<rect class="sn-diagram__swatch sn-dg-c1" x="24.0" y="794.5" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="804.3">ingest</text>
-<rect class="sn-diagram__swatch sn-dg-c2" x="117.0" y="794.5" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="147.0" y="804.3">library</text>
-<rect class="sn-diagram__swatch sn-dg-c4" x="211.6" y="794.5" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="241.6" y="804.3">sets</text>
-<rect class="sn-diagram__swatch sn-dg-c7" x="290.1" y="794.5" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="320.1" y="804.3">services</text>
-<rect class="sn-diagram__swatch sn-dg-c8" x="400.4" y="794.5" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="430.4" y="804.3">ops and design</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--production" x="561.3" y="791.5" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="591.3" y="804.3">Production &#x28;solid outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M793.6 799.5 L815.6 799.5"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="823.6" y="804.3">Link or flow between pages &#x28;source domain colour)</text>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="822.5" width="22" height="16"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="835.3">Badge = flow numbers &#x28;no badge: navigation link)</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="439.0" y="822.5" width="22" height="16"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="469.0" y="835.3">&#x2715; R1–R8 standing-rule violation</text>
+<text class="sn-diagram__t body-strong" x="24.0" y="796.3">Key</text>
+<rect class="sn-diagram__swatch sn-dg-c1" x="24.0" y="816.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="826.3">ingest</text>
+<rect class="sn-diagram__swatch sn-dg-c2" x="117.0" y="816.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="147.0" y="826.3">library</text>
+<rect class="sn-diagram__swatch sn-dg-c4" x="211.6" y="816.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="241.6" y="826.3">sets</text>
+<rect class="sn-diagram__swatch sn-dg-c7" x="290.1" y="816.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="320.1" y="826.3">services</text>
+<rect class="sn-diagram__swatch sn-dg-c8" x="400.4" y="816.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="430.4" y="826.3">ops and design</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--production" x="561.3" y="813.5" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="591.3" y="826.3">Production &#x28;solid outline)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M793.6 821.5 L815.6 821.5"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="823.6" y="826.3">Link or flow between pages &#x28;source domain colour)</text>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="844.5" width="22" height="16"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="857.3">Badge = flow numbers &#x28;no badge: navigation link)</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="439.0" y="844.5" width="22" height="16"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="469.0" y="857.3">&#x2715; R1–R8 standing-rule violation</text>
 </g>
 </svg>

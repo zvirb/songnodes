@@ -801,13 +801,12 @@
 <title>P7 step 1 on run_weekly resolve: chunked resume. Trigger: loop until &apos;resolved N songs -&gt;&apos;. Writes: inbox/resolved_&lt;date&gt;.json. Fallback: repeat chunks until &apos;resolved N songs -&gt;&apos;.</title>
 <rect class="sn-diagram__box" x="148.6" y="266.8" width="220.0" height="137.2"/>
 <rect class="sn-diagram__stripe" x="150.1" y="268.3" width="5" height="134.2"/>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="286.0">▶ loop until &apos;resolved N songs</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="302.8">-&gt;&apos;</text>
-<text class="sn-diagram__t body-strong" x="162.6" y="322.7">1 · run_weekly resolve</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="340.6">ingest · cli</text>
-<text class="sn-diagram__t body-s" x="162.6" y="358.5">chunked resume</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="375.6">writes:</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="392.4">inbox/resolved_&lt;date&gt;.json</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="286.0">▶ loop until &apos;resolved N songs -&gt;&apos;</text>
+<text class="sn-diagram__t body-strong" x="162.6" y="305.9">1 · run_weekly resolve</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="323.8">ingest · cli</text>
+<text class="sn-diagram__t body-s" x="162.6" y="341.7">chunked resume</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="358.8">writes:</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="162.6" y="375.6">inbox/resolved_&lt;date&gt;.json</text>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--fallback" data-from="ml-cli-resolve" data-to="ml-cli-resolve" data-edge="P7-s1&gt;fb" tabindex="0" aria-label="Fallback branch of step 1">
 <title>Fallback branch of step 1</title>
@@ -875,7 +874,7 @@
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="276.3" y="547.8">Production &#x28;solid outline)</text>
 <g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M441.7 544.0 L463.7 544.0"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="471.7" y="547.8">Next step &#x28;▶ marks the trigger at the arrow head)</text>
-<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M782.3 544.0 L804.3 544.0"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="812.3" y="547.8">Fallback branch &#x28;dashed card: if it fails)</text>
+<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M779.0 544.0 L801.0 544.0"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="809.0" y="547.8">Fallback branch &#x28;dashed card: if it fails)</text>
 </g>
 </svg>

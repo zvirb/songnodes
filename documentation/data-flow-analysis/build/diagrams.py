@@ -55,6 +55,13 @@ LOCK_PATH = "M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2"   # Lucide-style padlock, 12x12
 def _font(kind):
     try:
         from PIL import ImageFont
+        import os
+        if not os.path.exists(FONT_FILES[kind]) and kind in ("regular", "semibold", "bold"):   # Inter OTFs not installed here: use the design system's variable Inter (converted to ttf)
+            var = os.path.expanduser("~/.local/share/fonts/ds/inter-latin-wght-normal.ttf")
+            if os.path.exists(var):
+                f = ImageFont.truetype(var, 100)
+                f.set_variation_by_axes([{"regular": 400, "semibold": 600, "bold": 700}[kind]])
+                return f
         return ImageFont.truetype(FONT_FILES[kind], 100)
     except Exception:
         return None

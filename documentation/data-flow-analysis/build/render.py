@@ -133,17 +133,25 @@ def table(tid, caption, cols, rows, sortable=True, filters=None, search=False, s
                           '<span class="sn-filter-chip__count"><span class="sn-sr">, </span>%d</span></button></li>') % (E(val), E(lbl), cnt)
             tools += "</ul></div>"
         tools += "</div>"
-    keep = " sn-print-keep-12" if len(rows) <= 12 else ""
+    import re as _re, math as _m
+    # a dense table of 5-12 rows can be taller than half a page (narrow columns wrap): keep-whole would strand a mostly empty page before it,
+    # so it takes the split path below (heading, header and two rows together; header repeats) like tables of more than 12 rows
+    _cell = lambda h: len(_re.sub(r"<[^>]+>", "", h))
+    _rl = lambda r: max([_m.ceil(_cell(c) / max(110 / max(len(head), 1), 1)) for c in _re.findall(r"<td[^>]*>(.*?)</td>", r, flags=_re.S)] or [1])
+    _est = sum(_rl(r) for r in body) if body else 0
+    tall = PRINT and 5 <= len(rows) <= 12 and (_est > 14 or len(head) >= 6)   # six or more columns wrap badly in print, whatever the text length
+    _k = 1 if len(body) > 1 and (tall or len(head) >= 6 or _rl(body[0]) + _rl(body[1]) > 12) else 2   # rows that travel with the heading and header: one when two would be too tall to fit after a figure
+    keep = " sn-print-keep-12" if len(rows) <= 12 and not tall else ""
     nt = '<p class="sn-figure__meta caption">%s</p>' % E(note) if note else ""
     count = "1 row" if len(rows) == 1 else "%d rows" % len(rows)
     thead = "<thead><tr>%s</tr></thead>" % "".join(head)
     cap = '<caption class="sn-sr">%s. Column headers with buttons are sortable.</caption>' % E(caption)
-    if PRINT and len(rows) > 12:
+    if PRINT and (len(rows) > 12 or tall):
         # print: the heading, header and first two rows travel together (a table's own header cannot be kept with its rows
         # in Chromium); the rest continues as a second table whose header repeats on every page it reaches
         bar = '<div class="sn-data-table__bar"><span class="sn-data-table__count" aria-live="polite" data-count>%s</span></div>' % count
         boxes = ('<div class="sn-print-keep">%s%s<div class="sn-tablebox sn-data-table__box"><table class="sn-table">%s%s<tbody>%s</tbody></table></div></div>'
-                 '<div class="sn-tablebox sn-data-table__box"><table class="sn-table">%s<tbody>%s</tbody></table></div>') % (heading, bar, cap, thead, "".join(body[:2]), thead, "".join(body[2:]))
+                 '<div class="sn-tablebox sn-data-table__box"><table class="sn-table">%s<tbody>%s</tbody></table></div>') % (heading, bar, cap, thead, "".join(body[:_k]), thead, "".join(body[_k:]))
         return '<div class="sn-data-table%s%s" id="%s">%s%s%s</div>' % (" sn-data-table--stack" if stack else "", keep, tid, tools, boxes, nt)
     boxes = '<div class="sn-tablebox sn-data-table__box"><table class="sn-table">%s%s<tbody>%s</tbody></table></div>' % (cap, thead, "".join(body))
     return ('%s<div class="sn-data-table%s%s" id="%s">%s<div class="sn-data-table__bar"><span class="sn-data-table__count" aria-live="polite" data-count>%s</span></div>%s%s</div>') % (

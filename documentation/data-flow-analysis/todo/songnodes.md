@@ -2,7 +2,7 @@
 
 Written 7 Nov 2026 by the data-flow investigation. 22 tasks for this repository.
 
-From the SongNodes data flow report of 7 Nov 2026 (`findings.json` sha256 `9239a01d7141`). Master report, in the songnodes repo: `documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPORT.md` (Markdown), `documentation/data-flow-analysis/report/index.html` (web), `documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf` (PDF); gaps in `documentation/data-flow-analysis/ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md`.
+From the SongNodes data flow report of 7 Nov 2026 (`findings.json` sha256 `6eb44f766b66`). Master report, in the songnodes repo: `documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPORT.md` (Markdown), `documentation/data-flow-analysis/report/index.html` (web), `documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf` (PDF); gaps in `documentation/data-flow-analysis/ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md`.
 
 Each task is one job package (AGENTS.md rules 1–3: one verb, owned paths only, about 400 changed lines). UI work follows the SongNodes design system in full: tokens and `sn-*` classes only, its page patterns, and no local overrides; a missing pattern is added to the design system first.
 
@@ -263,8 +263,6 @@ Each task is one job package (AGENTS.md rules 1–3: one verb, owned paths only,
 | Page | Rule | Detail | Evidence |
 |---|---|---|---|
 | sn-be-svc-unified-scraper | R8 | PersistencePipeline inserts silver_enriched_tracks with artist_name defaulting to Unknown Artist and writes song_adjacency edges without artist checks; graph-api filters these at read time. | songnodes/scrapers/pipelines/persistence_pipeline.py:1383 |
-| sn-fe-sets | R2 | header Build set primary (line 450) and empty-state Build set primary (line 590) both visible while the draft has no slots; repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated) | songnodes/frontend/src/features/musicLibrary/SetBuilderPage.tsx:450,584-590 |
-| sn-fe-paths | R2 | Calculate primary (line 204) and empty-state primary Choose start track/Find path (224/235) visible together before a result; header empty-state Open library is also primary; repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated) | songnodes/frontend/src/features/pathfinder/PathfinderPage.tsx:126,204,218-240 |
 | sn-fe-sources-import | R2 | Review Data and Run Search are on different tabs, but the review step adds a third primary (line 359) shown with the active tab (not rendered to confirm); repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated) | songnodes/frontend/src/features/aiSetlists/AISetlistsPage.tsx:244,266,359 |
 | sn-fe-sources-import | R4 | inline maxHeight: 200 (raw px) on the prompt box; checker passes it | songnodes/frontend/src/features/aiSetlists/AISetlistsPage.tsx:228 |
 | sn-fe-pipeline | R4 | inline style uses raw px (minHeight 300px, border 1px solid, lucide size 48) in the error state; checker passes it | songnodes/frontend/src/pages/ScraperProgressPage.tsx:167-171 |

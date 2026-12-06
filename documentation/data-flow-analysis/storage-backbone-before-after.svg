@@ -789,7 +789,7 @@
 .sn-chart-frame__tick { fill: var(--chart-axis); font-family: var(--font-data); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .sn-chart-frame__axis-title { fill: var(--chart-axis); font-family: var(--font-body); font-size: 0.6875rem; }</style>
 <title id="D10-t">Storage backbone before and after</title>
-<desc id="D10-d">Left: the 48 built stores grouped by project, with the cross-project hops listed. Right: the proposed backbone tree; new folders and files are dashed brand cards.</desc>
+<desc id="D10-d">Left: the 51 built stores grouped by project, with the cross-project hops listed. Right: the proposed backbone tree; new folders and files are dashed brand cards.</desc>
 <rect class="sn-diagram__bg" x="0" y="0" width="1753" height="964"/>
 <text class="sn-diagram__t title-s" x="24.0" y="42.4">Before: Built stores by project</text>
 <text class="sn-diagram__t sn-diagram__t--2 body-l" x="24.0" y="74.5">musicLibrary</text>
@@ -908,120 +908,138 @@
 <rect class="sn-diagram__stripe" x="197.5" y="319.3" width="5" height="32.8"/>
 <text class="sn-diagram__t body-l" x="210.0" y="342.1">library schema</text>
 </g>
-<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-tbl-oauth" tabindex="0" aria-label="user_oauth_tokens + api_keys &#x28;sn-be-tbl-oauth): postgres, services, owner rest-api music_auth and api_keys routers">
-<title>user_oauth_tokens + api_keys &#x28;sn-be-tbl-oauth): postgres, services, owner rest-api music_auth and api_keys routers</title>
+<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-musicdb-legacy" tabindex="0" aria-label="musicdb.* legacy schema &#x28;sn-be-tbl-musicdb-legacy): postgres, ops, owner graph-api user-setlists, audio-analysis queue path, root &#x53;QL scripts">
+<title>musicdb.* legacy schema &#x28;sn-be-tbl-musicdb-legacy): postgres, ops, owner graph-api user-setlists, audio-analysis queue path, root &#x53;QL scripts</title>
 <rect class="sn-diagram__box" x="196.0" y="356.6" width="164.0" height="35.8"/>
 <rect class="sn-diagram__stripe" x="197.5" y="358.1" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="210.0" y="380.9">user_oauth_to…</text>
+<text class="sn-diagram__t body-l" x="210.0" y="380.9">musicdb.*…</text>
+</g>
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-tbl-oauth" tabindex="0" aria-label="user_oauth_tokens + api_keys &#x28;sn-be-tbl-oauth): postgres, services, owner rest-api music_auth and api_keys routers">
+<title>user_oauth_tokens + api_keys &#x28;sn-be-tbl-oauth): postgres, services, owner rest-api music_auth and api_keys routers</title>
+<rect class="sn-diagram__box" x="196.0" y="395.4" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="396.9" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="419.7">user_oauth_to…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-outbox" tabindex="0" aria-label="outbox_events +2 &#x28;sn-be-tbl-outbox): postgres, ops, owner every catalog write in the same transaction">
 <title>outbox_events +2 &#x28;sn-be-tbl-outbox): postgres, ops, owner every catalog write in the same transaction</title>
-<rect class="sn-diagram__box" x="196.0" y="395.4" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="197.5" y="396.9" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="210.0" y="419.7">outbox_events…</text>
+<rect class="sn-diagram__box" x="196.0" y="434.2" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="435.7" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="458.5">outbox_events…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-projection-tracks" tabindex="0" aria-label="projection_tracks &#x28;sn-be-tbl-projection-tracks): postgres, ops, owner worker projection_consume / rebuild">
 <title>projection_tracks &#x28;sn-be-tbl-projection-tracks): postgres, ops, owner worker projection_consume / rebuild</title>
-<rect class="sn-diagram__box" x="196.0" y="434.2" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="197.5" y="435.7" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="210.0" y="458.5">projection_trac…</text>
+<rect class="sn-diagram__box" x="196.0" y="473.0" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="474.5" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="497.3">projection_trac…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-silver" tabindex="0" aria-label="silver_enriched_tracks +6 &#x28;sn-be-tbl-silver): postgres, ops, owner worker datalayer &#x28;ingest, evidence, identity); also scraper persistence pipeline and rest-api catalog writes">
 <title>silver_enriched_tracks +6 &#x28;sn-be-tbl-silver): postgres, ops, owner worker datalayer &#x28;ingest, evidence, identity); also scraper persistence pipeline and rest-api catalog writes</title>
-<rect class="sn-diagram__box" x="196.0" y="473.0" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="197.5" y="474.5" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="210.0" y="497.3">silver_enriche…</text>
+<rect class="sn-diagram__box" x="196.0" y="511.8" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="513.3" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="536.1">silver_enriche…</text>
+</g>
+<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-song-adjacency" tabindex="0" aria-label="song_adjacency &#x28;sn-be-tbl-song-adjacency): postgres, ops, owner scraper persistence pipeline">
+<title>song_adjacency &#x28;sn-be-tbl-song-adjacency): postgres, ops, owner scraper persistence pipeline</title>
+<rect class="sn-diagram__box" x="196.0" y="550.6" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="552.1" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="574.9">song_adjacency</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-target-tracks" tabindex="0" aria-label="target_tracks &#x28;sn-be-tbl-target-tracks): postgres, ops, owner rest-api target_tracks router; library ingest auto-promotion; scrape_targets">
 <title>target_tracks &#x28;sn-be-tbl-target-tracks): postgres, ops, owner rest-api target_tracks router; library ingest auto-promotion; scrape_targets</title>
-<rect class="sn-diagram__box" x="196.0" y="511.8" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="197.5" y="513.3" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="210.0" y="536.1">target_tracks</text>
+<rect class="sn-diagram__box" x="196.0" y="589.4" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="590.9" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="613.7">target_tracks</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-web-call-log" tabindex="0" aria-label="web_call_log &#x28;sn-be-tbl-web-call-log): postgres, ops, owner common/providers/web_call_log.py">
 <title>web_call_log &#x28;sn-be-tbl-web-call-log): postgres, ops, owner common/providers/web_call_log.py</title>
-<rect class="sn-diagram__box" x="196.0" y="550.6" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="197.5" y="552.1" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="210.0" y="574.9">web_call_log</text>
+<rect class="sn-diagram__box" x="196.0" y="628.2" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="197.5" y="629.7" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="210.0" y="652.5">web_call_log</text>
 </g>
 <text class="sn-diagram__t sn-diagram__t--2 body-l" x="368.0" y="74.5">songnodes &#x28;cont.)</text>
-<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--queued" data-node="sn-be-q-store-cloudflare-tunnel" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel): external-api, services, owner operator">
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-q-store-cloudflare-tunnel" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel): external-api, services, owner operator">
 <title>Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel): external-api, services, owner operator</title>
 <rect class="sn-diagram__box" x="368.0" y="85.0" width="164.0" height="35.8"/>
 <rect class="sn-diagram__stripe" x="369.5" y="86.5" width="5" height="32.8"/>
 <text class="sn-diagram__t body-l" x="382.0" y="109.3">Cloudflare…</text>
 </g>
-<g class="sn-diagram__node sn-dg-c3 sn-diagram__node--production" data-node="sn-be-store-memgraph" tabindex="0" aria-label="Memgraph &#x28;sn-be-store-memgraph): external-api, graph, owner graph_projection consumer when enabled">
-<title>Memgraph &#x28;sn-be-store-memgraph): external-api, graph, owner graph_projection consumer when enabled</title>
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-store-auth-state-duo" tabindex="0" aria-label="auth state duo &#x28;sn-be-store-auth-state-duo): store, services, owner songnodes backend">
+<title>auth state duo &#x28;sn-be-store-auth-state-duo): store, services, owner songnodes backend</title>
 <rect class="sn-diagram__box" x="368.0" y="123.8" width="164.0" height="35.8"/>
 <rect class="sn-diagram__stripe" x="369.5" y="125.3" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="148.1">Memgraph</text>
+<text class="sn-diagram__t body-l" x="382.0" y="148.1">auth state duo</text>
+</g>
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-store-energy-overrides-csv" tabindex="0" aria-label="energy overrides csv &#x28;sn-be-store-energy-overrides-csv): store, services, owner songnodes backend">
+<title>energy overrides csv &#x28;sn-be-store-energy-overrides-csv): store, services, owner songnodes backend</title>
+<rect class="sn-diagram__box" x="368.0" y="162.6" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="164.1" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="186.9">energy…</text>
+</g>
+<g class="sn-diagram__node sn-dg-c3 sn-diagram__node--production" data-node="sn-be-store-memgraph" tabindex="0" aria-label="Memgraph &#x28;sn-be-store-memgraph): external-api, graph, owner graph_projection consumer when enabled">
+<title>Memgraph &#x28;sn-be-store-memgraph): external-api, graph, owner graph_projection consumer when enabled</title>
+<rect class="sn-diagram__box" x="368.0" y="201.4" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="202.9" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="225.7">Memgraph</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-store-rabbitmq" tabindex="0" aria-label="RabbitMQ 4.3 &#x28;sn-be-store-rabbitmq): rabbitmq, ops, owner Celery beat in worker">
 <title>RabbitMQ 4.3 &#x28;sn-be-store-rabbitmq): rabbitmq, ops, owner Celery beat in worker</title>
-<rect class="sn-diagram__box" x="368.0" y="162.6" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="164.1" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="186.9">RabbitMQ 4.3</text>
+<rect class="sn-diagram__box" x="368.0" y="240.2" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="241.7" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="264.5">RabbitMQ 4.3</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-store-redis" tabindex="0" aria-label="Redis 8.10 &#x28;sn-be-store-redis): redis, ops, owner rest-api &#x28;OAuth state), graph-api &#x28;batch status), unified-scraper spiders &#x28;quota, dedupe)">
 <title>Redis 8.10 &#x28;sn-be-store-redis): redis, ops, owner rest-api &#x28;OAuth state), graph-api &#x28;batch status), unified-scraper spiders &#x28;quota, dedupe)</title>
-<rect class="sn-diagram__box" x="368.0" y="201.4" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="202.9" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="225.7">Redis 8.10</text>
+<rect class="sn-diagram__box" x="368.0" y="279.0" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="280.5" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="303.3">Redis 8.10</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-be-store-refmb" tabindex="0" aria-label="ref_mb MusicBrainz mirror &#x28;sn-be-store-refmb): postgres, ingest, owner external &#x28;musicLibrary fetch_metabrainz)">
 <title>ref_mb MusicBrainz mirror &#x28;sn-be-store-refmb): postgres, ingest, owner external &#x28;musicLibrary fetch_metabrainz)</title>
-<rect class="sn-diagram__box" x="368.0" y="240.2" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="241.7" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="264.5">ref_mb…</text>
+<rect class="sn-diagram__box" x="368.0" y="317.8" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="319.3" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="342.1">ref_mb…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-be-store-scraper-progress" tabindex="0" aria-label="unified scraper in-memory progress &#x28;sn-be-store-scraper-progress): memory, ingest, owner unified-scraper">
 <title>unified scraper in-memory progress &#x28;sn-be-store-scraper-progress): memory, ingest, owner unified-scraper</title>
-<rect class="sn-diagram__box" x="368.0" y="279.0" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="280.5" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="303.3">unified scrape…</text>
-</g>
-<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-musicdb-legacy" tabindex="0" aria-label="musicdb.* legacy schema &#x28;sn-be-tbl-musicdb-legacy): postgres, ops, owner graph-api user-setlists, audio-analysis queue path, root &#x53;QL scripts">
-<title>musicdb.* legacy schema &#x28;sn-be-tbl-musicdb-legacy): postgres, ops, owner graph-api user-setlists, audio-analysis queue path, root &#x53;QL scripts</title>
-<rect class="sn-diagram__box" x="368.0" y="317.8" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="319.3" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="342.1">musicdb.*…</text>
-</g>
-<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-song-adjacency" tabindex="0" aria-label="song_adjacency &#x28;sn-be-tbl-song-adjacency): postgres, ops, owner scraper persistence pipeline">
-<title>song_adjacency &#x28;sn-be-tbl-song-adjacency): postgres, ops, owner scraper persistence pipeline</title>
 <rect class="sn-diagram__box" x="368.0" y="356.6" width="164.0" height="35.8"/>
 <rect class="sn-diagram__stripe" x="369.5" y="358.1" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="380.9">song_adjacency</text>
+<text class="sn-diagram__t body-l" x="382.0" y="380.9">unified scrape…</text>
+</g>
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-store-session-cookie" tabindex="0" aria-label="session cookie &#x28;sn-be-store-session-cookie): store, services, owner songnodes backend">
+<title>session cookie &#x28;sn-be-store-session-cookie): store, services, owner songnodes backend</title>
+<rect class="sn-diagram__box" x="368.0" y="395.4" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="396.9" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="419.7">session cookie</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-browser-ls" tabindex="0" aria-label="per-device localStorage keys &#x28;sn-fe-store-browser-ls): localStorage, ops, owner see signals sn-fe-ls-*">
 <title>per-device localStorage keys &#x28;sn-fe-store-browser-ls): localStorage, ops, owner see signals sn-fe-ls-*</title>
-<rect class="sn-diagram__box" x="368.0" y="395.4" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="396.9" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="419.7">per-device…</text>
+<rect class="sn-diagram__box" x="368.0" y="434.2" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="435.7" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="458.5">per-device…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="sn-fe-store-library-cache" tabindex="0" aria-label="loadLibrary promise cache &#x28;sn-fe-store-library-cache): memory, library, owner loadLibrary">
 <title>loadLibrary promise cache &#x28;sn-fe-store-library-cache): memory, library, owner loadLibrary</title>
-<rect class="sn-diagram__box" x="368.0" y="434.2" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="435.7" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="458.5">loadLibrary…</text>
+<rect class="sn-diagram__box" x="368.0" y="473.0" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="474.5" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="497.3">loadLibrary…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-nginx" tabindex="0" aria-label="frontend nginx &#x28;sn-fe-store-nginx): proxy, ops, owner frontend/Dockerfile">
 <title>frontend nginx &#x28;sn-fe-store-nginx): proxy, ops, owner frontend/Dockerfile</title>
-<rect class="sn-diagram__box" x="368.0" y="473.0" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="474.5" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="497.3">frontend nginx</text>
+<rect class="sn-diagram__box" x="368.0" y="511.8" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="513.3" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="536.1">frontend nginx</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-unified-tracks" tabindex="0" aria-label="useUnifiedTracksStore &#x28;sn-fe-store-unified-tracks): memory, ops, owner hooks/useUnifiedTracks.ts refresh&#x28;)">
 <title>useUnifiedTracksStore &#x28;sn-fe-store-unified-tracks): memory, ops, owner hooks/useUnifiedTracks.ts refresh&#x28;)</title>
-<rect class="sn-diagram__box" x="368.0" y="511.8" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="513.3" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="536.1">useUnifiedTra…</text>
+<rect class="sn-diagram__box" x="368.0" y="550.6" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="552.1" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="574.9">useUnifiedTra…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-zustand" tabindex="0" aria-label="useStore &#x28;sn-fe-store-zustand): localStorage, ops, owner frontend store slices &#x28;graph, credentials, pathfinding, search)">
 <title>useStore &#x28;sn-fe-store-zustand): localStorage, ops, owner frontend store slices &#x28;graph, credentials, pathfinding, search)</title>
-<rect class="sn-diagram__box" x="368.0" y="550.6" width="164.0" height="35.8"/>
-<rect class="sn-diagram__stripe" x="369.5" y="552.1" width="5" height="32.8"/>
-<text class="sn-diagram__t body-l" x="382.0" y="574.9">useStore</text>
+<rect class="sn-diagram__box" x="368.0" y="589.4" width="164.0" height="35.8"/>
+<rect class="sn-diagram__stripe" x="369.5" y="590.9" width="5" height="32.8"/>
+<text class="sn-diagram__t body-l" x="382.0" y="613.7">useStore</text>
 </g>
 <text class="sn-diagram__t sn-diagram__t--2 body-l" x="540.0" y="74.5">external</text>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ext-3rrr" tabindex="0" aria-label="3RRR episode pages &#x28;ext-3rrr): external-api, ingest, owner third party">
@@ -1084,8 +1102,8 @@
 <rect class="sn-diagram__stripe" x="541.5" y="435.7" width="5" height="32.8"/>
 <text class="sn-diagram__t body-l" x="554.0" y="458.5">&#x54;IDAL develop…</text>
 </g>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="24.0" y="612.7">8 cross-project hops today, each its own file or endpoint: flows 30, 35, 50, 62,</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="24.0" y="636.5">65, 67, 85, 86.</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="24.0" y="690.3">11 cross-project hops today, each its own file or endpoint: flows 30, 35, 50, 62,</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="24.0" y="714.1">65, 67, 85, 86, 91, 93, 94.</text>
 <text class="sn-diagram__t title-s" x="744.0" y="42.4">After: proposed backbone</text>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="backbone-0" tabindex="0" aria-label="songnodes/">
 <title>songnodes/</title>

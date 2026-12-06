@@ -308,7 +308,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00253-0c22225f9efe4722ba876c41bdfd8f30 | Ready | 2 | FP7: Pipeline health uses words, names and formats, and one job per section (SongNodes.status and SongNodes.format in the design system README; WRT-108; 13-page-patterns MonitoringPage) |
 | WQ00254-6fbbd6467a1d48df8f37b274767d01fb | Ready | 3 | FP8: Target track rows show what a person needs, 50 at a time (DATA-165; 11-data-display identifiers; ShowMore card) |
 | WQ00255-f8fa1b21b8144bfab7f395aa03283760 | Ready | 3 | FP9: Sign in fields do not look pre-filled (12-inputs placeholder rules) |
-| WQ00256-37c91feb0b9e4378a1b48fa67a788d4e | Ready | 1 | E2E1: all-pages.spec.ts reads the design system version from the synced VERSION file instead of a literal |
+| WQ00256-37c91feb0b9e4378a1b48fa67a788d4e | Done | 1 | E2E1: all-pages.spec.ts reads the design system version from the synced VERSION file instead of a literal |
 | WQ00257-2713c7c6242f4f749fb18fc7ca7ce910 | Ready | 2 | E2E2: find why the accessibility check of /library in dark times out at 30 s |
 | WQ00258-eaff5c0c59a64abc9e3abdd0a6762180 | Ready | 2 | UNIT1: src/components/ds/index.test.tsx runs in a DOM environment |
 | WQ00259-b8e77a9ca1b14ef184398d970523029f | Ready | 3 | UNIT2: lexiconTrie bulk-insert test does not depend on machine speed |
@@ -29507,9 +29507,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\6c08a403bdf6426ca3275cc261abacde.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\73be9531bd9547af8b9f674bdb5d5a53\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\73be9531bd9547af8b9f674bdb5d5a53\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:E2E1-version-pin",
       "description": "E2E1: all-pages.spec.ts reads the design system version from the synced VERSION file instead of a literal",
       "observation": "Antigravity run 5 Dec 2026, command scripts/e2e-docker.sh --project=chromium design-rules all-pages routes.smoke shell accessibility: 69 of 71 failures are tests/e2e/all-pages.spec.ts:37, expect(SongNodes.version).toBe('1.10.0'), received the current version; every check after line 37 (axe, overflow) never ran for those 69 tests.",
@@ -29522,13 +29527,71 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/tests/e2e/all-pages.spec.ts"
       ],
       "id": "WQ00256-37c91feb0b9e4378a1b48fa67a788d4e",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:18.540207+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:18.540231+00:00",
-      "completed": null
+      "updated": "2026-12-06T00:49:49.005159+00:00",
+      "completed": "2026-12-06T00:49:49.005175+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/tests/e2e/all-pages.spec.ts",
+            "proposed": "ff1c9c7c017485736da80baf0e0088cf6aff8a65175bac18240d960083cbf2d8",
+            "baseline": "9c6189b6239d196e9e399c51d62e7949cc26e2194348bd67bf775a0bfa18bee3"
+          }
+        ],
+        "review": "Done (WQ00256); nothing for Markus. Criterion 1 verified: frontend/tests/e2e/all-pages.spec.ts reads frontend/src/styles/design-system/VERSION at test start into DS_VERSION and asserts SongNodes.version equals DS_VERSION; no code version literal remains in frontend/tests/e2e (settings.spec.ts already reads VERSION; accessibility.spec.ts:14 is a historical comment outside owned paths). Checks passed: precheck and independent verify (check_design_system.py --check --strict, tsc --noEmit -p frontend), oxlint (0 new warnings/errors). Criterion 2 (Q020): scripts/e2e-docker.sh --project=chromium design-rules all-pages routes.smoke shell accessibility not run at apply time; deferred to E2E task WQ00170-20b402115d5344df976e18d1f4ad1745.",
+        "reviewer": "ag-test-integrator-20261206-1",
+        "verification": {
+          "proposal": "6c08a403bdf6426ca3275cc261abacde",
+          "agent": "ag-test-integrator-20261206-1",
+          "claim": "73be9531bd9547af8b9f674bdb5d5a53",
+          "tested": "2026-12-06T00:49:23.073759+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\b7879fbcda",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/tests/e2e/all-pages.spec.ts",
+              "proposed": "ff1c9c7c017485736da80baf0e0088cf6aff8a65175bac18240d960083cbf2d8",
+              "baseline": "9c6189b6239d196e9e399c51d62e7949cc26e2194348bd67bf775a0bfa18bee3"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+            "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+            "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+          }
+        },
+        "applied": "2026-12-06T00:49:49.005190+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -32190,6 +32253,22 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "verification": null,
       "rollback": null,
       "remaining": "planner-20261205-2139: duplicate. Replacement: WQ00229 (same GX6 brief, re-filed in chat 5 Dec after Markus's answer, D047). WQ00195 waited on Retired WQ00223 and could never start."
+    },
+    {
+      "timestamp": "2026-12-06T00:49:49.005217+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "ag-test-integrator-20261206-1",
+      "tasks": [
+        "WQ00256-37c91feb0b9e4378a1b48fa67a788d4e"
+      ],
+      "resources": [
+        "file:frontend/tests/e2e/all-pages.spec.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\73be9531bd9547af8b9f674bdb5d5a53\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
     }
   ],
   "retired_resources": [

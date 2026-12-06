@@ -791,72 +791,90 @@
 <title id="D3f-t">Storage topology: songnodes browser stores</title>
 <desc id="D3f-d">5 stores with their writers &#x28;arrows in) and readers &#x28;arrows out). Cards with a padlock name their lock, lease or unique-key rule.</desc>
 <rect class="sn-diagram__bg" x="0" y="0" width="877" height="483"/>
-<rect class="sn-diagram__group" x="67.7" y="48.0" width="758.0" height="304.0"/>
-<g class="sn-diagram__groups"><text class="sn-diagram__t sn-diagram__t--2 body-strong" x="77.7" y="67.3">Stores</text></g>
+<rect class="sn-diagram__group" x="70.7" y="48.0" width="570.0" height="304.0"/>
+<rect class="sn-diagram__group" x="640.7" y="73.0" width="182.0" height="126.0"/>
+<g class="sn-diagram__groups"><text class="sn-diagram__t sn-diagram__t--2 body-strong" x="80.7" y="67.3">Stores</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-strong" x="650.7" y="92.3">Writers and readers</text></g>
+<g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-q-store-cloudflare-tunnel" data-to="sn-fe-store-nginx" data-edge="sn-be-q-store-cloudflare-tunnel&gt;sn-fe-store-nginx" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com → frontend nginx &#x28;writes; flows 89)">
+<title>Cloudflare tunnel song.aiwfe.com → frontend nginx &#x28;writes; flows 89)</title>
+<path class="sn-diagram__line" d="M731.7 185.3 L731.7 296.0 L626.7 296.0"/>
+<path class="sn-diagram__head" d="M626.7 296.0 L633.7 292.1 L633.7 299.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="717.6" y="229.6" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="731.7" y="244.8" text-anchor="middle">89</text></g>
+</g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="sn-fe-store-library-cache" data-to="sn-fe-store-unified-tracks" data-edge="sn-fe-store-library-cache&gt;sn-fe-store-unified-tracks" tabindex="0" aria-label="loadLibrary promise cache → useUnifiedTracksStore &#x28;read by; listed in stores[].readers)">
 <title>loadLibrary promise cache → useUnifiedTracksStore &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M543.7 201.6 L543.7 252.6"/>
-<path class="sn-diagram__head" d="M543.7 252.6 L539.9 245.6 L547.6 245.6 Z"/>
+<path class="sn-diagram__line" d="M354.7 201.6 L354.7 252.6"/>
+<path class="sn-diagram__head" d="M354.7 252.6 L350.9 245.6 L358.6 245.6 Z"/>
+</g>
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-q-store-cloudflare-tunnel" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel) – services, external-api, Production">
+<title>Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel) – services, external-api, Production</title>
+<rect class="sn-diagram__box" x="654.7" y="112.0" width="154.0" height="73.0"/>
+<rect class="sn-diagram__stripe" x="656.2" y="113.5" width="5" height="70.0"/>
+<text class="sn-diagram__t body-strong" x="668.7" y="134.3">Cloudflare tunnel</text>
+<text class="sn-diagram__t body-strong" x="668.7" y="155.3">song.aiwfe.com</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="668.7" y="173.2">services · api</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-browser-ls" tabindex="0" aria-label="per-device localStorage keys &#x28;sn-fe-store-browser-ls) – localStorage at browser origin http://127.0.0.1:3006; owner see signals sn-fe-ls-*; concurrency: append/overwrite; only sn-favs-library-crate listens to storage events; token refresh uses navigator.locks with localStorage mutex fallback">
 <title>per-device localStorage keys &#x28;sn-fe-store-browser-ls) – localStorage at browser origin http://127.0.0.1:3006; owner see signals sn-fe-ls-*; concurrency: append/overwrite; only sn-favs-library-crate listens to storage events; token refresh uses navigator.locks with localStorage mutex fallback</title>
-<rect class="sn-diagram__box" x="653.7" y="87.0" width="158.0" height="123.0"/>
-<rect class="sn-diagram__stripe" x="655.2" y="88.5" width="5" height="120.0"/>
-<text class="sn-diagram__t body-strong" x="667.7" y="109.3">per-device</text>
-<text class="sn-diagram__t body-strong" x="667.7" y="130.3">localStorage keys</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="667.7" y="148.2">ops · browser</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="667.7" y="165.0">browser origin…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="667.7" y="181.8">concurrency: lock</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="667.7" y="198.6">+1 more reader &#x28;table)</text>
-<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(789.7 95.0)"/>
+<rect class="sn-diagram__box" x="468.7" y="87.0" width="158.0" height="123.0"/>
+<rect class="sn-diagram__stripe" x="470.2" y="88.5" width="5" height="120.0"/>
+<text class="sn-diagram__t body-strong" x="482.7" y="109.3">per-device</text>
+<text class="sn-diagram__t body-strong" x="482.7" y="130.3">localStorage keys</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="482.7" y="148.2">ops · browser</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="482.7" y="165.0">browser origin…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="482.7" y="181.8">concurrency: lock</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="482.7" y="198.6">+1 more reader &#x28;table)</text>
+<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(604.7 95.0)"/>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="sn-fe-store-library-cache" tabindex="0" aria-label="loadLibrary promise cache &#x28;sn-fe-store-library-cache) – memory at module scope features/musicLibrary/data.ts; owner loadLibrary; concurrency: single shared promise, reset on error or forceRefresh">
 <title>loadLibrary promise cache &#x28;sn-fe-store-library-cache) – memory at module scope features/musicLibrary/data.ts; owner loadLibrary; concurrency: single shared promise, reset on error or forceRefresh</title>
-<rect class="sn-diagram__box" x="456.2" y="95.5" width="175.0" height="106.0"/>
-<rect class="sn-diagram__stripe" x="457.7" y="97.0" width="5" height="103.0"/>
-<text class="sn-diagram__t body-strong" x="470.2" y="117.8">loadLibrary promise</text>
-<text class="sn-diagram__t body-strong" x="470.2" y="138.8">cache</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="470.2" y="156.7">library · memory</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="470.2" y="173.5">module scope…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="470.2" y="190.3">+3 more readers &#x28;table)</text>
+<rect class="sn-diagram__box" x="271.2" y="95.5" width="175.0" height="106.0"/>
+<rect class="sn-diagram__stripe" x="272.7" y="97.0" width="5" height="103.0"/>
+<text class="sn-diagram__t body-strong" x="285.2" y="117.8">loadLibrary promise</text>
+<text class="sn-diagram__t body-strong" x="285.2" y="138.8">cache</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="285.2" y="156.7">library · memory</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="285.2" y="173.5">module scope…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="285.2" y="190.3">+3 more readers &#x28;table)</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-nginx" tabindex="0" aria-label="frontend nginx &#x28;sn-fe-store-nginx) – proxy at frontend image :8080, published 127.0.0.1:3006; owner frontend/Dockerfile; concurrency: n/a; resolver 127.0.0.11 valid=10s">
 <title>frontend nginx &#x28;sn-fe-store-nginx) – proxy at frontend image :8080, published 127.0.0.1:3006; owner frontend/Dockerfile; concurrency: n/a; resolver 127.0.0.11 valid=10s</title>
-<rect class="sn-diagram__box" x="267.7" y="106.0" width="166.0" height="85.0"/>
-<rect class="sn-diagram__stripe" x="269.2" y="107.5" width="5" height="82.0"/>
-<text class="sn-diagram__t body-strong" x="281.7" y="128.3">frontend nginx</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="281.7" y="146.2">ops · proxy</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="281.7" y="163.0">frontend image :8080,…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="281.7" y="179.8">+1 more reader &#x28;table)</text>
+<rect class="sn-diagram__box" x="460.7" y="253.0" width="166.0" height="85.0"/>
+<rect class="sn-diagram__stripe" x="462.2" y="254.5" width="5" height="82.0"/>
+<text class="sn-diagram__t body-strong" x="474.7" y="275.3">frontend nginx</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="474.7" y="293.2">ops · proxy</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="474.7" y="310.0">frontend image :8080,…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="474.7" y="326.8">+1 more reader &#x28;table)</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-unified-tracks" tabindex="0" aria-label="useUnifiedTracksStore &#x28;sn-fe-store-unified-tracks) – memory at browser memory; owner hooks/useUnifiedTracks.ts refresh&#x28;); concurrency: none; local sn-target-tracks-v1 overrides backend target state">
 <title>useUnifiedTracksStore &#x28;sn-fe-store-unified-tracks) – memory at browser memory; owner hooks/useUnifiedTracks.ts refresh&#x28;); concurrency: none; local sn-target-tracks-v1 overrides backend target state</title>
-<rect class="sn-diagram__box" x="445.2" y="253.0" width="197.0" height="85.0"/>
-<rect class="sn-diagram__stripe" x="446.7" y="254.5" width="5" height="82.0"/>
-<text class="sn-diagram__t body-strong" x="459.2" y="275.3">useUnifiedTracksStore</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="459.2" y="293.2">ops · memory</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="459.2" y="310.0">browser memory</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="459.2" y="326.8">+4 more readers &#x28;table)</text>
+<rect class="sn-diagram__box" x="241.2" y="253.0" width="197.0" height="85.0"/>
+<rect class="sn-diagram__stripe" x="242.7" y="254.5" width="5" height="82.0"/>
+<text class="sn-diagram__t body-strong" x="255.2" y="275.3">useUnifiedTracksStore</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="255.2" y="293.2">ops · memory</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="255.2" y="310.0">browser memory</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="255.2" y="326.8">+4 more readers &#x28;table)</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-zustand" tabindex="0" aria-label="useStore &#x28;sn-fe-store-zustand) – localStorage at browser localStorage songnodes-store; owner frontend store slices &#x28;graph, credentials, pathfinding, search); concurrency: none: last writer per tab wins, no storage-event rehydrate across tabs">
 <title>useStore &#x28;sn-fe-store-zustand) – localStorage at browser localStorage songnodes-store; owner frontend store slices &#x28;graph, credentials, pathfinding, search); concurrency: none: last writer per tab wins, no storage-event rehydrate across tabs</title>
-<rect class="sn-diagram__box" x="81.7" y="106.0" width="164.0" height="85.0"/>
-<rect class="sn-diagram__stripe" x="83.2" y="107.5" width="5" height="82.0"/>
-<text class="sn-diagram__t body-strong" x="95.7" y="128.3">useStore</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="95.7" y="146.2">ops · browser</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="95.7" y="163.0">browser localStorage…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="95.7" y="179.8">+3 more readers &#x28;table)</text>
+<rect class="sn-diagram__box" x="84.7" y="106.0" width="164.0" height="85.0"/>
+<rect class="sn-diagram__stripe" x="86.2" y="107.5" width="5" height="82.0"/>
+<text class="sn-diagram__t body-strong" x="98.7" y="128.3">useStore</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="98.7" y="146.2">ops · browser</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="98.7" y="163.0">browser localStorage…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="98.7" y="179.8">+3 more readers &#x28;table)</text>
 </g>
 <g class="sn-diagram__legend" aria-label="Legend">
 <text class="sn-diagram__t body-strong" x="24.0" y="395.3">Key</text>
 <rect class="sn-diagram__swatch sn-dg-c2" x="24.0" y="413.4" width="22" height="10"/>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="54.0" y="422.2">library</text>
-<rect class="sn-diagram__swatch sn-dg-c8" x="109.3" y="413.4" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="139.3" y="422.2">ops and design</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--production" x="247.6" y="410.4" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="277.6" y="422.2">Production &#x28;solid outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M443.0 418.4 L465.0 418.4"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="473.0" y="422.2">Built flow &#x28;solid, domain colour)</text>
+<rect class="sn-diagram__swatch sn-dg-c7" x="109.3" y="413.4" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="139.3" y="422.2">services</text>
+<rect class="sn-diagram__swatch sn-dg-c8" x="207.1" y="413.4" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="237.1" y="422.2">ops and design</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--production" x="345.4" y="410.4" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="375.4" y="422.2">Production &#x28;solid outline)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M540.8 418.4 L562.8 418.4"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="570.8" y="422.2">Built flow &#x28;solid, domain colour)</text>
 <g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="437.2" width="22" height="16"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="54.0" y="449.0">Badge = flow numbers &#x28;none: reader listed on the store)</text>
 <path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(407.1 439.2)"/>

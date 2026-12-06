@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1415 726" role="img" aria-labelledby="D4a-t D4a-d" class="sn-diagram"><style>/* SongNodes — generated from tokens.json */
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1467 807" role="img" aria-labelledby="D4a-t D4a-d" class="sn-diagram"><style>/* SongNodes — generated from tokens.json */
 :root, [data-theme="dark"] {
   --bg: #222222;
   --surface-1: #2d2d2d;
@@ -789,313 +789,324 @@
 .sn-chart-frame__tick { fill: var(--chart-axis); font-family: var(--font-data); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .sn-chart-frame__axis-title { fill: var(--chart-axis); font-family: var(--font-body); font-size: 0.6875rem; }</style>
 <title id="D4a-t">Page link graph: songnodes frontend &#x28;Built)</title>
-<desc id="D4a-d">16 songnodes frontend pages and services coloured by domain; outline shows Production, Non-final or Queued; arrows are navigation links and data flows between pages; red cross badges name violated standing rules.</desc>
-<rect class="sn-diagram__bg" x="0" y="0" width="1415" height="726"/>
+<desc id="D4a-d">17 songnodes frontend pages and services coloured by domain; outline shows Production, Non-final or Queued; arrows are navigation links and data flows between pages; red cross badges name violated standing rules.</desc>
+<rect class="sn-diagram__bg" x="0" y="0" width="1467" height="807"/>
 <g class="sn-diagram__groups"></g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-graph" data-edge="sn-fe-home&gt;sn-fe-graph" tabindex="0" aria-label="Home → Adjacency &#x28;link)">
 <title>Home → Adjacency &#x28;link)</title>
-<path class="sn-diagram__line" d="M375.0 295.8 L375.0 465.2 L778.0 465.2"/>
-<path class="sn-diagram__head" d="M778.0 465.2 L771.0 461.3 L771.0 469.1 Z"/>
+<path class="sn-diagram__line" d="M418.6 295.8 L418.6 462.0 L786.2 462.0"/>
+<path class="sn-diagram__head" d="M786.2 462.0 L779.2 458.1 L779.2 465.9 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-harmony" data-edge="sn-fe-home&gt;sn-fe-harmony" tabindex="0" aria-label="Home → Camelot wheel &#x28;link)">
 <title>Home → Camelot wheel &#x28;link)</title>
-<path class="sn-diagram__line" d="M445.2 253.5 L610.0 253.5 L610.0 233.7"/>
-<path class="sn-diagram__head" d="M610.0 233.7 L606.1 240.7 L613.9 240.7 Z"/>
+<path class="sn-diagram__line" d="M488.6 250.7 L659.6 250.7 L659.6 233.6"/>
+<path class="sn-diagram__head" d="M659.6 233.6 L655.8 240.6 L663.5 240.6 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-library" data-edge="sn-fe-home&gt;sn-fe-library" tabindex="0" aria-label="Home → Melbourne crate &#x28;flows 49; link)">
 <title>Home → Melbourne crate &#x28;flows 49; link)</title>
-<path class="sn-diagram__line" d="M410.0 295.7 L410.0 326.8 L773.7 326.8"/>
-<path class="sn-diagram__head" d="M773.7 326.8 L766.7 322.9 L766.7 330.7 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="575.7" y="314.3" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="591.9" y="331.6" text-anchor="middle">49</text></g>
+<path class="sn-diagram__line" d="M453.6 295.6 L453.6 328.8 L782.2 328.8"/>
+<path class="sn-diagram__head" d="M782.2 328.8 L775.2 324.9 L775.2 332.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="552.5" y="316.3" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="568.6" y="333.6" text-anchor="middle">49</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-paths" data-edge="sn-fe-home&gt;sn-fe-paths" tabindex="0" aria-label="Home → Route finder &#x28;link)">
 <title>Home → Route finder &#x28;link)</title>
-<path class="sn-diagram__line" d="M445.2 281.5 L531.0 281.5 L531.0 347.7"/>
-<path class="sn-diagram__head" d="M531.0 347.7 L527.1 340.7 L534.9 340.7 Z"/>
+<path class="sn-diagram__line" d="M488.6 284.3 L612.6 284.3 L612.6 347.9"/>
+<path class="sn-diagram__head" d="M612.6 347.9 L608.8 340.9 L616.5 340.9 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-pipeline" data-edge="sn-fe-home&gt;sn-fe-pipeline" tabindex="0" aria-label="Home → Telemetry &#x28;link)">
 <title>Home → Telemetry &#x28;link)</title>
-<path class="sn-diagram__line" d="M399.0 239.4 L399.0 150.2 L1016.5 150.2"/>
-<path class="sn-diagram__head" d="M1016.5 150.2 L1009.5 146.3 L1009.5 154.0 Z"/>
+<path class="sn-diagram__line" d="M489.0 261.9 L856.6 261.9 L856.6 224.1"/>
+<path class="sn-diagram__head" d="M856.6 224.1 L852.8 231.1 L860.5 231.1 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-sets" data-edge="sn-fe-home&gt;sn-fe-sets" tabindex="0" aria-label="Home → Set builder &#x28;flows 84; link)">
 <title>Home → Set builder &#x28;flows 84; link)</title>
-<path class="sn-diagram__line" d="M445.2 267.5 L1016.3 267.5"/>
-<path class="sn-diagram__head" d="M1016.3 267.5 L1009.3 263.6 L1009.3 271.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="714.6" y="255.0" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="730.8" y="272.3" text-anchor="middle">84</text></g>
+<path class="sn-diagram__line" d="M488.8 273.1 L1025.0 273.1"/>
+<path class="sn-diagram__head" d="M1025.0 273.1 L1018.0 269.2 L1018.0 277.0 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="901.6" y="260.6" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="917.8" y="277.9" text-anchor="middle">84</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-settings" data-edge="sn-fe-home&gt;sn-fe-settings" tabindex="0" aria-label="Home → Settings &#x28;link)">
 <title>Home → Settings &#x28;link)</title>
-<path class="sn-diagram__line" d="M352.0 239.5 L352.0 95.5 L539.5 95.5"/>
-<path class="sn-diagram__head" d="M539.5 95.5 L532.5 91.7 L532.5 99.3 Z"/>
+<path class="sn-diagram__line" d="M418.6 239.5 L418.6 95.5 L565.5 95.5"/>
+<path class="sn-diagram__head" d="M565.5 95.5 L558.5 91.7 L558.5 99.3 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-home" data-to="sn-fe-sources-targets" data-edge="sn-fe-home&gt;sn-fe-sources-targets" tabindex="0" aria-label="Home → Target tracks &#x28;link)">
 <title>Home → Target tracks &#x28;link)</title>
-<path class="sn-diagram__line" d="M340.0 295.6 L340.0 575.0 L777.9 575.0"/>
-<path class="sn-diagram__head" d="M777.9 575.0 L770.9 571.1 L770.9 578.9 Z"/>
+<path class="sn-diagram__line" d="M383.6 295.6 L383.6 563.5 L786.6 563.5"/>
+<path class="sn-diagram__head" d="M786.6 563.5 L779.6 559.6 L779.6 567.4 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="sn-fe-library" data-to="ml-page-set-builder" data-edge="sn-fe-library&gt;ml-page-set-builder" tabindex="0" aria-label="Melbourne crate → Naarm Set Builder &#x28;flows 86)">
 <title>Melbourne crate → Naarm Set Builder &#x28;flows 86)</title>
-<path class="sn-diagram__line" d="M922.3 344.0 L1012.0 344.0 L1012.0 370.3"/>
-<path class="sn-diagram__head" d="M1012.0 370.3 L1008.1 363.3 L1015.9 363.3 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="951.2" y="331.5" width="32.0" height="25.0"/><text class="sn-diagram__t body-strong" x="967.1" y="348.8" text-anchor="middle">86</text></g>
+<path class="sn-diagram__line" d="M930.8 341.5 L1014.8 341.5"/>
+<path class="sn-diagram__head" d="M1014.8 341.5 L1007.8 337.6 L1007.8 345.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="956.9" y="329.0" width="32.0" height="25.0"/><text class="sn-diagram__t body-strong" x="972.8" y="346.3" text-anchor="middle">86</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="sn-fe-library" data-to="sn-be-svc-rest-api" data-edge="sn-fe-library&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Melbourne crate → &#x52;EST &#x41;PI &#x28;flows 20, 21)">
 <title>Melbourne crate → &#x52;EST &#x41;PI &#x28;flows 20, 21)</title>
-<path class="sn-diagram__line" d="M922.2 318.1 L1250.8 318.1"/>
-<path class="sn-diagram__head" d="M1250.8 318.1 L1243.8 314.2 L1243.8 322.0 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1189.7" y="305.6" width="56.5" height="25.0"/><text class="sn-diagram__t body-strong" x="1217.9" y="322.9" text-anchor="middle">20, 21</text></g>
+<path class="sn-diagram__line" d="M856.6 365.8 L856.6 394.8 L1259.6 394.8"/>
+<path class="sn-diagram__head" d="M1259.6 394.8 L1252.6 390.9 L1252.6 398.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1029.9" y="382.3" width="56.5" height="25.0"/><text class="sn-diagram__t body-strong" x="1058.1" y="399.6" text-anchor="middle">20, 21</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="sn-fe-library" data-to="sn-fe-sets" data-edge="sn-fe-library&gt;sn-fe-sets" tabindex="0" aria-label="Melbourne crate → Set builder &#x28;flows 64; link)">
 <title>Melbourne crate → Set builder &#x28;flows 64; link)</title>
-<path class="sn-diagram__line" d="M922.0 309.7 L1064.0 309.7 L1064.0 302.0"/>
-<path class="sn-diagram__head" d="M1064.0 302.0 L1060.2 309.0 L1067.8 309.0 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="976.8" y="297.2" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="993.0" y="314.5" text-anchor="middle">64</text></g>
+<path class="sn-diagram__line" d="M930.6 312.2 L1072.6 312.2 L1072.6 295.5"/>
+<path class="sn-diagram__head" d="M1072.6 295.5 L1068.8 302.5 L1076.5 302.5 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="964.2" y="299.7" width="32.4" height="25.0"/><text class="sn-diagram__t body-strong" x="980.3" y="317.0" text-anchor="middle">64</text></g>
+</g>
+<g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-fe-login" data-to="sn-be-svc-rest-api" data-edge="sn-fe-login&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Sign in → &#x52;EST &#x41;PI &#x28;flows 88)">
+<title>Sign in → &#x52;EST &#x41;PI &#x28;flows 88)</title>
+<path class="sn-diagram__line" d="M1165.1 634.5 L1329.6 634.5 L1329.6 435.8"/>
+<path class="sn-diagram__head" d="M1329.6 435.8 L1325.8 442.8 L1333.5 442.8 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1313.6" y="522.6" width="32.0" height="25.0"/><text class="sn-diagram__t body-strong" x="1329.6" y="539.9" text-anchor="middle">88</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-notfound" data-to="sn-fe-home" data-edge="sn-fe-notfound&gt;sn-fe-home" tabindex="0" aria-label="Page not found → Home &#x28;link)">
 <title>Page not found → Home &#x28;link)</title>
-<path class="sn-diagram__line" d="M204.0 276.8 L304.8 276.8"/>
-<path class="sn-diagram__head" d="M304.8 276.8 L297.8 272.9 L297.8 280.7 Z"/>
+<path class="sn-diagram__line" d="M247.6 276.8 L348.4 276.8"/>
+<path class="sn-diagram__head" d="M348.4 276.8 L341.4 272.9 L341.4 280.7 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-fe-oauth-callback" data-to="sn-be-svc-rest-api" data-edge="sn-fe-oauth-callback&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Service sign-in return → &#x52;EST &#x41;PI &#x28;flows 74)">
 <title>Service sign-in return → &#x52;EST &#x41;PI &#x28;flows 74)</title>
-<path class="sn-diagram__line" d="M228.0 46.8 L1345.0 46.8 L1345.0 270.1"/>
-<path class="sn-diagram__head" d="M1345.0 270.1 L1341.2 263.1 L1348.8 263.1 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="938.8" y="34.3" width="30.5" height="25.0"/><text class="sn-diagram__t body-strong" x="954.1" y="51.6" text-anchor="middle">74</text></g>
+<path class="sn-diagram__line" d="M271.7 116.2 L1364.6 116.2 L1364.6 379.3"/>
+<path class="sn-diagram__head" d="M1364.6 379.3 L1360.8 372.3 L1368.5 372.3 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="966.9" y="103.7" width="30.5" height="25.0"/><text class="sn-diagram__t body-strong" x="982.1" y="121.0" text-anchor="middle">74</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-fe-oauth-callback" data-to="sn-fe-home" data-edge="sn-fe-oauth-callback&gt;sn-fe-home" tabindex="0" aria-label="Service sign-in return → Home &#x28;link)">
 <title>Service sign-in return → Home &#x28;link)</title>
-<path class="sn-diagram__line" d="M216.0 123.4 L216.0 258.2 L304.8 258.2"/>
-<path class="sn-diagram__head" d="M304.8 258.2 L297.8 254.3 L297.8 262.1 Z"/>
+<path class="sn-diagram__line" d="M259.6 123.4 L259.6 258.2 L348.4 258.2"/>
+<path class="sn-diagram__head" d="M348.4 258.2 L341.4 254.3 L341.4 262.1 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-fe-oauth-callback" data-to="sn-fe-settings" data-edge="sn-fe-oauth-callback&gt;sn-fe-settings" tabindex="0" aria-label="Service sign-in return → Settings &#x28;flows 75)">
 <title>Service sign-in return → Settings &#x28;flows 75)</title>
-<path class="sn-diagram__line" d="M228.2 81.5 L539.4 81.5"/>
-<path class="sn-diagram__head" d="M539.4 81.5 L532.4 77.7 L532.4 85.3 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="368.5" y="69.0" width="30.6" height="25.0"/><text class="sn-diagram__t body-strong" x="383.8" y="86.3" text-anchor="middle">75</text></g>
+<path class="sn-diagram__line" d="M271.7 81.5 L565.6 81.5"/>
+<path class="sn-diagram__head" d="M565.6 81.5 L558.6 77.7 L558.6 85.3 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="403.5" y="69.0" width="30.4" height="25.0"/><text class="sn-diagram__t body-strong" x="418.7" y="86.3" text-anchor="middle">75</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c5 sn-diagram__edge--built" data-from="sn-fe-paths-planned" data-to="sn-fe-graph" data-edge="sn-fe-paths-planned&gt;sn-fe-graph" tabindex="0" aria-label="Route finder → Adjacency &#x28;link)">
 <title>Route finder → Adjacency &#x28;link)</title>
-<path class="sn-diagram__line" d="M679.8 503.2 L777.8 503.2"/>
-<path class="sn-diagram__head" d="M777.8 503.2 L770.8 499.3 L770.8 507.1 Z"/>
+<path class="sn-diagram__line" d="M705.8 507.5 L856.6 507.5 L856.6 493.1"/>
+<path class="sn-diagram__head" d="M856.6 493.1 L852.8 500.1 L860.5 500.1 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c5 sn-diagram__edge--built" data-from="sn-fe-paths" data-to="sn-fe-graph" data-edge="sn-fe-paths&gt;sn-fe-graph" tabindex="0" aria-label="Route finder → Adjacency &#x28;flows 55; link)">
 <title>Route finder → Adjacency &#x28;flows 55; link)</title>
-<path class="sn-diagram__line" d="M697.3 427.5 L777.9 427.5"/>
-<path class="sn-diagram__head" d="M777.9 427.5 L770.9 423.6 L770.9 431.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="721.8" y="415.0" width="31.6" height="25.0"/><text class="sn-diagram__t body-strong" x="737.6" y="432.3" text-anchor="middle">55</text></g>
+<path class="sn-diagram__line" d="M705.8 420.5 L786.6 420.5"/>
+<path class="sn-diagram__head" d="M786.6 420.5 L779.6 416.6 L779.6 424.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="730.7" y="408.0" width="31.1" height="25.0"/><text class="sn-diagram__t body-strong" x="746.2" y="425.3" text-anchor="middle">55</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c5 sn-diagram__edge--built" data-from="sn-fe-paths" data-to="sn-fe-library" data-edge="sn-fe-paths&gt;sn-fe-library" tabindex="0" aria-label="Route finder → Melbourne crate &#x28;link)">
 <title>Route finder → Melbourne crate &#x28;link)</title>
-<path class="sn-diagram__line" d="M697.3 354.8 L773.7 354.8"/>
-<path class="sn-diagram__head" d="M773.7 354.8 L766.7 350.9 L766.7 358.7 Z"/>
+<path class="sn-diagram__line" d="M705.8 356.8 L782.4 356.8"/>
+<path class="sn-diagram__head" d="M782.4 356.8 L775.4 352.9 L775.4 360.7 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="sn-fe-pipeline" data-to="sn-be-svc-rest-api" data-edge="sn-fe-pipeline&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Telemetry → &#x52;EST &#x41;PI &#x28;flows 22)">
 <title>Telemetry → &#x52;EST &#x41;PI &#x28;flows 22)</title>
-<path class="sn-diagram__line" d="M1156.6 149.5 L1298.0 149.5 L1298.0 270.5"/>
-<path class="sn-diagram__head" d="M1298.0 270.5 L1294.2 263.5 L1301.8 263.5 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1211.6" y="137.0" width="31.4" height="25.0"/><text class="sn-diagram__t body-strong" x="1227.3" y="154.3" text-anchor="middle">22</text></g>
+<path class="sn-diagram__line" d="M926.6 182.5 L1329.6 182.5 L1329.6 379.5"/>
+<path class="sn-diagram__head" d="M1329.6 379.5 L1325.8 372.5 L1333.5 372.5 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1112.4" y="170.0" width="31.4" height="25.0"/><text class="sn-diagram__t body-strong" x="1128.1" y="187.3" text-anchor="middle">22</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="sn-fe-sets" data-to="sn-be-svc-rest-api" data-edge="sn-fe-sets&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Set builder → &#x52;EST &#x41;PI &#x28;flows 66, 76)">
 <title>Set builder → &#x52;EST &#x41;PI &#x28;flows 66, 76)</title>
-<path class="sn-diagram__line" d="M1156.5 286.2 L1250.9 286.2"/>
-<path class="sn-diagram__head" d="M1250.9 286.2 L1243.9 282.3 L1243.9 290.1 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1174.3" y="273.7" width="58.8" height="25.0"/><text class="sn-diagram__t body-strong" x="1203.7" y="291.0" text-anchor="middle">66, 76</text></g>
+<path class="sn-diagram__line" d="M1165.2 267.5 L1294.6 267.5 L1294.6 379.2"/>
+<path class="sn-diagram__head" d="M1294.6 379.2 L1290.8 372.2 L1298.5 372.2 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1200.5" y="255.0" width="58.8" height="25.0"/><text class="sn-diagram__t body-strong" x="1229.9" y="272.3" text-anchor="middle">66, 76</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="sn-fe-sets" data-to="sn-fe-library" data-edge="sn-fe-sets&gt;sn-fe-library" tabindex="0" aria-label="Set builder → Melbourne crate &#x28;link)">
 <title>Set builder → Melbourne crate &#x28;link)</title>
-<path class="sn-diagram__line" d="M1110.0 302.1 L1110.0 313.9 L922.0 313.9"/>
-<path class="sn-diagram__head" d="M922.0 313.9 L929.0 310.0 L929.0 317.8 Z"/>
+<path class="sn-diagram__line" d="M1118.6 295.6 L1118.6 314.8 L930.6 314.8"/>
+<path class="sn-diagram__head" d="M930.6 314.8 L937.6 310.9 L937.6 318.7 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-fe-settings" data-to="sn-fe-index-html" data-edge="sn-fe-settings&gt;sn-fe-index-html" tabindex="0" aria-label="Settings → SongNodes &#x28;flows 87)">
 <title>Settings → SongNodes &#x28;flows 87)</title>
-<path class="sn-diagram__line" d="M679.8 81.5 L777.8 81.5"/>
-<path class="sn-diagram__head" d="M777.8 81.5 L770.8 77.7 L770.8 85.3 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="713.3" y="69.0" width="31.0" height="25.0"/><text class="sn-diagram__t body-strong" x="728.8" y="86.3" text-anchor="middle">87</text></g>
+<path class="sn-diagram__line" d="M705.8 81.5 L786.6 81.5"/>
+<path class="sn-diagram__head" d="M786.6 81.5 L779.6 77.7 L779.6 85.3 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="730.7" y="69.0" width="31.0" height="25.0"/><text class="sn-diagram__t body-strong" x="746.2" y="86.3" text-anchor="middle">87</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-fe-settings" data-to="sn-fe-oauth-callback" data-edge="sn-fe-settings&gt;sn-fe-oauth-callback" tabindex="0" aria-label="Settings → Service sign-in return &#x28;flows 77)">
 <title>Settings → Service sign-in return &#x28;flows 77)</title>
-<path class="sn-diagram__line" d="M539.3 67.5 L228.2 67.5"/>
-<path class="sn-diagram__head" d="M228.2 67.5 L235.2 63.6 L235.2 71.3 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="415.3" y="55.0" width="30.3" height="25.0"/><text class="sn-diagram__t body-strong" x="430.4" y="72.3" text-anchor="middle">77</text></g>
+<path class="sn-diagram__line" d="M565.5 67.5 L271.9 67.5"/>
+<path class="sn-diagram__head" d="M271.9 67.5 L278.9 63.6 L278.9 71.3 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="447.6" y="55.0" width="30.3" height="25.0"/><text class="sn-diagram__t body-strong" x="462.8" y="72.3" text-anchor="middle">77</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="sn-fe-sources-import" data-to="sn-be-svc-rest-api" data-edge="sn-fe-sources-import&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Import tracklist → &#x52;EST &#x41;PI &#x28;flows 23)">
 <title>Import tracklist → &#x52;EST &#x41;PI &#x28;flows 23)</title>
-<path class="sn-diagram__line" d="M1171.0 448.9 L1171.0 322.3 L1250.8 322.3"/>
-<path class="sn-diagram__head" d="M1250.8 322.3 L1243.8 318.4 L1243.8 326.2 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1155.2" y="335.1" width="31.6" height="25.0"/><text class="sn-diagram__t body-strong" x="1171.0" y="352.4" text-anchor="middle">23</text></g>
+<path class="sn-diagram__line" d="M1179.6 487.8 L1179.6 427.0 L1259.4 427.0"/>
+<path class="sn-diagram__head" d="M1259.4 427.0 L1252.4 423.1 L1252.4 430.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1163.8" y="444.9" width="31.6" height="25.0"/><text class="sn-diagram__t body-strong" x="1179.6" y="462.2" text-anchor="middle">23</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="sn-fe-sources-targets" data-to="sn-be-svc-rest-api" data-edge="sn-fe-sources-targets&gt;sn-be-svc-rest-api" tabindex="0" aria-label="Target tracks → &#x52;EST &#x41;PI &#x28;flows 24)">
 <title>Target tracks → &#x52;EST &#x41;PI &#x28;flows 24)</title>
-<path class="sn-diagram__line" d="M918.0 566.5 L1321.0 566.5 L1321.0 326.7"/>
-<path class="sn-diagram__head" d="M1321.0 326.7 L1317.2 333.7 L1324.8 333.7 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1103.6" y="554.0" width="31.9" height="25.0"/><text class="sn-diagram__t body-strong" x="1119.5" y="571.3" text-anchor="middle">24</text></g>
+<path class="sn-diagram__line" d="M926.9 534.0 L969.6 534.0 L969.6 418.5 L1259.3 418.5"/>
+<path class="sn-diagram__head" d="M1259.3 418.5 L1252.3 414.6 L1252.3 422.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1098.6" y="406.0" width="31.9" height="25.0"/><text class="sn-diagram__t body-strong" x="1114.5" y="423.3" text-anchor="middle">24</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="sn-fe-sources-targets" data-to="sn-fe-sources-import" data-edge="sn-fe-sources-targets&gt;sn-fe-sources-import" tabindex="0" aria-label="Target tracks → Import tracklist &#x28;flows 25; link)">
 <title>Target tracks → Import tracklist &#x28;flows 25; link)</title>
-<path class="sn-diagram__line" d="M848.0 538.3 L848.0 519.5 L998.7 519.5"/>
-<path class="sn-diagram__head" d="M998.7 519.5 L991.7 515.6 L991.7 523.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="930.2" y="507.0" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="946.0" y="524.3" text-anchor="middle">25</text></g>
+<path class="sn-diagram__line" d="M926.9 552.5 L1007.6 552.5"/>
+<path class="sn-diagram__head" d="M1007.6 552.5 L1000.6 548.6 L1000.6 556.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="951.6" y="540.0" width="31.3" height="25.0"/><text class="sn-diagram__t body-strong" x="967.3" y="557.3" text-anchor="middle">25</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-page-set-builder" tabindex="0" aria-label="Naarm Set Builder &#x28;ml-page-set-builder) – design, artifact, Production">
 <title>Naarm Set Builder &#x28;ml-page-set-builder) – design, artifact, Production</title>
-<rect class="sn-diagram__box" x="1006.5" y="370.5" width="160.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="1008.0" y="372.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="1020.5" y="392.8">Naarm Set Builder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1020.5" y="413.8">design · artifact</text>
+<rect class="sn-diagram__box" x="1015.1" y="317.5" width="160.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="1016.6" y="319.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="1029.1" y="339.8">Naarm Set Builder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1029.1" y="360.8">design · artifact</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-svc-rest-api" tabindex="0" aria-label="&#x52;EST &#x41;PI &#x28;sn-be-svc-rest-api) – ops, service-ui, Production">
 <title>&#x52;EST &#x41;PI &#x28;sn-be-svc-rest-api) – ops, service-ui, Production</title>
-<rect class="sn-diagram__box" x="1251.0" y="270.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="1252.5" y="272.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="1265.0" y="292.8">&#x52;EST &#x41;PI</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1265.0" y="313.8">ops · service</text>
+<rect class="sn-diagram__box" x="1259.6" y="379.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="1261.1" y="381.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="1273.6" y="401.8">&#x52;EST &#x41;PI</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1273.6" y="422.8">ops · service</text>
 </g>
 <g class="sn-diagram__node sn-dg-c3 sn-diagram__node--production" data-node="sn-fe-graph" tabindex="0" aria-label="Adjacency &#x28;sn-fe-graph) – graph, route, Production">
 <title>Adjacency &#x28;sn-fe-graph) – graph, route, Production</title>
-<rect class="sn-diagram__box" x="778.0" y="424.0" width="140.0" height="83.0"/>
-<rect class="sn-diagram__stripe" x="779.5" y="425.5" width="5" height="80.0"/>
-<text class="sn-diagram__t body-strong" x="792.0" y="446.3">Adjacency</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="792.0" y="467.3">graph · route</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="792.0" y="474.0" width="44.3" height="23.0"/>
-<text class="sn-diagram__t body" x="797.0" y="490.3">&#x2715; R8</text></g>
+<rect class="sn-diagram__box" x="786.6" y="410.0" width="140.0" height="83.0"/>
+<rect class="sn-diagram__stripe" x="788.1" y="411.5" width="5" height="80.0"/>
+<text class="sn-diagram__t body-strong" x="800.6" y="432.3">Adjacency</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="800.6" y="453.3">graph · route</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="800.6" y="460.0" width="44.3" height="23.0"/>
+<text class="sn-diagram__t body" x="805.6" y="476.3">&#x2715; R8</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c6 sn-diagram__node--production" data-node="sn-fe-harmony" tabindex="0" aria-label="Camelot wheel &#x28;sn-fe-harmony) – harmony, route, Production">
 <title>Camelot wheel &#x28;sn-fe-harmony) – harmony, route, Production</title>
-<rect class="sn-diagram__box" x="539.5" y="177.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="541.0" y="179.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="553.5" y="199.8">Camelot wheel</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="553.5" y="220.8">harmony · route</text>
+<rect class="sn-diagram__box" x="565.6" y="177.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="567.1" y="179.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="579.6" y="199.8">Camelot wheel</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="579.6" y="220.8">harmony · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-home" tabindex="0" aria-label="Home &#x28;sn-fe-home) – ops, route, Production">
 <title>Home &#x28;sn-fe-home) – ops, route, Production</title>
-<rect class="sn-diagram__box" x="305.0" y="239.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="306.5" y="241.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="319.0" y="261.8">Home</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="319.0" y="282.8">ops · route</text>
+<rect class="sn-diagram__box" x="348.6" y="239.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="350.1" y="241.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="362.6" y="261.8">Home</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="362.6" y="282.8">ops · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-index-html" tabindex="0" aria-label="SongNodes &#x28;sn-fe-index-html) – ops, static-html, Production">
 <title>SongNodes &#x28;sn-fe-index-html) – ops, static-html, Production</title>
-<rect class="sn-diagram__box" x="778.0" y="53.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="779.5" y="55.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="792.0" y="75.8">SongNodes</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="792.0" y="96.8">ops · html</text>
+<rect class="sn-diagram__box" x="786.6" y="53.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="788.1" y="55.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="800.6" y="75.8">SongNodes</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="800.6" y="96.8">ops · html</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="sn-fe-library" tabindex="0" aria-label="Melbourne crate &#x28;sn-fe-library) – library, route, Production">
 <title>Melbourne crate &#x28;sn-fe-library) – library, route, Production</title>
-<rect class="sn-diagram__box" x="774.0" y="305.5" width="148.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="775.5" y="307.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="788.0" y="327.8">Melbourne crate</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="788.0" y="348.8">library · route</text>
+<rect class="sn-diagram__box" x="782.6" y="309.5" width="148.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="784.1" y="311.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="796.6" y="331.8">Melbourne crate</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="796.6" y="352.8">library · route</text>
+</g>
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--nonfinal" data-node="sn-fe-login" tabindex="0" aria-label="Sign in &#x28;sn-fe-login) – services, route, Non-final">
+<title>Sign in &#x28;sn-fe-login) – services, route, Non-final</title>
+<rect class="sn-diagram__box" x="1025.1" y="593.0" width="140.0" height="83.0"/>
+<rect class="sn-diagram__stripe" x="1026.6" y="594.5" width="5" height="80.0"/>
+<text class="sn-diagram__t body-strong" x="1039.1" y="615.3">Sign in</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1039.1" y="636.3">services · route</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1039.1" y="643.0" width="43.9" height="23.0"/>
+<text class="sn-diagram__t body" x="1044.1" y="659.3">&#x2715; R5</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-notfound" tabindex="0" aria-label="Page not found &#x28;sn-fe-notfound) – ops, route, Production">
 <title>Page not found &#x28;sn-fe-notfound) – ops, route, Production</title>
-<rect class="sn-diagram__box" x="64.0" y="239.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="65.5" y="241.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="78.0" y="261.8">Page not found</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="78.0" y="282.8">ops · route</text>
+<rect class="sn-diagram__box" x="107.6" y="239.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="109.1" y="241.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="121.6" y="261.8">Page not found</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="121.6" y="282.8">ops · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-fe-oauth-callback" tabindex="0" aria-label="Service sign-in return &#x28;sn-fe-oauth-callback) – services, route, Production">
 <title>Service sign-in return &#x28;sn-fe-oauth-callback) – services, route, Production</title>
-<rect class="sn-diagram__box" x="40.0" y="40.0" width="188.0" height="83.0"/>
-<rect class="sn-diagram__stripe" x="41.5" y="41.5" width="5" height="80.0"/>
-<text class="sn-diagram__t body-strong" x="54.0" y="62.3">Service sign-in return</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="83.3">services · route</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="54.0" y="90.0" width="44.1" height="23.0"/>
-<text class="sn-diagram__t body" x="59.0" y="106.3">&#x2715; R5</text></g>
+<rect class="sn-diagram__box" x="83.6" y="40.0" width="188.0" height="83.0"/>
+<rect class="sn-diagram__stripe" x="85.1" y="41.5" width="5" height="80.0"/>
+<text class="sn-diagram__t body-strong" x="97.6" y="62.3">Service sign-in return</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="97.6" y="83.3">services · route</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="97.6" y="90.0" width="43.9" height="23.0"/>
+<text class="sn-diagram__t body" x="102.6" y="106.3">&#x2715; R5</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c5 sn-diagram__node--production" data-node="sn-fe-paths" tabindex="0" aria-label="Route finder &#x28;sn-fe-paths) – paths, route, Production">
 <title>Route finder &#x28;sn-fe-paths) – paths, route, Production</title>
-<rect class="sn-diagram__box" x="522.0" y="348.0" width="175.0" height="83.0"/>
-<rect class="sn-diagram__stripe" x="523.5" y="349.5" width="5" height="80.0"/>
-<text class="sn-diagram__t body-strong" x="536.0" y="370.3">Route finder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="536.0" y="391.3">paths · route</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="536.0" y="398.0" width="44.2" height="23.0"/>
-<text class="sn-diagram__t body" x="541.0" y="414.3">&#x2715; R2</text></g>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="586.2" y="398.0" width="44.1" height="23.0"/>
-<text class="sn-diagram__t body" x="591.2" y="414.3">&#x2715; R5</text></g>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="636.3" y="398.0" width="44.3" height="23.0"/>
-<text class="sn-diagram__t body" x="641.3" y="414.3">&#x2715; R8</text></g>
+<rect class="sn-diagram__box" x="565.6" y="348.0" width="140.0" height="83.0"/>
+<rect class="sn-diagram__stripe" x="567.1" y="349.5" width="5" height="80.0"/>
+<text class="sn-diagram__t body-strong" x="579.6" y="370.3">Route finder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="579.6" y="391.3">paths · route</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="579.6" y="398.0" width="43.9" height="23.0"/>
+<text class="sn-diagram__t body" x="584.6" y="414.3">&#x2715; R5</text></g>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="629.6" y="398.0" width="44.3" height="23.0"/>
+<text class="sn-diagram__t body" x="634.6" y="414.3">&#x2715; R8</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c5 sn-diagram__node--nonfinal" data-node="sn-fe-paths-planned" tabindex="0" aria-label="Route finder &#x28;sn-fe-paths-planned) – paths, route, Non-final">
 <title>Route finder &#x28;sn-fe-paths-planned) – paths, route, Non-final</title>
-<rect class="sn-diagram__box" x="539.5" y="499.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="541.0" y="501.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="553.5" y="521.8">Route finder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="553.5" y="542.8">paths · route</text>
+<rect class="sn-diagram__box" x="565.6" y="499.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="567.1" y="501.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="579.6" y="521.8">Route finder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="579.6" y="542.8">paths · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-fe-pipeline" tabindex="0" aria-label="Telemetry &#x28;sn-fe-pipeline) – ingest, route, Production">
 <title>Telemetry &#x28;sn-fe-pipeline) – ingest, route, Production</title>
-<rect class="sn-diagram__box" x="1016.5" y="108.0" width="140.0" height="83.0"/>
-<rect class="sn-diagram__stripe" x="1018.0" y="109.5" width="5" height="80.0"/>
-<text class="sn-diagram__t body-strong" x="1030.5" y="130.3">Telemetry</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1030.5" y="151.3">ingest · route</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1030.5" y="158.0" width="44.7" height="23.0"/>
-<text class="sn-diagram__t body" x="1035.5" y="174.3">&#x2715; R4</text></g>
+<rect class="sn-diagram__box" x="786.6" y="141.0" width="140.0" height="83.0"/>
+<rect class="sn-diagram__stripe" x="788.1" y="142.5" width="5" height="80.0"/>
+<text class="sn-diagram__t body-strong" x="800.6" y="163.3">Telemetry</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="800.6" y="184.3">ingest · route</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="800.6" y="191.0" width="44.7" height="23.0"/>
+<text class="sn-diagram__t body" x="805.6" y="207.3">&#x2715; R4</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c4 sn-diagram__node--production" data-node="sn-fe-sets" tabindex="0" aria-label="Set builder &#x28;sn-fe-sets) – sets, route, Production">
 <title>Set builder &#x28;sn-fe-sets) – sets, route, Production</title>
-<rect class="sn-diagram__box" x="1016.5" y="219.0" width="140.0" height="83.0"/>
-<rect class="sn-diagram__stripe" x="1018.0" y="220.5" width="5" height="80.0"/>
-<text class="sn-diagram__t body-strong" x="1030.5" y="241.3">Set builder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1030.5" y="262.3">sets · route</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1030.5" y="269.0" width="44.2" height="23.0"/>
-<text class="sn-diagram__t body" x="1035.5" y="285.3">&#x2715; R2</text></g>
+<rect class="sn-diagram__box" x="1025.1" y="239.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="1026.6" y="241.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="1039.1" y="261.8">Set builder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1039.1" y="282.8">sets · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-fe-settings" tabindex="0" aria-label="Settings &#x28;sn-fe-settings) – services, route, Production">
 <title>Settings &#x28;sn-fe-settings) – services, route, Production</title>
-<rect class="sn-diagram__box" x="539.5" y="53.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="541.0" y="55.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="553.5" y="75.8">Settings</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="553.5" y="96.8">services · route</text>
+<rect class="sn-diagram__box" x="565.6" y="53.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="567.1" y="55.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="579.6" y="75.8">Settings</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="579.6" y="96.8">services · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-fe-sources-import" tabindex="0" aria-label="Import tracklist &#x28;sn-fe-sources-import) – ingest, route, Production">
 <title>Import tracklist &#x28;sn-fe-sources-import) – ingest, route, Production</title>
-<rect class="sn-diagram__box" x="999.0" y="449.0" width="175.0" height="83.0"/>
-<rect class="sn-diagram__stripe" x="1000.5" y="450.5" width="5" height="80.0"/>
-<text class="sn-diagram__t body-strong" x="1013.0" y="471.3">Import tracklist</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1013.0" y="492.3">ingest · route</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1013.0" y="499.0" width="44.2" height="23.0"/>
-<text class="sn-diagram__t body" x="1018.0" y="515.3">&#x2715; R2</text></g>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1063.2" y="499.0" width="44.7" height="23.0"/>
-<text class="sn-diagram__t body" x="1068.2" y="515.3">&#x2715; R4</text></g>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1113.9" y="499.0" width="44.1" height="23.0"/>
-<text class="sn-diagram__t body" x="1118.9" y="515.3">&#x2715; R5</text></g>
+<rect class="sn-diagram__box" x="1007.6" y="488.0" width="175.0" height="83.0"/>
+<rect class="sn-diagram__stripe" x="1009.1" y="489.5" width="5" height="80.0"/>
+<text class="sn-diagram__t body-strong" x="1021.6" y="510.3">Import tracklist</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1021.6" y="531.3">ingest · route</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1021.6" y="538.0" width="44.2" height="23.0"/>
+<text class="sn-diagram__t body" x="1026.6" y="554.3">&#x2715; R2</text></g>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1071.8" y="538.0" width="44.7" height="23.0"/>
+<text class="sn-diagram__t body" x="1076.8" y="554.3">&#x2715; R4</text></g>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="1122.6" y="538.0" width="43.9" height="23.0"/>
+<text class="sn-diagram__t body" x="1127.6" y="554.3">&#x2715; R5</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-fe-sources-targets" tabindex="0" aria-label="Target tracks &#x28;sn-fe-sources-targets) – ingest, route, Production">
 <title>Target tracks &#x28;sn-fe-sources-targets) – ingest, route, Production</title>
-<rect class="sn-diagram__box" x="778.0" y="538.5" width="140.0" height="56.0"/>
-<rect class="sn-diagram__stripe" x="779.5" y="540.0" width="5" height="53.0"/>
-<text class="sn-diagram__t body-strong" x="792.0" y="560.8">Target tracks</text>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="792.0" y="581.8">ingest · route</text>
+<rect class="sn-diagram__box" x="786.6" y="515.5" width="140.0" height="56.0"/>
+<rect class="sn-diagram__stripe" x="788.1" y="517.0" width="5" height="53.0"/>
+<text class="sn-diagram__t body-strong" x="800.6" y="537.8">Target tracks</text>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="800.6" y="558.8">ingest · route</text>
 </g>
 <g class="sn-diagram__legend" aria-label="Legend">
-<text class="sn-diagram__t body-strong" x="24.0" y="629.8">Key</text>
-<rect class="sn-diagram__swatch sn-dg-c1" x="24.0" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="659.8">ingest</text>
-<rect class="sn-diagram__swatch sn-dg-c2" x="117.0" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="147.0" y="659.8">library</text>
-<rect class="sn-diagram__swatch sn-dg-c3" x="211.6" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="241.6" y="659.8">graph</text>
-<rect class="sn-diagram__swatch sn-dg-c5" x="302.6" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="332.6" y="659.8">paths</text>
-<rect class="sn-diagram__swatch sn-dg-c6" x="391.6" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="421.6" y="659.8">harmony</text>
-<rect class="sn-diagram__swatch sn-dg-c4" x="504.5" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="534.5" y="659.8">sets</text>
-<rect class="sn-diagram__swatch sn-dg-c7" x="583.0" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="613.0" y="659.8">services</text>
-<rect class="sn-diagram__swatch sn-dg-c8" x="693.2" y="650.0" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="723.2" y="659.8">ops and design</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--production" x="854.1" y="647.0" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="884.1" y="659.8">Production &#x28;solid outline)</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="1086.4" y="647.0" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1116.4" y="659.8">Non-final &#x28;dotted outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M24.0 686.0 L46.0 686.0"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="690.8">Link or flow between pages &#x28;source domain colour)</text>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="451.6" y="678.0" width="22" height="16"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="481.6" y="690.8">Badge = flow numbers &#x28;no badge: navigation link)</text>
-<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="866.6" y="678.0" width="22" height="16"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="896.6" y="690.8">&#x2715; R1–R8 standing-rule violation</text>
+<text class="sn-diagram__t body-strong" x="24.0" y="711.3">Key</text>
+<rect class="sn-diagram__swatch sn-dg-c1" x="24.0" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="741.3">ingest</text>
+<rect class="sn-diagram__swatch sn-dg-c2" x="117.0" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="147.0" y="741.3">library</text>
+<rect class="sn-diagram__swatch sn-dg-c3" x="211.6" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="241.6" y="741.3">graph</text>
+<rect class="sn-diagram__swatch sn-dg-c5" x="302.6" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="332.6" y="741.3">paths</text>
+<rect class="sn-diagram__swatch sn-dg-c6" x="391.6" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="421.6" y="741.3">harmony</text>
+<rect class="sn-diagram__swatch sn-dg-c4" x="504.5" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="534.5" y="741.3">sets</text>
+<rect class="sn-diagram__swatch sn-dg-c7" x="583.0" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="613.0" y="741.3">services</text>
+<rect class="sn-diagram__swatch sn-dg-c8" x="693.2" y="731.5" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="723.2" y="741.3">ops and design</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--production" x="854.1" y="728.5" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="884.1" y="741.3">Production &#x28;solid outline)</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="1086.4" y="728.5" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1116.4" y="741.3">Non-final &#x28;dotted outline)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M24.0 767.5 L46.0 767.5"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="54.0" y="772.3">Link or flow between pages &#x28;source domain colour)</text>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="451.6" y="759.5" width="22" height="16"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="481.6" y="772.3">Badge = flow numbers &#x28;no badge: navigation link)</text>
+<g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="866.6" y="759.5" width="22" height="16"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="896.6" y="772.3">&#x2715; R1–R8 standing-rule violation</text>
 </g>
 </svg>

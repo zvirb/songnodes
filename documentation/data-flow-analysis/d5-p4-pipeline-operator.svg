@@ -1109,7 +1109,7 @@
 <text class="sn-diagram__t sn-diagram__t--2 body" x="512.7" y="825.3">Production &#x28;solid outline)</text>
 <g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M715.0 820.5 L737.0 820.5"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 body" x="745.0" y="825.3">Next step &#x28;▶ marks the trigger at the arrow head)</text>
-<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M1128.7 820.5 L1150.7 820.5"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body" x="1158.7" y="825.3">Fallback branch &#x28;dashed card: if it fails)</text>
+<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M1124.6 820.5 L1146.6 820.5"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body" x="1154.6" y="825.3">Fallback branch &#x28;dashed card: if it fails)</text>
 </g>
 </svg>

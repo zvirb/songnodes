@@ -811,7 +811,7 @@
 <title>Graph &#x41;PI → Adjacency &#x28;flows 51)</title>
 <path class="sn-diagram__line" d="M1375.0 165.6 L1375.0 225.0"/>
 <path class="sn-diagram__head" d="M1375.0 225.0 L1371.2 218.0 L1378.8 218.0 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1359.0" y="180.7" width="32.0" height="29.2"/><text class="sn-diagram__t title-s" x="1375.0" y="201.1" text-anchor="middle">51</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1359.1" y="180.7" width="31.7" height="29.2"/><text class="sn-diagram__t title-s" x="1375.0" y="201.1" text-anchor="middle">51</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-svc-rest-api" data-to="sn-be-legacy-metadata-enrichment" data-edge="sn-be-svc-rest-api&gt;sn-be-legacy-metadata-enrichment" tabindex="0" aria-label="&#x52;EST &#x41;PI → metadata-enrichment &#x28;flows 68; link)">
 <title>&#x52;EST &#x41;PI → metadata-enrichment &#x28;flows 68; link)</title>
@@ -992,8 +992,8 @@
 <text class="sn-diagram__t sn-diagram__t--2 body-l" x="526.5" y="568.5">Production &#x28;solid outline)</text>
 <rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="753.4" y="555.1" width="22" height="16"/>
 <text class="sn-diagram__t sn-diagram__t--2 body-l" x="783.4" y="568.5">Non-final &#x28;dotted outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M1011.5 563.1 L1033.5 563.1"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1041.5" y="568.5">Link or flow between pages &#x28;source domain colour)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M1011.9 563.1 L1033.9 563.1"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1041.9" y="568.5">Link or flow between pages &#x28;source domain colour)</text>
 <g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="588.9" width="22" height="16"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 body-l" x="54.0" y="602.3">Badge = flow numbers &#x28;no badge: navigation link)</text>
 <g class="sn-diagram__mark sn-diagram__mark--bad"><rect class="sn-diagram__mark-box" x="487.9" y="588.9" width="22" height="16"/></g>

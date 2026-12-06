@@ -803,9 +803,9 @@
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="design-system" data-to="songnodes" data-edge="design-system&gt;songnodes" tabindex="0" aria-label="design-system → songnodes: tokens, bundle and fonts &#x28;sync-design-system.sh) &#x28;page sn-be-cli-sync-design-system)">
 <title>design-system → songnodes: tokens, bundle and fonts &#x28;sync-design-system.sh) &#x28;page sn-be-cli-sync-design-system)</title>
-<path class="sn-diagram__line" d="M1576.2 207.2 L1575.9 477.0 L1572.6 477.0"/>
-<path class="sn-diagram__head" d="M1572.6 477.0 L1579.6 473.1 L1579.6 480.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1557.3" y="219.6" width="37.8" height="29.2"/><text class="sn-diagram__t title-s" x="1576.2" y="239.9" text-anchor="middle">DS</text></g>
+<path class="sn-diagram__line" d="M1576.0 207.2 L1575.6 477.0 L1572.3 477.0"/>
+<path class="sn-diagram__head" d="M1572.3 477.0 L1579.3 473.1 L1579.3 480.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1557.1" y="219.6" width="37.8" height="29.2"/><text class="sn-diagram__t title-s" x="1576.0" y="239.9" text-anchor="middle">DS</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="ext-3rrr" data-to="musicLibrary" data-edge="ext-3rrr&gt;musicLibrary" tabindex="0" aria-label="ext-3rrr → musicLibrary: 1 flows &#x28;1)">
 <title>ext-3rrr → musicLibrary: 1 flows &#x28;1)</title>
@@ -873,11 +873,11 @@
 <path class="sn-diagram__head" d="M1257.8 432.3 L1254.0 425.3 L1261.6 425.3 Z"/>
 <g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1245.9" y="376.5" width="23.8" height="29.2"/><text class="sn-diagram__t title-s" x="1257.8" y="396.9" text-anchor="middle">2</text></g>
 </g>
-<g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="musicLibrary" data-to="songnodes" data-edge="musicLibrary&gt;songnodes" tabindex="0" aria-label="musicLibrary → songnodes: 4 flows &#x28;30, 35, 50, 67)">
-<title>musicLibrary → songnodes: 4 flows &#x28;30, 35, 50, 67)</title>
+<g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="musicLibrary" data-to="songnodes" data-edge="musicLibrary&gt;songnodes" tabindex="0" aria-label="musicLibrary → songnodes: 7 flows &#x28;30, 35, 50, 67, 91, 93, 94)">
+<title>musicLibrary → songnodes: 7 flows &#x28;30, 35, 50, 67, 91, 93, 94)</title>
 <path class="sn-diagram__line" d="M1447.5 371.2 L1447.5 417.9"/>
 <path class="sn-diagram__head" d="M1447.5 417.9 L1443.7 410.9 L1451.3 410.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1435.2" y="379.9" width="24.7" height="29.2"/><text class="sn-diagram__t title-s" x="1447.5" y="400.3" text-anchor="middle">4</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1436.1" y="379.9" width="22.9" height="29.2"/><text class="sn-diagram__t title-s" x="1447.5" y="400.3" text-anchor="middle">7</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="songnodes" data-to="musicLibrary" data-edge="songnodes&gt;musicLibrary" tabindex="0" aria-label="songnodes → musicLibrary: 4 flows &#x28;62, 65, 85, 86)">
 <title>songnodes → musicLibrary: 4 flows &#x28;62, 65, 85, 86)</title>
@@ -978,15 +978,15 @@
 <g class="sn-diagram__mark sn-diagram__mark--info"><rect class="sn-diagram__mark-box" x="1400.5" y="334.8" width="69.1" height="25.8"/>
 <text class="sn-diagram__t body-l" x="1405.5" y="353.1">7 tasks</text></g>
 </g>
-<g class="sn-diagram__node sn-dg-c3 sn-diagram__node--production" data-node="songnodes" tabindex="0" aria-label="songnodes: 48 internal flows, 15 sister tasks">
-<title>songnodes: 48 internal flows, 15 sister tasks</title>
-<rect class="sn-diagram__box" x="1385.5" y="418.0" width="187.0" height="117.0"/>
-<rect class="sn-diagram__stripe" x="1387.0" y="419.5" width="5" height="114.0"/>
-<text class="sn-diagram__t title-s" x="1399.5" y="443.4">songnodes</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1399.5" y="467.5">project · 48 internal</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1399.5" y="491.3">flows</text>
-<g class="sn-diagram__mark sn-diagram__mark--info"><rect class="sn-diagram__mark-box" x="1399.5" y="498.8" width="77.1" height="25.8"/>
-<text class="sn-diagram__t body-l" x="1404.5" y="517.1">15 tasks</text></g>
+<g class="sn-diagram__node sn-dg-c3 sn-diagram__node--production" data-node="songnodes" tabindex="0" aria-label="songnodes: 52 internal flows, 15 sister tasks">
+<title>songnodes: 52 internal flows, 15 sister tasks</title>
+<rect class="sn-diagram__box" x="1386.0" y="418.0" width="186.0" height="117.0"/>
+<rect class="sn-diagram__stripe" x="1387.5" y="419.5" width="5" height="114.0"/>
+<text class="sn-diagram__t title-s" x="1400.0" y="443.4">songnodes</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1400.0" y="467.5">project · 52 internal</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1400.0" y="491.3">flows</text>
+<g class="sn-diagram__mark sn-diagram__mark--info"><rect class="sn-diagram__mark-box" x="1400.0" y="498.8" width="76.8" height="25.8"/>
+<text class="sn-diagram__t body-l" x="1405.0" y="517.1">15 tasks</text></g>
 </g>
 <g class="sn-diagram__legend" aria-label="Legend">
 <text class="sn-diagram__t title-s" x="24.0" y="595.4">Key</text>

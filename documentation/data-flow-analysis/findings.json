@@ -180,7 +180,7 @@
    "id": "ml-cli-weekly",
    "repo": "musicLibrary",
    "path": "pipeline/run_weekly.py weekly",
-   "title": "run_weekly weekly",
+   "title": "Pipeline health + Run history",
    "tagline": "Full weekly chain: scrape, ingest, resolve, process, sync-tidal, db, sync-sets",
    "description": "Full weekly chain: scrape, ingest, resolve, process, sync-tidal, db, sync-sets",
    "module": "pipeline",
@@ -197,13 +197,21 @@
    ],
    "evidence": [
     "musicLibrary/pipeline/run_weekly.py:625-632",
-    "musicLibrary/pipeline/run_weekly.py:644"
+    "musicLibrary/pipeline/run_weekly.py:644",
+    "frontend/src/pages/ScraperProgressPage.tsx:208 RunsPage view",
+    "ScraperProgressPage.tsx:50 useRunMonitor",
+    "frontend/tests/e2e/routes.smoke.spec.ts heading 'Pipeline: Health'",
+    "frontend/src/features/pipeline/RunsPage.tsx, RunMonitor.tsx (new)"
    ],
    "state": "built",
    "size_bytes": 32519,
    "links_out": [],
    "_agent": "ml",
-   "domain": "ops"
+   "domain": "ops",
+   "delta_notes": [
+    "Retitled Health (was Telemetry); run history is a sub-view, not a route",
+    "Pipeline: Health"
+   ]
   },
   {
    "id": "ml-cli-scrape",
@@ -673,7 +681,11 @@
    "size_bytes": 2179,
    "links_out": [],
    "_agent": "ml",
-   "domain": "ingest"
+   "domain": "ingest",
+   "delta_notes": [
+    "{}",
+    "{}"
+   ]
   },
   {
    "id": "ml-cli-ref-mb-load",
@@ -2664,7 +2676,7 @@
    "evidence": [
     "PR #578 services/rest_api/routers/user_auth.py"
    ],
-   "state": "queued",
+   "state": "built",
    "size_bytes": null,
    "links_out": [
     {
@@ -2676,7 +2688,10 @@
     }
    ],
    "_agent": "sn-backend",
-   "domain": "services"
+   "domain": "services",
+   "delta_notes": [
+    "Merged (PR-576..578): Queued to Built"
+   ]
   },
   {
    "id": "sn-be-q-cloudflared",
@@ -2699,7 +2714,7 @@
     "PR #577 compose.dev.yaml +10",
     "PR #577 docs/security/cloudflared-tunnel.md"
    ],
-   "state": "queued",
+   "state": "built",
    "size_bytes": null,
    "links_out": [
     {
@@ -2711,7 +2726,10 @@
     }
    ],
    "_agent": "sn-backend",
-   "domain": "services"
+   "domain": "services",
+   "delta_notes": [
+    "Merged (PR-576..578): Queued to Built"
+   ]
   },
   {
    "id": "sn-be-q-duo-guide",
@@ -2733,11 +2751,14 @@
    "evidence": [
     "PR #576 docs/security/cisco-duo-auth-guide.md +310"
    ],
-   "state": "queued",
+   "state": "built",
    "size_bytes": null,
    "links_out": [],
    "_agent": "sn-backend",
-   "domain": "services"
+   "domain": "services",
+   "delta_notes": [
+    "Merged (PR-576..578): Queued to Built"
+   ]
   },
   {
    "id": "sn-fe-home",
@@ -3009,7 +3030,10 @@
     }
    ],
    "_agent": "sn-frontend",
-   "domain": "library"
+   "domain": "library",
+   "delta_notes": [
+    "{}"
+   ]
   },
   {
    "id": "sn-fe-sets",
@@ -3093,7 +3117,10 @@
     }
    ],
    "_agent": "sn-frontend",
-   "domain": "sets"
+   "domain": "sets",
+   "delta_notes": [
+    "{}"
+   ]
   },
   {
    "id": "sn-fe-paths",
@@ -3163,7 +3190,10 @@
     }
    ],
    "_agent": "sn-frontend",
-   "domain": "paths"
+   "domain": "paths",
+   "delta_notes": [
+    "{}"
+   ]
   },
   {
    "id": "sn-fe-paths-planned",
@@ -3551,7 +3581,10 @@
     }
    ],
    "_agent": "sn-frontend",
-   "domain": "services"
+   "domain": "services",
+   "delta_notes": [
+    "{}"
+   ]
   },
   {
    "id": "sn-fe-oauth-callback",
@@ -3909,20 +3942,110 @@
     "banner"
    ],
    "classification": "non-final",
-   "subtype": "trial-fork",
+   "subtype": "unreachable",
    "signals": [
     "exists only in open PR #579 (DUO2), not on main @7429821",
     "depends on unmerged rest-api router PR #578 (user_auth.py)"
    ],
    "evidence": [
     "gh api repos/zvirb/songnodes/pulls/579/files: frontend/src/features/auth/{AuthContext.tsx,LoginPage.tsx,route.tsx}",
-    "PR #579 AuthContext.tsx:40-115"
+    "PR #579 AuthContext.tsx:40-115",
+    "frontend/src/features/auth/route.tsx:8 path /login (lazy)",
+    "AuthContext.tsx:42 GET /api/v1/auth/me, :74 POST /api/v1/auth/login, :107 POST /api/v1/auth/logout (credentials:'include')",
+    "AuthContext.tsx:86 window.location.href = duo_auth_url"
    ],
-   "state": "queued",
+   "state": "built",
    "size_bytes": null,
    "links_out": [],
    "_agent": "sn-frontend",
-   "domain": "services"
+   "domain": "services",
+   "delta_notes": [
+    "Duo login: registered route, AuthProvider not mounted, no link"
+   ]
+  },
+  {
+   "id": "page-review-queue-UX-01",
+   "repo": "songnodes",
+   "path": "/library/review",
+   "title": "Review queue",
+   "tagline": "",
+   "description": "uses EditableCell (UX-09) x4 at lines 208,224,238,252; reload uses plain <a>, not Link",
+   "module": "library",
+   "kind": "page",
+   "route": "/library/review",
+   "dom": [],
+   "classification": "production",
+   "subtype": null,
+   "signals": [
+    "wired to real REST endpoints (fetch review-queue, overrides)",
+    "registered route, linked from /pipeline tile href=/library/review (ScraperProgressPage.tsx:385)"
+   ],
+   "evidence": [
+    "frontend/src/features/musicLibrary/route.tsx:13 path /library/review",
+    "frontend/src/features/musicLibrary/ReviewQueuePage.tsx:62 GET /api/v1/library/review-queue?limit=500",
+    "ReviewQueuePage.tsx:94 POST /api/v1/library/overrides"
+   ],
+   "state": "built",
+   "size_bytes": null,
+   "links_out": [],
+   "_agent": "delta-frontend",
+   "domain": "library"
+  },
+  {
+   "id": "page-track-detail-UX-02",
+   "repo": "songnodes",
+   "path": "/tracks/:id (alias /track/:id)",
+   "title": "Track detail",
+   "tagline": "",
+   "description": "",
+   "module": "library",
+   "kind": "page",
+   "route": "/tracks/:id (alias /track/:id)",
+   "dom": [],
+   "classification": "production",
+   "subtype": null,
+   "signals": [
+    "data from fetchLibraryTracks service + zustand graph store",
+    "inbound link from TrackDetailsModal.tsx:218 and BuyListPage.tsx:160"
+   ],
+   "evidence": [
+    "frontend/src/features/trackDetail/route.tsx:6-7 paths /tracks/:id and /track/:id",
+    "TrackDetailPage.tsx:80 fetchLibraryTracks()",
+    "TrackDetailPage.tsx:7 useGraphNodes/useGraphEdges store"
+   ],
+   "state": "built",
+   "size_bytes": null,
+   "links_out": [],
+   "_agent": "delta-frontend",
+   "domain": "ops"
+  },
+  {
+   "id": "page-buy-list-UX-04",
+   "repo": "songnodes",
+   "path": "/library/buy",
+   "title": "Buy list",
+   "tagline": "",
+   "description": "",
+   "module": "library",
+   "kind": "page",
+   "route": "/library/buy",
+   "dom": [],
+   "classification": "non-final",
+   "subtype": null,
+   "signals": [
+    "Beatport sync is a timer simulation, not a network call (BuyListPage.tsx:98-117)",
+    "no nav link found into /library/buy: grep for 'library/buy' finds only route.tsx"
+   ],
+   "evidence": [
+    "frontend/src/features/musicLibrary/route.tsx:12 path /library/buy",
+    "BuyListPage.tsx:100-117 nested setTimeout 1500/1500/2000 simulated Beatport sync",
+    "BuyListPage.tsx:125 api.post('/library/overrides')"
+   ],
+   "state": "built",
+   "size_bytes": null,
+   "links_out": [],
+   "_agent": "delta-frontend",
+   "domain": "library"
   }
  ],
  "signals": [
@@ -12171,6 +12294,305 @@
    "state": "built",
    "from": "any page (showToast)",
    "_agent": "sn-frontend"
+  },
+  {
+   "id": "sig-fe-review-queue-get",
+   "type": "fetch",
+   "name": "GET /api/v1/library/review-queue?limit=500",
+   "direction": "read",
+   "from": null,
+   "to": null,
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "ReviewQueuePage.tsx:62"
+   ],
+   "methods": [
+    "grep fetch",
+    "git diff"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta"
+  },
+  {
+   "id": "sig-fe-review-overrides-post",
+   "type": "fetch",
+   "name": "POST /api/v1/library/overrides",
+   "direction": "write",
+   "from": null,
+   "to": null,
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "ReviewQueuePage.tsx:94",
+    "BuyListPage.tsx:125 (via api.post '/library/overrides')"
+   ],
+   "methods": [
+    "grep fetch",
+    "grep api.post"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta"
+  },
+  {
+   "id": "sig-fe-review-count",
+   "type": "fetch",
+   "name": "sig-fe-review-count",
+   "direction": "read",
+   "from": null,
+   "to": null,
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "ScraperProgressPage.tsx:36 api.get('/library/review-queue/count')"
+   ],
+   "methods": [
+    "git diff",
+    "grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta"
+  },
+  {
+   "id": "sig-fe-auth-me",
+   "type": "fetch",
+   "name": "GET /api/v1/auth/me",
+   "direction": "read",
+   "from": null,
+   "to": null,
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "AuthContext.tsx:42"
+   ],
+   "methods": [
+    "grep fetch"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta"
+  },
+  {
+   "id": "sig-fe-auth-login",
+   "type": "fetch",
+   "name": "POST /api/v1/auth/login",
+   "direction": "write",
+   "from": null,
+   "to": null,
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "AuthContext.tsx:74"
+   ],
+   "methods": [
+    "grep fetch"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta"
+  },
+  {
+   "id": "sig-fe-auth-logout",
+   "type": "fetch",
+   "name": "POST /api/v1/auth/logout",
+   "direction": "write",
+   "from": null,
+   "to": null,
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "AuthContext.tsx:107"
+   ],
+   "methods": [
+    "grep fetch"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta"
+  },
+  {
+   "id": "sig-post-api-v1-auth-login",
+   "type": "http-endpoint",
+   "name": "POST /api/v1/auth/login",
+   "direction": "write",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "Checks username/password (AUTH_USERS JSON or AUTH_USERNAME/AUTH_PASSWORD[_HASH]) then returns the Duo Universal Prompt authorize URL. As a POST it is itself subject to the X-API-Token middleware when a token is set (Unverified at runtime).",
+   "evidence": [
+    "user_auth.py:252"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-get-api-v1-auth-duo-callback",
+   "type": "http-endpoint",
+   "name": "GET /api/v1/auth/duo/callback",
+   "direction": "read",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "Consumes state, exchanges code at Duo token endpoint (httpx timeout 15 s), verifies id_token nonce and exp, sets the session cookie.",
+   "evidence": [
+    "user_auth.py:307-471"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-get-api-v1-auth-me",
+   "type": "http-endpoint",
+   "name": "GET /api/v1/auth/me",
+   "direction": "read",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "Accepts header cf-access-authenticated-user-email as proof of identity with no JWT check, else session cookie.",
+   "evidence": [
+    "user_auth.py:474-525"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-post-api-v1-auth-logout",
+   "type": "http-endpoint",
+   "name": "POST /api/v1/auth/logout",
+   "direction": "write",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "user_auth.py:528-544"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-get-api-v1-transitions-export",
+   "type": "http-endpoint",
+   "name": "GET /api/v1/transitions/export",
+   "direction": "read",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "Query limit 1-5000 (default 100), offset, min_count>=1. Reads silver_track_transitions LEFT JOIN projection_tracks and silver_enriched_tracks. confidence = min(1,0.5+0.1*min(5,count)) is computed at line 68, not stored. Auto-registered by router_registry.py (pkgutil scan, register(app)). Not in SENSITIVE_GET_PREFIXES so public. Consumers in repo: none found (git grep for transitions/export and transitions.v1 hits only the router and TODO file).",
+   "evidence": [
+    "services/rest_api/routers/transitions_export.py:20-80",
+    "contracts/transitions.v1.json"
+   ],
+   "methods": [
+    "git diff",
+    "contract cross-check"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-get-api-v1-library-review-queue",
+   "type": "http-endpoint",
+   "name": "GET /api/v1/library/review-queue",
+   "direction": "read",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "Serves musicLibrary review_queue.csv.",
+   "evidence": [
+    "library_overrides.py:149"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-get-api-v1-library-review-queue-count",
+   "type": "http-endpoint",
+   "name": "GET /api/v1/library/review-queue/count",
+   "direction": "read",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "library_overrides.py:225"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-get-api-v1-library-overrides",
+   "type": "http-endpoint",
+   "name": "GET /api/v1/library/overrides",
+   "direction": "read",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "",
+   "evidence": [
+    "library_overrides.py:245"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sig-post-api-v1-library-overrides-put-api-v1-library-overrides-track-id",
+   "type": "http-endpoint",
+   "name": "POST /api/v1/library/overrides ; PUT /api/v1/library/overrides/{track_id}",
+   "direction": "write",
+   "from": null,
+   "to": "sn-be-svc-rest-api",
+   "format": "json",
+   "schema": "File write plus Postgres upsert; Postgres failure is swallowed with a warning (lines 299-300), so CSV and DB can diverge. Covered by token middleware as non-GET.",
+   "evidence": [
+    "library_overrides.py:254-255"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "verified": true,
+   "_agent": "delta-backend"
   }
  ],
  "stores": [
@@ -12576,11 +12998,16 @@
    "evidence": [
     "songnodes/services/common/datalayer/jobs.py:20",
     "songnodes/services/common/datalayer/jobs.py:24",
-    "songnodes/services/common/datalayer/jobs.py:121"
+    "songnodes/services/common/datalayer/jobs.py:121",
+    "library_ingest.py:18-27 pre-read payload by (kind, idempotency_key)",
+    "sql/migrations/013_ingestion_jobs_up.sql:8,19 payload JSONB, UNIQUE(kind, idempotency_key)"
    ],
    "state": "built",
    "_agent": "sn-backend",
-   "domain": "ingest"
+   "domain": "ingest",
+   "delta_notes": [
+    "No schema change; stored payload now compared on key reuse; no hash column added."
+   ]
   },
   {
    "id": "sn-be-tbl-outbox",
@@ -12618,11 +13045,18 @@
    "concurrency": "one transaction per ingest payload; job idempotency key",
    "evidence": [
     "songnodes/services/library/importer/import_library.py:95",
-    "songnodes/sql/migrations/101_library_schema_up.sql"
+    "songnodes/sql/migrations/101_library_schema_up.sql",
+    "library_overrides.py:278 library.energy_model INSERT ON CONFLICT",
+    "library_overrides.py:288 library.rotation_history INSERT",
+    "library_overrides.py:296 DELETE FROM library.pending",
+    "sql/migrations/101_library_schema_up.sql:134 energy_model DDL"
    ],
    "state": "built",
    "_agent": "sn-backend",
-   "domain": "library"
+   "domain": "library",
+   "delta_notes": [
+    "Three library tables gain a REST write path."
+   ]
   },
   {
    "id": "sn-be-tbl-target-tracks",
@@ -12727,11 +13161,16 @@
    ],
    "concurrency": "TTL keys only; no locks",
    "evidence": [
-    "songnodes/compose.dev.yaml:26"
+    "songnodes/compose.dev.yaml:26",
+    "user_auth.py:107 duo:auth_state:* keys",
+    "1001tracklists_spider.py:314 last_run quota key"
    ],
    "state": "built",
    "_agent": "sn-backend",
-   "domain": "ops"
+   "domain": "ops",
+   "delta_notes": [
+    "New key family duo:auth_state:{state}, TTL 600 s."
+   ]
   },
   {
    "id": "sn-be-store-rabbitmq",
@@ -12816,11 +13255,16 @@
    ],
    "concurrency": "n/a",
    "evidence": [
-    "PR #577 compose.dev.yaml"
+    "PR #577 compose.dev.yaml",
+    "compose.dev.yaml:216-224 service cloudflared (cloudflare/cloudflared:latest, tunnel run, depends_on frontend healthy)",
+    "docs/security/cloudflared-tunnel.md"
    ],
-   "state": "queued",
+   "state": "built",
    "_agent": "sn-backend",
-   "domain": "services"
+   "domain": "services",
+   "delta_notes": [
+    "Baseline sn-be-q-store-cloudflare-tunnel (Queued) is now Built; image tag :latest is unpinned."
+   ]
   },
   {
    "id": "sn-fe-store-zustand",
@@ -12916,11 +13360,15 @@
    "concurrency": "n/a; resolver 127.0.0.11 valid=10s",
    "evidence": [
     "songnodes/frontend/Dockerfile:28-102",
-    "songnodes/compose.dev.yaml:200-202"
+    "songnodes/compose.dev.yaml:200-202",
+    "frontend/Dockerfile:94 client_max_body_size 64m inside location /api/"
    ],
    "state": "built",
    "_agent": "sn-frontend",
-   "domain": "ops"
+   "domain": "ops",
+   "delta_notes": [
+    "Inline nginx default.conf in the frontend image allows 64 MB on /api/ only."
+   ]
   },
   {
    "id": "ext-pbs-airnet",
@@ -13071,6 +13519,60 @@
    "evidence": [
     "see signals that reference ext-jules"
    ]
+  },
+  {
+   "id": "sn-be-store-auth-state-duo",
+   "repo": "songnodes",
+   "name": "auth state duo",
+   "kind": "store",
+   "location": "services/rest_api/routers/user_auth.py:42 _AUTH_STATE_STORE (in-memory fallback)",
+   "owner": "songnodes backend",
+   "readers": [],
+   "concurrency": "Pending Duo OIDC state, nonce, session_id; Redis primary (DISABLE_REDIS opt-out, connect timeout 0.2 s), per-process dict fallback.",
+   "domain": "services",
+   "state": "built",
+   "evidence": [
+    "services/rest_api/routers/user_auth.py:42 _AUTH_STATE_STORE (in-memory fallback)",
+    "user_auth.py:107 Redis key duo:auth_state:{state} setex TTL 600",
+    "user_auth.py:112-130 get_and_delete_auth_state (single use)"
+   ],
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sn-be-store-session-cookie",
+   "repo": "songnodes",
+   "name": "session cookie",
+   "kind": "store",
+   "location": "user_auth.py:36 COOKIE_NAME=songnodes_session",
+   "owner": "songnodes backend",
+   "readers": [],
+   "concurrency": "Stateless signed JWT cookie, 7 days; no server-side session table; logout only deletes cookie (user_auth.py:528-544).",
+   "domain": "services",
+   "state": "built",
+   "evidence": [
+    "user_auth.py:36 COOKIE_NAME=songnodes_session",
+    "user_auth.py:461-469 set_cookie httponly secure samesite=lax max_age=604800",
+    "user_auth.py:206-213 HS256 JWT"
+   ],
+   "_agent": "delta-backend"
+  },
+  {
+   "id": "sn-be-store-energy-overrides-csv",
+   "repo": "songnodes",
+   "name": "energy overrides csv",
+   "kind": "store",
+   "location": "services/rest_api/routers/library_overrides.py:55 get_overrides_path -> <MUSIC_LIBRARY_DIR>/overrides/energy_overrides.csv",
+   "owner": "songnodes backend",
+   "readers": [],
+   "concurrency": "REST API now reads and writes musicLibrary files on disk and mirrors overrides into Postgres: new cross-repo file coupling, works only if the API process can see the musicLibrary folder.",
+   "domain": "services",
+   "state": "built",
+   "evidence": [
+    "services/rest_api/routers/library_overrides.py:55 get_overrides_path -> <MUSIC_LIBRARY_DIR>/overrides/energy_overrides.csv",
+    "library_overrides.py:24-37 find_music_library_dir (env MUSIC_LIBRARY_DIR, fallbacks e:/musicLibrary, ../musicLibrary)",
+    "library_overrides.py:40-52 reads outputs/<date>/review_queue.csv"
+   ],
+   "_agent": "delta-backend"
   }
  ],
  "personas": [
@@ -14250,6 +14752,108 @@
    ],
    "state": "built",
    "_agent": "sn-frontend"
+  },
+  {
+   "id": "sm-duo-auth-session",
+   "name": "State machine: duo auth session",
+   "participants": [],
+   "algorithm": "anonymous, pending_duo (state in Redis 600 s), authenticated (cookie 7 d), expired or logged_out.",
+   "conflict_resolution": null,
+   "stale_fallback": null,
+   "evidence": [
+    "user_auth.py:94-130,252-471,528"
+   ],
+   "methods": [
+    "static read",
+    "git diff"
+   ],
+   "state": "built",
+   "_agent": "delta"
+  },
+  {
+   "id": "sm-idempotent-ingest",
+   "name": "State machine: idempotent ingest",
+   "participants": [],
+   "algorithm": "key absent: queued 202 created; key present same body: existing job 202; different body: 409. Job states queued/running/succeeded/dead unchanged.",
+   "conflict_resolution": null,
+   "stale_fallback": null,
+   "evidence": [
+    "library_ingest.py:18-30",
+    "013_ingestion_jobs_up.sql:11-19"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "state": "built",
+   "_agent": "delta"
+  },
+  {
+   "id": "sm-override-resolution",
+   "name": "State machine: override resolution",
+   "participants": [],
+   "algorithm": "pending (review queue) to overridden (CSV + DB) to removed from library.pending.",
+   "conflict_resolution": null,
+   "stale_fallback": null,
+   "evidence": [
+    "library_overrides.py:254-300"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "state": "built",
+   "_agent": "delta"
+  },
+  {
+   "id": "proto-library-ingest-idempotency",
+   "name": "Protocol: library ingest idempotency",
+   "participants": [],
+   "algorithm": "Same key and body: 202, created=false. Same key, different body: 409. Check-then-insert not atomic (read :18, enqueue :29); UNIQUE(kind,idempotency_key) backstops. Contract now lists 25 item properties incl. short aliases.",
+   "conflict_resolution": null,
+   "stale_fallback": null,
+   "evidence": [
+    "library_ingest.py:15-30",
+    "contracts/library_ingest.openapi.yaml:25-80,124-134"
+   ],
+   "methods": [
+    "git diff",
+    "contract"
+   ],
+   "state": "built",
+   "_agent": "delta"
+  },
+  {
+   "id": "proto-api-token",
+   "name": "Protocol: api token",
+   "participants": [],
+   "algorithm": "Opt-in. If SONGNODES_API_TOKEN unset the middleware is not registered (auth.py:31-33). When set, non-GET/HEAD/OPTIONS and sensitive GETs need X-API-Token (or Bearer); health, docs, redoc, openapi.json exempt; hmac.compare_digest. git grep finds no X-API-Token sender in frontend/src or scripts, so a token-enabled deployment would 401 UI writes.",
+   "conflict_resolution": null,
+   "stale_fallback": null,
+   "evidence": [
+    "security/auth.py:35-85"
+   ],
+   "methods": [
+    "git diff",
+    "static read"
+   ],
+   "state": "built",
+   "_agent": "delta"
+  },
+  {
+   "id": "proto-nginx-body-limit",
+   "name": "Protocol: nginx body limit",
+   "participants": [],
+   "algorithm": "Other nginx files (nginx/conf.d/*, nginx-local-proxy.conf) unchanged in range; their limits not re-audited.",
+   "conflict_resolution": null,
+   "stale_fallback": null,
+   "evidence": [
+    "frontend/Dockerfile:94"
+   ],
+   "methods": [
+    "git diff",
+    "symbol grep"
+   ],
+   "state": "built",
+   "_agent": "delta"
   }
  ],
  "debt": [
@@ -14957,7 +15561,14 @@
    "state": "built",
    "_agent": "ml",
    "severity": "medium",
-   "effort": "M"
+   "effort": "M",
+   "status": "open",
+   "status_evidence": [
+    "musicLibrary/README.md:45 still names scripts/sync-music-library.sh and frontend/public/data/music-library.json",
+    "songnodes/scripts has import-music-library.sh only",
+    "musicLibrary/TODO-ARCHITECTURAL-IMPROVEMENTS.md:25-29 itself notes the script does not exist"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-saved-set-shape",
@@ -14980,7 +15591,15 @@
    "state": "built",
    "_agent": "ml",
    "severity": "critical",
-   "effort": "M"
+   "effort": "M",
+   "status": "open",
+   "status_evidence": [
+    "no pipeline/djlib/set_exchange.py (ls pipeline/djlib)",
+    "musicLibrary/pipeline/run_weekly.py:524-565 still reads inbox/artifact_sets.json",
+    "no 'naarm.saved-set.v2' string in musicLibrary pipeline",
+    "musicLibrary/README.md:23 claims set exchange exists"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-setlists-orphan",
@@ -15001,7 +15620,15 @@
    "state": "built",
    "_agent": "ml",
    "severity": "critical",
-   "effort": "M"
+   "effort": "M",
+   "status": "partial",
+   "status_evidence": [
+    "musicLibrary/pipeline/run_weekly.py:599-616 now has a posting loop (code exists)",
+    "search dirs P('..') and inbox exclude E:\\musicLibrary where JohnCourse.json/kiki.json sit",
+    "no exchange/ folder, no inbox/setlists/",
+    "payload shape mismatch with TracklistImportRequest; failures swallowed by except: pass"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-rekordbox-feedback",
@@ -15020,7 +15647,14 @@
    "state": "built",
    "_agent": "ml",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "musicLibrary/overrides/ has only energy_overrides.csv (header only, 85 B); no rekordbox_collection.xml",
+    "musicLibrary/no pipeline/djlib/play_history.py",
+    "musicLibrary/outputs/rekordbox_musicLibrary.xml Entries=0; local_path set on 0 tracks"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-transitions-not-used",
@@ -15040,7 +15674,12 @@
    "state": "built",
    "_agent": "ml",
    "severity": "medium",
-   "effort": "M"
+   "effort": "M",
+   "status": "partial",
+   "status_evidence": [
+    "feed published (transitions_export.py) but no consumer found in repo"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-deezer-bpm-not-merged",
@@ -15059,7 +15698,13 @@
    "queued_by": "ml-queued-wp7-pipeline-client",
    "_agent": "ml",
    "severity": "critical",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "musicLibrary/pipeline/run_weekly.py:226-230 bpm_crosscheck only; no bpm_source/key_source field (grep 0 hits)",
+    "ledger: bpm null 413/413, camelot_key null 413/413 (python3 count)"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-written-never-read",
@@ -15078,7 +15723,14 @@
    "state": "built",
    "_agent": "ml",
    "severity": "critical",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "musicLibrary/run_weekly.py:298-308 review_queue.csv still written; apply_overrides (:152-182) reads only overrides/energy_overrides.csv",
+    "no yield-drop warning in run_weekly.py (grep warn|yield: 0 hits)",
+    "musicLibrary/outputs/2026-11-03: raw 333, to_resolve 81, unresolved 74, added 2 (weekly_report.md, python3 counts)"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-tidal-port",
@@ -15098,7 +15750,12 @@
    "state": "built",
    "_agent": "ml",
    "severity": "medium",
-   "effort": "M"
+   "effort": "M",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "ml-gap-songnodes-field-loss",
@@ -15116,7 +15773,12 @@
    "state": "built",
    "_agent": "ml",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-scraper-bronze-only",
@@ -15135,7 +15797,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "high",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "no persistence file in scrapers/pipeline changed; only spider +2 lines"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-target-scrape-quota",
@@ -15154,7 +15821,14 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "high",
-   "effort": "S"
+   "effort": "S",
+   "status": "partial",
+   "status_evidence": [
+    "1001tracklists_spider.py:190,196 force_run=True set",
+    "BUT initialize_state_store() at :177 calls enforce_run_quota() before those lines, so CloseSpider can fire first",
+    "scraper_api_real.py:149 always passes force_run=true, so the API-launched path already bypassed the quota (pre-existing)"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-scrape-outside-tx",
@@ -15172,7 +15846,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "services/worker unchanged in diff"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-medallion-doc",
@@ -15191,7 +15870,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "high",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "CLAUDE.md and helm untouched in range"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-auth-token-flow",
@@ -15211,7 +15895,14 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "critical",
-   "effort": "S"
+   "effort": "S",
+   "status": "partial",
+   "status_evidence": [
+    "auth.py:17-19 prefix fixed, spotify status added",
+    "auth.py:59-63 X-API-Token precedence",
+    "no X-API-Token sender in frontend/src or scripts (import script still sends none)"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-library-projection",
@@ -15228,7 +15919,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "services/worker unchanged; git grep library_track in services/worker empty"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-backups",
@@ -15245,7 +15941,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "high",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "scripts/backup_database.sh unchanged"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-migration-ledger",
@@ -15264,7 +15965,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "start-dev.sh and services/worker/migrate.py unchanged"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-library-ingest-409",
@@ -15282,7 +15988,14 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "closed",
+   "status_evidence": [
+    "library_ingest.py:18-27",
+    "contracts/library_ingest.openapi.yaml 409 schema",
+    "CatalogError is the same class (jobs.py:18 imports from errors)"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-music-search",
@@ -15299,7 +16012,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "main.py:692 still proxies METADATA_ENRICHMENT_URL default http://metadata-enrichment:8086; compose.dev.yaml has no such service"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-be-gap-frontend-dead-routes",
@@ -15317,7 +16035,12 @@
    "state": "built",
    "_agent": "sn-backend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "frontend/src/components/DJInterface.tsx:360,395,432 still call /api/v1/scrapers/target-tracks/search and /queue/clear"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-oauth-session-tokens",
@@ -15337,7 +16060,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "high",
-   "effort": "M"
+   "effort": "M",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-scrapers-endpoints",
@@ -15355,7 +16083,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "medium",
-   "effort": "M"
+   "effort": "M",
+   "status": "open",
+   "status_evidence": [
+    "same evidence as sn-be-gap-frontend-dead-routes"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-indexeddb-cache",
@@ -15374,7 +16107,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-artifact-sets-tidal-flag",
@@ -15394,7 +16132,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "critical",
-   "effort": "M"
+   "effort": "M",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-target-pending-sync",
@@ -15413,7 +16156,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "pendingSync only in frontend/src/services/trackSyncAdapter.ts"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-library-generated",
@@ -15432,7 +16180,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-graph-ws",
@@ -15450,7 +16203,12 @@
    "state": "built",
    "_agent": "sn-frontend",
    "severity": "medium",
-   "effort": "S"
+   "effort": "S",
+   "status": "open",
+   "status_evidence": [
+    "not re-scanned (musicLibrary or frontend scope); no backend diff touches it. Unverified"
+   ],
+   "status_agent": "delta"
   },
   {
    "id": "sn-fe-gap-ingest-body-limit",
@@ -15470,7 +16228,13 @@
    ],
    "_agent": "sn-frontend",
    "severity": "medium",
-   "effort": "M"
+   "effort": "M",
+   "status": "closed",
+   "status_evidence": [
+    "frontend/Dockerfile:94",
+    "LibraryImportDialog.tsx 413 handling"
+   ],
+   "status_agent": "delta"
   }
  ],
  "method_notes": [
@@ -15835,6 +16599,420 @@
    ],
    "agreement": "disagree",
    "note": "Disagree with open: all four handlers exist in the same switch the scanner cited. Caveat: Ctrl+A calls toggleNodeSelection, so already-selected nodes get deselected."
+  },
+  {
+   "id": "d-xapitoken-frontend",
+   "state": "Built",
+   "evidence": [
+    "grep X-API-Token|API_TOKEN over frontend/src, vite.config.ts, Dockerfile, index.html: no hit",
+    "d33954bf touches only backend auth.py, compose.dev.yaml, tests"
+   ],
+   "methods": [
+    "grep",
+    "git show --stat"
+   ],
+   "note": "Backend requires X-API-Token on write/admin routes but frontend sends none; write calls (overrides POST, library import, scrape window PUT, api-keys) may be rejected when SONGNODES_API_TOKEN is set. Server-side enforcement not run (Unverified).",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "d-upload-limit-50-vs-64",
+   "state": "Built",
+   "evidence": [
+    "LibraryImportDialog.tsx:24,123 says 50 MB",
+    "frontend/Dockerfile:94 allows 64m"
+   ],
+   "methods": [
+    "grep",
+    "git diff"
+   ],
+   "note": "UI cap 50 MB, nginx 64 MB; backend cap not checked",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "d-runs-route",
+   "state": "Built",
+   "evidence": [
+    "ScraperProgressPage.tsx reads /pipeline/runs",
+    "registry.tsx has no such path; route glob finds none"
+   ],
+   "methods": [
+    "grep",
+    "route graph"
+   ],
+   "note": "two methods disagree on whether Run history is a route",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "d-work-queue-card",
+   "state": "Queued",
+   "evidence": [
+    "design-system/components/WorkQueue/README.md + preview.html (commit ef76901e)",
+    "no WorkQueue symbol under frontend/src"
+   ],
+   "methods": [
+    "file diff",
+    "symbol search"
+   ],
+   "note": "UX-06 is a design-system component and preview only, not a frontend page or route",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "d-no-new-storage",
+   "state": "Built",
+   "evidence": [
+    "git diff -U0 frontend/src (non-test) grep localStorage|sessionStorage|indexedDB|BroadcastChannel|postMessage|EventSource|WebSocket: no added lines"
+   ],
+   "methods": [
+    "git diff grep",
+    "per-file grep of new pages"
+   ],
+   "note": "no new browser-storage or push primitives; baseline counts unchanged",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-quota-ordering",
+   "state": "Built",
+   "evidence": [
+    "1001tracklists_spider.py:177 initialize_state_store() -> enforce_run_quota() before force_run=True at 190/196",
+    "spider:131-135 force_run only from force_run arg or SCRAPER_FORCE_RUN env"
+   ],
+   "methods": [
+    "static control-flow read",
+    "git diff"
+   ],
+   "detail": "Commit says targeted searches bypass the quota, but quota check runs first, so a direct spider run with last_run key set raises CloseSpider. API path is fine because scraper_api_real.py:149 passes force_run=true. Needs a runtime test.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-ingest-409-mechanism",
+   "state": "Built",
+   "evidence": [
+    "library_ingest.py:18-27"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "detail": "Baseline fix proposed a sha256 column; implementation compares full stored payload.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-duo-sdk-name",
+   "state": "Built",
+   "evidence": [
+    "user_auth.py:299 /oauth/v1/authorize"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "detail": "PR names Web SDK v4; code is Universal Prompt OIDC code flow over httpx.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-cf-header-trust",
+   "state": "Built",
+   "evidence": [
+    "user_auth.py:477-490"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "detail": "cf-access-authenticated-user-email accepted unverified; safe only if origin reachable solely through the tunnel.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-401-ratelimit",
+   "state": "Built",
+   "evidence": [
+    "auth.py:78-83"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "detail": "Counter has no effect on response.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-sentinel-partial",
+   "state": "Built",
+   "evidence": [
+    "main.py three handlers fixed; user_auth.py:365-368 still echoes str(exc)"
+   ],
+   "methods": [
+    "git diff",
+    "static read"
+   ],
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-auth-env-not-in-compose",
+   "state": "Built",
+   "evidence": [
+    "compose.dev.yaml has no JWT_SECRET, DUO_*, AUTH_* env for rest-api; k8s/deployment.yaml:213 only JWT_SECRET"
+   ],
+   "methods": [
+    "compose grep"
+   ],
+   "detail": "/auth/login returns 503 in dev compose unless env is supplied.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-ingest-auth",
+   "state": "Built",
+   "evidence": [
+    "run_weekly.py:581-592 headers vs songnodes auth.py:57-71"
+   ],
+   "methods": [
+    "static read / grep (file:line)",
+    "grep X-API-Token"
+   ],
+   "detail": "musicLibrary omits X-API-Token; SongNodes requires it on write routes when SONGNODES_API_TOKEN is set. Baseline row ml-sig-sn-ingest should carry the header requirement.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-transition-path",
+   "state": "Built",
+   "evidence": [
+    "TODO SN-T08 text vs transitions_export.py:10,20"
+   ],
+   "methods": [
+    "static read / grep (file:line)"
+   ],
+   "detail": "Planned /api/v1/library/transitions?ids= with nx on tracks; built /api/v1/transitions/export with SongNodes uuids. Baseline gap ml-gap-transitions-not-used stays open on the musicLibrary side.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-schedule",
+   "state": "Built",
+   "evidence": [
+    "README:13 vs outputs folder dates"
+   ],
+   "methods": [
+    "static read / grep (file:line)",
+    "ls -la --time-style=full-iso (mtimes)"
+   ],
+   "detail": "Sunday 07:37 documented; runs seen on Sat/Tue evenings.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-sets-export-shape",
+   "state": "Built",
+   "evidence": [
+    "library_db.py:50-59 vs build_db.py:93-106"
+   ],
+   "methods": [
+    "static read / grep (file:line)"
+   ],
+   "detail": "SongNodes export shape {'sets':[{name,description,tracks}]} is not the shape load_sets reads.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-readme-vs-playbook",
+   "state": "Built",
+   "evidence": [
+    "README:20-24 vs agent/weekly_run.md steps 5 and 8"
+   ],
+   "methods": [
+    "static read / grep (file:line)"
+   ],
+   "detail": "README says artifact retired; playbook still republishes it.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "dis-todo-header",
+   "state": "Built",
+   "evidence": [
+    "TODO-ARCHITECTURAL-IMPROVEMENTS.md top says 7 tasks; headings ML-T01..ML-T06 plus UX-T05"
+   ],
+   "methods": [
+    "static read / grep (file:line)"
+   ],
+   "detail": "The brief mentions ML-T01..ML-T07; there is no ML-T07. The older block in the same file (ML-TASK-01..06) is a different list (booth history, bidirectional sync, scrape queue, formula guard, tokens, preview linker) and none of it is built: no ingest_booth.py, sync_songnodes.py, ingest from /api/v1/target-tracks, preview_url column.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-0",
+   "detail": "Pages: +3 by route table versus +5 by file listing; agree only after discounting Login (already counted) and RunsPage (sub-view). 115 is an author inventory.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-1",
+   "detail": "Routes: AST 214/224 versus regex 216/226 at baseline/HEAD; register note says 215. Methods agree on the +10 delta, not on the absolute figure.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-2",
+   "detail": "Flows: list says 87 drawn in D2a-g; SVG scans by id text and by numeric label both find 85 (F52, F79 missing).",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-3",
+   "detail": "Stores: BL-B02 text says 39 internal + 9 external; findings.json holds 38 + 10.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-4",
+   "detail": "sn-be-c-enrich-8020, sn-be-c-ollama, sn-fe-c-shortcuts, ml-claim-ds-version: register outcome differs from its own verifier verdict; this check sides with the verifier on the first three and leaves the fourth Unverified.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-5",
+   "detail": "ml-claim-schedule: finding text says 31 Oct is a Friday; its own evidence and the calendar say Saturday.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-6",
+   "detail": "Line citations drifted in unchanged files (ingest.py upsert :30-38 not :28-36; persistence_pipeline.py Unknown Artist :1384 not :1383; settings.py PersistencePipeline :95 not :94; build_db sys.exit :186; data.ts:271-283 no longer shows saved-set shape code). Substance unaffected.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-7",
+   "detail": "scripts/sync-design-system.sh --check cannot run on the Windows mount (set: pipefail invalid option); verified by cmp of the three copied files instead.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-8",
+   "detail": "musicLibrary is not a git repository, so ml claims were checked against files as they are today (mtime evidence). Both Set Builder index.html files and README.md changed on 7 Nov 03:40, after the register snapshot.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
+  },
+  {
+   "id": "vf-9",
+   "detail": "Working tree note: songnodes STATUS.md showed as modified (M) late in this run; this agent did not write it (git read-only), so another process is editing the checkout.",
+   "_agent": "delta",
+   "kind": "disagreement",
+   "note": "–",
+   "item": "–",
+   "agreement": "–",
+   "methods_used": []
   }
  ],
  "unverified": [
@@ -15857,7 +17035,27 @@
   "Pathfinder export JSON branch content (pathfinder.machine.ts:80-90) not read in full.",
   "PR #579 login page reviewed by grep of its files at the PR head only; not rendered.",
   "sn-fe-sources-import R2 third-primary visibility inferred from markup, not rendered.",
-  "#581 GAP-03 (audio fingerprint and AcoustID transition segmenter): no code, schema or doc in either repo supports it; kept as a topic, not as a gap."
+  "#581 GAP-03 (audio fingerprint and AcoustID transition segmenter): no code, schema or doc in either repo supports it; kept as a topic, not as a gap.",
+  "u-authprovider-mount: could be mounted via a file pattern not searched; main.tsx/App.tsx read not shown",
+  "u-sets-add-param: consumer not located",
+  "u-nav-drawer-links: whether /library/review, /library/buy appear in the drawer not confirmed; no literal link found",
+  "u-backend-limits: backend body cap and token-exempt routes not read",
+  "u-test-files: Estimate: 6 test files changed in frontend/src",
+  "u-full-repo-stat: non-frontend diff listed by --name-only only",
+  "unv-runtime: no service run; all findings static",
+  "unv-other-nginx-limits: nginx/conf.d/*, nginx-local-proxy.conf body limits not re-audited",
+  "unv-k8s-cloudflared: k8s/ and deploy/ unchanged; no cloudflared manifest",
+  "unv-token-vs-login: whether POST /auth/login is blocked by token middleware when token set",
+  "unv-frontend-and-ml: frontend UX pages, FE queued items and ml-gap-* not assessed",
+  "unv-sec5-scope: SEC5 payload vs SN-T01 scope not compared",
+  "unv-token-set: Whether SONGNODES_API_TOKEN is set on the live stack, so whether the 401 happens.",
+  "unv-first-push: Whether cmd_sync_songnodes has ever succeeded: no log, no ALERT file; the 4 recorded runs predate the 4 Nov edit.",
+  "unv-transitions-mounted: Runtime mounting of transitions_export not exercised.",
+  "unv-load-sets-crash: load_sets failure on the SongNodes export shape is inferred, not executed.",
+  "unv-published-artifact: State of claude.ai artifact GcqZTGjk6obdpjWaU7WFRq not readable from here.",
+  "unv-data-contents: Not read by instruction.",
+  "unv-postgres-uptime: baseline says postmaster.pid 2026-11-06 in ref_mb_pgdata; not re-read (data folder).",
+  "unv-plan-jules: Briefs and INTEGRATION_PLAN not re-read for content, only for mtime; no file in plan/ changed since 25 Oct 19:15 (find -newermt 2026-11-04 returned none)."
  ],
  "timings": [
   {
@@ -17241,6 +18439,182 @@
     "songnodes/frontend/Dockerfile:40-43"
    ],
    "_agent": "sn-frontend"
+  },
+  {
+   "id": "t-pipeline-poll",
+   "name": "pipeline poll",
+   "value_ms": 10000,
+   "raw": "30000 after error (:321)",
+   "where": "songnodes frontend",
+   "kind": "poll",
+   "state": "built",
+   "evidence": [
+    "usePipelineTelemetry.ts:317"
+   ],
+   "methods": [
+    "grep"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "t-stall",
+   "name": "stall",
+   "value_ms": 600000,
+   "raw": "t-stall",
+   "where": "songnodes frontend",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "usePipelineTelemetry.ts:109 STALL_MS"
+   ],
+   "methods": [
+    "grep"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "t-recent-window",
+   "name": "recent window",
+   "value_ms": 900000,
+   "raw": "t-recent-window",
+   "where": "songnodes frontend",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "usePipelineTelemetry.ts:19"
+   ],
+   "methods": [
+    "grep"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "t-import-poll",
+   "name": "import poll",
+   "value_ms": 2000,
+   "raw": "t-import-poll",
+   "where": "songnodes frontend",
+   "kind": "poll",
+   "state": "built",
+   "evidence": [
+    "LibraryImportDialog.tsx:33 pollMs default"
+   ],
+   "methods": [
+    "grep"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "t-stale-after",
+   "name": "stale after",
+   "value_ms": 604800000,
+   "raw": "7 days",
+   "where": "songnodes frontend",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "FreshnessStamp.tsx:24"
+   ],
+   "methods": [
+    "grep"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "t-copy-flash",
+   "name": "copy flash",
+   "value_ms": 1500,
+   "raw": "t-copy-flash",
+   "where": "songnodes frontend",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "TrackDetailPage.tsx:47"
+   ],
+   "methods": [
+    "grep"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "STATE_EXPIRY_SECONDS=600",
+   "name": "State expiry seconds=600",
+   "value_ms": 600000.0,
+   "raw": "STATE_EXPIRY_SECONDS=600",
+   "where": "songnodes backend",
+   "kind": "expiry",
+   "state": "built",
+   "evidence": [
+    "user_auth.py:40"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "SESSION_EXPIRY_SECONDS=604800",
+   "name": "Session expiry seconds=604800",
+   "value_ms": 604800000.0,
+   "raw": "SESSION_EXPIRY_SECONDS=604800",
+   "where": "songnodes backend",
+   "kind": "expiry",
+   "state": "built",
+   "evidence": [
+    "user_auth.py:39"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "duo token exchange httpx timeout 15 s",
+   "name": "duo token exchange httpx timeout 15 s",
+   "value_ms": 15000.0,
+   "raw": "duo token exchange httpx timeout 15 s",
+   "where": "songnodes backend",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "user_auth.py:358"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "redis socket_connect_timeout 0.2 s (auth state)",
+   "name": "redis socket connect timeout 0.2 s (auth state)",
+   "value_ms": 200.0,
+   "raw": "redis socket_connect_timeout 0.2 s (auth state)",
+   "where": "songnodes backend",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "user_auth.py:82"
+   ],
+   "methods": [
+    "static read"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "ml-t-sn-post-timeout",
+   "name": "ml t sn post timeout",
+   "value_ms": 30000.0,
+   "raw": "Unchanged 30 s, applies to both ingest and setlist POSTs.",
+   "where": "musicLibrary",
+   "kind": "timeout",
+   "state": "built",
+   "evidence": [
+    "musicLibrary/pipeline/run_weekly.py:594 and :613 timeout=30"
+   ],
+   "methods": [
+    "static read / grep (file:line)"
+   ],
+   "_agent": "delta"
   }
  ],
  "limits": [
@@ -18193,6 +19567,42 @@
     "songnodes/CLAUDE.md §5.3"
    ],
    "_agent": "sn-frontend"
+  },
+  {
+   "id": "l-nginx-body-64m",
+   "name": "nginx body 64m",
+   "value": 67108864,
+   "unit": "bytes",
+   "where": "songnodes frontend",
+   "state": "built",
+   "evidence": [
+    "frontend/Dockerfile:94 client_max_body_size 64m (commit 661478c4, SN-T04)"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "l-library-ui-max",
+   "name": "library ui max",
+   "value": 52428800,
+   "unit": "bytes",
+   "where": "songnodes frontend",
+   "state": "built",
+   "evidence": [
+    "LibraryImportDialog.tsx:24 LIBRARY_MAX_MB = 50"
+   ],
+   "_agent": "delta"
+  },
+  {
+   "id": "l-review-queue-page",
+   "name": "review queue page",
+   "value": 500,
+   "unit": "items",
+   "where": "songnodes frontend",
+   "state": "built",
+   "evidence": [
+    "ReviewQueuePage.tsx:62 limit=500"
+   ],
+   "_agent": "delta"
   }
  ],
  "secrets": [
@@ -18505,6 +19915,211 @@
     "PR #579 AuthContext.tsx:46,81,115"
    ],
    "_agent": "sn-frontend"
+  },
+  {
+   "location": "compose.dev.yaml (SONGNODES_API_TOKEN, API_KEY_ENCRYPTION_SECRET, TUNNEL_TOKEN as env interpolation)",
+   "type": "env-var reference, no value in file",
+   "state": "Built",
+   "evidence": [
+    "compose.dev.yaml diff"
+   ],
+   "methods": [
+    "git diff"
+   ],
+   "_agent": "delta",
+   "id": "–",
+   "risk": "review",
+   "path": "compose.dev.yaml (SONGNODES_API_TOKEN, API_KEY_ENCRYPTION_SECRET, TUNNEL_TOKEN as env interpolation)"
+  },
+  {
+   "location": "frontend/src/features/auth/AuthContext.tsx:74-80",
+   "type": "user password sent in JSON body to /api/v1/auth/login; not stored client-side",
+   "state": "Built",
+   "evidence": [
+    "AuthContext.tsx"
+   ],
+   "methods": [
+    "read"
+   ],
+   "_agent": "delta",
+   "id": "–",
+   "risk": "review",
+   "path": "frontend/src/features/auth/AuthContext.tsx:74-80"
+  },
+  {
+   "location": "frontend/src/pages/SettingsPage.tsx credentials.updateCredentials",
+   "type": "TIDAL/Spotify access and refresh tokens in client credentials store",
+   "state": "Built",
+   "evidence": [
+    "SettingsPage.tsx diff"
+   ],
+   "methods": [
+    "git diff"
+   ],
+   "_agent": "delta",
+   "id": "–",
+   "risk": "review",
+   "path": "frontend/src/pages/SettingsPage.tsx credentials.updateCredentials"
+  },
+  {
+   "location": "compose.dev.yaml SONGNODES_API_TOKEN (two service env blocks)",
+   "type": "env-interpolated API token, default empty",
+   "_agent": "delta",
+   "state": "–",
+   "id": "–",
+   "risk": "review",
+   "path": "compose.dev.yaml SONGNODES_API_TOKEN (two service env blocks)"
+  },
+  {
+   "location": "compose.dev.yaml API_KEY_ENCRYPTION_SECRET",
+   "type": "env-interpolated encryption secret",
+   "_agent": "delta",
+   "state": "–",
+   "id": "–",
+   "risk": "review",
+   "path": "compose.dev.yaml API_KEY_ENCRYPTION_SECRET"
+  },
+  {
+   "location": "compose.dev.yaml:222 CLOUDFLARE_TUNNEL_TOKEN to TUNNEL_TOKEN",
+   "type": "Cloudflare tunnel token, env-interpolated",
+   "_agent": "delta",
+   "state": "–",
+   "id": "–",
+   "risk": "review",
+   "path": "compose.dev.yaml:222 CLOUDFLARE_TUNNEL_TOKEN to TUNNEL_TOKEN"
+  },
+  {
+   "location": "services/rest_api/routers/user_auth.py:57-61",
+   "type": "DUO_CLIENT_ID, DUO_CLIENT_SECRET, JWT_SECRET_KEY/JWT_SECRET from env",
+   "_agent": "delta",
+   "state": "–",
+   "id": "–",
+   "risk": "review",
+   "path": "services/rest_api/routers/user_auth.py:57-61"
+  },
+  {
+   "location": "services/rest_api/routers/user_auth.py:179-190",
+   "type": "AUTH_USERS, AUTH_USERNAME, AUTH_PASSWORD (plaintext option), AUTH_PASSWORD_HASH from env",
+   "_agent": "delta",
+   "state": "–",
+   "id": "–",
+   "risk": "review",
+   "path": "services/rest_api/routers/user_auth.py:179-190"
+  },
+  {
+   "location": "k8s/deployment.yaml:213",
+   "type": "JWT_SECRET secret reference",
+   "_agent": "delta",
+   "state": "–",
+   "id": "–",
+   "risk": "review",
+   "path": "k8s/deployment.yaml:213"
+  },
+  {
+   "id": "ml-sec-tidal-app",
+   "state": "Built",
+   "evidence": [
+    "secrets/tidal_app.json keys client_id, client_secret (98 B); tidal_app.example.json keys client_id, client_secret, redirect_uri, scopes (283 B)"
+   ],
+   "methods": [
+    "python3 json keys only",
+    "ls -la --time-style=full-iso (mtimes)"
+   ],
+   "location": "secrets/tidal_app.json",
+   "type": "OAuth client id and secret",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "secrets/tidal_app.json"
+  },
+  {
+   "id": "ml-sec-tidal-user",
+   "state": "Built",
+   "evidence": [
+    "secrets/tidal_user_token.json keys access_token, expires_in, obtained_at, refresh_token, scope, token_type, user_id (1168 B, 3 Nov 20:40)"
+   ],
+   "methods": [
+    "python3 json keys only"
+   ],
+   "location": "secrets/tidal_user_token.json",
+   "type": "OAuth access and refresh token",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "secrets/tidal_user_token.json"
+  },
+  {
+   "id": "ml-sec-tidal-pkce",
+   "state": "Built",
+   "evidence": [
+    "secrets/tidal_pkce_pending.json is {} (2 B)"
+   ],
+   "methods": [
+    "python3 json"
+   ],
+   "location": "secrets/tidal_pkce_pending.json",
+   "type": "PKCE verifier file (empty)",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "secrets/tidal_pkce_pending.json"
+  },
+  {
+   "id": "ml-sec-tidal-playlists",
+   "state": "Built",
+   "evidence": [
+    "secrets/tidal_playlists.json 10 crate-name keys, no set: keys (664 B)"
+   ],
+   "methods": [
+    "python3 json keys"
+   ],
+   "location": "secrets/tidal_playlists.json",
+   "type": "playlist id map (not a credential)",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "secrets/tidal_playlists.json"
+  },
+  {
+   "id": "ml-sec-refmb",
+   "state": "Built",
+   "evidence": [
+    "ref_mb/secrets/ref_mb_admin_password.txt and ref_mb_reader_password.txt (32 B each, 25 Oct), ref_mb/.env (84 B)"
+   ],
+   "methods": [
+    "ls -la --time-style=full-iso (mtimes)"
+   ],
+   "location": "ref_mb/secrets/*.txt, ref_mb/.env",
+   "type": "database passwords",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "ref_mb/secrets/*.txt, ref_mb/.env"
+  },
+  {
+   "id": "ml-sec-songnodes-token",
+   "state": "Queued",
+   "evidence": [
+    "no reference in musicLibrary; required by songnodes auth.py when set"
+   ],
+   "methods": [
+    "grep SONGNODES_API_TOKEN musicLibrary (0 hits)"
+   ],
+   "location": "not yet present (needed as env SONGNODES_API_TOKEN for X-API-Token)",
+   "type": "SongNodes admin API token",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "not yet present (needed as env SONGNODES_API_TOKEN for X-API-Token)"
+  },
+  {
+   "id": "ml-sec-jules",
+   "state": "Built",
+   "evidence": [
+    "plan/launch_jules.py reads env JULES_API_KEY"
+   ],
+   "methods": [
+    "static read / grep (file:line)"
+   ],
+   "location": "environment variable only",
+   "type": "API key",
+   "_agent": "delta",
+   "risk": "review",
+   "path": "environment variable only"
   }
  ],
  "rule_results": [
@@ -19275,24 +20890,26 @@
   {
    "page": "sn-fe-sets",
    "rule": "R2",
-   "result": "violation",
-   "detail": "header Build set primary (line 450) and empty-state Build set primary (line 590) both visible while the draft has no slots; repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated)",
+   "result": "pass",
+   "detail": "header Build set primary (line 450) and empty-state Build set primary (line 590) both visible while the draft has no slots; repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated) | Refresh: buttons now gated (verification agent, source read, not rendered)",
    "evidence": [
     "songnodes/frontend/src/features/musicLibrary/SetBuilderPage.tsx:450,584-590"
    ],
    "_agent": "sn-frontend",
-   "state": "built"
+   "state": "built",
+   "old_result": "violation"
   },
   {
    "page": "sn-fe-paths",
    "rule": "R2",
-   "result": "violation",
-   "detail": "Calculate primary (line 204) and empty-state primary Choose start track/Find path (224/235) visible together before a result; header empty-state Open library is also primary; repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated)",
+   "result": "pass",
+   "detail": "Calculate primary (line 204) and empty-state primary Choose start track/Find path (224/235) visible together before a result; header empty-state Open library is also primary; repo checker does not test this rule (scripts/check_design_system.py --check: exit 0, no findings; frontend/design-system-pending.txt: all 37 lines commented out as migrated) | Refresh: buttons now gated (verification agent, source read, not rendered)",
    "evidence": [
     "songnodes/frontend/src/features/pathfinder/PathfinderPage.tsx:126,204,218-240"
    ],
    "_agent": "sn-frontend",
-   "state": "built"
+   "state": "built",
+   "old_result": "violation"
   },
   {
    "page": "sn-fe-harmony",
@@ -19941,34 +21558,53 @@
    "finding": "pipeline imports only stdlib modules; djlib has no third-party imports",
    "evidence": [
     "musicLibrary/pipeline/run_weekly.py:11-27",
-    "python3 -I ast scan of musicLibrary/pipeline/**/*.py: only non-stdlib top-level import is local build_db (pipeline/build_db.py)"
+    "python3 -I ast scan of musicLibrary/pipeline/**/*.py: only non-stdlib top-level import is local build_db (pipeline/build_db.py)",
+    "musicLibrary/pipeline/run_weekly.py:11-27",
+    "python3 -I ast over pipeline/**/*.py: only non-stdlib top-level imports are local djlib and build_db"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "AST import graph of every pipeline/**/*.py checked against sys.stdlib_module_names"
+   "verifier_method": "AST import graph of every pipeline/**/*.py checked against sys.stdlib_module_names",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "confirmed",
+   "recheck_methods": [
+    "AST import walk vs sys.stdlib_module_names",
+    "grep of import lines in pipeline/"
+   ]
   },
   {
    "id": "ml-claim-schedule",
    "claim": "Weekly flow runs as a Sunday 7:37am scheduled task",
    "source": "musicLibrary/README.md:13",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "runs dated 24 Oct (Sat), 27 Oct (Tue), 31 Oct (Fri), 3 Nov (Tue); none on a Sunday",
    "evidence": [
     "musicLibrary/outputs/",
     "sqlite3 db/dj_library.sqlite: SELECT * FROM runs -> 2026-10-24, 10-27, 10-31, 11-03",
-    "python date.strftime('%a') -> Sat, Tue, Sat, Tue"
+    "python date.strftime('%a') -> Sat, Tue, Sat, Tue",
+    "runs.run_date in db/dj_library.sqlite = 2026-10-24, 10-27, 10-31, 11-03",
+    "python date.strftime(%a) -> Sat, Tue, Sat, Tue",
+    "findings.json claim evidence line already says Sat,Tue,Sat,Tue, so the finding text contradicts its own evidence"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Weekday of each run from the DB runs table (not folder names)"
+   "verifier_method": "Weekday of each run from the DB runs table (not folder names)",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: runs 24 Oct (Sat), 27 Oct (Tue), 31 Oct (Fri), 3 Nov (Tue); none on a Sunday",
+   "recheck_new": "Verdict holds but the register text is wrong on one weekday: 31 Oct 2026 is a Saturday, not Friday. Weekdays are Sat, Tue, Sat, Tue. README.md:13 and agent/weekly_run.md:1 still say Sunday 7:37am.",
+   "recheck_methods": [
+    "sqlite runs table + python weekday",
+    "outputs/<date> folder names"
+   ]
   },
   {
    "id": "ml-claim-resolve-fields",
    "claim": "resolve writes TIDAL and Deezer versions with duration, version, BPM, key, ISRC, genre",
    "source": "musicLibrary/README.md (step table)",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "0 of 1007 TIDAL versions carry BPM or key; Deezer BPM on 38 of 732 and never copied to the chosen version; ledger BPM 0/413, key 0/413",
    "evidence": [
     "musicLibrary/inbox/resolved_2026-10-24.json",
@@ -19976,12 +21612,22 @@
     "resolved_2026-10-24.json: 1007 TIDAL versions bpm 0 key 0; 732 Deezer bpm 38 key 0",
     "resolved_2026-10-31.json: 449 TIDAL bpm 0; 341 Deezer bpm 27",
     "sqlite tracks: count(bpm)=0, count(camelot_key)=0 of 413",
-    "musicLibrary/pipeline/run_weekly.py:71-83,108-112 (bpm taken from the chosen longest version only)"
+    "musicLibrary/pipeline/run_weekly.py:71-83,108-112 (bpm taken from the chosen longest version only)",
+    "inbox/resolved_2026-10-24.json: tidal 1007 bpm 0 key 0; deezer 732 bpm 38 key 0",
+    "resolved_2026-10-31.json: tidal 449 bpm 0; deezer 341 bpm 27",
+    "ledger/dj_library_ledger.json: 413 tracks, bpm 0, key 0"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Script counted non-null bpm/key across all four resolved_*.json plus ledger and DB columns; read build_record to see which version supplies bpm"
+   "verifier_method": "Script counted non-null bpm/key across all four resolved_*.json plus ledger and DB columns; read build_record to see which version supplies bpm",
+   "old_outcome": "corrected",
+   "recheck_old": "0 of 1007 TIDAL versions carry BPM or key; Deezer BPM 38 of 732; ledger 0/413",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "json recount of resolved_*.json",
+    "ledger json count (independent file)"
+   ]
   },
   {
    "id": "ml-claim-resumable",
@@ -19993,12 +21639,21 @@
     "musicLibrary/pipeline/run_weekly.py:418-461",
     "musicLibrary/pipeline/run_weekly.py:418-419 (load existing out, todo excludes keys already in it)",
     "musicLibrary/pipeline/run_weekly.py:456-461 (dump every 20)",
-    "musicLibrary/agent/weekly_run.md step 3"
+    "musicLibrary/agent/weekly_run.md step 3",
+    "musicLibrary/pipeline/run_weekly.py:418-419 loads existing out",
+    "run_weekly.py:456-461 dump_json every 20"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read cmd_resolve control flow and confirmed against chunked-run instructions"
+   "verifier_method": "Read cmd_resolve control flow and confirmed against chunked-run instructions",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "confirmed",
+   "recheck_methods": [
+    "read control flow",
+    "grep n % 20"
+   ]
   },
   {
    "id": "ml-claim-db-tables",
@@ -20008,82 +21663,131 @@
    "finding": "sqlite_master matches (plus a meta table not listed)",
    "evidence": [
     "musicLibrary/db/dj_library.sqlite",
-    "sqlite3 file:db/dj_library.sqlite?mode=ro: 13 tables incl. meta, 4 views v_buy_list, v_crates, v_review_queue, v_source_yield"
+    "sqlite3 file:db/dj_library.sqlite?mode=ro: 13 tables incl. meta, 4 views v_buy_list, v_crates, v_review_queue, v_source_yield",
+    "sqlite_master: meta, sources, tracks, track_tags, appearances, chart_positions, rotation_history, pending, rejected, beatport_check, sets, set_tracks, runs + v_crates, v_source_yield, v_review_queue, v_buy_list"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read-only sqlite_master query (mode=ro URI)"
+   "verifier_method": "Read-only sqlite_master query (mode=ro URI)",
+   "old_outcome": "confirmed",
+   "recheck_old": "13 tables incl meta, 4 views",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "sqlite_master (mode=ro)",
+    "schema string in pipeline/build_db.py (not diffed line by line)"
+   ]
   },
   {
    "id": "ml-claim-page-source",
    "claim": "Page source: artifact/index.html; the weekly run republishes it",
    "source": "musicLibrary/README.md (Set Builder)",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "the published page is artifact/build/index.html with app.js; artifact/index.html has no library.json beside it",
    "evidence": [
     "musicLibrary/agent/weekly_run.md:8",
     "musicLibrary/artifact/app/README.md",
     "ls musicLibrary/artifact: index.html (legacy, fetches library.json), app/, build/{index.html,app.js,library.json,assets/}",
-    "musicLibrary/agent/weekly_run.md:8 and step 8.4 (publishes weekly_publish/index.html copied from artifact/build/)"
+    "musicLibrary/agent/weekly_run.md:8 and step 8.4 (publishes weekly_publish/index.html copied from artifact/build/)",
+    "ls -la: artifact/index.html and artifact/build/index.html mtime 2026-11-07 03:40; app.js and style.css still 2026-10-24",
+    "diff artifact/index.html artifact/build/index.html: only the \"Old address\" line differs",
+    "README.md:20 (retired note)"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Directory listing plus weekly playbook publish step"
+   "verifier_method": "Directory listing plus weekly playbook publish step",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: published page is artifact/build/index.html; artifact/index.html is legacy",
+   "recheck_new": "Still true that build/index.html is the published page per agent/weekly_run.md:8, BUT both artifact/index.html and artifact/build/index.html were overwritten at 2026-11-07 03:40 (after the register snapshot) with a ~3,980-byte \"Naarm Set Builder has moved\" retirement page; README.md:20 now says the Set Builder is retired (UX-05). Neither is the four-line app shell any more.",
+   "recheck_methods": [
+    "file mtimes + content read",
+    "diff of the two index.html"
+   ]
   },
   {
    "id": "ml-claim-sync-script",
    "claim": "scripts/sync-music-library.sh copies library.json to frontend/public/data/music-library.json",
    "source": "musicLibrary/README.md (In SongNodes)",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "neither exists in songnodes 7429821; contract is POST /api/v1/library/ingest (import-music-library.sh, cmd_sync_songnodes)",
    "evidence": [
     "songnodes/scripts/import-music-library.sh",
     "songnodes/.gitignore:251-253",
     "git ls-tree -r 7429821 | grep sync-music-library -> none; only scripts/import-music-library.sh",
     "gh api commits?path=scripts/sync-music-library.sh -> f85c69aa1 'retire static music-library.json fallback and sync script (#421)'",
-    "musicLibrary/pipeline/run_weekly.py:567-588 (POST /api/v1/library/ingest)"
+    "musicLibrary/pipeline/run_weekly.py:567-588 (POST /api/v1/library/ingest)",
+    "git ls-files scripts | grep sync-music: none (only scripts/import-music-library.sh)",
+    "ls frontend/public/data: no such directory",
+    ".gitignore:251-253 still mention the script (stale comment)",
+    "musicLibrary/README.md:44"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "git tree listing at 7429821 plus GitHub REST commit history for the path"
+   "verifier_method": "git tree listing at 7429821 plus GitHub REST commit history for the path",
+   "old_outcome": "refuted",
+   "recheck_old": "scripts/sync-music-library.sh and frontend/public/data/music-library.json do not exist",
+   "recheck_new": "same at HEAD 6d74c06e; musicLibrary/README.md:44 still documents the script",
+   "recheck_methods": [
+    "git ls-files at HEAD",
+    "working tree ls"
+   ]
   },
   {
    "id": "ml-claim-same-set-shape",
    "claim": "Sets saved in SongNodes use the same document shape as this artifact's saved sets",
    "source": "musicLibrary/README.md (In SongNodes)",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "songnodes server stores name, description and uuid track ids only; no tidal, shape or minutes on the server",
    "evidence": [
     "songnodes/frontend/src/features/musicLibrary/data.ts:271-283",
     "songnodes/sql/migrations/101_library_schema_up.sql:68-82",
     "songnodes/services/rest_api/routers/library_ingest.py:28-33 (passes only name, description, tracks)",
     "songnodes/services/library/model/library_db.py:10-22 (stores name, description, track_id uuid, position)",
-    "songnodes/frontend/src/features/musicLibrary/data.ts:149-153 (client SavedSet has shape, minutes)"
+    "songnodes/frontend/src/features/musicLibrary/data.ts:149-153 (client SavedSet has shape, minutes)",
+    "sql/migrations/101_library_schema_up.sql: library.sets(id,name,description,created_at,updated_at); library.set_tracks(set_id,track_id uuid,position)",
+    "services/rest_api/routers/library_ingest.py changed in c25afaa1 only for idempotency; sets routes unchanged",
+    "register cites frontend/src/features/musicLibrary/data.ts:271-283 but those lines show saveSets sync code, so the citation is loose"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Followed the server route to the SQL writer instead of the client"
+   "verifier_method": "Followed the server route to the SQL writer instead of the client",
+   "old_outcome": "refuted",
+   "recheck_old": "server stores name, description and uuid track ids only",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "migration DDL read",
+    "router read"
+   ]
   },
   {
    "id": "ml-claim-review-queue",
    "claim": "Tracks go to review_queue.csv when BPM and source methods disagree by 3+ points",
    "source": "musicLibrary/README.md (Energy model)",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "needs_review is also set when fewer than two methods exist, so all 413 tracks are in the queue",
    "evidence": [
     "musicLibrary/pipeline/djlib/classify.py:77",
     "musicLibrary/outputs/2026-11-03/weekly_report.md",
     "python3 -I: Classifier(rules,sources).energy('House',None,['PBS_Elektrosophy']) -> needs_review True, spread 0",
-    "sqlite: sum(needs_review)=413 of 413; outputs/2026-11-03/review_queue.csv 414 lines incl. header"
+    "sqlite: sum(needs_review)=413 of 413; outputs/2026-11-03/review_queue.csv 414 lines incl. header",
+    "musicLibrary/pipeline/djlib/classify.py:77 needs_review = spread >= self.spread or len(methods) < 2",
+    "sqlite: sum(needs_review)=413 of 413",
+    "outputs/2026-11-03/review_queue.csv: 413 data rows"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Executed Classifier.energy with bpm=None in python; counted needs_review in DB"
+   "verifier_method": "Executed Classifier.energy with bpm=None in python; counted needs_review in DB",
+   "old_outcome": "corrected",
+   "recheck_old": "needs_review also set when fewer than two methods; all 413 in queue",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "sqlite sum + csv line count"
+   ]
   },
   {
    "id": "ml-claim-weights",
@@ -20094,12 +21798,21 @@
    "evidence": [
     "musicLibrary/config/rules.json",
     "python json: rules['energy']['weights'] = {bpm:0.45, source:0.4, cues:0.15}",
+    "sqlite: count(energy_bpm_method)=0, count(energy_source_method)=413",
+    "config/rules.json energy.weights = {bpm:0.45, source:0.4, cues:0.15}",
     "sqlite: count(energy_bpm_method)=0, count(energy_source_method)=413"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Parsed config/rules.json; checked DB which methods are populated"
+   "verifier_method": "Parsed config/rules.json; checked DB which methods are populated",
+   "old_outcome": "confirmed",
+   "recheck_old": "0.45/0.40/0.15; only source applies",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "json parse",
+    "sqlite counts"
+   ]
   },
   {
    "id": "ml-claim-overrides",
@@ -20111,12 +21824,21 @@
     "musicLibrary/pipeline/run_weekly.py:152-182",
     "scratch run: energy_auto=4 kept, energy_override=9 re-applied on second call",
     "musicLibrary/pipeline/run_weekly.py:259 (called from cmd_process every run)",
-    "overrides/energy_overrides.csv: header only (0 overrides)"
+    "overrides/energy_overrides.csv: header only (0 overrides)",
+    "pipeline/run_weekly.py:152-182 apply_overrides; called at :259",
+    "overrides/energy_overrides.csv: header only"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Ran apply_overrides twice on a scratch overrides CSV with a fake ledger"
+   "verifier_method": "Ran apply_overrides twice on a scratch overrides CSV with a fake ledger",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed; 0 overrides",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "csv read (scratch-run re-apply not repeated)"
+   ]
   },
   {
    "id": "ml-claim-manual-stamp",
@@ -20126,12 +21848,20 @@
    "finding": "stamp written before raw_<date>.json",
    "evidence": [
     "musicLibrary/pipeline/run_weekly.py:386-395",
-    "musicLibrary/pipeline/run_weekly.py:386-394 (manual_adds.csv rewritten with processed=date) before :395 dump raw_<date>.json"
+    "musicLibrary/pipeline/run_weekly.py:386-394 (manual_adds.csv rewritten with processed=date) before :395 dump raw_<date>.json",
+    "pipeline/run_weekly.py:386-394 rewrites manual_adds.csv with processed=run_date; :395 dump_json raw_<date>.json"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Line-order check of cmd_scrape writes"
+   "verifier_method": "Line-order check of cmd_scrape writes",
+   "old_outcome": "confirmed",
+   "recheck_old": "stamp before raw_<date>.json",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "line-order read",
+    "grep dump_json"
+   ]
   },
   {
    "id": "ml-claim-calibrate",
@@ -20142,12 +21872,21 @@
    "evidence": [
     "musicLibrary/pipeline/calibrate.py:85",
     "grep open/dump in pipeline/calibrate.py: only json.dump to outputs/calibration_suggestions.json (:85-86)",
-    "ls outputs/calibration* -> absent"
+    "ls outputs/calibration* -> absent",
+    "pipeline/calibrate.py:85-86 json.dump to outputs/calibration_suggestions.json",
+    "outputs/calibration_suggestions.json absent"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Enumerated every write call in calibrate.py; checked outputs"
+   "verifier_method": "Enumerated every write call in calibrate.py; checked outputs",
+   "old_outcome": "confirmed",
+   "recheck_old": "writes suggestions only; never run",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "ls outputs"
+   ]
   },
   {
    "id": "ml-claim-xml-local",
@@ -20159,12 +21898,21 @@
     "musicLibrary/outputs/rekordbox_musicLibrary.xml",
     "musicLibrary/pipeline/djlib/export.py:108-109 (local_path and ACTIVE rotation only)",
     "grep -c '<TRACK' outputs/rekordbox_musicLibrary.xml -> 0; Entries=\"0\"",
-    "sqlite count(local_path)=0"
+    "sqlite count(local_path)=0",
+    "pipeline/djlib/export.py:108-109 local_path and ACTIVE only",
+    "outputs/rekordbox_musicLibrary.xml COLLECTION Entries=\"0\"; sqlite count(local_path)=0"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read export filter and counted TRACK elements in the XML"
+   "verifier_method": "Read export filter and counted TRACK elements in the XML",
+   "old_outcome": "confirmed",
+   "recheck_old": "Entries=0",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "file + sqlite count"
+   ]
   },
   {
    "id": "ml-claim-tidal-fallback",
@@ -20177,12 +21925,22 @@
     "musicLibrary/pipeline/run_weekly.py:471-473",
     "musicLibrary/pipeline/run_weekly.py:420-424 (resolve guard on secrets/tidal_app.json)",
     "musicLibrary/pipeline/run_weekly.py:471-473 (sync guard on tidal_user_token.json)",
-    "inbox/sync_result_2026-11-03.json: 403 rows with platforms.tidal true"
+    "inbox/sync_result_2026-11-03.json: 403 rows with platforms.tidal true",
+    "pipeline/run_weekly.py:420-424 and :471-473 guards",
+    "secrets/ holds five tidal* files",
+    "inbox/sync_result_2026-11-03.json lists platforms.tidal=true"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read both guards; counted platforms.tidal in sync_result files"
+   "verifier_method": "Read both guards; counted platforms.tidal in sync_result files",
+   "old_outcome": "confirmed",
+   "recheck_old": "guards on secrets; sync result shows TIDAL tracks",
+   "recheck_new": "guards confirmed; the \"403 tracks\" figure was not recounted",
+   "recheck_methods": [
+    "code read",
+    "file listing + json head"
+   ]
   },
   {
    "id": "ml-claim-db-loud",
@@ -20193,28 +21951,46 @@
    "evidence": [
     "musicLibrary/pipeline/build_db.py:185-186",
     "musicLibrary/pipeline/build_db.py:181-186 sys.exit on row-count or integrity mismatch",
-    "PRAGMA integrity_check on current DB = ok, 413 rows = ledger 413"
+    "PRAGMA integrity_check on current DB = ok, 413 rows = ledger 413",
+    "pipeline/build_db.py:183 PRAGMA integrity_check; :186 sys.exit(\"DB CHECK FAILED ...\")",
+    "register cites :185-186; sys.exit is on :186"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read build_db tail"
+   "verifier_method": "Read build_db tail",
+   "old_outcome": "confirmed",
+   "recheck_old": "sys.exit on mismatch",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "grep sys.exit"
+   ]
   },
   {
    "id": "ml-claim-atomic",
    "claim": "database is written to a temp file and swapped in atomically",
    "source": "musicLibrary/pipeline/build_db.py:6-7",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "shutil.copyfile over the target, not an atomic rename",
    "evidence": [
     "musicLibrary/pipeline/build_db.py:179",
     "musicLibrary/pipeline/build_db.py:116 temp file in mkdtemp",
-    "musicLibrary/pipeline/build_db.py:179 shutil.copyfile(tmp, db) - not os.replace/rename"
+    "musicLibrary/pipeline/build_db.py:179 shutil.copyfile(tmp, db) - not os.replace/rename",
+    "pipeline/build_db.py:179 shutil.copyfile(tmp, db); docstring lines 6-7 still claim an atomic swap",
+    "no os.replace/rename in file"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Read build_db swap"
+   "verifier_method": "Read build_db swap",
+   "old_outcome": "corrected",
+   "recheck_old": "corrected: shutil.copyfile over target, not atomic",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "grep os.replace|rename"
+   ]
   },
   {
    "id": "ml-claim-shared-wins",
@@ -20224,12 +22000,20 @@
    "finding": "initSavedSets merges remote first then local-only uploads",
    "evidence": [
     "musicLibrary/artifact/app/artifact-data.ts:55-72",
-    "musicLibrary/artifact/app/artifact-data.ts:55-72 (mem=[...remote, ...localOnly]; localOnly uploaded)"
+    "musicLibrary/artifact/app/artifact-data.ts:55-72 (mem=[...remote, ...localOnly]; localOnly uploaded)",
+    "musicLibrary/artifact/app/artifact-data.ts:53-72 mem=[...remote,...localOnly]; localOnly uploaded"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read initSavedSets merge order"
+   "verifier_method": "Read initSavedSets merge order",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "comment at :54"
+   ]
   },
   {
    "id": "ml-claim-ds-version",
@@ -20241,28 +22025,47 @@
     "songnodes/design-system/tokens.json",
     "ls -la artifact/build: app.js, style.css mtime 2026-10-24 13:31 AEDT (02:31Z)",
     "gh api commits?path=design-system/tokens.json: 29619fe5b 2026-10-24T02:20Z adopts 1.1.0; next d0058e54d 22:38Z is 1.1.1",
-    "all 202 custom properties of tokens.css@29619fe5b present in build style.css; 16 tokens of current 1.10.0 absent"
+    "all 202 custom properties of tokens.css@29619fe5b present in build style.css; 16 tokens of current 1.10.0 absent",
+    "build/assets/style.css defines all 202 custom properties of tokens.css@29619fe5b (design-system 1.1.0), plus 306 more",
+    "18 of the 220 tokens in HEAD tokens.css (1.10.0) are absent from the build, so it predates 1.10.0",
+    "style.css mtime 2026-10-24 02:31; artifact/app/README.md:5 states 1.1.0. Register notes 1.1.0 to 1.2.0 token sets are identical, so tokens cannot pin the patch; commit times not re-queried."
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed (disagrees)",
-   "verifier_method": "GitHub REST history of design-system/tokens.json vs build file mtimes; token-name set diff of build style.css against tokens.css at 29619fe5b"
+   "verifier_method": "GitHub REST history of design-system/tokens.json vs build file mtimes; token-name set diff of build style.css against tokens.css at 29619fe5b",
+   "old_outcome": "open",
+   "recheck_old": "open",
+   "recheck_new": "open",
+   "recheck_methods": [
+    "token-name set difference",
+    "file mtime vs register commit times"
+   ]
   },
   {
    "id": "ml-claim-isrc-319",
    "claim": "Resolver thresholds to be fitted to the 319 ISRC-bearing library tracks",
    "source": "musicLibrary/decisions/2026-10-25-metabrainz-integration-baseline.md",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "all 413 ledger tracks now carry an ISRC",
    "evidence": [
     "musicLibrary/ledger/dj_library_ledger.json",
     "ledger/history/ledger_before_2026-10-27.json: 319 tracks, 319 with ISRC",
-    "ledger/dj_library_ledger.json: 413 of 413 with ISRC"
+    "ledger/dj_library_ledger.json: 413 of 413 with ISRC",
+    "ledger/history/ledger_before_2026-10-27.json: 319 tracks, 319 ISRC",
+    "ledger/dj_library_ledger.json: 413 of 413"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Counted ISRC in ledger history snapshots by date"
+   "verifier_method": "Counted ISRC in ledger history snapshots by date",
+   "old_outcome": "corrected",
+   "recheck_old": "319 then, 413 now",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "json count of history snapshot",
+    "json count of live ledger"
+   ]
   },
   {
    "id": "ml-claim-goodstatic",
@@ -20274,29 +22077,48 @@
     "musicLibrary/outputs/2026-11-03/scrape_log.txt",
     "inbox/raw_*.json: RRR_GoodStatic 0 in all four",
     "PBS_Elektrosophy 46/46/46/0; PBS_PassingNotes 25/15/15/0",
-    "config/sources.json:115 (RRR_GoodStatic, kind rrr_html)"
+    "config/sources.json:115 (RRR_GoodStatic, kind rrr_html)",
+    "inbox/raw_*.json by source_id: RRR_GoodStatic 0/0/0/0; PBS_Elektrosophy 46/46/46/0; PBS_PassingNotes 25/15/15/0",
+    "outputs/2026-11-03/scrape_log.txt: all three 0 rows",
+    "config/sources.json:115 RRR_GoodStatic kind rrr_html"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Counted rows per source_id in raw_*.json (independent of the log text)"
+   "verifier_method": "Counted rows per source_id in raw_*.json (independent of the log text)",
+   "old_outcome": "confirmed",
+   "recheck_old": "0 rows in all four; Elektrosophy and Passing Notes fell to 0 on 3 Nov",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "json source_id counts",
+    "scrape_log grep"
+   ]
   },
   {
    "id": "ml-claim-only-library-json",
    "claim": "The weekly run only replaces library.json",
    "source": "musicLibrary/agent/weekly_run.md:8",
-   "outcome": "confirmed",
+   "outcome": "corrected",
    "finding": "publish step passes only index.html and library.json; build/library.json equals outputs/artifact/library.json",
    "evidence": [
     "musicLibrary/agent/weekly_run.md:8",
     "cmp artifact/build/library.json outputs/artifact/library.json -> identical",
     "artifact/build/library.json mtime 2026-11-04; every other build file 2026-10-24",
-    "musicLibrary/agent/weekly_run.md step 8.4"
+    "musicLibrary/agent/weekly_run.md step 8.4",
+    "md5sum artifact/build/library.json outputs/artifact/library.json identical",
+    "ls -la artifact/build: index.html 2026-11-07 03:40; app.js, style.css 2026-10-24"
    ],
    "_agent": "ml",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Byte compare and mtimes of the published build folder"
+   "verifier_method": "Byte compare and mtimes of the published build folder",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed; every other build file dated 2026-10-24",
+   "recheck_new": "Playbook text (agent/weekly_run.md:8, step 8.4) and library.json identity still hold (md5 b8c9fb70... identical in build/ and outputs/artifact/), but build/index.html is no longer unchanged: mtime 2026-11-07 03:40, now the retirement page, so weekly_run.md step 8.3 (\"live page should be the four-line shell\") would stop the run.",
+   "recheck_methods": [
+    "md5 compare",
+    "mtime listing"
+   ]
   },
   {
    "id": "sn-be-c-unified-only",
@@ -20306,94 +22128,150 @@
    "finding": "Only scraper service in compose.dev.yaml.",
    "evidence": [
     "songnodes/compose.dev.yaml:145",
-    "python yaml: services = postgres, redis, graph-api, rest-api, rabbitmq, worker, unified-scraper, audio-analysis, frontend"
+    "python yaml: services = postgres, redis, graph-api, rest-api, rabbitmq, worker, unified-scraper, audio-analysis, frontend",
+    "compose.dev.yaml services: postgres, redis, graph-api, rest-api, rabbitmq, worker, unified-scraper, audio-analysis, frontend, cloudflared",
+    "only unified-scraper builds from scrapers/"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Parsed compose.dev.yaml with PyYAML"
+   "verifier_method": "Parsed compose.dev.yaml with PyYAML",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "confirmed; compose now has 10 services (adds cloudflared, a tunnel connector, not a scraper)",
+   "recheck_methods": [
+    "PyYAML service list",
+    "git diff 7429821..HEAD compose.dev.yaml"
+   ]
   },
   {
    "id": "sn-be-c-medallion",
    "claim": "Scraper -> Bronze -> Silver -> Gold -> Operational -> Frontend",
    "source": "songnodes/CLAUDE.md:11",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "No gold migration or job runs in compose; graph-api reads silver directly; gold_track_graph has no reader.",
    "evidence": [
     "songnodes/compose.dev.yaml:13",
     "songnodes/services/graph-visualization-api/catalog.py:131",
     "compose.dev.yaml postgres volumes: init 001,002,006,012,013,014 only",
     "songnodes/services/graph-visualization-api/catalog.py:113,131 read silver_* directly",
-    "grep gold_track_graph in services/scrapers/frontend: comments only (rest_api/target_suggestions.py:24-25)"
+    "grep gold_track_graph in services/scrapers/frontend: comments only (rest_api/target_suggestions.py:24-25)",
+    "compose.dev.yaml:14-19 initdb mounts 001,002,006,012,013,014 only",
+    "services/graph-visualization-api/catalog.py:113,131 read silver_enriched_tracks / silver_track_transitions",
+    "git grep gold_track_graph in py/ts: only comments in services/rest_api/target_suggestions.py:24-25"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Listed init mounts in parsed compose and every gold reader in active services"
+   "verifier_method": "Listed init mounts in parsed compose and every gold reader in active services",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: no gold job in compose; graph-api reads silver; gold_track_graph has no reader",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "initdb mount list",
+    "git grep gold_track_graph"
+   ]
   },
   {
    "id": "sn-be-c-no-layer-skip",
    "claim": "Bronze -> Silver -> Gold flow, no layer skipping",
    "source": "songnodes/CLAUDE.md:28",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "Scraper persistence pipeline writes silver tables directly.",
    "evidence": [
     "songnodes/scrapers/pipelines/persistence_pipeline.py:910",
     "songnodes/scrapers/settings.py:94 PersistencePipeline registered at 300",
-    "songnodes/scrapers/pipelines/persistence_pipeline.py:1375,1508,1610,1732 INSERT silver_enriched_tracks, silver_enriched_playlists, silver_playlist_tracks, song_adjacency"
+    "songnodes/scrapers/pipelines/persistence_pipeline.py:1375,1508,1610,1732 INSERT silver_enriched_tracks, silver_enriched_playlists, silver_playlist_tracks, song_adjacency",
+    "scrapers/settings.py:95 PersistencePipeline at 300 (register says :94)",
+    "scrapers/pipelines/persistence_pipeline.py:1375 INSERT silver_enriched_tracks, :1508 silver_enriched_playlists, :1610 silver_playlist_tracks, :1732 song_adjacency"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Checked ITEM_PIPELINES registration then INSERT targets of the registered pipeline"
+   "verifier_method": "Checked ITEM_PIPELINES registration then INSERT targets of the registered pipeline",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "sed of cited lines",
+    "git grep INSERT INTO silver"
+   ]
   },
   {
    "id": "sn-be-c-etl-sql",
    "claim": "Transition ETL inserts (source_track_id, target_track_id, playlist_id)",
    "source": "songnodes/CLAUDE.md:215",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "Columns are from_track_id/to_track_id with playlist_occurrences jsonb and occurrence_count upsert, done in Python.",
    "evidence": [
     "songnodes/services/common/datalayer/ingest.py:28",
     "songnodes/sql/migrations/medallion/006_track_adjacency_edges_up.sql:11-25 (from_track_id, to_track_id, occurrence_count, playlist_occurrences jsonb)",
-    "songnodes/services/common/datalayer/ingest.py:28-36 upsert"
+    "songnodes/services/common/datalayer/ingest.py:28-36 upsert",
+    "ingest.py:30-38 TRANSITION_UPSERT inserts silver_track_transitions(from_track_id,to_track_id,playlist_occurrences,...) ON CONFLICT DO UPDATE occurrence_count+1",
+    "no source_track_id/target_track_id in the datalayer (only gold-to-operational-etl)"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Compared against DDL of the applied migration"
+   "verifier_method": "Compared against DDL of the applied migration",
+   "old_outcome": "corrected",
+   "recheck_old": "from_track_id/to_track_id with playlist_occurrences jsonb, Python upsert",
+   "recheck_new": "same; line drift: upsert is at services/common/datalayer/ingest.py:30-38, not :28-36",
+   "recheck_methods": [
+    "code read",
+    "git grep source_track_id"
+   ]
   },
   {
    "id": "sn-be-c-target-searches",
    "claim": "Scraper queries target_track_searches",
    "source": "songnodes/CLAUDE.md:44",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "Scheduler reads target_tracks (migration 012); target_track_searches is only in legacy SQL.",
    "evidence": [
     "songnodes/services/common/datalayer/target_scrape.py:72",
     "songnodes/scrapers/migrations/004_create_target_track_searches.sql:23",
     "grep target_track_searches services scrapers *.py (non-test) -> none",
-    "songnodes/services/common/datalayer/target_scrape.py:76-80 FROM target_tracks"
+    "songnodes/services/common/datalayer/target_scrape.py:76-80 FROM target_tracks",
+    "git grep target_track_searches in non-test *.py: none (only plan/work-queue-2026-10-30/tasks.py prose and scrapers/migrations/004 SQL)",
+    "services/common/datalayer/target_scrape.py:79-80 FROM target_tracks WHERE is_active"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Searched all Python for the table name; read scheduler query"
+   "verifier_method": "Searched all Python for the table name; read scheduler query",
+   "old_outcome": "corrected",
+   "recheck_old": "scheduler reads target_tracks; target_track_searches legacy only",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep",
+    "code read"
+   ]
   },
   {
    "id": "sn-be-c-bronze-schema",
    "claim": "Bronze tables carry raw_metadata JSONB",
    "source": "songnodes/CLAUDE.md:199",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "Code writes raw_json (and scraped_at, scraper_version).",
    "evidence": [
     "songnodes/scrapers/pipelines/persistence_pipeline.py:1117",
-    "songnodes/sql/migrations/medallion/001_bronze_layer_up.sql:22,25,32,63,66,75 (scraper_version, raw_json, scraped_at; no raw_metadata)"
+    "songnodes/sql/migrations/medallion/001_bronze_layer_up.sql:22,25,32,63,66,75 (scraper_version, raw_json, scraped_at; no raw_metadata)",
+    "sql/migrations/medallion/001_bronze_layer_up.sql:25 raw_json JSONB",
+    "git grep raw_metadata in medallion and scrapers/pipelines: none",
+    "persistence_pipeline.py:1117 INSERT INTO bronze_scraped_tracks"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Read the applied bronze DDL"
+   "verifier_method": "Read the applied bronze DDL",
+   "old_outcome": "corrected",
+   "recheck_old": "raw_json not raw_metadata",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "DDL read",
+    "git grep"
+   ]
   },
   {
    "id": "sn-be-c-scraper-api",
@@ -20404,53 +22282,82 @@
    "evidence": [
     "songnodes/scrapers/unified_scraper_api.py:94",
     "python ast on songnodes/scrapers/unified_scraper_api.py:94 -> source, url, start_urls, params, task_id, max_pages, artist_name, search_query, limit, job_id",
-    "POST /scrape at :579; spider_name is derived from SPIDER_MAP[request.source] at :388"
+    "POST /scrape at :579; spider_name is derived from SPIDER_MAP[request.source] at :388",
+    "scrapers/unified_scraper_api.py:94-106",
+    "spider_name derived at :388 from SPIDER_MAP[request.source]; POST /scrape handler at :579 (not re-read)"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "AST extraction of ScrapeRequest fields and route decorators"
+   "verifier_method": "AST extraction of ScrapeRequest fields and route decorators",
+   "old_outcome": "corrected",
+   "recheck_old": "ScrapeRequest is {source,url,search_query,artist_name,limit,max_pages,job_id,params}",
+   "recheck_new": "ScrapeRequest has 10 fields: source, url, start_urls, params, task_id, max_pages, artist_name, search_query, limit, job_id (register list omits start_urls and task_id)",
+   "recheck_methods": [
+    "sed of class body",
+    "git grep spider_name"
+   ]
   },
   {
    "id": "sn-be-c-enrich-8020",
    "claim": "Enrichment delegates to metadata-enrichment:8020",
    "source": "songnodes/CLAUDE.md:174",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "metadata-enrichment is not in compose; 8020 is audio-analysis; enrichment runs in the worker via common/providers.",
    "evidence": [
     "songnodes/compose.dev.yaml:186",
     "songnodes/services/common/providers/registry.py:42",
     "songnodes/scrapers/settings.py:93 APIEnrichmentPipeline at 250",
     "songnodes/scrapers/pipelines/api_enrichment_pipeline.py:67-70 default http://metadata-enrichment:8020",
-    "compose.dev.yaml: no metadata-enrichment service and no METADATA_ENRICHMENT_URL on unified-scraper; :131 8020 is audio-analysis"
+    "compose.dev.yaml: no metadata-enrichment service and no METADATA_ENRICHMENT_URL on unified-scraper; :131 8020 is audio-analysis",
+    "scrapers/pipelines/api_enrichment_pipeline.py:69",
+    "scrapers/settings.py:93 APIEnrichmentPipeline at 250",
+    "compose.dev.yaml:135 AUDIO_ANALYSIS_URL http://audio-analysis:8020; no metadata-enrichment service"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected (disagrees)",
-   "verifier_method": "Followed the registered scraper pipeline to its default URL"
+   "verifier_method": "Followed the registered scraper pipeline to its default URL",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: metadata-enrichment is not in compose; 8020 is audio-analysis",
+   "recheck_new": "Scraper default URL really is http://metadata-enrichment:8020 (api_enrichment_pipeline.py:69), so the documented delegation exists in code; the host is absent from compose and 8020 is audio-analysis (compose.dev.yaml:135,197; audio-analysis/main.py:643). Register verifier already disagreed with the \"refuted\" outcome.",
+   "recheck_methods": [
+    "git grep default URL",
+    "compose service list"
+   ]
   },
   {
    "id": "sn-be-c-ollama",
    "claim": "Resilience includes Ollama CAPTCHA solving",
    "source": "songnodes/CLAUDE.md:176",
-   "outcome": "not-reproducible",
+   "outcome": "corrected",
    "finding": "No Ollama service in compose and the Ollama modules are not in ITEM_PIPELINES.",
    "evidence": [
     "songnodes/scrapers/settings.py:90",
     "songnodes/scrapers/settings.py:72-74 DOWNLOADER_MIDDLEWARES = {} (empty)",
     "grep CaptchaSolving/captcha in scrapers/spiders and unified_scraper_api.py -> none",
-    "compose.dev.yaml: no ollama service; settings.py:142 'Ollama Integration (Conceptual)'"
+    "compose.dev.yaml: no ollama service; settings.py:142 'Ollama Integration (Conceptual)'",
+    "scrapers/settings.py:72-74,142-146",
+    "git grep -il ollama -- scrapers: modules exist, none registered",
+    "compose.dev.yaml: no ollama service"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "refuted (disagrees)",
-   "verifier_method": "Checked the downloader-middleware layer (where CAPTCHA solving lives), spider custom_settings and compose"
+   "verifier_method": "Checked the downloader-middleware layer (where CAPTCHA solving lives), spider custom_settings and compose",
+   "old_outcome": "not-reproducible",
+   "recheck_old": "not-reproducible",
+   "recheck_new": "Checkable and false as documented: Ollama captcha code exists (scrapers/middlewares/captcha_middleware.py, ollama_captcha_solver.py, ollama_html_analyzer.py, llm_scraper_engine.py) but DOWNLOADER_MIDDLEWARES is empty (scrapers/settings.py:72-74), settings.py:142 labels it \"Conceptual\", and compose has no ollama service. Register verifier already disagreed.",
+   "recheck_methods": [
+    "settings read",
+    "git grep + compose"
+   ]
   },
   {
    "id": "sn-be-c-artist-enforce",
    "claim": "Artist validity enforced Database view -> API filter -> Frontend -> ETL",
    "source": "songnodes/CLAUDE.md:37",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "API filter (graph-api VISIBLE_TRACK) and ETL (is_placeholder_artist) hold; no enforcing database view exists in applied migrations, and the scraper writes Unknown Artist into silver.",
    "evidence": [
     "songnodes/services/graph-visualization-api/catalog.py:17",
@@ -20459,12 +22366,23 @@
     "applied views: gold_track_graph, v_metadata_conflicts, library.v_*, api_key_requirements, user_oauth_tokens_status - none filter artists",
     "songnodes/services/graph-visualization-api/catalog.py:17-18 VISIBLE_TRACK",
     "songnodes/services/common/datalayer/ingest.py:254 is_placeholder_artist",
-    "songnodes/scrapers/pipelines/persistence_pipeline.py:1386 'Unknown Artist' fallback into silver"
+    "songnodes/scrapers/pipelines/persistence_pipeline.py:1386 'Unknown Artist' fallback into silver",
+    "services/graph-visualization-api/catalog.py:17 VISIBLE_TRACK",
+    "services/common/datalayer/ingest.py:254,298 is_placeholder_artist",
+    "scrapers/pipelines/persistence_pipeline.py:1336,1384,1561 default Unknown Artist",
+    "views in migrations 010/011 are graph_nodes/tracks only, no artist-validity view"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Listed every view created by the migrations start-dev.sh/init apply; read ETL and scraper writer"
+   "verifier_method": "Listed every view created by the migrations start-dev.sh/init apply; read ETL and scraper writer",
+   "old_outcome": "corrected",
+   "recheck_old": "API filter and ETL hold; no enforcing view; scraper writes Unknown Artist",
+   "recheck_new": "same; citation :1383 is :1384 at HEAD",
+   "recheck_methods": [
+    "git grep VISIBLE_TRACK / is_placeholder_artist",
+    "git grep CREATE VIEW + Unknown Artist"
+   ]
   },
   {
    "id": "sn-be-c-trigger-scrape",
@@ -20474,45 +22392,70 @@
    "finding": "jobs.trigger_scrape enqueues kind scrape keyed by the header.",
    "evidence": [
     "songnodes/services/rest_api/routers/jobs.py:66",
-    "songnodes/services/rest_api/routers/jobs.py:66-82 (enqueue kind scrape, idempotency_key or uuid4)"
+    "songnodes/services/rest_api/routers/jobs.py:66-82 (enqueue kind scrape, idempotency_key or uuid4)",
+    "services/rest_api/routers/jobs.py:66-82 enqueue kind scrape with idempotency_key or uuid4"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read route then enqueue"
+   "verifier_method": "Read route then enqueue",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "grep route"
+   ]
   },
   {
    "id": "sn-be-c-pools",
    "claim": "pool_size=5, max_overflow=10",
    "source": "songnodes/CLAUDE.md:248",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "graph-api uses pool_size 15 + max_overflow 15; rest-api asyncpg min 5 max 15.",
    "evidence": [
     "songnodes/services/graph-visualization-api/main.py:89",
     "songnodes/services/rest_api/main.py:146",
     "songnodes/services/graph-visualization-api/main.py:89-90 pool_size=15, max_overflow=15",
     "songnodes/services/rest_api/main.py:146-147 min 5 max 15",
-    "no pool_size=5/max_overflow=10 anywhere"
+    "no pool_size=5/max_overflow=10 anywhere",
+    "services/graph-visualization-api/main.py:89-90",
+    "services/rest_api/main.py:146-147 (file changed since baseline, lines identical)"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Repo-wide search for every pool setting in active services"
+   "verifier_method": "Repo-wide search for every pool setting in active services",
+   "old_outcome": "corrected",
+   "recheck_old": "graph-api 15+15; rest-api asyncpg min 5 max 15",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep pool args",
+    "sed of lines"
+   ]
   },
   {
    "id": "sn-be-c-resource-limits",
    "claim": "Resource limits DB 1-2GB, APIs 512MB, scrapers 1GB, frontend 256MB",
    "source": "songnodes/CLAUDE.md:252",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "Only audio-analysis has mem_limit (1g) in compose.",
    "evidence": [
     "songnodes/compose.dev.yaml:191",
-    "python yaml: only audio-analysis mem_limit=1g; no deploy.resources anywhere"
+    "python yaml: only audio-analysis mem_limit=1g; no deploy.resources anywhere",
+    "PyYAML parse of compose.dev.yaml at HEAD: mem_limit only on audio-analysis; no deploy key"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "PyYAML parse of mem_limit and deploy.resources on every service"
+   "verifier_method": "PyYAML parse of mem_limit and deploy.resources on every service",
+   "old_outcome": "refuted",
+   "recheck_old": "only audio-analysis mem_limit 1g",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "PyYAML parse",
+    "git diff of compose shows no limit added"
+   ]
   },
   {
    "id": "sn-be-c-pg-unpublished",
@@ -20524,12 +22467,20 @@
     "songnodes/compose.dev.yaml:4",
     "songnodes/compose.dev.yaml:26",
     "songnodes/compose.dev.yaml:86",
-    "python yaml: postgres, redis, rabbitmq ports=None"
+    "python yaml: postgres, redis, rabbitmq ports=None",
+    "PyYAML ports: postgres/redis/rabbitmq None; published: graph-api 8084, rest-api 8082, unified-scraper 8012, frontend 3006 (all 127.0.0.1)"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "PyYAML parse of ports"
+   "verifier_method": "PyYAML parse of ports",
+   "old_outcome": "confirmed",
+   "recheck_old": "no ports on postgres, redis, rabbitmq",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "PyYAML",
+    "read of compose lines"
+   ]
   },
   {
    "id": "sn-be-c-backup",
@@ -20541,27 +22492,45 @@
     "songnodes/compose.dev.yaml:7",
     "songnodes/scripts/backup_database.sh:52",
     "compose.dev.yaml postgres env: POSTGRES_USER songnodes, POSTGRES_DB songnodes, HOST_AUTH_METHOD trust",
-    "songnodes/scripts/backup_database.sh:52 uses musicdb_user/musicdb"
+    "songnodes/scripts/backup_database.sh:52 uses musicdb_user/musicdb",
+    "compose.dev.yaml:7-9 POSTGRES_USER/DB songnodes",
+    "scripts/backup_database.sh:52 musicdb_user musicdb",
+    "CLAUDE.md:314"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Parsed postgres environment"
+   "verifier_method": "Parsed postgres environment",
+   "old_outcome": "confirmed",
+   "recheck_old": "compose user/db songnodes; script targets musicdb",
+   "recheck_new": "same; one-liner now at CLAUDE.md:314",
+   "recheck_methods": [
+    "compose read",
+    "script read"
+   ]
   },
   {
    "id": "sn-be-c-scrape-writes-bronze",
    "claim": "POST /scrape is synchronous (up to 15 minutes) and writes bronze itself",
    "source": "songnodes/compose.dev.yaml:146",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "It also writes silver tables and song_adjacency.",
    "evidence": [
     "songnodes/scrapers/pipelines/persistence_pipeline.py:910",
-    "songnodes/scrapers/pipelines/persistence_pipeline.py:1117,1244,1291 bronze; :1375,1508,1610 silver; :1732 song_adjacency"
+    "songnodes/scrapers/pipelines/persistence_pipeline.py:1117,1244,1291 bronze; :1375,1508,1610 silver; :1732 song_adjacency",
+    "persistence_pipeline.py:1117 bronze; :1375,1508,1610 silver; :1732 song_adjacency"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "INSERT targets of the registered persistence pipeline"
+   "verifier_method": "INSERT targets of the registered persistence pipeline",
+   "old_outcome": "corrected",
+   "recheck_old": "also writes silver and song_adjacency",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "sed of INSERT lines",
+    "git grep"
+   ]
   },
   {
    "id": "sn-be-c-audio-no-db",
@@ -20574,12 +22543,21 @@
     "songnodes/services/audio-analysis/main.py:178",
     "songnodes/services/audio-analysis/main.py:44-54 import of /app/common/secrets_manager in try/except ImportError",
     "build context services/audio-analysis has no common/ so validate_secrets is undefined -> NameError branch :107",
-    "main.py:114-116 DATABASE_URL optional; :178-180 RabbitMQ failure leaves consumer off"
+    "main.py:114-116 DATABASE_URL optional; :178-180 RabbitMQ failure leaves consumer off",
+    "compose.dev.yaml audio-analysis comment (no DB or RabbitMQ configured)",
+    "services/audio-analysis/main.py:44-54 secrets_manager import inside try/except ImportError; :178 queue consumer skipped on RabbitMQ failure"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Traced the import guard against the image build context"
+   "verifier_method": "Traced the import guard against the image build context",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "compose read"
+   ]
   },
   {
    "id": "sn-be-c-jobs-idem",
@@ -20589,12 +22567,20 @@
    "finding": "ON CONFLICT (kind,idempotency_key) DO NOTHING then SELECT.",
    "evidence": [
     "songnodes/services/common/datalayer/jobs.py:26",
-    "songnodes/services/common/datalayer/jobs.py:26-38 ON CONFLICT DO NOTHING RETURNING then SELECT"
+    "songnodes/services/common/datalayer/jobs.py:26-38 ON CONFLICT DO NOTHING RETURNING then SELECT",
+    "services/common/datalayer/jobs.py:28-38 ON CONFLICT (kind, idempotency_key) DO NOTHING RETURNING then SELECT"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read enqueue SQL"
+   "verifier_method": "Read enqueue SQL",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "grep ON CONFLICT"
+   ]
   },
   {
    "id": "sn-be-c-outbox-skip",
@@ -20605,95 +22591,149 @@
    "evidence": [
     "songnodes/services/common/datalayer/outbox.py:30",
     "songnodes/sql/migrations/014_data_layer_up.sql:122 txid DEFAULT pg_current_xact_id()",
-    "songnodes/services/common/datalayer/outbox.py:17,30-37 e.txid < pg_snapshot_xmin"
+    "songnodes/services/common/datalayer/outbox.py:17,30-37 e.txid < pg_snapshot_xmin",
+    "services/common/datalayer/outbox.py:17,30-37 txid < pg_snapshot_xmin(pg_current_snapshot())"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Checked txid default in migration and reasoned the cutoff"
+   "verifier_method": "Checked txid default in migration and reasoned the cutoff",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "grep CUTOFF"
+   ]
   },
   {
    "id": "sn-be-c-ingest-409",
    "claim": "Same Idempotency-Key with a different body yields 409",
    "source": "songnodes/contracts/library_ingest.md:16",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "enqueue returns the existing job without comparing the body.",
    "evidence": [
     "songnodes/services/common/datalayer/jobs.py:26",
     "grep 409 services/rest_api services/common/datalayer: only artist/track clashes and job-state errors",
-    "songnodes/services/rest_api/routers/library_ingest.py:10-18 no body comparison"
+    "songnodes/services/rest_api/routers/library_ingest.py:10-18 no body comparison",
+    "services/rest_api/routers/library_ingest.py:18-27",
+    "services/rest_api/routers/catalog_writes.py:26-31 maps CatalogError to HTTP status",
+    "tests/rest_api/test_library_ingest_idempotency.py docstring: 409 conflict contract"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Searched rest_api and datalayer for any 409 on idempotency"
+   "verifier_method": "Searched rest_api and datalayer for any 409 on idempotency",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: enqueue returns existing job without comparing the body",
+   "recheck_new": "No longer true at HEAD: library_ingest.py now fetches the stored payload and raises CatalogError(409, \"Idempotency key was already submitted with a different payload\") when it differs. Landed after the baseline in c25afaa1 (SN-T03, #592) with tests/rest_api/test_library_ingest_idempotency.py. The claim in contracts/library_ingest.md:16 is now implemented (not exercised by running the tests).",
+   "recheck_methods": [
+    "code read at HEAD",
+    "git log on the router + test file"
+   ]
   },
   {
    "id": "sn-be-c-ingest-rows",
    "claim": "Ingest returns per-row results",
    "source": "songnodes/contracts/library_ingest.md:14",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "Endpoint returns {job_id,status,created}; per-row stats land in the job result.",
    "evidence": [
     "songnodes/services/rest_api/routers/library_ingest.py:17",
-    "songnodes/services/rest_api/routers/library_ingest.py:18 returns {job_id, status, created}"
+    "songnodes/services/rest_api/routers/library_ingest.py:18 returns {job_id, status, created}",
+    "services/rest_api/routers/library_ingest.py:30 return {job_id, status, created}"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Read the handler return value"
+   "verifier_method": "Read the handler return value",
+   "old_outcome": "refuted",
+   "recheck_old": "returns {job_id,status,created}; no per-row results",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "code read",
+    "git diff shows return unchanged"
+   ]
   },
   {
    "id": "sn-be-c-orchestrator",
    "claim": "services/scraper-orchestrator/main_enhanced.py imports automated_scheduler",
    "source": "songnodes/STATUS.md:1567",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "No services/scraper-orchestrator directory on main; root scraper-orchestrator holds only enrich_existing_tracks.py.",
    "evidence": [
     "songnodes/scraper-orchestrator/enrich_existing_tracks.py:1",
     "git ls-tree 7429821: only scraper-orchestrator/enrich_existing_tracks.py",
-    "gh api commits?path=services/scraper-orchestrator/main_enhanced.py -> c3010e2bb 2026-10-28 'remove legacy scraper-orchestrator'"
+    "gh api commits?path=services/scraper-orchestrator/main_enhanced.py -> c3010e2bb 2026-10-28 'remove legacy scraper-orchestrator'",
+    "git ls-files scraper-orchestrator services/scraper-orchestrator: only scraper-orchestrator/enrich_existing_tracks.py",
+    "working tree has an untracked services/scraper-orchestrator/tests dir (not in git)"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "git tree at 7429821 plus GitHub REST history of the file"
+   "verifier_method": "git tree at 7429821 plus GitHub REST history of the file",
+   "old_outcome": "corrected",
+   "recheck_old": "no services/scraper-orchestrator on main; root dir only enrich_existing_tracks.py",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git ls-files",
+    "working tree ls"
+   ]
   },
   {
    "id": "sn-be-c-mock-search",
    "claim": "REST API still returns Mock Artist until S2",
    "source": "songnodes/plan/RESTRUCTURE.md:14",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "No Mock strings in rest-api main.py; it proxies to metadata-enrichment and returns 503 when unreachable (always, in compose).",
    "evidence": [
     "songnodes/services/rest_api/main.py:692",
     "songnodes/services/rest_api/main.py:712",
     "grep 'Mock Artist' services/rest_api -> none",
     "songnodes/services/rest_api/main.py:672-712 proxies to METADATA_ENRICHMENT_URL default http://metadata-enrichment:8086; ClientConnectorError -> 503",
-    "compose rest-api env has no METADATA_ENRICHMENT_URL"
+    "compose rest-api env has no METADATA_ENRICHMENT_URL",
+    "git grep \"Mock Artist\" -- services/rest_api: none",
+    "services/rest_api/main.py:692 default http://metadata-enrichment:8086; 503 search_service_unavailable on connect failure (~:712)"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Searched rest_api for Mock strings; parsed rest-api env in compose"
+   "verifier_method": "Searched rest_api for Mock strings; parsed rest-api env in compose",
+   "old_outcome": "corrected",
+   "recheck_old": "no Mock Artist; proxies and returns 503",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep",
+    "code read (file changed by SN-T01, logic intact)"
+   ]
   },
   {
    "id": "sn-be-c-migrate-py",
    "claim": "Migrations 012-014 are applied by python migrate.py",
    "source": "songnodes/services/worker/Dockerfile",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "start-dev.sh applies them with psql; migrate.py is used by the Helm hook or a manual compose run.",
    "evidence": [
     "songnodes/scripts/start-dev.sh:31",
     "songnodes/services/worker/migrate.py:9",
     "songnodes/scripts/start-dev.sh:34-36 psql < 012/013/014",
     "compose postgres init mounts 012-014",
-    "deploy/helm/songnodes/templates/data-layer-migrations-job.yaml:35 only caller"
+    "deploy/helm/songnodes/templates/data-layer-migrations-job.yaml:35 only caller",
+    "scripts/start-dev.sh:34-36 psql for 012/013/014",
+    "deploy/helm/songnodes/templates/data-layer-migrations-job.yaml:35 python migrate.py",
+    "services/worker/Dockerfile:13 comment"
    ],
    "_agent": "sn-backend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Read start-dev.sh and compose init mounts; searched for migrate.py callers"
+   "verifier_method": "Read start-dev.sh and compose init mounts; searched for migrate.py callers",
+   "old_outcome": "corrected",
+   "recheck_old": "start-dev.sh uses psql; migrate.py is Helm/manual",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "read start-dev.sh",
+    "git grep migrate.py"
+   ]
   },
   {
    "id": "sn-fe-c-port",
@@ -20705,27 +22745,44 @@
     "songnodes/compose.dev.yaml:202",
     "songnodes/frontend/Dockerfile:80-101",
     "compose frontend ports 127.0.0.1:3006:8080",
-    "songnodes/frontend/Dockerfile location ~ ^/api/(graph|v1/visualization|user-setlists) -> graph_api; /api/ -> rest_api"
+    "songnodes/frontend/Dockerfile location ~ ^/api/(graph|v1/visualization|user-setlists) -> graph_api; /api/ -> rest_api",
+    "compose.dev.yaml frontend ports 127.0.0.1:3006:8080",
+    "frontend/Dockerfile location /api/ proxies to rest-api (inline default.conf)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "PyYAML ports plus nginx location blocks in the Dockerfile heredoc"
+   "verifier_method": "PyYAML ports plus nginx location blocks in the Dockerfile heredoc",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "PyYAML ports",
+    "Dockerfile read"
+   ]
   },
   {
    "id": "sn-fe-c-import-order",
    "claim": "Import order: legacy CSS -> tokens.css -> bundle.css -> legacy-aliases.css -> app.css",
    "source": "songnodes/CLAUDE.md:66",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "main.tsx imports no legacy CSS before tokens.css; order is tokens, bundle, legacy-aliases, app",
    "evidence": [
     "songnodes/frontend/src/main.tsx:4-10",
-    "songnodes/frontend/src/main.tsx:6-10 tokens.css, bundle.css, legacy-aliases.css, app.css"
+    "songnodes/frontend/src/main.tsx:6-10 tokens.css, bundle.css, legacy-aliases.css, app.css",
+    "frontend/src/main.tsx:6-10"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Read main.tsx imports"
+   "verifier_method": "Read main.tsx imports",
+   "old_outcome": "corrected",
+   "recheck_old": "tokens, bundle, legacy-aliases, app",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "sed imports",
+    "grep css"
+   ]
   },
   {
    "id": "sn-fe-c-g2",
@@ -20736,12 +22793,21 @@
    "evidence": [
     "songnodes/frontend/src/routes/registry.tsx:13-45",
     "songnodes/frontend/src/routes/registry.tsx:13-23 STATIC_ROUTES; :27 glob ../features/*/route.tsx",
-    "features: aiSetlists /sources/import, camelot /harmony, musicLibrary /library /sets, pathfinder /paths (replaces static)"
+    "features: aiSetlists /sources/import, camelot /harmony, musicLibrary /library /sets, pathfinder /paths (replaces static)",
+    "frontend/src/routes/registry.tsx:13-23 STATIC_ROUTES",
+    "features/*/route.tsx path declarations"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Enumerated route.tsx files picked up by import.meta.glob"
+   "verifier_method": "Enumerated route.tsx files picked up by import.meta.glob",
+   "old_outcome": "corrected",
+   "recheck_old": "true for library, sets, paths, harmony, sources/import; others static",
+   "recheck_new": "Also true now for /login, /library/buy, /library/review, /tracks/:id and /track/:id (features/auth, musicLibrary, trackDetail route.tsx). Static entries remain: /, /graph, /sources (redirect), /sources/targets, /pipeline, /settings, /settings/:settingId, *. /paths is replaced by features/pathfinder/route.tsx.",
+   "recheck_methods": [
+    "registry parse",
+    "route.tsx glob"
+   ]
   },
   {
    "id": "sn-fe-c-nav",
@@ -20753,12 +22819,21 @@
     "songnodes/frontend/src/shell/AppShell.tsx",
     "songnodes/frontend/src/App.tsx:1-4",
     "songnodes/frontend/src/shell/AppShell.tsx: AppHeader, NavDrawer, Outlet, CreditsFooter, ToastRegion; <nav> only in drawer (:83)",
-    "other <nav>: MobileTrackExplorer breadcrumb trail, TargetTracksManager pagination (not site nav)"
+    "other <nav>: MobileTrackExplorer breadcrumb trail, TargetTracksManager pagination (not site nav)",
+    "frontend/src/shell/AppShell.tsx:83 nav in drawer",
+    "frontend/src/App.tsx:1-4 comment"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Component inventory of AppShell and all <nav> elements"
+   "verifier_method": "Component inventory of AppShell and all <nav> elements",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed",
+   "recheck_new": "same; new <nav> breadcrumb in TrackDetailPage.tsx:180 is page-level, not site navigation",
+   "recheck_methods": [
+    "git grep <nav",
+    "read App.tsx"
+   ]
   },
   {
    "id": "sn-fe-c-stack",
@@ -20770,12 +22845,21 @@
     "songnodes/frontend/package.json:62-100",
     "songnodes/frontend/Dockerfile:2",
     "react ^19.3.1, typescript ^7.0.2, pixi.js ^8.22.0, zustand ^5.0.16, engines node >=26",
-    "songnodes/frontend/Dockerfile:2 FROM node:26-alpine"
+    "songnodes/frontend/Dockerfile:2 FROM node:26-alpine",
+    "frontend/package.json: react ^19.3.1, typescript ^7.0.2, pixi.js ^8.22.0, zustand ^5.0.16, engines node >=26",
+    "frontend/Dockerfile:2 FROM node:26-alpine"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "node -e require(package.json)"
+   "verifier_method": "node -e require(package.json)",
+   "old_outcome": "confirmed",
+   "recheck_old": "React 19, TS 7, Pixi 8, Zustand, node 26",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "package.json grep",
+    "Dockerfile line"
+   ]
   },
   {
    "id": "sn-fe-c-ds-sync",
@@ -20788,12 +22872,22 @@
     "songnodes/design-system/tokens.json",
     "git archive 7429821 -> 'design-system 1.9.1: frontend copy in sync' exit 0",
     "git archive HEAD(78d1d4f) -> '1.10.0 in sync' exit 0",
-    "worktree now -> 'out of sync: components/bundle.css' exit 1 (uncommitted edits)"
+    "worktree now -> 'out of sync: components/bundle.css' exit 1 (uncommitted edits)",
+    "cmp design-system/tokens.css, components/bundle.css, components/bundle.js vs frontend/src/styles/design-system/*: identical",
+    "scripts/check_design_system.py --check: 0 findings, exit 0",
+    "scripts/sync-design-system.sh --check could not run on this mount (set: pipefail invalid option, likely CRLF); not re-run"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Ran sync --check on clean git-archive exports of 7429821 and HEAD, and on the worktree"
+   "verifier_method": "Ran sync --check on clean git-archive exports of 7429821 and HEAD, and on the worktree",
+   "old_outcome": "confirmed",
+   "recheck_old": "1.10.0 in sync (on an unpushed local commit then)",
+   "recheck_new": "Now on main: VERSION 1.10.0 = design-system/tokens.json 1.10.0 and the three frontend copies are byte-identical to source",
+   "recheck_methods": [
+    "cmp of three files",
+    "VERSION and tokens.json version"
+   ]
   },
   {
    "id": "sn-fe-c-no-alert",
@@ -20803,45 +22897,73 @@
    "finding": "0 calls in frontend/src outside tests",
    "evidence": [
     "M1 grep",
-    "grep -E '(^|[^.\\w$])(alert|confirm|prompt)\\s*\\(' frontend/src -> 0"
+    "grep -E '(^|[^.\\w$])(alert|confirm|prompt)\\s*\\(' frontend/src -> 0",
+    "git grep word-boundary alert|confirm|prompt( in frontend/src excluding tests: 0 code hits (one comment hit in features/pipeline/RunMonitor.tsx:104)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Word-boundary regex for bare and window./globalThis. alert|confirm|prompt calls, tests excluded"
+   "verifier_method": "Word-boundary regex for bare and window./globalThis. alert|confirm|prompt calls, tests excluded",
+   "old_outcome": "confirmed",
+   "recheck_old": "0 calls",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "regex excluding comments",
+    "window./globalThis. variant grep: 0"
+   ]
   },
   {
    "id": "sn-fe-c-one-primary",
    "claim": "one primary button per view",
    "source": "songnodes/CLAUDE.md §4 Interaction",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "Set builder and Pathfinder show two primaries at once; the repo checker does not test this",
    "evidence": [
     "songnodes/frontend/src/features/musicLibrary/SetBuilderPage.tsx:450,590",
     "songnodes/frontend/src/features/pathfinder/PathfinderPage.tsx:204,224",
     "songnodes/frontend/src/features/musicLibrary/SetBuilderPage.tsx:450 (header, always) + :590 (EmptyState when no slots)",
-    "songnodes/frontend/src/features/pathfinder/PathfinderPage.tsx:204 (always) + :224/:235 (EmptyState when no result)"
+    "songnodes/frontend/src/features/pathfinder/PathfinderPage.tsx:204 (always) + :224/:235 (EmptyState when no result)",
+    "frontend/src/features/musicLibrary/SetBuilderPage.tsx:451,585-591",
+    "frontend/src/features/pathfinder/PathfinderPage.tsx:126,142,204-205,225-236",
+    "git diff 7429821..HEAD on PathfinderPage.tsx adds the gating"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Checked render conditions for co-rendering of sn-btn--primary"
+   "verifier_method": "Checked render conditions for co-rendering of sn-btn--primary",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: Set builder and Pathfinder show two primaries at once",
+   "recheck_new": "No longer true for those two pages at HEAD: SetBuilderPage.tsx:451 header primary is now gated by draft.slots.length > 0 while the EmptyState primary (:591) renders only when there are no slots; PathfinderPage.tsx:205 Find path is gated on isCalculating|hasError|hasResult and the empty-state primaries (:126, :225, :236) are mutually exclusive. Fixed by commits f46aacfb (CIC01) and f583f04f / 3853f0ce (UX-T07 rule). AISetlistsPage.tsx:244,266,359 still carries several primaries. Static read only, not rendered.",
+   "recheck_methods": [
+    "grep sn-btn--primary",
+    "read of gating conditions"
+   ]
   },
   {
    "id": "sn-fe-c-en-dash",
    "claim": "Missing values are an en dash; no \"Unknown\"",
    "source": "songnodes/CLAUDE.md §4 Writing, §8",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "AI setlists show 'Unknown Date'; OAuth page 'Unknown error'",
    "evidence": [
     "songnodes/frontend/src/features/aiSetlists/AISetlistsPage.tsx:338",
     "songnodes/frontend/src/components/OAuthCallback.tsx:276",
-    "songnodes/frontend/src/features/aiSetlists/AISetlistsPage.tsx:338 'Unknown Date' (missing value, Title Case)"
+    "songnodes/frontend/src/features/aiSetlists/AISetlistsPage.tsx:338 'Unknown Date' (missing value, Title Case)",
+    "frontend/src/features/aiSetlists/AISetlistsPage.tsx:338 Unknown Date",
+    "frontend/src/components/OAuthCallback.tsx:276 Unknown error",
+    "frontend/src/hooks/useTokenRefresh.ts:173 Unknown error (also)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Regex for Unknown/N/A literals in TSX"
+   "verifier_method": "Regex for Unknown/N/A literals in TSX",
+   "old_outcome": "refuted",
+   "recheck_old": "AI setlists Unknown Date; OAuth Unknown error",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep Unknown (Date|error)",
+    "read of lines"
+   ]
   },
   {
    "id": "sn-fe-c-pending-list",
@@ -20853,12 +22975,21 @@
     "songnodes/frontend/design-system-pending.txt",
     "scripts/check_design_system.py --check",
     "frontend/design-system-pending.txt: 37 lines, 0 uncommented",
-    "python3 scripts/check_design_system.py --check -> exit 0"
+    "python3 scripts/check_design_system.py --check -> exit 0",
+    "frontend/design-system-pending.txt: 37 lines, 0 uncommented",
+    "scripts/check_design_system.py --check -> 0 findings"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Counted uncommented lines; ran the checker (read-only)"
+   "verifier_method": "Counted uncommented lines; ran the checker (read-only)",
+   "old_outcome": "confirmed",
+   "recheck_old": "37 lines, none uncommented, checker exits 0",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "wc/grep -vc comment",
+    "run the checker"
+   ]
   },
   {
    "id": "sn-fe-c-pointer-events",
@@ -20868,30 +22999,47 @@
    "finding": "GraphVisualization: 8 pointerdown/pointerup uses, 0 .on('click')",
    "evidence": [
     "songnodes/frontend/src/components/GraphVisualization.tsx",
-    "songnodes/frontend/src/components/GraphVisualization.tsx:1700,1721 container.on('pointerdown'/'pointerup'); no .on('click')"
+    "songnodes/frontend/src/components/GraphVisualization.tsx:1700,1721 container.on('pointerdown'/'pointerup'); no .on('click')",
+    "frontend/src/components/GraphVisualization.tsx:1700,1721",
+    "git grep .on(click|pointerdown|pointerup) shows no click"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Listed pointer and click handlers in the component"
+   "verifier_method": "Listed pointer and click handlers in the component",
+   "old_outcome": "confirmed",
+   "recheck_old": "pointerdown/pointerup, no click",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "grep .on(",
+    "read lines"
+   ]
   },
   {
    "id": "sn-fe-c-shortcuts",
    "claim": "Shortcuts D (debug), Space (pause), Escape (clear), Ctrl+A (select all)",
    "source": "songnodes/CLAUDE.md §5.4",
-   "outcome": "open",
+   "outcome": "corrected",
    "finding": "only case 'd' found in GraphVisualization; useKeyboardShortcuts is unreachable; Space/Escape/Ctrl+A handlers not located",
    "evidence": [
     "songnodes/frontend/src/components/GraphVisualization.tsx:3123",
     "songnodes/frontend/src/hooks/useKeyboardShortcuts.ts",
     "songnodes/frontend/src/components/GraphVisualization.tsx:3114 ' ' -> togglePause",
     "GraphVisualization.tsx:3123 'd' debug; :3146 'escape' clearSelection; :3151-3160 Ctrl/Cmd+A selects visible nodes",
-    "GraphVisualization.tsx:3234 window.addEventListener('keydown')"
+    "GraphVisualization.tsx:3234 window.addEventListener('keydown')",
+    "frontend/src/components/GraphVisualization.tsx:3110-3160"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed (disagrees)",
-   "verifier_method": "Read the window keydown handler in full"
+   "verifier_method": "Read the window keydown handler in full",
+   "old_outcome": "open",
+   "recheck_old": "open: only case d found",
+   "recheck_new": "All four documented shortcuts exist in the window keydown handler: Space -> togglePause (GraphVisualization.tsx:3114, key \" \"), d (:3123), Escape -> clearSelection (:3146), Ctrl/Cmd+A (:3153 case a). Matches the register verifier, not its outcome.",
+   "recheck_methods": [
+    "read handler",
+    "grep case labels"
+   ]
   },
   {
    "id": "sn-fe-c-artist-filter",
@@ -20903,59 +23051,93 @@
     "songnodes/frontend/src/hooks/useDataLoader.ts:40,88",
     "songnodes/frontend/src/utils/dataLoaderUtils.ts:16-27",
     "songnodes/frontend/src/hooks/useDataLoader.ts:40-41,88",
-    "used by components/DJInterface.tsx:25 and features/pathfinder/PathfinderPage.tsx:13"
+    "used by components/DJInterface.tsx:25 and features/pathfinder/PathfinderPage.tsx:13",
+    "frontend/src/hooks/useDataLoader.ts:42,87 hasValidArtist",
+    "also LiveDataLoader.tsx:267 (unreachable per register)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read hasValidArtist and both call sites; confirmed hook is used"
+   "verifier_method": "Read hasValidArtist and both call sites; confirmed hook is used",
+   "old_outcome": "confirmed",
+   "recheck_old": "useDataLoader filters on primary and fallback",
+   "recheck_new": "same; citation drift: filters at useDataLoader.ts:42 and :87 (register: 40-41, 88)",
+   "recheck_methods": [
+    "git grep hasValidArtist",
+    "read"
+   ]
   },
   {
    "id": "sn-fe-c-frontend-mem",
    "claim": "Resource limits: Frontend 256MB",
    "source": "songnodes/CLAUDE.md §5.3",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "compose.dev.yaml frontend service sets no mem_limit",
    "evidence": [
     "songnodes/compose.dev.yaml:200-211",
-    "python yaml frontend: build, ports, depends_on, healthcheck - no mem_limit"
+    "python yaml frontend: build, ports, depends_on, healthcheck - no mem_limit",
+    "PyYAML: frontend keys = build, ports, depends_on, healthcheck"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "PyYAML parse of the frontend service"
+   "verifier_method": "PyYAML parse of the frontend service",
+   "old_outcome": "refuted",
+   "recheck_old": "no mem_limit on frontend",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "PyYAML",
+    "read compose 200-211"
+   ]
   },
   {
    "id": "sn-fe-c-indexeddb",
    "claim": "SongNodes keeps the last graph, library and saved sets in IndexedDB",
    "source": "songnodes/design-system/16-platform.md:50",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "no indexedDB use anywhere in frontend/src",
    "evidence": [
     "M1 grep indexedDB = 0",
     "grep -i indexeddb|idb|dexie|localforage frontend/src -> 0",
-    "package.json: no idb/dexie/localforage dependency"
+    "package.json: no idb/dexie/localforage dependency",
+    "git grep indexedDB|dexie|localforage in frontend/src and package.json: 0 hits (a looser idb pattern only matched idBase props)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Case-insensitive search for indexedDB/idb/dexie/localforage plus package.json deps"
+   "verifier_method": "Case-insensitive search for indexedDB/idb/dexie/localforage plus package.json deps",
+   "old_outcome": "refuted",
+   "recheck_old": "no indexedDB use",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep case-sensitive",
+    "git grep -i count"
+   ]
   },
   {
    "id": "sn-fe-c-frame-deny",
    "claim": "nginx/nginx.conf sends X-Frame-Options: DENY and frame-ancestors none",
    "source": "songnodes/design-system/16-platform.md:72",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "nginx/nginx.conf is not used by compose; the live frontend default.conf sets no frame headers",
    "evidence": [
     "songnodes/frontend/Dockerfile:28-102",
     "songnodes/nginx/nginx.conf:102,112 does set X-Frame-Options DENY and frame-ancestors 'none'",
-    "songnodes/frontend/Dockerfile:27-102 writes its own conf.d/default.conf; no COPY of nginx/nginx.conf; no frame headers"
+    "songnodes/frontend/Dockerfile:27-102 writes its own conf.d/default.conf; no COPY of nginx/nginx.conf; no frame headers",
+    "nginx/nginx.conf:102,112 X-Frame-Options DENY and frame-ancestors none",
+    "frontend/Dockerfile: no frame headers"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Checked which nginx config the image uses"
+   "verifier_method": "Checked which nginx config the image uses",
+   "old_outcome": "corrected",
+   "recheck_old": "nginx/nginx.conf sets frame headers; live default.conf does not",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep headers",
+    "read Dockerfile"
+   ]
   },
   {
    "id": "sn-fe-c-error-pages",
@@ -20967,29 +23149,46 @@
     "songnodes/frontend/Dockerfile:28-102",
     "songnodes/frontend/src/pages/ModulePages.tsx:55",
     "songnodes/frontend/Dockerfile: no error_page",
-    "songnodes/frontend/src/routes/registry.tsx:22 '*' -> NotFoundPage"
+    "songnodes/frontend/src/routes/registry.tsx:22 '*' -> NotFoundPage",
+    "frontend/Dockerfile: no error_page (only nginx/nginx.conf:336-337 has them)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "grep error_page in the inline nginx config"
+   "verifier_method": "grep error_page in the inline nginx config",
+   "old_outcome": "confirmed",
+   "recheck_old": "no error_page in frontend default.conf",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep error_page",
+    "read"
+   ]
   },
   {
    "id": "sn-fe-c-db1-fallback",
    "claim": "loadLibrary falls back to /data/music-library.json only when the API fails",
    "source": "songnodes/plan/agents/DB1_one_track_source.md:23",
-   "outcome": "refuted",
+   "outcome": "confirmed",
    "finding": "no fallback in data.ts and frontend/public has no data/ folder; failure surfaces as an error",
    "evidence": [
     "songnodes/frontend/src/features/musicLibrary/data.ts:107-135",
     "songnodes/frontend/src/features/musicLibrary/data.ts:108-135 throws on !res.ok",
     "ls frontend/public -> favicon.svg only",
-    "gh api: f85c69aa1 retired the static music-library.json fallback (#421)"
+    "gh api: f85c69aa1 retired the static music-library.json fallback (#421)",
+    "frontend/public: favicon.svg only",
+    "git grep music-library.json in frontend/src: no fetch of /data/*.json"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "refuted",
-   "verifier_method": "Read loadLibrary and public/ listing; history of the fallback removal"
+   "verifier_method": "Read loadLibrary and public/ listing; history of the fallback removal",
+   "old_outcome": "refuted",
+   "recheck_old": "no fallback; public has only favicon.svg",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "ls public",
+    "git grep"
+   ]
   },
   {
    "id": "sn-fe-c-stages-poll",
@@ -21001,12 +23200,21 @@
     "songnodes/frontend/src/features/pipeline/ScrapeJobStages.tsx:10,45",
     "songnodes/frontend/src/pages/ScraperProgressPage.tsx:33-36",
     "songnodes/frontend/src/features/pipeline/ScrapeJobStages.tsx:10,32,45,47",
-    "songnodes/frontend/src/pages/ScraperProgressPage.tsx:35-36 slice(0, 5)"
+    "songnodes/frontend/src/pages/ScraperProgressPage.tsx:35-36 slice(0, 5)",
+    "frontend/src/features/pipeline/ScrapeJobStages.tsx:10,45 STAGES_POLL_MS=5000",
+    "frontend/src/pages/ScraperProgressPage.tsx:72-73"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read constants and visibility guard"
+   "verifier_method": "Read constants and visibility guard",
+   "old_outcome": "confirmed",
+   "recheck_old": "5 s poll, at most 5 cards",
+   "recheck_new": "same; line drift: slice(0,5) is now ScraperProgressPage.tsx:72-73 (was :35-36)",
+   "recheck_methods": [
+    "git grep constants",
+    "read"
+   ]
   },
   {
    "id": "sn-fe-c-gv2-next",
@@ -21016,47 +23224,74 @@
    "finding": "useDataLoader still fetches /api/graph/data?limit=10000 with no view param (queued)",
    "evidence": [
     "songnodes/frontend/src/hooks/useDataLoader.ts:28",
-    "songnodes/frontend/src/hooks/useDataLoader.ts:28 /api/graph/data?limit=10000&offset=0"
+    "songnodes/frontend/src/hooks/useDataLoader.ts:28 /api/graph/data?limit=10000&offset=0",
+    "frontend/src/hooks/useDataLoader.ts:28"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read the fetch URL"
+   "verifier_method": "Read the fetch URL",
+   "old_outcome": "confirmed",
+   "recheck_old": "still /api/graph/data?limit=10000",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep",
+    "read"
+   ]
   },
   {
    "id": "sn-fe-c-body-limit",
    "claim": "frontend nginx 1 MB default body limit is a follow-up",
    "source": "songnodes/STATUS.md:1899",
-   "outcome": "confirmed",
+   "outcome": "refuted",
    "finding": "no client_max_body_size in frontend default.conf while FileDrop allows 50 MB",
    "evidence": [
     "songnodes/frontend/Dockerfile:28-102",
     "songnodes/frontend/src/features/musicLibrary/components/LibraryImportDialog.tsx:24",
     "songnodes/frontend/Dockerfile: no client_max_body_size",
-    "songnodes/frontend/src/features/musicLibrary/components/LibraryImportDialog.tsx:24 LIBRARY_MAX_MB=50; :114 POST /api/v1/library/ingest through nginx"
+    "songnodes/frontend/src/features/musicLibrary/components/LibraryImportDialog.tsx:24 LIBRARY_MAX_MB=50; :114 POST /api/v1/library/ingest through nginx",
+    "frontend/Dockerfile:94",
+    "frontend/src/features/musicLibrary/components/LibraryImportDialog.tsx:24,122"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "grep client_max_body_size; traced FileDrop upload target"
+   "verifier_method": "grep client_max_body_size; traced FileDrop upload target",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed: no client_max_body_size in frontend default.conf",
+   "recheck_new": "Follow-up is done: frontend/Dockerfile:94 now sets client_max_body_size 64m inside location /api/ (661478c4, SN-T04, #590) and LibraryImportDialog.tsx:122 handles HTTP 413; LIBRARY_MAX_MB is still 50 (:24).",
+   "recheck_methods": [
+    "git grep client_max_body_size",
+    "git diff 7429821..HEAD Dockerfile"
+   ]
   },
   {
    "id": "sn-fe-c-ui9-debug",
    "claim": "debug console.log calls in GraphVisualization and useTokenRefresh stay out of production",
    "source": "songnodes/STATUS.md (UI9 slot)",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "true for those two files, but OAuthCallback still console.logs code/state prefixes and storage keys in production",
    "evidence": [
     "songnodes/frontend/src/lib/debugLog.ts",
     "songnodes/frontend/src/components/OAuthCallback.tsx:170-172,230",
     "GraphVisualization.tsx: 29 console.log, all commented; 24 debugLog",
     "useTokenRefresh.ts: 0 console.log, 11 debugLog",
-    "songnodes/frontend/src/components/OAuthCallback.tsx:24,47,170-172,181,196,230,248,259 live console.log"
+    "songnodes/frontend/src/components/OAuthCallback.tsx:24,47,170-172,181,196,230,248,259 live console.log",
+    "GraphVisualization.tsx: 29 console.log, 0 uncommented",
+    "useTokenRefresh.ts: 0 console.log",
+    "OAuthCallback.tsx:24,47,170-172,181 active console.log (10 total)"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "corrected",
-   "verifier_method": "Counted uncommented console.log vs debugLog per file"
+   "verifier_method": "Counted uncommented console.log vs debugLog per file",
+   "old_outcome": "corrected",
+   "recheck_old": "Graph/useTokenRefresh quiet; OAuthCallback logs",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep -c console.log",
+    "git grep uncommented"
+   ]
   },
   {
    "id": "sn-fe-c-banner-day",
@@ -21066,12 +23301,21 @@
    "finding": "bannerKey stores only the count; follow-up still queued",
    "evidence": [
     "songnodes/frontend/src/features/musicLibrary/storage.ts:29-30",
-    "songnodes/frontend/src/features/musicLibrary/SetBuilderPage.tsx:63,456 stores the count only"
+    "songnodes/frontend/src/features/musicLibrary/SetBuilderPage.tsx:63,456 stores the count only",
+    "frontend/src/features/musicLibrary/storage.ts:29-30 bannerKey = sn-banner-keyed-<page>",
+    "SetBuilderPage.tsx:63 and LibraryPage.tsx:91 read/write the count"
    ],
    "_agent": "sn-frontend",
    "state": "built",
    "verifier": "confirmed",
-   "verifier_method": "Read bannerKey and its writer"
+   "verifier_method": "Read bannerKey and its writer",
+   "old_outcome": "confirmed",
+   "recheck_old": "bannerKey stores count only",
+   "recheck_new": "same",
+   "recheck_methods": [
+    "git grep bannerKey",
+    "read storage.ts"
+   ]
   },
   {
    "id": "BL-B01",
@@ -21081,10 +23325,19 @@
    "finding": "12 is the songnodes frontend route count (13 production routes found here, including the shadowed /paths placeholder); the estate holds 115 pages and entry points across both repos.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "documentation/data-flow-analysis/findings.json pages[] @1f296c3"
+    "documentation/data-flow-analysis/findings.json pages[] @1f296c3",
+    "frontend/src/routes/registry.tsx + features/*/route.tsx",
+    "git ls-files *Page.tsx 9 -> 14"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "corrected",
+   "recheck_old": "12 pages (PR #581)",
+   "recheck_new": "Estate page inventory now 118 entries (115 + Buy list, Review queue, Track detail); songnodes frontend component routes now 17 (13 production + Login merged + 3 new). Login, user-auth router, cloudflared and Duo guide are now built, not queued.",
+   "recheck_methods": [
+    "route-table parse",
+    "file listing"
+   ]
   },
   {
    "id": "BL-B02",
@@ -21094,10 +23347,19 @@
    "finding": "39 internal stores plus 9 external systems (48) found by three scanners; #581 grouped Postgres by layer and omitted RabbitMQ, the artifact database, ref_mb and external APIs.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "findings.json stores[] @1f296c3"
+    "findings.json stores[] @1f296c3",
+    "findings.json stores[] by repo",
+    "no new SQL migrations, literal localStorage keys 6 at both commits"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "corrected",
+   "recheck_old": "8 stores (PR) corrected to 48 = 39 internal + 9 external",
+   "recheck_new": "Total 48 holds today, but findings.json stores[] is 26 songnodes + 12 musicLibrary + 10 external (38 internal + 10 external), not 39 + 9. No new stores since baseline.",
+   "recheck_methods": [
+    "count by repo field",
+    "git diff for migrations and storage keys"
+   ]
   },
   {
    "id": "BL-B03",
@@ -21107,127 +23369,209 @@
    "finding": "87 numbered flows, every one drawn in D2a–D2g.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "findings.json edges[] @1f296c3"
+    "findings.json edges[] @1f296c3",
+    "findings.json flows[]",
+    "documentation/data-flow-analysis/system-architecture-data-flow*.svg"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "corrected",
+   "recheck_old": "26 edges corrected to 87 flows, every one drawn in D2a-g",
+   "recheck_new": "87 flows listed with contiguous n=1..87, but only 85 ids/labels are found in the system-architecture-data-flow*.svg files; F52 (neighbourhood view) and F79 (public HTTPS via nginx proxy) are missing by both scans.",
+   "recheck_methods": [
+    "id string scan of SVGs",
+    "numeric label scan of SVGs (both 85)"
+   ]
   },
   {
    "id": "BL-B04",
    "claim": "5 personas",
    "source": "findings.json personas[] @1f296c3",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "8 personas (5 human, 2 system actors, 1 assisted); #581's selector, librarian, data engineer, resolution specialist and devops map onto P1/P2, P3, P4/P5, P3/P7 and P4.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "findings.json personas[] @1f296c3"
+    "findings.json personas[] @1f296c3",
+    "findings.json personas length 8"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "corrected",
+   "recheck_old": "8 personas",
+   "recheck_new": "8",
+   "recheck_methods": [
+    "len(personas)",
+    "mapping to #581 personas not re-traced"
+   ]
   },
   {
    "id": "BL-B05",
    "claim": "5 gaps",
    "source": "findings.json gaps[] @1f296c3",
-   "outcome": "corrected",
+   "outcome": "confirmed",
    "finding": "28 gaps; all five #581 gaps are kept: GAP-01 Rekordbox feedback = ml-gap-rekordbox-feedback; GAP-02 dual storage = ml-gap-saved-set-shape and ml-gap-songnodes-field-loss; GAP-03 audio fingerprint segmenter is not evidenced in either repo (kept as Unverified); GAP-04 unwired target queue feedback = sn-be-gap-target-scrape-quota and sn-fe-gap-target-pending-sync; GAP-05 outbox projection lag = sn-be-gap-library-projection.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "findings.json gaps[] @1f296c3"
+    "findings.json gaps[] @1f296c3",
+    "findings.json gaps length 28"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "corrected",
+   "recheck_old": "28 gaps",
+   "recheck_new": "28 (count only; the GAP-01..05 mapping was not re-traced)",
+   "recheck_methods": [
+    "len(gaps)",
+    "id mapping not re-traced"
+   ]
   },
   {
    "id": "BL-B06",
    "claim": "Gate 1: 0 hard-coded colours or fonts outside token definitions",
    "source": "PR #581 description",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "243 literal hex colours in SVG fill/stroke attributes of report/index.html outside style blocks (this run's gate 2 regex over tags).",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "PR #581 description"
+    "PR #581 description",
+    "documentation/data-flow-analysis/report/index.html"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: 243 literal hex colours in SVG attributes of report/index.html",
+   "recheck_new": "0 now: no fill/stroke hex attribute and no #rrggbb outside <style> in documentation/data-flow-analysis/report/index.html at HEAD (3,574,452 bytes). The report was rebuilt after merge, so 243 is not reproducible.",
+   "recheck_methods": [
+    "regex fill|stroke=\"#hex\" outside style",
+    "regex any #rrggbb outside style (both 0)"
+   ]
   },
   {
    "id": "BL-B07",
    "claim": "All 14 internal navigation anchors resolve",
    "source": "PR #581 description",
-   "outcome": "confirmed",
+   "outcome": "corrected",
    "finding": "14 href=#… anchors, all with a matching id.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "PR #581 description"
+    "PR #581 description",
+    "documentation/data-flow-analysis/report/index.html"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "confirmed",
+   "recheck_old": "14 anchors, all resolve",
+   "recheck_new": "69 href=\"#...\" anchors, 69 unique, 0 unresolved against id= attributes.",
+   "recheck_methods": [
+    "regex href=# vs id=",
+    "unique set difference"
+   ]
   },
   {
    "id": "BL-B08",
    "claim": "Standalone SVGs at viewBox 1800x1100",
    "source": "PR #581 description",
-   "outcome": "confirmed",
+   "outcome": "corrected",
    "finding": "system-architecture-data-flow.svg viewBox 0 0 1800 1100.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "PR #581 description"
+    "PR #581 description",
+    "documentation/data-flow-analysis/system-architecture-data-flow.svg head",
+    "viewBox survey of documentation/data-flow-analysis/*.svg"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed: system-architecture-data-flow.svg viewBox 0 0 1800 1100",
+   "recheck_new": "viewBox is 0 0 1364 601 at HEAD; enhanced-architecture-connections-and-gaps.svg is 0 0 1569 863. Standalone SVGs vary in size.",
+   "recheck_methods": [
+    "grep viewBox",
+    "survey of all svgs"
+   ]
   },
   {
    "id": "BL-B09",
    "claim": "enhanced-architecture-connections-and-gaps.svg and ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md produced",
    "source": "STATUS.md SLOT:ARCH1 @1f296c3",
-   "outcome": "refuted",
+   "outcome": "corrected",
    "finding": "Neither file is in the branch (git diff --stat origin/main...1f296c3 lists 17 files without them); both exist in this run.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "STATUS.md SLOT:ARCH1 @1f296c3"
+    "STATUS.md SLOT:ARCH1 @1f296c3",
+    "git ls-files documentation/data-flow-analysis"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "refuted",
+   "recheck_old": "refuted: both files absent from PR branch",
+   "recheck_new": "Both files are now tracked on main: ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md (28,452 bytes) and enhanced-architecture-connections-and-gaps.svg.",
+   "recheck_methods": [
+    "git ls-files",
+    "ls -la"
+   ]
   },
   {
    "id": "BL-B10",
    "claim": "Sister TODO written to E:\\musicLibrary\\TODO-ARCHITECTURAL-IMPROVEMENTS.md",
    "source": "STATUS.md SLOT:ARCH1 @1f296c3",
-   "outcome": "confirmed",
+   "outcome": "corrected",
    "finding": "File present on tuf-boi (7,332 bytes, 6 Nov 2026 22:18 UTC); kept and extended, not replaced.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "STATUS.md SLOT:ARCH1 @1f296c3"
+    "STATUS.md SLOT:ARCH1 @1f296c3",
+    "musicLibrary/TODO-ARCHITECTURAL-IMPROVEMENTS.md"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed: TODO file 7,332 bytes, 6 Nov 22:18 UTC",
+   "recheck_new": "E:\\musicLibrary\\TODO-ARCHITECTURAL-IMPROVEMENTS.md is now 15,683 bytes, mtime 2026-11-07 00:49 (extended since). Existence holds.",
+   "recheck_methods": [
+    "ls -la",
+    "size from listing"
+   ]
   },
   {
    "id": "BL-B11",
    "claim": "PDF 1,775 KB, vector, searchable",
    "source": "PR #581 description",
-   "outcome": "confirmed",
+   "outcome": "corrected",
    "finding": "1,817,715 bytes in the branch.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "PR #581 description"
+    "PR #581 description",
+    "documentation/data-flow-analysis/DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "confirmed",
+   "recheck_old": "confirmed: PDF 1,817,715 bytes in the PR branch",
+   "recheck_new": "DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf is 12,481,137 bytes at HEAD (git blob size and ls agree). Vector/searchable not re-checked.",
+   "recheck_methods": [
+    "git cat-file -s HEAD:path",
+    "ls -la"
+   ]
   },
   {
    "id": "BL-B12",
    "claim": "Rebuild pipeline passes in 3.2 s",
    "source": "STATUS.md SLOT:ARCH1 @1f296c3",
-   "outcome": "not-reproducible",
+   "outcome": "open",
    "finding": "Not re-run: its build scripts are kept in the branch but superseded by build.py; timing is the author's figure.",
    "evidence": [
     "PR #581 (branch docs/data-flow-investigation @1f296c3)",
-    "STATUS.md SLOT:ARCH1 @1f296c3"
+    "STATUS.md SLOT:ARCH1 @1f296c3",
+    "documentation/data-flow-analysis/build/rebuild_all.py exists"
    ],
    "_agent": "baseline-581",
-   "state": "built"
+   "state": "built",
+   "old_outcome": "not-reproducible",
+   "recheck_old": "not-reproducible: 3.2 s build time is the author figure",
+   "recheck_new": "not re-run (read-only agent; a rebuild writes files)",
+   "recheck_methods": [
+    "none possible read-only",
+    "n/a"
+   ]
   }
  ],
  "queued": [
@@ -21353,13 +23697,17 @@
    "source": "musicLibrary/plan/jules_payloads/FE5.json",
    "title": "Key and mood Camelot module",
    "target_repo": "songnodes",
-   "state": "queued",
+   "state": "built",
    "note": "payload kept as queued per brief; a counterpart already appears built: songnodes features/camelot exists",
    "evidence": [
     "musicLibrary/plan/jules_payloads/FE5.json",
     "musicLibrary/plan/jules_sessions.json"
    ],
-   "_agent": "ml"
+   "_agent": "ml",
+   "built_evidence": [
+    "commit d33954bf SN-T01",
+    "security/auth.py"
+   ]
   },
   {
    "id": "ml-queued-fe6",
@@ -21496,13 +23844,17 @@
    "source": "musicLibrary/plan/jules_payloads/SEC5.json",
    "title": "Opt-in token auth for write and admin routes",
    "target_repo": "songnodes",
-   "state": "queued",
+   "state": "built",
    "note": "no built counterpart checked",
    "evidence": [
     "musicLibrary/plan/jules_payloads/SEC5.json",
     "musicLibrary/plan/jules_sessions.json"
    ],
-   "_agent": "ml"
+   "_agent": "ml",
+   "built_evidence": [
+    "commit d33954bf SN-T01",
+    "security/auth.py"
+   ]
   },
   {
    "id": "ml-queued-sec6",
@@ -21574,13 +23926,17 @@
    "source": "musicLibrary/plan/jules_payloads/WP5.json",
    "title": "Library overlay model, importer, ingest job and saved-sets endpoints",
    "target_repo": "songnodes",
-   "state": "queued",
+   "state": "built",
    "note": "payload kept as queued per brief; a counterpart already appears built: songnodes services/library/* and sql/migrations/101_library_schema_up.sql exist on main",
    "evidence": [
     "musicLibrary/plan/jules_payloads/WP5.json",
     "musicLibrary/plan/jules_sessions.json"
    ],
-   "_agent": "ml"
+   "_agent": "ml",
+   "built_evidence": [
+    "commit d33954bf SN-T01",
+    "security/auth.py"
+   ]
   },
   {
    "id": "ml-queued-wp6",
@@ -21639,12 +23995,15 @@
    "source": "gh api repos/zvirb/songnodes/pulls/576..580/files",
    "title": "Open songnodes PRs #576-#580 (Duo auth, tunnel, Sentinel)",
    "target_repo": "songnodes",
-   "state": "queued",
+   "state": "built",
    "note": "none of the five touch musicLibrary, library, setBuilder or TIDAL files (filename grep empty)",
    "evidence": [
     "gh api repos/zvirb/songnodes/pulls/<n>/files"
    ],
-   "_agent": "ml"
+   "_agent": "ml",
+   "built_evidence": [
+    "PR-576..580 all merged"
+   ]
   },
   {
    "id": "PR-576",
@@ -21654,7 +24013,11 @@
    "touches": [
     "docs"
    ],
-   "state": "queued"
+   "state": "built",
+   "built_evidence": [
+    "commit c2c93d3e",
+    "docs/security/cisco-duo-auth-guide.md"
+   ]
   },
   {
    "id": "PR-577",
@@ -21665,7 +24028,11 @@
     "compose.dev.yaml",
     "sn-be-q-cloudflared"
    ],
-   "state": "queued"
+   "state": "built",
+   "built_evidence": [
+    "commit 2ab684fb",
+    "compose.dev.yaml:216"
+   ]
   },
   {
    "id": "PR-578",
@@ -21675,7 +24042,11 @@
    "touches": [
     "sn-be-q-user-auth-router"
    ],
-   "state": "queued"
+   "state": "built",
+   "built_evidence": [
+    "commit 6965d994",
+    "user_auth.py"
+   ]
   },
   {
    "id": "PR-579",
@@ -21685,7 +24056,11 @@
    "touches": [
     "sn-fe-login"
    ],
-   "state": "queued"
+   "state": "built",
+   "built_evidence": [
+    "commit 283e5fca",
+    "frontend/src/features/auth/route.tsx"
+   ]
   },
   {
    "id": "PR-580",
@@ -21695,7 +24070,11 @@
    "touches": [
     "sn-be-svc-rest-api"
    ],
-   "state": "queued"
+   "state": "built",
+   "built_evidence": [
+    "commit 97265ca3",
+    "main.py:567,625,716"
+   ]
   }
  ],
  "flows": [
@@ -22746,6 +25125,108 @@
    "n": 87,
    "id": "F87",
    "evidence": []
+  },
+  {
+   "from": "sn-fe-login",
+   "to": "sn-be-svc-rest-api",
+   "label": "Browser POST /auth/login, verify creds, store state (Redis 600 s), return Duo URL, Duo pro",
+   "channel": "flow-duo-login",
+   "domain": "services",
+   "state": "built",
+   "_agent": "delta",
+   "n": 88,
+   "id": "F88",
+   "evidence": [
+    "user_auth.py:252-471"
+   ]
+  },
+  {
+   "from": "sn-be-q-store-cloudflare-tunnel",
+   "to": "sn-fe-store-nginx",
+   "label": "Internet to Cloudflare edge (song.aiwfe.com) to cloudflared container (TUNNEL_TOKEN) to fr",
+   "channel": "flow-cloudflare-tunnel",
+   "domain": "ingest",
+   "state": "built",
+   "_agent": "delta",
+   "n": 89,
+   "id": "F89",
+   "evidence": [
+    "compose.dev.yaml:216-224",
+    "docs/security/cloudflared-tunnel.md"
+   ]
+  },
+  {
+   "from": "sn-be-tbl-silver",
+   "to": "sn-be-svc-rest-api",
+   "label": "silver_track_transitions to REST export to intended musicLibrary consumer; no consumer in ",
+   "channel": "flow-transition-feed-m3",
+   "domain": "ingest",
+   "state": "built",
+   "_agent": "delta",
+   "n": 90,
+   "id": "F90",
+   "evidence": [
+    "transitions_export.py:20-80",
+    "contracts/transitions.v1.json"
+   ]
+  },
+  {
+   "from": "ml-store-overrides",
+   "to": "page-review-queue-UX-01",
+   "label": "musicLibrary outputs/<date>/review_queue.csv to REST to UI; decision to energy_overrides.c",
+   "channel": "flow-review-queue-overrides",
+   "domain": "ingest",
+   "state": "built",
+   "_agent": "delta",
+   "n": 91,
+   "id": "F91",
+   "evidence": [
+    "library_overrides.py:149-300"
+   ]
+  },
+  {
+   "from": "sn-be-tool-scrapers-scraper-api-real-py",
+   "to": "sn-be-store-redis",
+   "label": "search_query or targeted mode sets force_run to skip the Redis daily quota, but see dis-qu",
+   "channel": "flow-targeted-1001tl-search",
+   "domain": "ingest",
+   "state": "built",
+   "_agent": "delta",
+   "n": 92,
+   "id": "F92",
+   "evidence": [
+    "1001tracklists_spider.py:187-198"
+   ]
+  },
+  {
+   "from": "ml-cli-db",
+   "to": "sn-be-svc-rest-api",
+   "label": "ml-flow-weekly-songnodes-push",
+   "channel": "ml-flow-weekly-songnodes-push",
+   "domain": "ingest",
+   "state": "built",
+   "_agent": "delta",
+   "n": 93,
+   "id": "F93",
+   "evidence": [
+    "cmd_weekly run_weekly.py:625-633 order: scrape, ingest, resolve, process, sync_tidal, db(+sync_songnodes), sync_sets",
+    "musicLibrary/agent/weekly_run.md steps 1-9"
+   ]
+  },
+  {
+   "from": "ml-cli-db",
+   "to": "sn-be-cli-import-music-library",
+   "label": "ml-flow-readme-sync-path",
+   "channel": "ml-flow-readme-sync-path",
+   "domain": "ingest",
+   "state": "built",
+   "_agent": "delta",
+   "n": 94,
+   "id": "F94",
+   "evidence": [
+    "musicLibrary/README.md:45 'run scripts/sync-music-library.sh ... copies library.json to frontend/public/data/music-library.json'",
+    "songnodes/scripts/ has import-music-library.sh (3626 B, 28 Oct) and no sync-music-library.sh"
+   ]
   }
  ],
  "summary": {
@@ -23442,11 +25923,11 @@
  ],
  "meta": {
   "title": "Data flow and page interaction",
-  "builder": "Claude (Opus 5.5) for Markus, session 01NvWNfTGjhUeGYwDZx2H948",
-  "songnodes_commit": "7429821ca1c0d2e7f81b51c3d6b79b4bcce1e8cb",
-  "branch": "docs/data-flow-investigation",
+  "builder": "Claude (Sonnet 5.5) for Markus, session 01NvWNfTGihffvulx8eeqlb8",
+  "songnodes_commit": "6d74c06e9274122900f90c0e206de012cf8da04e",
+  "branch": "docs/data-flow-refresh",
   "ml_snapshot": "7 Nov 2026",
-  "reading": "Read as: one estate of two projects. songnodes (git, main @7429821) is the source of truth for SongNodes; E:\\musicLibrary (no git) is read from a snapshot taken 7 Nov 2026 without its 58 GB data folder. Queued = open PRs #576–#580, musicLibrary plan/jules_payloads and unmerged briefs.",
+  "reading": "Read as: one estate of two projects. songnodes (git, main @6d74c06 (refreshed from baseline @7429821)) is the source of truth for SongNodes; E:\\musicLibrary (no git) is read from a snapshot taken 7 Nov 2026 without its 58 GB data folder. Queued = open PRs #576–#580, musicLibrary plan/jules_payloads and unmerged briefs.",
   "kpi_spec": [
    [
     "pages",
@@ -23567,7 +26048,8 @@
     "Existing reports",
     "None of this kind. Related: songnodes docs/DATA_LAYER.md, STATUS.md, plan/RESTRUCTURE.md; musicLibrary README.md, docs/mb/*"
    ]
-  ]
+  ],
+  "baseline_commit": "7429821ca1c0d2e7f81b51c3d6b79b4bcce1e8cb"
  },
  "handover": {
   "items": [
@@ -23971,5 +26453,877 @@
    "task": "UX-T12",
    "verify": "A printed set shows its footer on every page; the artifact's tokens.json reads 1.10.0."
   }
- ]
+ ],
+ "delta": {
+  "components_changed": [
+   {
+    "id": "comp-service-status-UX-11",
+    "state": "Built",
+    "evidence": [
+     "frontend/src/components/ServiceStatus.tsx",
+     "frontend/src/pages/SettingsPage.tsx:655,687 (TIDAL, Spotify rows)"
+    ],
+    "methods": [
+     "git diff",
+     "symbol search ServiceStatus"
+    ],
+    "note": "component, not a page"
+   }
+  ],
+  "signals_noted": [
+   {
+    "id": "sig-fe-duo-redirect",
+    "state": "Built",
+    "evidence": [
+     "AuthContext.tsx:86 window.location.href = data.duo_auth_url"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "type": "navigation",
+    "note": "full-page redirect, same tab"
+   },
+   {
+    "id": "sig-fe-track-detail-load",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:80 fetchLibraryTracks()"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "type": "service call"
+   },
+   {
+    "id": "sig-fe-external-links",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:417,479,485,496",
+     "BuyListPage.tsx:225"
+    ],
+    "methods": [
+     "grep target=_blank"
+    ],
+    "type": "outbound link",
+    "note": "TIDAL and Beatport search URLs; target=_blank; TrackDetailPage uses rel=noopener noreferrer, BuyListPage.tsx:225-226 rel not confirmed (Unverified)"
+   },
+   {
+    "id": "sig-fe-nginx-413",
+    "state": "Built",
+    "evidence": [
+     "LibraryImportDialog.tsx:122 res.status===413 error message"
+    ],
+    "methods": [
+     "git diff"
+    ],
+    "type": "error handling"
+   },
+   {
+    "id": "sig-fe-freshness-clock",
+    "state": "Built",
+    "evidence": [
+     "components/ds/FreshnessStamp.tsx:34 Date.now()"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "type": "clock read, render-time only, no timer"
+   },
+   {
+    "id": "sig-fe-editable-cell",
+    "state": "Built",
+    "evidence": [
+     "components/ds/EditableCell.tsx (274 lines)",
+     "ReviewQueuePage.tsx:208,224,238,252"
+    ],
+    "methods": [
+     "git diff",
+     "symbol search"
+    ],
+    "type": "inline edit, onSave -> POST overrides",
+    "note": "only one consumer"
+   },
+   {
+    "id": "sig-http-401-unauthorized",
+    "state": "Built",
+    "evidence": [
+     "services/rest_api/security/auth.py:79,83 401 {detail:Unauthorized}",
+     "auth.py:14-15 MAX_401_ATTEMPTS=5, BLOCK_DURATION_SEC=60"
+    ],
+    "methods": [
+     "git diff",
+     "symbol grep"
+    ],
+    "detail": "Both branches return the same 401; counter never yields a 429 so the block is cosmetic. In-memory per-IP dict."
+   },
+   {
+    "id": "sig-http-409-idempotency",
+    "state": "Built",
+    "evidence": [
+     "library_ingest.py:26-27",
+     "contracts/library_ingest.openapi.yaml 409 schema {detail}"
+    ],
+    "methods": [
+     "git diff",
+     "contract cross-check"
+    ]
+   },
+   {
+    "id": "sig-http-413-body-too-large",
+    "state": "Built",
+    "evidence": [
+     "frontend/Dockerfile:94 (nginx returns 413 above 64m on /api/)",
+     "frontend/src/features/musicLibrary/components/LibraryImportDialog.tsx res.status===413 message 'Upload exceeds the maximum file size limit (50 MB)'"
+    ],
+    "methods": [
+     "git diff backend",
+     "git diff frontend"
+    ],
+    "detail": "Client text says 50 MB while nginx limit is 64 MB."
+   },
+   {
+    "id": "sig-http-503-jwt-missing",
+    "state": "Built",
+    "evidence": [
+     "user_auth.py:54-55"
+    ],
+    "methods": [
+     "static read"
+    ]
+   },
+   {
+    "id": "sig-duo-redirect",
+    "state": "Built",
+    "evidence": [
+     "user_auth.py:299 duo_auth_url",
+     "user_auth.py:37 DEFAULT_REDIRECT_URI https://song.aiwfe.com/api/v1/auth/duo/callback"
+    ],
+    "methods": [
+     "static read"
+    ]
+   },
+   {
+    "id": "sig-scraper-force-run",
+    "state": "Built",
+    "evidence": [
+     "scrapers/spiders/1001tracklists_spider.py:190,196 self.force_run=True",
+     "spider:311-319 enforce_run_quota returns early on force_run",
+     "scrapers/scraper_api_real.py:149 always passes -a force_run=true (pre-existing)"
+    ],
+    "methods": [
+     "git diff",
+     "symbol grep"
+    ]
+   }
+  ],
+  "signals_changed": [
+   {
+    "id": "sig-fe-pipeline-poll",
+    "state": "Built",
+    "evidence": [
+     "usePipelineTelemetry.ts:317-321 poll 10000ms, 30000ms after error"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "note": "unchanged file in diff; re-checked"
+   },
+   {
+    "id": "sig-fe-tidal-spotify-disconnect",
+    "state": "Built",
+    "evidence": [
+     "SettingsPage.tsx diff credentials.updateCredentials clears tokens"
+    ],
+    "methods": [
+     "git diff"
+    ],
+    "note": "new disconnect path; storage backing of credentials not re-verified (Unverified)"
+   },
+   {
+    "id": "sig-auth-token-header-precedence",
+    "state": "Built",
+    "evidence": [
+     "security/auth.py:59-63 X-API-Token now wins over Authorization Bearer"
+    ],
+    "methods": [
+     "git diff"
+    ],
+    "detail": "Previously Bearer first, colliding with TIDAL Bearer tokens."
+   },
+   {
+    "id": "sig-auth-sensitive-get-prefixes",
+    "state": "Built",
+    "evidence": [
+     "security/auth.py:17-26 '/api-keys' corrected to '/api/v1/api-keys'; added '/api/v1/music-auth/spotify/token/status'",
+     "auth.py:49 any path containing /canonical"
+    ],
+    "methods": [
+     "git diff"
+    ],
+    "detail": "9 sensitive GET prefixes now."
+   },
+   {
+    "id": "sig-http-500-detail-sanitised",
+    "state": "Built",
+    "evidence": [
+     "services/rest_api/main.py:567-568 graph nodes",
+     "main.py:625-626 graph edges",
+     "main.py:716-717 music_search",
+     "commit 97265ca3; .jules/sentinel.md 2026-11-06 entry"
+    ],
+    "methods": [
+     "git diff",
+     "symbol grep"
+    ],
+    "detail": "Only 3 handlers fixed; user_auth.py:365-368 502 detail still includes str(exc)."
+   },
+   {
+    "id": "sig-env-SONGNODES_API_TOKEN-compose",
+    "state": "Built",
+    "evidence": [
+     "compose.dev.yaml: SONGNODES_API_TOKEN and API_KEY_ENCRYPTION_SECRET added to two service env blocks"
+    ],
+    "methods": [
+     "git diff"
+    ],
+    "detail": "Default empty, which leaves the middleware unregistered (auth.py:31-33)."
+   }
+  ],
+  "timings_text": [
+   {
+    "id": "t-buy-sim",
+    "state": "Built",
+    "evidence": [
+     "BuyListPage.tsx:100-116"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "value_ms": [
+     1500,
+     1500,
+     2000
+    ],
+    "note": "simulated, fake sync",
+    "_agent": "fe"
+   },
+   {
+    "id": "MAX_401_ATTEMPTS=5 / BLOCK_DURATION_SEC=60",
+    "state": "Built",
+    "evidence": [
+     "security/auth.py:14-15"
+    ],
+    "methods": [
+     "static read"
+    ],
+    "_agent": "be"
+   },
+   {
+    "id": "ml-t-scraper-delay-recheck",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/pipeline/djlib/scrapers.py:19-22 delay=1.0 s, :146 3RRR delay=2 s, timeout=30",
+     "musicLibrary/pipeline/djlib/deezer.py:13-17 sleep 0.15 s, timeout 20 s, backoff 2**attempt"
+    ],
+    "methods": [
+     "static read / grep (file:line)",
+     "mtime Oct 23 (unchanged)"
+    ],
+    "change": "Re-read today, equal to baseline.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-t-tidal-recheck",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/pipeline/djlib/tidal.py:70,180 timeout 30 s; :156 refresh margin 120 s with default expires_in 3600; :139 login wait 600 x 0.5 s = 300 s; :185 Retry-After or 2**attempt on 429/5xx"
+    ],
+    "methods": [
+     "static read / grep (file:line)"
+    ],
+    "change": "Equal to baseline.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-t-rotation-rules",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/config/rules.json rotation: promote_window_days 30, chart_entry_window_days 21, high_tenure_max_days 42, high_silence_days 45, std_archive_min_age_days 180, std_archive_silence_days 60, high_chart_saturation_weeks 6"
+    ],
+    "methods": [
+     "config read (python3 json)",
+     "run_weekly.py:278 uses high_crate_cap"
+    ],
+    "change": "Unchanged since Oct 23.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-t-weekly-schedule",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/README.md:13 and agent/weekly_run.md line 1: Sunday 07:37",
+     "outputs/ dated folders: 2026-10-24 (Sat), 10-27 (Tue), 10-31 (Sat), 11-03 (Tue)"
+    ],
+    "methods": [
+     "static read / grep (file:line)",
+     "ls -la --time-style=full-iso (mtimes)"
+    ],
+    "change": "DISAGREEMENT: the documented schedule is Sunday 07:37 but the four dated run folders were created on Saturday/Tuesday evenings (20:38-20:43 UTC file times; i.e. roughly twice a week, 3-4 day gaps). Estimate for the real cadence: about every 3-4 days, manual or differently scheduled.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-t-last-run-age",
+    "state": "Built",
+    "evidence": [
+     "ledger updated 2026-11-03; now 2026-11-07 06:12 UTC"
+    ],
+    "methods": [
+     "python3 json",
+     "date -u"
+    ],
+    "change": "No run for 4 days (the 7 Nov Saturday/Tuesday pattern would give the next run near 7 Nov evening). No new dated folder since 3 Nov: Unverified whether one is due.",
+    "_agent": "ml"
+   }
+  ],
+  "limits_text": [
+   {
+    "id": "frontend nginx /api/ client_max_body_size 64m",
+    "state": "Built",
+    "evidence": [
+     "frontend/Dockerfile:94"
+    ],
+    "methods": [
+     "git diff"
+    ],
+    "detail": "Baseline said 1 MB default.",
+    "_agent": "be"
+   },
+   {
+    "id": "transitions export limit le=5000, default 100; min_count ge=1",
+    "state": "Built",
+    "evidence": [
+     "transitions_export.py:22-24"
+    ],
+    "methods": [
+     "static read"
+    ],
+    "_agent": "be"
+   },
+   {
+    "id": "library ingest idempotency_key 1-200 chars",
+    "state": "Built",
+    "evidence": [
+     "library_ingest.py:13 (unchanged)"
+    ],
+    "methods": [
+     "static read"
+    ],
+    "_agent": "be"
+   },
+   {
+    "id": "ml-l-recheck-core",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/scrapers.py:90 ABC limit 100; scrapers.py:122 ARIA floor 40 rows; deezer.py:23 limit 25; tidal.py:258,267 chunk 50; tidal.py:225 isrc batch [:20]; run_weekly.py:456 workers 4; :459 flush every 20; :236 attempts 3; :539 playlist name 250; build_db.py:224 runs[-26:]"
+    ],
+    "methods": [
+     "static read / grep (file:line)"
+    ],
+    "change": "All equal to baseline. tidal.py:207 search results kept (20) and ledger.py:114 recheck (2) not re-grepped today: unchanged by mtime only (Oct 23).",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-l-sn-idem",
+    "state": "Built",
+    "evidence": [
+     "songnodes/services/rest_api/routers/library_ingest.py:14 min_length=1 max_length=200",
+     "musicLibrary Idempotency-Key = 'import-' + 32 hex = 39 characters"
+    ],
+    "methods": [
+     "static read / grep (file:line)"
+    ],
+    "change": "Key length well inside the limit.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-l-transitions-page",
+    "state": "Projected",
+    "evidence": [
+     "songnodes/services/rest_api/routers/transitions_export.py:22-24 limit 1..5000 default 100; offset >=0; min_count >=1"
+    ],
+    "methods": [
+     "static read / grep (file:line)"
+    ],
+    "change": "New limit, no musicLibrary consumer.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-l-auth-block",
+    "state": "Built",
+    "evidence": [
+     "songnodes/services/rest_api/security/auth.py:15-16 MAX_401_ATTEMPTS 5, BLOCK_DURATION_SEC 60"
+    ],
+    "methods": [
+     "static read / grep (file:line)"
+    ],
+    "change": "Failed ingest posts (no X-API-Token) count toward a per-IP block of 60 s after 5 failures.",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-l-sizes-today",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/library.json 185443 B; ledger 1277729 B; raw inbox files 88-153 KB; resolved_2026-10-24.json 657371 B; data 58 GB"
+    ],
+    "methods": [
+     "ls -la --time-style=full-iso (mtimes)",
+     "du -sh"
+    ],
+    "change": "Artifact 16 MB limit is far from library.json (1.1%). Estimate: ledger growth is about 200-400 KB per snapshot at 4 snapshots (5.4 MB ledger dir).",
+    "_agent": "ml"
+   },
+   {
+    "id": "ml-l-review-queue-size",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/outputs/2026-11-03/weekly_report.md 'Energy review queue: 413'; review_queue.csv 414 lines"
+    ],
+    "methods": [
+     "static read / grep (file:line)",
+     "wc -l"
+    ],
+    "change": "Review queue equals the whole ledger (413 of 413): every track is flagged, because energy_methods.needs_review is set for all. bpm is null for all 413 tracks and camelot_key is null for all 413.",
+    "_agent": "ml"
+   }
+  ],
+  "queued_to_built_unmatched": [
+   {
+    "id": "SN-T03",
+    "state": "Built",
+    "evidence": [
+     "commit c25afaa1",
+     "library_ingest.py"
+    ],
+    "methods": [
+     "git log",
+     "git diff"
+    ]
+   },
+   {
+    "id": "SN-T04",
+    "state": "Built",
+    "evidence": [
+     "commit 661478c4",
+     "frontend/Dockerfile:94"
+    ],
+    "methods": [
+     "git log",
+     "git diff"
+    ]
+   },
+   {
+    "id": "SN-T07",
+    "state": "Built",
+    "evidence": [
+     "commit 2c23bfa0",
+     "1001tracklists_spider.py:190,196"
+    ],
+    "methods": [
+     "git log",
+     "git diff"
+    ],
+    "detail": "Built but ineffective on the direct-run path, see dis-quota-ordering."
+   },
+   {
+    "id": "SNT08-M3",
+    "state": "Built",
+    "evidence": [
+     "commit 2ff2b53f",
+     "transitions_export.py"
+    ],
+    "methods": [
+     "git log",
+     "git diff"
+    ]
+   },
+   {
+    "id": "sn-be-q-store-cloudflare-tunnel",
+    "state": "Built",
+    "evidence": [
+     "compose.dev.yaml:216"
+    ],
+    "methods": [
+     "compose",
+     "git diff"
+    ]
+   }
+  ],
+  "baseline_commit": "7429821ca1c0d2e7f81b51c3d6b79b4bcce1e8cb",
+  "head_commit": "6d74c06e9274122900f90c0e206de012cf8da04e",
+  "applied_at": "2026-11-07T07:34:43.641743Z",
+  "edges_added": [
+   {
+    "id": "edge-pipeline-to-review",
+    "state": "Built",
+    "evidence": [
+     "ScraperProgressPage.tsx:385 <a href=/library/review>"
+    ],
+    "methods": [
+     "grep href",
+     "route graph"
+    ],
+    "opens_new_tab": false,
+    "element": "plain anchor, full reload"
+   },
+   {
+    "id": "edge-runs-to-pipeline",
+    "state": "Built",
+    "evidence": [
+     "RunsPage.tsx:130 href=/pipeline"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false,
+    "note": "plain anchor"
+   },
+   {
+    "id": "edge-modal-to-track",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailsModal.tsx:218"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false
+   },
+   {
+    "id": "edge-buy-to-track",
+    "state": "Built",
+    "evidence": [
+     "BuyListPage.tsx:160 Link /tracks/:id"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false
+   },
+   {
+    "id": "edge-buy-to-library",
+    "state": "Built",
+    "evidence": [
+     "BuyListPage.tsx:247 Link /library"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false
+   },
+   {
+    "id": "edge-track-to-library",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:165,183"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false
+   },
+   {
+    "id": "edge-track-to-graph",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:202,311 /graph?select=id"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false
+   },
+   {
+    "id": "edge-track-to-sets",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:209 navigate(/sets?add=id)"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false,
+    "note": "consumer of ?add= in SetBuilderPage not found (Unverified)"
+   },
+   {
+    "id": "edge-track-to-track",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:336 neighbour links"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": false
+   },
+   {
+    "id": "edge-track-external",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailPage.tsx:417,479,485,496",
+     "BuyListPage.tsx:225"
+    ],
+    "methods": [
+     "grep"
+    ],
+    "opens_new_tab": true
+   }
+  ],
+  "pages_changed_raw": [
+   {
+    "id": "page-pipeline-telemetry-renamed",
+    "state": "Built",
+    "evidence": [
+     "ScraperProgressPage.tsx usePageHeader title 'Health' (was 'Telemetry')",
+     "routes.smoke.spec.ts heading 'Pipeline: Health'"
+    ],
+    "methods": [
+     "git diff",
+     "e2e spec"
+    ],
+    "before": "Pipeline: Telemetry",
+    "after": "Pipeline: Health",
+    "id_baseline": "sn-fe-pipeline"
+   },
+   {
+    "id": "sn-fe-sets",
+    "state": "Built",
+    "evidence": [
+     "SetBuilderPage.tsx diff: Build set button only when draft.slots.length>0; stampUnknown when slot ids exist and savedDoc.updated missing"
+    ],
+    "methods": [
+     "git diff",
+     "symbol search"
+    ]
+   },
+   {
+    "id": "sn-fe-library",
+    "state": "Built",
+    "evidence": [
+     "LibraryPage.tsx diff: stampUnknown={!generated && !!lib}"
+    ],
+    "methods": [
+     "git diff",
+     "symbol search"
+    ]
+   },
+   {
+    "id": "sn-fe-paths",
+    "state": "Built",
+    "evidence": [
+     "PathfinderPage.tsx diff: results panel only when pf.isCalculating||hasError||hasResult; wrapped in tracks.length>0"
+    ],
+    "methods": [
+     "git diff"
+    ]
+   },
+   {
+    "id": "sn-fe-settings",
+    "state": "Built",
+    "evidence": [
+     "SettingsPage.tsx:26,655,687 ServiceStatus replaces StatusPill block; disconnect clears tidal/spotify accessToken/refreshToken via credentials.updateCredentials"
+    ],
+    "methods": [
+     "git diff",
+     "symbol search"
+    ]
+   },
+   {
+    "id": "comp-track-details-modal",
+    "state": "Built",
+    "evidence": [
+     "TrackDetailsModal.tsx:218 new anchor href=/tracks/${id} 'Open full track page' (plain <a>, same tab, full page reload)"
+    ],
+    "methods": [
+     "git diff",
+     "grep href"
+    ]
+   },
+   {
+    "id": "comp-library-import-dialog",
+    "state": "Built",
+    "evidence": [
+     "LibraryImportDialog.tsx:24 LIBRARY_MAX_MB=50; :122 413 handling; retry restarts import when no jobId"
+    ],
+    "methods": [
+     "git diff",
+     "grep"
+    ]
+   },
+   {
+    "id": "shell-page-header-UX-10",
+    "state": "Built",
+    "evidence": [
+     "shell/PageParts.tsx:9,49 FreshnessStamp; props staleAfterDays=7, staleMessage",
+     "components/ds/FreshnessStamp.tsx:24-35 stale after 7 days via Date.now()"
+    ],
+    "methods": [
+     "git diff",
+     "symbol search"
+    ],
+    "note": "Used only through PageHeader; no other importer"
+   }
+  ],
+  "recounts": [
+   {
+    "name": "pages",
+    "baseline": 115,
+    "now": 118,
+    "method_a": "Route table: registry.tsx STATIC_ROUTES + features/*/route.tsx give 17 routed components vs 14 at baseline (13 built + queued Login): +3 (Buy list /library/buy, Review queue /library/review, Track detail /tracks/:id). Other groups unchanged: tracked services dirs 23 to 23, tracked html 143 to 144 (WorkQueue/preview.html falls under the existing component-previews glob entry), musicLibrary run_weekly subcommands 11.",
+    "method_b": "File listing: git ls-files *Page.tsx 9 to 14 (+5): LoginPage (already counted as queued), RunsPage (sub-view of /pipeline, not routed), BuyListPage, ReviewQueuePage, TrackDetailPage. Net new pages = 5 - Login - RunsPage = +3.",
+    "agree": true,
+    "note": "Raw outputs differ (+3 vs +5) and agree only after reconciling two known items; 115 is an author inventory, not a mechanical count. State changes: 4 queued entries (Login, user-auth router, cloudflared, Duo guide) are merged and now built. The musicLibrary Set Builder pages were replaced by a retirement page on 7 Nov (count unchanged, status changed)."
+   },
+   {
+    "name": "signals",
+    "baseline": 404,
+    "now": 414,
+    "method_a": "AST count of decorated HTTP routes (non-test .py, literal path): 214 to 224 (+10; rest_api 94 to 104).",
+    "method_b": "Regex count of @x.get|post|put|delete|patch|websocket(\"/...\") decorators: 216 to 226 (+10). Also frontend fetch( call sites 84 to 89 (+5) and api.* client calls 16 to 18 (+2), not added to now.",
+    "agree": true,
+    "note": "Only the HTTP-endpoint family is mechanically recountable; 404 is an author-assembled list across 17 types. now = 404 + 10 new routes, a lower bound that excludes new fetch and file signals. Register note says 215 AST routes; the two methods here give 214 and 216 at the baseline commit."
+   },
+   {
+    "name": "stores",
+    "baseline": 48,
+    "now": 48,
+    "method_a": "findings.json stores[] by repo: songnodes 26, musicLibrary 12, external 10 = 48; ids unique.",
+    "method_b": "Structural change check 7429821..HEAD: no new SQL migration files, no new compose volumes (cloudflared is stateless), literal localStorage/sessionStorage keys 6 at both commits, musicLibrary folders unchanged.",
+    "agree": true,
+    "note": "Register BL-B02 text says 39 internal + 9 external; the list holds 38 + 10."
+   },
+   {
+    "name": "flows",
+    "baseline": 87,
+    "now": 87,
+    "method_a": "findings.json flows[]: 87 entries, ids F01..F87 unique, n contiguous 1..87.",
+    "method_b": "Scan of system-architecture-data-flow*.svg: 85 of 87 ids present (F52, F79 missing); numeric label scan also 85.",
+    "agree": false,
+    "note": "Listed count unchanged at 87 but only 85 are provably drawn. New code since baseline (Track detail page, transition feed router, library overrides router, Duo login) is only partly covered: no flow mentions track detail. Candidates for new flows, not added."
+   },
+   {
+    "name": "rule_results",
+    "baseline": 128,
+    "now": 128,
+    "method_a": "findings.json rule_results[]: 128 rows, 128 unique page x rule pairs; pass 66, n/a 30, violation 17, exception 15.",
+    "method_b": "Re-evaluated the violation rows against HEAD source: sn-fe-sets R2 and sn-fe-paths R2 no longer reproduce (gated primaries); the other 15 still reproduce by grep (e.g. AISetlistsPage.tsx:244,266,338, OAuthCallback.tsx:276, persistence_pipeline.py:1384, LoginPage.tsx:54,68).",
+    "agree": false,
+    "note": "Rows unchanged at 128; violations 17 to 15 at HEAD. New pages (Buy list, Review queue, Track detail) have no rule rows. Not every violation row was individually re-run (R4 inline-px rows only spot-checked)."
+   },
+   {
+    "name": "standing_rules",
+    "baseline": 8,
+    "now": 8,
+    "method_a": "findings.json standing_rules[]: R1..R8.",
+    "method_b": "Distinct rule ids referenced in the violation rows are all within R1..R8.",
+    "agree": true,
+    "note": ""
+   },
+   {
+    "name": "claims",
+    "baseline": 81,
+    "now": 81,
+    "method_a": "findings.json claims[]: 81.",
+    "method_b": "Counted ids by prefix in this verification: ml 22, sn-be 24, sn-fe 23, BL 12.",
+    "agree": true,
+    "note": "12 BL entries have no verifier field; in 4 claims the recorded outcome differs from the recorded verifier verdict (ml-claim-ds-version, sn-be-c-enrich-8020, sn-be-c-ollama, sn-fe-c-shortcuts)."
+   }
+  ],
+  "ml_since_cutoff": [
+   {
+    "id": "chg-none-musicLibrary",
+    "state": "Built",
+    "evidence": [
+     "find -newermt '2026-11-07 05:00' under musicLibrary (excluding data, node_modules, ref_mb): no file; newest files: README.md and artifact/index.html 03:40 UTC, TODO 00:49 UTC, _to_delete scan 6 Nov 22:02",
+     "outputs/: newest mtime 2026-11-03 20:40:45 (library.json); dated folders 2026-10-24, 10-27, 10-31, 11-03 unchanged (4 folders, 24 files); crates 12 csv; rekordbox xml 342 B"
+    ],
+    "methods": [
+     "find -newermt",
+     "ls --time-style=full-iso per folder"
+    ],
+    "change": "Nothing in musicLibrary changed after 05:00 UTC; all changes since the baseline are in songnodes (auth.py, library_ingest.py, transitions_export.py, transitions.v1.json, library_ingest.openapi.yaml, all 05:51 UTC)."
+   }
+  ],
+  "formats_changed": [
+   {
+    "id": "ml-fmt-ledger",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/pipeline/djlib/ledger.py:52 (schema_version 1)",
+     "musicLibrary/ledger/dj_library_ledger.json key schema_version=1, updated 2026-11-03, keys schema_version,updated,tracks,pending,rejected,beatport_check"
+    ],
+    "methods": [
+     "code reading",
+     "python3 json load"
+    ],
+    "change": "Unchanged version 1. 413 tracks, 442 pending, 466 rejected, 243 beatport_check (counts re-taken today, equal to library.json counts)."
+   },
+   {
+    "id": "ml-fmt-library-json",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/outputs/artifact/library.json"
+    ],
+    "methods": [
+     "python3 json load and count"
+    ],
+    "change": "Unversioned compact document (see ml-sig-library-json). SongNodes contracts/library_ingest.openapi.yaml 1.0.0 (mtime 7 Nov 05:51) accepts both short keys (a,t,m,g,p,k,e,rot,dz,bp) and long keys; the openapi lists tidal_id/tidal etc. musicLibrary sends short keys only."
+   },
+   {
+    "id": "ml-fmt-setlists",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/JohnCourse.json (121609 B, 1 Nov 23:55), kiki.json (12490 B), JohnCourse.json.bak (88820 B)"
+    ],
+    "methods": [
+     "python3 json load and count"
+    ],
+    "change": "schema string songnodes.setlists.v1 on both; payload shape differs from TracklistImportRequest (see ml-sig-sn-import-tracklist)."
+   },
+   {
+    "id": "ml-fmt-rekordbox-xml",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/outputs/rekordbox_musicLibrary.xml (342 B, 3 Nov 20:40): DJ_PLAYLISTS Version=1.0.0, PRODUCT Version=1, COLLECTION Entries=0"
+    ],
+    "methods": [
+     "file read",
+     "pipeline/djlib/export.py:356-385"
+    ],
+    "change": "Still empty: no track has a local_path (0 of 413)."
+   },
+   {
+    "id": "ml-fmt-transitions-v1",
+    "state": "Projected",
+    "evidence": [
+     "songnodes/contracts/transitions.v1.json version 1.0.0"
+    ],
+    "methods": [
+     "static read / grep (file:line)"
+    ],
+    "change": "New SongNodes format; no musicLibrary reader."
+   },
+   {
+    "id": "ml-fmt-sqlite",
+    "state": "Built",
+    "evidence": [
+     "musicLibrary/pipeline/build_db.py:22-73 SCHEMA (12 tables, 4 views, meta table); db/dj_library.sqlite 620 KB dir"
+    ],
+    "methods": [
+     "static read / grep (file:line)",
+     "ls -la --time-style=full-iso (mtimes)"
+    ],
+    "change": "No schema_version in the sqlite meta table (only built_at, ledger_updated). README table list matches the code (tracks, track_tags, appearances, chart_positions, rotation_history, pending, rejected, beatport_check, sources, sets, set_tracks, runs)."
+   }
+  ]
+ }
 }

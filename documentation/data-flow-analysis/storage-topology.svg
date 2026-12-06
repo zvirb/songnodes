@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1824 1003" role="img" aria-labelledby="D3a-t D3a-d" class="sn-diagram"><style>/* SongNodes — generated from tokens.json */
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1748 961" role="img" aria-labelledby="D3a-t D3a-d" class="sn-diagram"><style>/* SongNodes — generated from tokens.json */
 :root, [data-theme="dark"] {
   --bg: #222222;
   --surface-1: #2d2d2d;
@@ -790,352 +790,365 @@
 .sn-chart-frame__axis-title { fill: var(--chart-axis); font-family: var(--font-body); font-size: 0.6875rem; }</style>
 <title id="D3a-t">Storage topology: musicLibrary stores</title>
 <desc id="D3a-d">12 stores with their writers &#x28;arrows in) and readers &#x28;arrows out). Cards with a padlock name their lock, lease or unique-key rule.</desc>
-<rect class="sn-diagram__bg" x="0" y="0" width="1824" height="1003"/>
+<rect class="sn-diagram__bg" x="0" y="0" width="1748" height="961"/>
 <g class="sn-diagram__groups"></g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ext-metabrainz" data-to="ml-store-data" data-edge="ext-metabrainz&gt;ml-store-data" tabindex="0" aria-label="MetaBrainz dumps → data &#x28;writes; flows 6)">
 <title>MetaBrainz dumps → data &#x28;writes; flows 6)</title>
-<path class="sn-diagram__line" d="M303.1 95.5 L362.9 95.5"/>
-<path class="sn-diagram__head" d="M362.9 95.5 L355.9 91.7 L355.9 99.3 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="320.9" y="80.9" width="24.2" height="29.2"/><text class="sn-diagram__t title-s" x="333.0" y="101.3" text-anchor="middle">6</text></g>
+<path class="sn-diagram__line" d="M265.1 95.5 L324.3 95.5"/>
+<path class="sn-diagram__head" d="M324.3 95.5 L317.3 91.7 L317.3 99.3 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="282.6" y="80.9" width="24.2" height="29.2"/><text class="sn-diagram__t title-s" x="294.7" y="101.3" text-anchor="middle">6</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-agent-weekly-run" data-to="ml-store-artifact-files" data-edge="ml-agent-weekly-run&gt;ml-store-artifact-files" tabindex="0" aria-label="Weekly run playbook → Set Builder published files &#x28;writes; flows 27)">
 <title>Weekly run playbook → Set Builder published files &#x28;writes; flows 27)</title>
-<path class="sn-diagram__line" d="M1256.7 337.5 L1311.2 337.5"/>
-<path class="sn-diagram__head" d="M1311.2 337.5 L1304.2 333.6 L1304.2 341.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1266.6" y="322.9" width="34.7" height="29.2"/><text class="sn-diagram__t title-s" x="1283.9" y="343.3" text-anchor="middle">27</text></g>
+<path class="sn-diagram__line" d="M1218.0 283.5 L1272.5 283.5"/>
+<path class="sn-diagram__head" d="M1272.5 283.5 L1265.5 279.6 L1265.5 287.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1227.9" y="268.9" width="34.7" height="29.2"/><text class="sn-diagram__t title-s" x="1245.3" y="289.3" text-anchor="middle">27</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-cli-build-db" data-to="ml-store-outputs" data-edge="ml-cli-build-db&gt;ml-store-outputs" tabindex="0" aria-label="build_db → outputs &#x28;writes; flows 28)">
 <title>build_db → outputs &#x28;writes; flows 28)</title>
-<path class="sn-diagram__line" d="M1116.5 431.0 L1052.7 431.0"/>
-<path class="sn-diagram__head" d="M1052.7 431.0 L1059.7 427.1 L1059.7 434.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1066.6" y="416.4" width="36.0" height="29.2"/><text class="sn-diagram__t title-s" x="1084.6" y="436.8" text-anchor="middle">28</text></g>
+<path class="sn-diagram__line" d="M1171.9 382.9 L1171.9 366.7 L1014.1 366.7"/>
+<path class="sn-diagram__head" d="M1014.1 366.7 L1021.1 362.8 L1021.1 370.6 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1027.7" y="352.1" width="36.0" height="29.2"/><text class="sn-diagram__t title-s" x="1045.7" y="372.5" text-anchor="middle">28</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-cli-build-db" data-to="ml-store-sqlite" data-edge="ml-cli-build-db&gt;ml-store-sqlite" tabindex="0" aria-label="build_db → dj_library.sqlite &#x28;writes; flows 29)">
 <title>build_db → dj_library.sqlite &#x28;writes; flows 29)</title>
-<path class="sn-diagram__line" d="M1256.7 459.5 L1311.2 459.5"/>
-<path class="sn-diagram__head" d="M1311.2 459.5 L1304.2 455.6 L1304.2 463.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1266.0" y="444.9" width="35.9" height="29.2"/><text class="sn-diagram__t title-s" x="1283.9" y="465.3" text-anchor="middle">29</text></g>
+<path class="sn-diagram__line" d="M1218.0 414.5 L1272.5 414.5"/>
+<path class="sn-diagram__head" d="M1272.5 414.5 L1265.5 410.6 L1265.5 418.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1227.3" y="399.9" width="35.9" height="29.2"/><text class="sn-diagram__t title-s" x="1245.3" y="420.3" text-anchor="middle">29</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-cli-process" data-to="ml-store-ledger" data-edge="ml-cli-process&gt;ml-store-ledger" tabindex="0" aria-label="run_weekly process → DJ library ledger &#x28;writes; flows 33)">
 <title>run_weekly process → DJ library ledger &#x28;writes; flows 33)</title>
-<path class="sn-diagram__line" d="M781.7 636.5 L864.3 636.5"/>
-<path class="sn-diagram__head" d="M864.3 636.5 L857.3 632.6 L857.3 640.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="804.9" y="621.9" width="36.2" height="29.2"/><text class="sn-diagram__t title-s" x="823.0" y="642.3" text-anchor="middle">33</text></g>
+<path class="sn-diagram__line" d="M743.0 488.5 L825.6 488.5"/>
+<path class="sn-diagram__head" d="M825.6 488.5 L818.6 484.6 L818.6 492.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="766.2" y="473.9" width="36.2" height="29.2"/><text class="sn-diagram__t title-s" x="784.3" y="494.3" text-anchor="middle">33</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-page-set-builder" data-to="ml-store-artifact-db" data-edge="ml-page-set-builder&gt;ml-store-artifact-db" tabindex="0" aria-label="Naarm Set Builder → Set Builder artifact database, collection sets &#x28;writes; flows 59)">
 <title>Naarm Set Builder → Set Builder artifact database, collection sets &#x28;writes; flows 59)</title>
-<path class="sn-diagram__line" d="M1544.4 238.4 L1060.2 238.4"/>
-<path class="sn-diagram__head" d="M1060.2 238.4 L1067.2 234.6 L1067.2 242.2 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1284.2" y="223.8" width="36.1" height="29.2"/><text class="sn-diagram__t title-s" x="1302.3" y="244.2" text-anchor="middle">59</text></g>
+<path class="sn-diagram__line" d="M1505.7 166.8 L1021.5 166.8"/>
+<path class="sn-diagram__head" d="M1021.5 166.8 L1028.5 163.0 L1028.5 170.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1245.7" y="152.2" width="35.8" height="29.2"/><text class="sn-diagram__t title-s" x="1263.6" y="172.6" text-anchor="middle">59</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-artifact-db" data-to="ml-agent-weekly-run" data-edge="ml-store-artifact-db&gt;ml-agent-weekly-run" tabindex="0" aria-label="Set Builder artifact database, collection sets → Weekly run playbook &#x28;read by; flows 60)">
 <title>Set Builder artifact database, collection sets → Weekly run playbook &#x28;read by; flows 60)</title>
-<path class="sn-diagram__line" d="M1060.2 302.5 L1116.5 302.5"/>
-<path class="sn-diagram__head" d="M1116.5 302.5 L1109.5 298.6 L1109.5 306.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1070.0" y="287.9" width="36.8" height="29.2"/><text class="sn-diagram__t title-s" x="1088.3" y="308.3" text-anchor="middle">60</text></g>
+<path class="sn-diagram__line" d="M1016.9 238.6 L1016.9 249.8 L1077.8 249.8"/>
+<path class="sn-diagram__head" d="M1077.8 249.8 L1070.8 246.0 L1070.8 253.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1029.0" y="235.2" width="36.8" height="29.2"/><text class="sn-diagram__t title-s" x="1047.4" y="255.6" text-anchor="middle">60</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-artifact-db" data-to="ml-page-set-builder" data-edge="ml-store-artifact-db&gt;ml-page-set-builder" tabindex="0" aria-label="Set Builder artifact database, collection sets → Naarm Set Builder &#x28;read by; listed in stores[].readers)">
 <title>Set Builder artifact database, collection sets → Naarm Set Builder &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M1060.3 252.8 L1544.4 252.8"/>
-<path class="sn-diagram__head" d="M1544.4 252.8 L1537.4 249.0 L1537.4 256.7 Z"/>
+<path class="sn-diagram__line" d="M1021.6 182.5 L1505.7 182.5"/>
+<path class="sn-diagram__head" d="M1505.7 182.5 L1498.7 178.7 L1498.7 186.3 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-artifact-files" data-to="ml-page-set-builder" data-edge="ml-store-artifact-files&gt;ml-page-set-builder" tabindex="0" aria-label="Set Builder published files → Naarm Set Builder &#x28;read by; flows 38)">
 <title>Set Builder published files → Naarm Set Builder &#x28;read by; flows 38)</title>
-<path class="sn-diagram__line" d="M1400.6 281.4 L1400.6 267.1 L1544.5 267.1"/>
-<path class="sn-diagram__head" d="M1544.5 267.1 L1537.5 263.2 L1537.5 271.0 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1497.6" y="252.5" width="36.3" height="29.2"/><text class="sn-diagram__t title-s" x="1515.7" y="272.9" text-anchor="middle">38</text></g>
+<path class="sn-diagram__line" d="M1361.9 227.1 L1361.9 198.2 L1505.8 198.2"/>
+<path class="sn-diagram__head" d="M1505.8 198.2 L1498.8 194.3 L1498.8 202.0 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1415.7" y="183.6" width="36.3" height="29.2"/><text class="sn-diagram__t title-s" x="1433.9" y="204.0" text-anchor="middle">38</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-config" data-to="ml-cli-build-db" data-edge="ml-store-config&gt;ml-cli-build-db" tabindex="0" aria-label="config → build_db &#x28;read by; listed in stores[].readers)">
 <title>config → build_db &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M550.8 568.0 L1186.6 568.0 L1186.6 491.2"/>
-<path class="sn-diagram__head" d="M1186.6 491.2 L1182.7 498.2 L1190.4 498.2 Z"/>
+<path class="sn-diagram__line" d="M512.2 608.0 L514.9 608.0 L514.9 433.0 L1077.7 433.0"/>
+<path class="sn-diagram__head" d="M1077.7 433.0 L1070.7 429.1 L1070.7 436.9 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-config" data-to="ml-cli-process" data-edge="ml-store-config&gt;ml-cli-process" tabindex="0" aria-label="config → run_weekly process &#x28;read by; listed in stores[].readers)">
 <title>config → run_weekly process &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M550.7 630.2 L641.4 630.2"/>
-<path class="sn-diagram__head" d="M641.4 630.2 L634.4 626.4 L634.4 634.1 Z"/>
+<path class="sn-diagram__line" d="M511.9 588.0 L547.9 588.0 L547.9 510.5 L602.7 510.5"/>
+<path class="sn-diagram__head" d="M602.7 510.5 L595.7 506.6 L595.7 514.4 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-config" data-to="ml-cli-scrape" data-edge="ml-store-config&gt;ml-cli-scrape" tabindex="0" aria-label="config → run_weekly scrape &#x28;read by; listed in stores[].readers)">
 <title>config → run_weekly scrape &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M551.0 554.5 L627.6 554.5 L627.6 541.2"/>
-<path class="sn-diagram__head" d="M627.6 541.2 L623.7 548.2 L631.4 548.2 Z"/>
+<path class="sn-diagram__line" d="M512.0 598.0 L574.5 598.0"/>
+<path class="sn-diagram__head" d="M574.5 598.0 L567.5 594.1 L567.5 601.9 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-inbox" data-to="ml-cli-build-db" data-edge="ml-store-inbox&gt;ml-cli-build-db" tabindex="0" aria-label="inbox → build_db &#x28;read by; listed in stores[].readers)">
 <title>inbox → build_db &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M547.9 457.5 L1116.5 457.5"/>
-<path class="sn-diagram__head" d="M1116.5 457.5 L1109.5 453.6 L1109.5 461.4 Z"/>
+<path class="sn-diagram__line" d="M509.2 427.2 L1077.8 427.2"/>
+<path class="sn-diagram__head" d="M1077.8 427.2 L1070.8 423.3 L1070.8 431.1 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-inbox" data-to="ml-cli-process" data-edge="ml-store-inbox&gt;ml-cli-process" tabindex="0" aria-label="inbox → run_weekly process &#x28;read by; listed in stores[].readers)">
 <title>inbox → run_weekly process &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M547.8 509.0 L586.6 509.0 L586.6 611.3 L641.4 611.3"/>
-<path class="sn-diagram__head" d="M641.4 611.3 L634.4 607.4 L634.4 615.1 Z"/>
+<path class="sn-diagram__line" d="M509.1 488.5 L602.8 488.5"/>
+<path class="sn-diagram__head" d="M602.8 488.5 L595.8 484.6 L595.8 492.4 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-inbox" data-to="ml-cli-scrape" data-edge="ml-store-inbox&gt;ml-cli-scrape" tabindex="0" aria-label="inbox → run_weekly scrape &#x28;read by; flows 11)">
 <title>inbox → run_weekly scrape &#x28;read by; flows 11)</title>
-<path class="sn-diagram__line" d="M547.8 493.5 L613.3 493.5"/>
-<path class="sn-diagram__head" d="M613.3 493.5 L606.3 489.6 L606.3 497.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="566.5" y="478.9" width="28.1" height="29.2"/><text class="sn-diagram__t title-s" x="580.5" y="499.3" text-anchor="middle">11</text></g>
+<path class="sn-diagram__line" d="M509.3 543.8 L588.9 543.8 L588.9 555.0"/>
+<path class="sn-diagram__head" d="M588.9 555.0 L585.1 548.0 L592.8 548.0 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="535.0" y="529.2" width="28.1" height="29.2"/><text class="sn-diagram__t title-s" x="549.1" y="549.6" text-anchor="middle">11</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-store-ledger" data-to="ml-cli-build-db" data-edge="ml-store-ledger&gt;ml-cli-build-db" tabindex="0" aria-label="DJ library ledger → build_db &#x28;read by; flows 39)">
 <title>DJ library ledger → build_db &#x28;read by; flows 39)</title>
-<path class="sn-diagram__line" d="M1056.6 581.3 L1056.6 484.5 L1116.3 484.5"/>
-<path class="sn-diagram__head" d="M1116.3 484.5 L1109.3 480.6 L1109.3 488.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1038.5" y="518.3" width="36.2" height="29.2"/><text class="sn-diagram__t title-s" x="1056.6" y="538.7" text-anchor="middle">39</text></g>
+<path class="sn-diagram__line" d="M1018.9 444.5 L1018.9 438.8 L1077.7 438.8"/>
+<path class="sn-diagram__head" d="M1077.7 438.8 L1070.7 434.9 L1070.7 442.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1030.2" y="424.2" width="36.2" height="29.2"/><text class="sn-diagram__t title-s" x="1048.3" y="444.6" text-anchor="middle">39</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c2 sn-diagram__edge--built" data-from="ml-store-ledger" data-to="ml-cli-sync-tidal" data-edge="ml-store-ledger&gt;ml-cli-sync-tidal" tabindex="0" aria-label="DJ library ledger → run_weekly sync-tidal &#x28;read by; flows 40)">
 <title>DJ library ledger → run_weekly sync-tidal &#x28;read by; flows 40)</title>
-<path class="sn-diagram__line" d="M1061.8 696.5 L1116.3 696.5"/>
-<path class="sn-diagram__head" d="M1116.3 696.5 L1109.3 692.6 L1109.3 700.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1070.4" y="681.9" width="37.3" height="29.2"/><text class="sn-diagram__t title-s" x="1089.0" y="702.3" text-anchor="middle">40</text></g>
+<path class="sn-diagram__line" d="M1018.9 578.8 L1018.9 602.8 L1077.7 602.8"/>
+<path class="sn-diagram__head" d="M1077.7 602.8 L1070.7 598.9 L1070.7 606.6 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1029.7" y="588.2" width="37.3" height="29.2"/><text class="sn-diagram__t title-s" x="1048.3" y="608.6" text-anchor="middle">40</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-outputs" data-to="ml-agent-weekly-run" data-edge="ml-store-outputs&gt;ml-agent-weekly-run" tabindex="0" aria-label="outputs → Weekly run playbook &#x28;read by; listed in stores[].readers)">
 <title>outputs → Weekly run playbook &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M1052.7 353.8 L1116.6 353.8"/>
-<path class="sn-diagram__head" d="M1116.6 353.8 L1109.6 349.9 L1109.6 357.7 Z"/>
+<path class="sn-diagram__line" d="M1014.0 296.2 L1077.9 296.2"/>
+<path class="sn-diagram__head" d="M1077.9 296.2 L1070.9 292.3 L1070.9 300.1 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-outputs" data-to="ml-cli-build-db" data-edge="ml-store-outputs&gt;ml-cli-build-db" tabindex="0" aria-label="outputs → build_db &#x28;read by; listed in stores[].readers)">
 <title>outputs → build_db &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M1052.7 434.0 L1116.6 434.0"/>
-<path class="sn-diagram__head" d="M1116.6 434.0 L1109.6 430.1 L1109.6 437.9 Z"/>
+<path class="sn-diagram__line" d="M1014.1 371.3 L1124.9 371.3 L1124.9 382.7"/>
+<path class="sn-diagram__head" d="M1124.9 382.7 L1121.1 375.7 L1128.8 375.7 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-overrides" data-to="ml-cli-process" data-edge="ml-store-overrides&gt;ml-cli-process" tabindex="0" aria-label="overrides → run_weekly process &#x28;read by; flows 41)">
 <title>overrides → run_weekly process &#x28;read by; flows 41)</title>
-<path class="sn-diagram__line" d="M559.0 671.2 L641.4 671.2"/>
-<path class="sn-diagram__head" d="M641.4 671.2 L634.4 667.4 L634.4 675.1 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="584.2" y="656.6" width="32.0" height="29.2"/><text class="sn-diagram__t title-s" x="600.2" y="677.0" text-anchor="middle">41</text></g>
+<path class="sn-diagram__line" d="M517.9 399.2 L517.9 466.5 L602.7 466.5"/>
+<path class="sn-diagram__head" d="M602.7 466.5 L595.7 462.6 L595.7 470.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="544.3" y="451.9" width="32.0" height="29.2"/><text class="sn-diagram__t title-s" x="560.3" y="472.3" text-anchor="middle">41</text></g>
+</g>
+<g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-overrides" data-to="page-review-queue-UX-01" data-edge="ml-store-overrides&gt;page-review-queue-UX-01" tabindex="0" aria-label="overrides → Review queue &#x28;read by; flows 91)">
+<title>overrides → Review queue &#x28;read by; flows 91)</title>
+<path class="sn-diagram__line" d="M520.3 343.5 L596.9 343.5"/>
+<path class="sn-diagram__head" d="M596.9 343.5 L589.9 339.6 L589.9 347.4 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="542.5" y="328.9" width="32.2" height="29.2"/><text class="sn-diagram__t title-s" x="558.6" y="349.3" text-anchor="middle">91</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="ml-store-secrets" data-to="ml-cli-sync-tidal" data-edge="ml-store-secrets&gt;ml-cli-sync-tidal" tabindex="0" aria-label="secrets → run_weekly sync-tidal &#x28;read by; listed in stores[].readers)">
 <title>secrets → run_weekly sync-tidal &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M1052.4 747.0 L1116.4 747.0"/>
-<path class="sn-diagram__head" d="M1116.4 747.0 L1109.4 743.1 L1109.4 750.9 Z"/>
+<path class="sn-diagram__line" d="M924.9 686.5 L924.9 646.8 L1077.6 646.8"/>
+<path class="sn-diagram__head" d="M1077.6 646.8 L1070.6 642.9 L1070.6 650.6 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-library" data-to="ml-store-inbox" data-edge="sn-fe-library&gt;ml-store-inbox" tabindex="0" aria-label="Melbourne crate → inbox &#x28;writes; flows 62)">
 <title>Melbourne crate → inbox &#x28;writes; flows 62)</title>
-<path class="sn-diagram__line" d="M292.7 494.2 L369.3 494.2"/>
-<path class="sn-diagram__head" d="M369.3 494.2 L362.3 490.3 L362.3 498.1 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="313.0" y="479.6" width="35.9" height="29.2"/><text class="sn-diagram__t title-s" x="331.0" y="500.0" text-anchor="middle">62</text></g>
+<path class="sn-diagram__line" d="M254.7 527.8 L330.6 527.8"/>
+<path class="sn-diagram__head" d="M330.6 527.8 L323.6 523.9 L323.6 531.6 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="274.7" y="513.2" width="35.9" height="29.2"/><text class="sn-diagram__t title-s" x="292.7" y="533.6" text-anchor="middle">62</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-sets" data-to="ml-store-inbox" data-edge="sn-fe-sets&gt;ml-store-inbox" tabindex="0" aria-label="Set builder → inbox &#x28;writes; flows 65)">
 <title>Set builder → inbox &#x28;writes; flows 65)</title>
-<path class="sn-diagram__line" d="M275.4 420.8 L369.6 420.8"/>
-<path class="sn-diagram__head" d="M369.6 420.8 L362.6 416.9 L362.6 424.7 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="304.4" y="406.2" width="36.1" height="29.2"/><text class="sn-diagram__t title-s" x="322.5" y="426.6" text-anchor="middle">65</text></g>
+<path class="sn-diagram__line" d="M237.0 449.8 L330.6 449.8"/>
+<path class="sn-diagram__head" d="M330.6 449.8 L323.6 445.9 L323.6 453.7 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="265.9" y="435.2" width="35.8" height="29.2"/><text class="sn-diagram__t title-s" x="283.8" y="455.6" text-anchor="middle">65</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-fe-work-queue-tracker" data-to="ml-store-artifact-db" data-edge="sn-fe-work-queue-tracker&gt;ml-store-artifact-db" tabindex="0" aria-label="SongNodes Work Queue → Set Builder artifact database, collection sets &#x28;writes; flows 85)">
 <title>SongNodes Work Queue → Set Builder artifact database, collection sets &#x28;writes; flows 85)</title>
-<path class="sn-diagram__line" d="M803.8 255.5 L865.8 255.5"/>
-<path class="sn-diagram__head" d="M865.8 255.5 L858.8 251.7 L858.8 259.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="816.7" y="240.9" width="36.2" height="29.2"/><text class="sn-diagram__t title-s" x="834.8" y="261.3" text-anchor="middle">85</text></g>
+<path class="sn-diagram__line" d="M765.1 182.5 L827.1 182.5"/>
+<path class="sn-diagram__head" d="M827.1 182.5 L820.1 178.7 L820.1 186.3 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="778.2" y="167.9" width="35.8" height="29.2"/><text class="sn-diagram__t title-s" x="796.1" y="188.3" text-anchor="middle">85</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ext-metabrainz" tabindex="0" aria-label="MetaBrainz dumps &#x28;ext-metabrainz) – ingest, external-api, Production">
 <title>MetaBrainz dumps &#x28;ext-metabrainz) – ingest, external-api, Production</title>
-<rect class="sn-diagram__box" x="107.1" y="64.0" width="196.0" height="63.0"/>
-<rect class="sn-diagram__stripe" x="108.6" y="65.5" width="5" height="60.0"/>
-<text class="sn-diagram__t title-s" x="121.1" y="89.4">MetaBrainz dumps</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="121.1" y="113.5">ingest · api</text>
+<rect class="sn-diagram__box" x="68.9" y="64.0" width="196.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="70.4" y="65.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="82.9" y="89.4">MetaBrainz dumps</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="82.9" y="113.5">ingest · api</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-agent-weekly-run" tabindex="0" aria-label="Weekly run playbook &#x28;ml-agent-weekly-run) – ops, cli, Production">
 <title>Weekly run playbook &#x28;ml-agent-weekly-run) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="1116.6" y="293.5" width="140.0" height="88.0"/>
-<rect class="sn-diagram__stripe" x="1118.1" y="295.0" width="5" height="85.0"/>
-<text class="sn-diagram__t title-s" x="1130.6" y="318.9">Weekly run</text>
-<text class="sn-diagram__t title-s" x="1130.6" y="344.1">playbook</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1130.6" y="368.2">ops · cli</text>
+<rect class="sn-diagram__box" x="1077.9" y="239.5" width="140.0" height="88.0"/>
+<rect class="sn-diagram__stripe" x="1079.4" y="241.0" width="5" height="85.0"/>
+<text class="sn-diagram__t title-s" x="1091.9" y="264.9">Weekly run</text>
+<text class="sn-diagram__t title-s" x="1091.9" y="290.1">playbook</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1091.9" y="314.2">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-cli-build-db" tabindex="0" aria-label="build_db &#x28;ml-cli-build-db) – ops, cli, Production">
 <title>build_db &#x28;ml-cli-build-db) – ops, cli, Production</title>
-<rect class="sn-diagram__box" x="1116.6" y="428.0" width="140.0" height="63.0"/>
-<rect class="sn-diagram__stripe" x="1118.1" y="429.5" width="5" height="60.0"/>
-<text class="sn-diagram__t title-s" x="1130.6" y="453.4">build_db</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1130.6" y="477.5">ops · cli</text>
+<rect class="sn-diagram__box" x="1077.9" y="383.0" width="140.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="1079.4" y="384.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="1091.9" y="408.4">build_db</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1091.9" y="432.5">ops · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="ml-cli-process" tabindex="0" aria-label="run_weekly process &#x28;ml-cli-process) – library, cli, Production">
 <title>run_weekly process &#x28;ml-cli-process) – library, cli, Production</title>
-<rect class="sn-diagram__box" x="641.6" y="592.5" width="140.0" height="88.0"/>
-<rect class="sn-diagram__stripe" x="643.1" y="594.0" width="5" height="85.0"/>
-<text class="sn-diagram__t title-s" x="655.6" y="617.9">run_weekly</text>
-<text class="sn-diagram__t title-s" x="655.6" y="643.1">process</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="655.6" y="667.2">library · cli</text>
+<rect class="sn-diagram__box" x="602.9" y="444.5" width="140.0" height="88.0"/>
+<rect class="sn-diagram__stripe" x="604.4" y="446.0" width="5" height="85.0"/>
+<text class="sn-diagram__t title-s" x="616.9" y="469.9">run_weekly</text>
+<text class="sn-diagram__t title-s" x="616.9" y="495.1">process</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="616.9" y="519.2">library · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-cli-scrape" tabindex="0" aria-label="run_weekly scrape &#x28;ml-cli-scrape) – ingest, cli, Production">
 <title>run_weekly scrape &#x28;ml-cli-scrape) – ingest, cli, Production</title>
-<rect class="sn-diagram__box" x="613.6" y="478.0" width="196.0" height="63.0"/>
-<rect class="sn-diagram__stripe" x="615.1" y="479.5" width="5" height="60.0"/>
-<text class="sn-diagram__t title-s" x="627.6" y="503.4">run_weekly scrape</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="627.6" y="527.5">ingest · cli</text>
+<rect class="sn-diagram__box" x="574.9" y="555.0" width="196.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="576.4" y="556.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="588.9" y="580.4">run_weekly scrape</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="588.9" y="604.5">ingest · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="ml-cli-sync-tidal" tabindex="0" aria-label="run_weekly sync-tidal &#x28;ml-cli-sync-tidal) – services, cli, Production">
 <title>run_weekly sync-tidal &#x28;ml-cli-sync-tidal) – services, cli, Production</title>
-<rect class="sn-diagram__box" x="1116.6" y="677.5" width="140.0" height="88.0"/>
-<rect class="sn-diagram__stripe" x="1118.1" y="679.0" width="5" height="85.0"/>
-<text class="sn-diagram__t title-s" x="1130.6" y="702.9">run_weekly</text>
-<text class="sn-diagram__t title-s" x="1130.6" y="728.1">sync-tidal</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1130.6" y="752.2">services · cli</text>
+<rect class="sn-diagram__box" x="1077.9" y="587.5" width="140.0" height="88.0"/>
+<rect class="sn-diagram__stripe" x="1079.4" y="589.0" width="5" height="85.0"/>
+<text class="sn-diagram__t title-s" x="1091.9" y="612.9">run_weekly</text>
+<text class="sn-diagram__t title-s" x="1091.9" y="638.1">sync-tidal</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1091.9" y="662.2">services · cli</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-page-set-builder" tabindex="0" aria-label="Naarm Set Builder &#x28;ml-page-set-builder) – design, artifact, Production">
 <title>Naarm Set Builder &#x28;ml-page-set-builder) – design, artifact, Production</title>
-<rect class="sn-diagram__box" x="1544.6" y="224.0" width="189.0" height="63.0"/>
-<rect class="sn-diagram__stripe" x="1546.1" y="225.5" width="5" height="60.0"/>
-<text class="sn-diagram__t title-s" x="1558.6" y="249.4">Naarm Set Builder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1558.6" y="273.5">design · artifact</text>
+<rect class="sn-diagram__box" x="1505.9" y="151.0" width="189.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="1507.4" y="152.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="1519.9" y="176.4">Naarm Set Builder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1519.9" y="200.5">design · artifact</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-artifact-db" tabindex="0" aria-label="Set Builder artifact database, collection sets &#x28;ml-store-artifact-db) – artifact-db at claude.ai artifact GcqZTGjk6obdpjWaU7WFRq; owner Markus via the page &#x28;only-you-write rule); concurrency: page writes queued one document at a time; init merges shared-wins-by-id with local-only uploads; weekly agent read-only">
 <title>Set Builder artifact database, collection sets &#x28;ml-store-artifact-db) – artifact-db at claude.ai artifact GcqZTGjk6obdpjWaU7WFRq; owner Markus via the page &#x28;only-you-write rule); concurrency: page writes queued one document at a time; init merges shared-wins-by-id with local-only uploads; weekly agent read-only</title>
-<rect class="sn-diagram__box" x="866.1" y="199.5" width="194.0" height="112.0"/>
-<rect class="sn-diagram__stripe" x="867.6" y="201.0" width="5" height="109.0"/>
-<text class="sn-diagram__t title-s" x="880.1" y="224.9">Set Builder artifact</text>
-<text class="sn-diagram__t title-s" x="880.1" y="250.1">database,…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="880.1" y="274.2">ops · artifact db</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="880.1" y="298.0">claude.ai artifact…</text>
+<rect class="sn-diagram__box" x="827.4" y="126.5" width="194.0" height="112.0"/>
+<rect class="sn-diagram__stripe" x="828.9" y="128.0" width="5" height="109.0"/>
+<text class="sn-diagram__t title-s" x="841.4" y="151.9">Set Builder artifact</text>
+<text class="sn-diagram__t title-s" x="841.4" y="177.1">database,…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="841.4" y="201.2">ops · artifact db</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="841.4" y="225.0">claude.ai artifact…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-artifact-files" tabindex="0" aria-label="Set Builder published files &#x28;ml-store-artifact-files) – artifact-files at claude.ai artifact GcqZTGjk6obdpjWaU7WFRq: index.html, app.js, assets/*, library.json; owner weekly agent &#x28;library.json), supervised rebuild &#x28;app.js); concurrency: publish refused unless read first; agent stops if live shell differs">
 <title>Set Builder published files &#x28;ml-store-artifact-files) – artifact-files at claude.ai artifact GcqZTGjk6obdpjWaU7WFRq: index.html, app.js, assets/*, library.json; owner weekly agent &#x28;library.json), supervised rebuild &#x28;app.js); concurrency: publish refused unless read first; agent stops if live shell differs</title>
-<rect class="sn-diagram__box" x="1311.6" y="281.5" width="178.0" height="112.0"/>
-<rect class="sn-diagram__stripe" x="1313.1" y="283.0" width="5" height="109.0"/>
-<text class="sn-diagram__t title-s" x="1325.6" y="306.9">Set Builder</text>
-<text class="sn-diagram__t title-s" x="1325.6" y="332.1">published files</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1325.6" y="356.2">ops · artifact files</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1325.6" y="380.0">claude.ai artifact…</text>
+<rect class="sn-diagram__box" x="1272.9" y="227.5" width="178.0" height="112.0"/>
+<rect class="sn-diagram__stripe" x="1274.4" y="229.0" width="5" height="109.0"/>
+<text class="sn-diagram__t title-s" x="1286.9" y="252.9">Set Builder</text>
+<text class="sn-diagram__t title-s" x="1286.9" y="278.1">published files</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1286.9" y="302.2">ops · artifact files</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1286.9" y="326.0">claude.ai artifact…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-config" tabindex="0" aria-label="config &#x28;ml-store-config) – file at config/rules.json, config/sources.json; owner Markus &#x28;hand-edited; weekly agent must not edit thresholds); concurrency: none; read-only at run time">
 <title>config &#x28;ml-store-config) – file at config/rules.json, config/sources.json; owner Markus &#x28;hand-edited; weekly agent must not edit thresholds); concurrency: none; read-only at run time</title>
-<rect class="sn-diagram__box" x="366.6" y="538.0" width="184.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="368.1" y="539.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="380.6" y="563.4">config</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="380.6" y="587.5">ops · file</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="380.6" y="611.3">config/rules.json,…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="380.6" y="635.1">+2 more readers…</text>
+<rect class="sn-diagram__box" x="327.9" y="578.0" width="184.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="329.4" y="579.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="341.9" y="603.4">config</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="341.9" y="627.5">ops · file</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="341.9" y="651.3">config/rules.json,…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="341.9" y="675.1">+2 more readers…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-data" tabindex="0" aria-label="data &#x28;ml-store-data) – folder at data/: metabrainz/ &#x28;canonical, json, postgres dumps, logs), metabrainz_scratch/ &#x28;inventory, slice, sql benches, tools, a MusicBrainz server git checkout mbs/, &#x50;ROGRESS.md), ref_mb_pgdata/pgdata &#x28;Postgres cluster, postmaster.pid 2026-11-06); owner fetch_metabrainz.*, ref_mb scripts and compose, MB investigation agents; concurrency: Postgres owns pgdata; downloads resumable by size">
 <title>data &#x28;ml-store-data) – folder at data/: metabrainz/ &#x28;canonical, json, postgres dumps, logs), metabrainz_scratch/ &#x28;inventory, slice, sql benches, tools, a MusicBrainz server git checkout mbs/, &#x50;ROGRESS.md), ref_mb_pgdata/pgdata &#x28;Postgres cluster, postmaster.pid 2026-11-06); owner fetch_metabrainz.*, ref_mb scripts and compose, MB investigation agents; concurrency: Postgres owns pgdata; downloads resumable by size</title>
-<rect class="sn-diagram__box" x="363.1" y="40.0" width="191.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="364.6" y="41.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="377.1" y="65.4">data</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="377.1" y="89.5">ops · folder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="377.1" y="113.3">data/: metabrainz/…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="377.1" y="137.1">+1 more reader…</text>
+<rect class="sn-diagram__box" x="324.4" y="40.0" width="191.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="325.9" y="41.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="338.4" y="65.4">data</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="338.4" y="89.5">ops · folder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="338.4" y="113.3">data/: metabrainz/…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="338.4" y="137.1">+1 more reader…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-inbox" tabindex="0" aria-label="inbox &#x28;ml-store-inbox) – folder at inbox/; owner scrape, ingest, resolve, sync-tidal, weekly agent &#x28;artifact_sets.json), beatport agent &#x28;resolved/sync_result), Markus &#x28;manual_adds.csv); concurrency: date-keyed files, whole-file overwrite &#x28;dump_json); resolved_&lt;date&gt; is incremental &#x28;load, skip done keys, flush every 20). No lock between the Beatport agent and the weekly run writing the same resolved_/sync_result_&lt;date&gt; file.">
 <title>inbox &#x28;ml-store-inbox) – folder at inbox/; owner scrape, ingest, resolve, sync-tidal, weekly agent &#x28;artifact_sets.json), beatport agent &#x28;resolved/sync_result), Markus &#x28;manual_adds.csv); concurrency: date-keyed files, whole-file overwrite &#x28;dump_json); resolved_&lt;date&gt; is incremental &#x28;load, skip done keys, flush every 20). No lock between the Beatport agent and the weekly run writing the same resolved_/sync_result_&lt;date&gt; file.</title>
-<rect class="sn-diagram__box" x="369.6" y="390.5" width="178.0" height="134.0"/>
-<rect class="sn-diagram__stripe" x="371.1" y="392.0" width="5" height="131.0"/>
-<text class="sn-diagram__t title-s" x="383.6" y="415.9">inbox</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="383.6" y="440.0">ops · folder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="383.6" y="463.8">inbox/</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="383.6" y="487.6">concurrency: lock</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="383.6" y="511.4">+5 more readers…</text>
-<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(525.6 398.5)"/>
+<rect class="sn-diagram__box" x="330.9" y="421.5" width="178.0" height="134.0"/>
+<rect class="sn-diagram__stripe" x="332.4" y="423.0" width="5" height="131.0"/>
+<text class="sn-diagram__t title-s" x="344.9" y="446.9">inbox</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="344.9" y="471.0">ops · folder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="344.9" y="494.8">inbox/</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="344.9" y="518.6">concurrency: lock</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="344.9" y="542.4">+5 more readers…</text>
+<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(486.9 429.5)"/>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="ml-store-ledger" tabindex="0" aria-label="DJ library ledger &#x28;ml-store-ledger) – file at ledger/dj_library_ledger.json &#x28;+ ledger/history/); owner run_weekly ingest/process/confirm; concurrency: single mutable &#x4a;SON document &#x28;not append-only): write to .tmp then os.replace &#x28;atomic); process copies the old file to history/ledger_before_&lt;date&gt;.json first &#x28;overwritten if process re-runs the same date). No run lock; two runs would last-writer-win.">
 <title>DJ library ledger &#x28;ml-store-ledger) – file at ledger/dj_library_ledger.json &#x28;+ ledger/history/); owner run_weekly ingest/process/confirm; concurrency: single mutable &#x4a;SON document &#x28;not append-only): write to .tmp then os.replace &#x28;atomic); process copies the old file to history/ledger_before_&lt;date&gt;.json first &#x28;overwritten if process re-runs the same date). No run lock; two runs would last-writer-win.</title>
-<rect class="sn-diagram__box" x="864.6" y="581.5" width="197.0" height="134.0"/>
-<rect class="sn-diagram__stripe" x="866.1" y="583.0" width="5" height="131.0"/>
-<text class="sn-diagram__t title-s" x="878.6" y="606.9">DJ library ledger</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="878.6" y="631.0">library · file</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="878.6" y="654.8">ledger/dj_library_le…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="878.6" y="678.6">concurrency: lock</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="878.6" y="702.4">+4 more readers…</text>
-<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(1039.6 589.5)"/>
+<rect class="sn-diagram__box" x="825.9" y="444.5" width="197.0" height="134.0"/>
+<rect class="sn-diagram__stripe" x="827.4" y="446.0" width="5" height="131.0"/>
+<text class="sn-diagram__t title-s" x="839.9" y="469.9">DJ library ledger</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="839.9" y="494.0">library · file</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="839.9" y="517.8">ledger/dj_library_le…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="839.9" y="541.6">concurrency: lock</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="839.9" y="565.4">+4 more readers…</text>
+<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(1000.9 452.5)"/>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-outputs" tabindex="0" aria-label="outputs &#x28;ml-store-outputs) – folder at outputs/&lt;date&gt;/, outputs/crates/, outputs/artifact/library.json, outputs/rekordbox_musicLibrary.xml; owner process, build_db, calibrate; concurrency: overwrite per run; deletes avoided on the synced drive &#x28;empty crates truncated)">
 <title>outputs &#x28;ml-store-outputs) – folder at outputs/&lt;date&gt;/, outputs/crates/, outputs/artifact/library.json, outputs/rekordbox_musicLibrary.xml; owner process, build_db, calibrate; concurrency: overwrite per run; deletes avoided on the synced drive &#x28;empty crates truncated)</title>
-<rect class="sn-diagram__box" x="873.6" y="326.0" width="179.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="875.1" y="327.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="887.6" y="351.4">outputs</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="887.6" y="375.5">ops · folder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="887.6" y="399.3">outputs/&lt;date&gt;/,…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="887.6" y="423.1">+3 more readers…</text>
+<rect class="sn-diagram__box" x="834.9" y="265.0" width="179.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="836.4" y="266.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="848.9" y="290.4">outputs</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="848.9" y="314.5">ops · folder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="848.9" y="338.3">outputs/&lt;date&gt;/,…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="848.9" y="362.1">+3 more readers…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-overrides" tabindex="0" aria-label="overrides &#x28;ml-store-overrides) – folder at overrides/energy_overrides.csv, overrides/rekordbox_collection.xml &#x28;absent); owner Markus; concurrency: re-applied every process run; header only today">
 <title>overrides &#x28;ml-store-overrides) – folder at overrides/energy_overrides.csv, overrides/rekordbox_collection.xml &#x28;absent); owner Markus; concurrency: re-applied every process run; header only today</title>
-<rect class="sn-diagram__box" x="358.6" y="662.0" width="200.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="360.1" y="663.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="372.6" y="687.4">overrides</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="372.6" y="711.5">ops · folder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="372.6" y="735.3">overrides/energy_o…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="372.6" y="759.1">+1 more reader…</text>
+<rect class="sn-diagram__box" x="319.9" y="288.0" width="200.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="321.4" y="289.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="333.9" y="313.4">overrides</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="333.9" y="337.5">ops · folder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="333.9" y="361.3">overrides/energy_o…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="333.9" y="385.1">+1 more reader…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-plan" tabindex="0" aria-label="plan &#x28;ml-store-plan) – folder at plan/; owner prompt builders and launchers; concurrency: none">
 <title>plan &#x28;ml-store-plan) – folder at plan/; owner prompt builders and launchers; concurrency: none</title>
-<rect class="sn-diagram__box" x="123.1" y="140.0" width="164.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="124.6" y="141.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="137.1" y="165.4">plan</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="137.1" y="189.5">ops · folder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="137.1" y="213.3">plan/</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="137.1" y="237.1">+1 more reader…</text>
+<rect class="sn-diagram__box" x="84.9" y="149.0" width="164.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="86.4" y="150.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="98.9" y="174.4">plan</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="98.9" y="198.5">ops · folder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="98.9" y="222.3">plan/</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="98.9" y="246.1">+1 more reader…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-store-ref-mb" tabindex="0" aria-label="ref_mb Postgres &#x28;ml-store-ref-mb) – postgres at 127.0.0.1:55433, data E:\musicLibrary\data\ref_mb_pgdata; owner ref_mb load scripts; concurrency: read-only role default_transaction_read_only=on; stop with -t 600">
 <title>ref_mb Postgres &#x28;ml-store-ref-mb) – postgres at 127.0.0.1:55433, data E:\musicLibrary\data\ref_mb_pgdata; owner ref_mb load scripts; concurrency: read-only role default_transaction_read_only=on; stop with -t 600</title>
-<rect class="sn-diagram__box" x="106.6" y="264.0" width="197.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="108.1" y="265.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="120.6" y="289.4">ref_mb Postgres</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="120.6" y="313.5">ingest · postgres</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="120.6" y="337.3">127.0.0.1:55433, da…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="120.6" y="361.1">+2 more readers…</text>
+<rect class="sn-diagram__box" x="68.9" y="282.0" width="196.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="70.4" y="283.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="82.9" y="307.4">ref_mb Postgres</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="82.9" y="331.5">ingest · postgres</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="82.9" y="355.3">127.0.0.1:55433, da…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="82.9" y="379.1">+2 more readers…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-secrets" tabindex="0" aria-label="secrets &#x28;ml-store-secrets) – folder at secrets/ &#x28;tidal_app.json, tidal_user_token.json, tidal_pkce_pending.json, tidal_playlists.json); ref_mb/secrets/*.txt; owner tidal_cli, sync-tidal, sync-sets; Markus; concurrency: plain files, rewritten on refresh; pending cleared by writing {} &#x28;deletes blocked on synced drive). musicLibrary/secrets/ absent from this copy.">
 <title>secrets &#x28;ml-store-secrets) – folder at secrets/ &#x28;tidal_app.json, tidal_user_token.json, tidal_pkce_pending.json, tidal_playlists.json); ref_mb/secrets/*.txt; owner tidal_cli, sync-tidal, sync-sets; Markus; concurrency: plain files, rewritten on refresh; pending cleared by writing {} &#x28;deletes blocked on synced drive). musicLibrary/secrets/ absent from this copy.</title>
-<rect class="sn-diagram__box" x="874.1" y="728.5" width="178.0" height="134.0"/>
-<rect class="sn-diagram__stripe" x="875.6" y="730.0" width="5" height="131.0"/>
-<text class="sn-diagram__t title-s" x="888.1" y="753.9">secrets</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="888.1" y="778.0">ops · folder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="888.1" y="801.8">secrets/…</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="888.1" y="825.6">concurrency: lock</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="888.1" y="849.4">+3 more readers…</text>
-<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(1030.1 736.5)"/>
+<rect class="sn-diagram__box" x="835.4" y="686.5" width="178.0" height="134.0"/>
+<rect class="sn-diagram__stripe" x="836.9" y="688.0" width="5" height="131.0"/>
+<text class="sn-diagram__t title-s" x="849.4" y="711.9">secrets</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="849.4" y="736.0">ops · folder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="849.4" y="759.8">secrets/…</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="849.4" y="783.6">concurrency: lock</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="849.4" y="807.4">+3 more readers…</text>
+<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(991.4 694.5)"/>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="ml-store-sqlite" tabindex="0" aria-label="dj_library.sqlite &#x28;ml-store-sqlite) – sqlite at db/dj_library.sqlite; owner build_db; concurrency: full rebuild in a temp dir then shutil.copyfile over the target &#x28;copy, not atomic rename); row count and integrity_check afterwards; journal_mode &#x44;ELETE. Current: 413 tracks, 0 sets, 4 runs, v_review_queue 413.">
 <title>dj_library.sqlite &#x28;ml-store-sqlite) – sqlite at db/dj_library.sqlite; owner build_db; concurrency: full rebuild in a temp dir then shutil.copyfile over the target &#x28;copy, not atomic rename); row count and integrity_check afterwards; journal_mode &#x44;ELETE. Current: 413 tracks, 0 sets, 4 runs, v_review_queue 413.</title>
-<rect class="sn-diagram__box" x="1311.6" y="407.0" width="178.0" height="111.0"/>
-<rect class="sn-diagram__stripe" x="1313.1" y="408.5" width="5" height="108.0"/>
-<text class="sn-diagram__t title-s" x="1325.6" y="432.4">dj_library.sqlite</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1325.6" y="456.5">ops · sqlite</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1325.6" y="480.3">db/dj_library.sqlite</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1325.6" y="504.1">+1 more reader…</text>
+<rect class="sn-diagram__box" x="1272.9" y="362.0" width="178.0" height="111.0"/>
+<rect class="sn-diagram__stripe" x="1274.4" y="363.5" width="5" height="108.0"/>
+<text class="sn-diagram__t title-s" x="1286.9" y="387.4">dj_library.sqlite</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1286.9" y="411.5">ops · sqlite</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1286.9" y="435.3">db/dj_library.sqlite</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1286.9" y="459.1">+1 more reader…</text>
+</g>
+<g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="page-review-queue-UX-01" tabindex="0" aria-label="Review queue &#x28;page-review-queue-UX-01) – library, page, Production">
+<title>Review queue &#x28;page-review-queue-UX-01) – library, page, Production</title>
+<rect class="sn-diagram__box" x="596.9" y="312.0" width="152.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="598.4" y="313.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="610.9" y="337.4">Review queue</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="610.9" y="361.5">library · page</text>
 </g>
 <g class="sn-diagram__node sn-dg-c2 sn-diagram__node--production" data-node="sn-fe-library" tabindex="0" aria-label="Melbourne crate &#x28;sn-fe-library) – library, route, Production">
 <title>Melbourne crate &#x28;sn-fe-library) – library, route, Production</title>
-<rect class="sn-diagram__box" x="117.6" y="464.0" width="175.0" height="63.0"/>
-<rect class="sn-diagram__stripe" x="119.1" y="465.5" width="5" height="60.0"/>
-<text class="sn-diagram__t title-s" x="131.6" y="489.4">Melbourne crate</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="131.6" y="513.5">library · route</text>
+<rect class="sn-diagram__box" x="79.4" y="500.0" width="175.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="80.9" y="501.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="93.4" y="525.4">Melbourne crate</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="93.4" y="549.5">library · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c4 sn-diagram__node--production" data-node="sn-fe-sets" tabindex="0" aria-label="Set builder &#x28;sn-fe-sets) – sets, route, Production">
 <title>Set builder &#x28;sn-fe-sets) – sets, route, Production</title>
-<rect class="sn-diagram__box" x="135.1" y="388.0" width="140.0" height="63.0"/>
-<rect class="sn-diagram__stripe" x="136.6" y="389.5" width="5" height="60.0"/>
-<text class="sn-diagram__t title-s" x="149.1" y="413.4">Set builder</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="149.1" y="437.5">sets · route</text>
+<rect class="sn-diagram__box" x="96.9" y="415.0" width="140.0" height="63.0"/>
+<rect class="sn-diagram__stripe" x="98.4" y="416.5" width="5" height="60.0"/>
+<text class="sn-diagram__t title-s" x="110.9" y="440.4">Set builder</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="110.9" y="464.5">sets · route</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--nonfinal" data-node="sn-fe-work-queue-tracker" tabindex="0" aria-label="SongNodes Work Queue &#x28;sn-fe-work-queue-tracker) – ops, artifact, Non-final">
 <title>SongNodes Work Queue &#x28;sn-fe-work-queue-tracker) – ops, artifact, Non-final</title>
-<rect class="sn-diagram__box" x="619.6" y="211.5" width="184.0" height="88.0"/>
-<rect class="sn-diagram__stripe" x="621.1" y="213.0" width="5" height="85.0"/>
-<text class="sn-diagram__t title-s" x="633.6" y="236.9">SongNodes Work</text>
-<text class="sn-diagram__t title-s" x="633.6" y="262.1">Queue</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="633.6" y="286.2">ops · artifact</text>
+<rect class="sn-diagram__box" x="580.9" y="138.5" width="184.0" height="88.0"/>
+<rect class="sn-diagram__stripe" x="582.4" y="140.0" width="5" height="85.0"/>
+<text class="sn-diagram__t title-s" x="594.9" y="163.9">SongNodes Work</text>
+<text class="sn-diagram__t title-s" x="594.9" y="189.1">Queue</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="594.9" y="213.2">ops · artifact</text>
 </g>
 <g class="sn-diagram__legend" aria-label="Legend">
-<text class="sn-diagram__t title-s" x="24.0" y="900.9">Key</text>
-<rect class="sn-diagram__swatch sn-dg-c1" x="24.0" y="923.6" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="54.0" y="934.0">ingest</text>
-<rect class="sn-diagram__swatch sn-dg-c2" x="123.0" y="923.6" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="153.0" y="934.0">library</text>
-<rect class="sn-diagram__swatch sn-dg-c4" x="223.8" y="923.6" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="253.8" y="934.0">sets</text>
-<rect class="sn-diagram__swatch sn-dg-c7" x="306.4" y="923.6" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="336.4" y="934.0">services</text>
-<rect class="sn-diagram__swatch sn-dg-c8" x="424.9" y="923.6" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="454.9" y="934.0">ops and design</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--production" x="600.9" y="920.6" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="630.9" y="934.0">Production &#x28;solid outline)</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="857.8" y="920.6" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="887.8" y="934.0">Non-final &#x28;dotted outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M1115.9 928.6 L1137.9 928.6"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1145.9" y="934.0">Built flow &#x28;solid, domain colour)</text>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="954.4" width="22" height="16"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="54.0" y="967.8">Badge = flow numbers &#x28;none: reader listed on the store)</text>
-<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(544.6 956.4)"/>
-<text class="sn-diagram__t sn-diagram__t--2 body-l" x="569.6" y="967.8">Lock, lease or unique key &#x28;word in the card)</text>
+<text class="sn-diagram__t title-s" x="24.0" y="858.9">Key</text>
+<rect class="sn-diagram__swatch sn-dg-c1" x="24.0" y="881.6" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="54.0" y="892.0">ingest</text>
+<rect class="sn-diagram__swatch sn-dg-c2" x="123.0" y="881.6" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="153.0" y="892.0">library</text>
+<rect class="sn-diagram__swatch sn-dg-c4" x="223.8" y="881.6" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="253.8" y="892.0">sets</text>
+<rect class="sn-diagram__swatch sn-dg-c7" x="306.4" y="881.6" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="336.4" y="892.0">services</text>
+<rect class="sn-diagram__swatch sn-dg-c8" x="424.9" y="881.6" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="454.9" y="892.0">ops and design</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--production" x="600.9" y="878.6" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="630.9" y="892.0">Production &#x28;solid outline)</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="857.8" y="878.6" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="887.8" y="892.0">Non-final &#x28;dotted outline)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M1116.3 886.6 L1138.3 886.6"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="1146.3" y="892.0">Built flow &#x28;solid, domain colour)</text>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="912.4" width="22" height="16"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="54.0" y="925.8">Badge = flow numbers &#x28;none: reader listed on the store)</text>
+<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(544.6 914.4)"/>
+<text class="sn-diagram__t sn-diagram__t--2 body-l" x="569.6" y="925.8">Lock, lease or unique key &#x28;word in the card)</text>
 </g>
 </svg>

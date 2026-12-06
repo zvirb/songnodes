@@ -791,141 +791,167 @@
 <title id="D3e-t">Storage topology: songnodes services and queues</title>
 <desc id="D3e-d">6 stores with their writers &#x28;arrows in) and readers &#x28;arrows out). Cards with a padlock name their lock, lease or unique-key rule.</desc>
 <rect class="sn-diagram__bg" x="0" y="0" width="1292" height="711"/>
-<rect class="sn-diagram__group" x="191.5" y="48.0" width="433.0" height="532.0"/>
-<rect class="sn-diagram__group" x="624.5" y="75.0" width="492.0" height="360.0"/>
-<g class="sn-diagram__groups"><text class="sn-diagram__t sn-diagram__t--2 body-strong" x="201.5" y="67.3">Stores</text>
-<text class="sn-diagram__t sn-diagram__t--2 body-strong" x="634.5" y="94.3">Writers and readers</text></g>
+<rect class="sn-diagram__group" x="68.5" y="48.0" width="446.0" height="532.0"/>
+<rect class="sn-diagram__group" x="514.5" y="75.0" width="725.0" height="360.0"/>
+<g class="sn-diagram__groups"><text class="sn-diagram__t sn-diagram__t--2 body-strong" x="78.5" y="67.3">Stores</text>
+<text class="sn-diagram__t sn-diagram__t--2 body-strong" x="524.5" y="94.3">Writers and readers</text></g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="ml-svc-ref-mb" data-to="sn-be-store-refmb" data-edge="ml-svc-ref-mb&gt;sn-be-store-refmb" tabindex="0" aria-label="ref-mb Postgres → ref_mb MusicBrainz mirror &#x28;writes; flows 67)">
 <title>ref-mb Postgres → ref_mb MusicBrainz mirror &#x28;writes; flows 67)</title>
-<path class="sn-diagram__line" d="M685.5 166.0 L685.5 242.0 L399.2 242.0"/>
-<path class="sn-diagram__head" d="M399.2 242.0 L406.2 238.2 L406.2 245.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="614.1" y="230.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="628.2" y="246.2" text-anchor="middle">67</text></g>
+<path class="sn-diagram__line" d="M582.2 166.0 L582.2 242.0 L276.2 242.0"/>
+<path class="sn-diagram__head" d="M276.2 242.0 L283.2 238.2 L283.2 245.8 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="568.1" y="192.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="582.2" y="208.2" text-anchor="middle">67</text></g>
+</g>
+<g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="sn-be-q-store-cloudflare-tunnel" data-to="sn-fe-store-nginx" data-edge="sn-be-q-store-cloudflare-tunnel&gt;sn-fe-store-nginx" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com → frontend nginx &#x28;read by; flows 89)">
+<title>Cloudflare tunnel song.aiwfe.com → frontend nginx &#x28;read by; flows 89)</title>
+<path class="sn-diagram__line" d="M493.7 180.0 L628.8 180.0 L628.8 255.0"/>
+<path class="sn-diagram__head" d="M628.8 255.0 L624.9 248.0 L632.6 248.0 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="526.8" y="168.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="541.0" y="184.2" text-anchor="middle">89</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="sn-be-store-refmb" data-to="sn-be-svc-rest-api" data-edge="sn-be-store-refmb&gt;sn-be-svc-rest-api" tabindex="0" aria-label="ref_mb MusicBrainz mirror → &#x52;EST &#x41;PI &#x28;read by; listed in stores[].readers)">
 <title>ref_mb MusicBrainz mirror → &#x52;EST &#x41;PI &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M399.2 323.0 L732.0 323.0 L732.0 368.6"/>
-<path class="sn-diagram__head" d="M732.0 368.6 L728.1 361.6 L735.9 361.6 Z"/>
+<path class="sn-diagram__line" d="M276.1 323.0 L980.5 323.0 L980.5 368.6"/>
+<path class="sn-diagram__head" d="M980.5 368.6 L976.6 361.6 L984.4 361.6 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="sn-be-store-refmb" data-to="sn-be-svc-worker" data-edge="sn-be-store-refmb&gt;sn-be-svc-worker" tabindex="0" aria-label="ref_mb MusicBrainz mirror → Worker &#x28;read by; listed in stores[].readers)">
 <title>ref_mb MusicBrainz mirror → Worker &#x28;read by; listed in stores[].readers)</title>
-<path class="sn-diagram__line" d="M399.3 319.0 L1034.5 319.0 L1034.5 368.9"/>
-<path class="sn-diagram__head" d="M1034.5 368.9 L1030.7 361.9 L1038.3 361.9 Z"/>
+<path class="sn-diagram__line" d="M276.2 319.0 L1155.5 319.0 L1155.5 368.9"/>
+<path class="sn-diagram__head" d="M1155.5 368.9 L1151.7 361.9 L1159.3 361.9 Z"/>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-svc-rest-api" data-to="sn-be-store-redis" data-edge="sn-be-svc-rest-api&gt;sn-be-store-redis" tabindex="0" aria-label="&#x52;EST &#x41;PI → Redis 8.10 &#x28;writes; flows 69)">
 <title>&#x52;EST &#x41;PI → Redis 8.10 &#x28;writes; flows 69)</title>
-<path class="sn-diagram__line" d="M708.5 421.4 L708.5 467.0 L393.3 467.0"/>
-<path class="sn-diagram__head" d="M393.3 467.0 L400.3 463.1 L400.3 470.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="694.4" y="433.1" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="708.5" y="448.4" text-anchor="middle">69</text></g>
+<path class="sn-diagram__line" d="M980.5 421.1 L980.5 471.0 L270.2 471.0"/>
+<path class="sn-diagram__head" d="M270.2 471.0 L277.2 467.1 L277.2 474.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="824.3" y="459.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="838.4" y="475.2" text-anchor="middle">69</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-svc-unified-scraper" data-to="sn-be-store-redis" data-edge="sn-be-svc-unified-scraper&gt;sn-be-store-redis" tabindex="0" aria-label="Unified scraper → Redis 8.10 &#x28;writes; flows 13)">
 <title>Unified scraper → Redis 8.10 &#x28;writes; flows 13)</title>
-<path class="sn-diagram__line" d="M870.5 421.2 L870.5 470.0 L393.3 470.0"/>
-<path class="sn-diagram__head" d="M393.3 470.0 L400.3 466.1 L400.3 473.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="760.9" y="458.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="775.1" y="474.2" text-anchor="middle">13</text></g>
+<path class="sn-diagram__line" d="M805.5 421.3 L805.5 469.0 L270.1 469.0"/>
+<path class="sn-diagram__head" d="M270.1 469.0 L277.1 465.1 L277.1 472.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="791.4" y="434.0" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="805.5" y="449.3" text-anchor="middle">13</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-svc-worker" data-to="sn-be-store-rabbitmq" data-edge="sn-be-svc-worker&gt;sn-be-store-rabbitmq" tabindex="0" aria-label="Worker → RabbitMQ 4.3 &#x28;writes; flows 83)">
 <title>Worker → RabbitMQ 4.3 &#x28;writes; flows 83)</title>
-<path class="sn-diagram__line" d="M1032.5 421.0 L1032.5 515.0 L610.6 515.0"/>
-<path class="sn-diagram__head" d="M610.6 515.0 L617.6 511.1 L617.6 518.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="807.4" y="503.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="821.5" y="519.2" text-anchor="middle">83</text></g>
+<path class="sn-diagram__line" d="M1155.5 421.0 L1155.5 515.0 L500.6 515.0"/>
+<path class="sn-diagram__head" d="M500.6 515.0 L507.6 511.1 L507.6 518.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="813.9" y="503.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="828.0" y="519.2" text-anchor="middle">83</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c3 sn-diagram__edge--built" data-from="sn-be-tbl-outbox" data-to="sn-be-store-memgraph" data-edge="sn-be-tbl-outbox&gt;sn-be-store-memgraph" tabindex="0" aria-label="outbox_events +2 → Memgraph &#x28;writes; flows 53)">
 <title>outbox_events +2 → Memgraph &#x28;writes; flows 53)</title>
-<path class="sn-diagram__line" d="M874.5 166.2 L874.5 281.0 L610.3 281.0"/>
-<path class="sn-diagram__head" d="M610.3 281.0 L617.3 277.1 L617.3 284.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="728.3" y="269.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="742.4" y="285.2" text-anchor="middle">53</text></g>
+<path class="sn-diagram__line" d="M723.5 166.0 L723.5 251.0 L500.1 251.0"/>
+<path class="sn-diagram__head" d="M500.1 251.0 L507.1 247.2 L507.1 254.8 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="687.0" y="239.9" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="701.2" y="255.2" text-anchor="middle">53</text></g>
+</g>
+<g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-tool-scrapers-scraper-api-real-py" data-to="sn-be-store-redis" data-edge="sn-be-tool-scrapers-scraper-api-real-py&gt;sn-be-store-redis" tabindex="0" aria-label="scraper_api_real.py → Redis 8.10 &#x28;writes; flows 92)">
+<title>scraper_api_real.py → Redis 8.10 &#x28;writes; flows 92)</title>
+<path class="sn-diagram__line" d="M614.5 421.4 L614.5 467.0 L270.0 467.0"/>
+<path class="sn-diagram__head" d="M270.0 467.0 L277.0 463.1 L277.0 470.9 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="600.4" y="433.1" width="28.3" height="22.2"/><text class="sn-diagram__t data-strong" x="614.5" y="448.4" text-anchor="middle">92</text></g>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="ml-svc-ref-mb" tabindex="0" aria-label="ref-mb Postgres &#x28;ml-svc-ref-mb) – ingest, service-ui, Production">
 <title>ref-mb Postgres &#x28;ml-svc-ref-mb) – ingest, service-ui, Production</title>
-<rect class="sn-diagram__box" x="639.0" y="114.0" width="147.0" height="52.0"/>
-<rect class="sn-diagram__stripe" x="640.5" y="115.5" width="5" height="49.0"/>
-<text class="sn-diagram__t body-strong" x="653.0" y="136.3">ref-mb Postgres</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="653.0" y="154.2">ingest · service</text>
+<rect class="sn-diagram__box" x="529.0" y="114.0" width="147.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="530.5" y="115.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="543.0" y="136.3">ref-mb Postgres</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="543.0" y="154.2">ingest · service</text>
 </g>
-<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--queued" data-node="sn-be-q-store-cloudflare-tunnel" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel) – external-api at cloudflared container &#x28;queued); owner operator; concurrency: n/a">
+<g class="sn-diagram__node sn-dg-c7 sn-diagram__node--production" data-node="sn-be-q-store-cloudflare-tunnel" tabindex="0" aria-label="Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel) – external-api at cloudflared container &#x28;queued); owner operator; concurrency: n/a">
 <title>Cloudflare tunnel song.aiwfe.com &#x28;sn-be-q-store-cloudflare-tunnel) – external-api at cloudflared container &#x28;queued); owner operator; concurrency: n/a</title>
-<rect class="sn-diagram__box" x="438.5" y="87.0" width="160.0" height="106.0"/>
-<rect class="sn-diagram__stripe" x="440.0" y="88.5" width="5" height="103.0"/>
-<text class="sn-diagram__t body-strong" x="452.5" y="109.3">Cloudflare tunnel</text>
-<text class="sn-diagram__t body-strong" x="452.5" y="130.3">song.aiwfe.com</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="452.5" y="148.2">services · api</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="452.5" y="165.0">cloudflared container…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="452.5" y="181.8">+1 more reader &#x28;table)</text>
+<rect class="sn-diagram__box" x="333.5" y="87.0" width="160.0" height="106.0"/>
+<rect class="sn-diagram__stripe" x="335.0" y="88.5" width="5" height="103.0"/>
+<text class="sn-diagram__t body-strong" x="347.5" y="109.3">Cloudflare tunnel</text>
+<text class="sn-diagram__t body-strong" x="347.5" y="130.3">song.aiwfe.com</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="347.5" y="148.2">services · api</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="347.5" y="165.0">cloudflared container…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="347.5" y="181.8">+1 more reader &#x28;table)</text>
 </g>
 <g class="sn-diagram__node sn-dg-c3 sn-diagram__node--production" data-node="sn-be-store-memgraph" tabindex="0" aria-label="Memgraph &#x28;sn-be-store-memgraph) – external-api at bolt://memgraph:7687 &#x28;no service in compose); owner graph_projection consumer when enabled; concurrency: n/a">
 <title>Memgraph &#x28;sn-be-store-memgraph) – external-api at bolt://memgraph:7687 &#x28;no service in compose); owner graph_projection consumer when enabled; concurrency: n/a</title>
-<rect class="sn-diagram__box" x="421.0" y="246.5" width="189.0" height="69.0"/>
-<rect class="sn-diagram__stripe" x="422.5" y="248.0" width="5" height="66.0"/>
-<text class="sn-diagram__t body-strong" x="435.0" y="268.8">Memgraph</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="435.0" y="286.7">graph · api</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="435.0" y="303.5">bolt://memgraph:7687 &#x28;no…</text>
+<rect class="sn-diagram__box" x="311.0" y="246.5" width="189.0" height="69.0"/>
+<rect class="sn-diagram__stripe" x="312.5" y="248.0" width="5" height="66.0"/>
+<text class="sn-diagram__t body-strong" x="325.0" y="268.8">Memgraph</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="325.0" y="286.7">graph · api</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="325.0" y="303.5">bolt://memgraph:7687 &#x28;no…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-store-rabbitmq" tabindex="0" aria-label="RabbitMQ 4.3 &#x28;sn-be-store-rabbitmq) – rabbitmq at compose service rabbitmq, volume dev-rabbitmq-4, guest/guest; owner Celery beat in worker; concurrency: acks_late, reject_on_worker_lost, prefetch 1; task expiry; remote control/gossip/mingle off">
 <title>RabbitMQ 4.3 &#x28;sn-be-store-rabbitmq) – rabbitmq at compose service rabbitmq, volume dev-rabbitmq-4, guest/guest; owner Celery beat in worker; concurrency: acks_late, reject_on_worker_lost, prefetch 1; task expiry; remote control/gossip/mingle off</title>
-<rect class="sn-diagram__box" x="414.5" y="472.5" width="196.0" height="85.0"/>
-<rect class="sn-diagram__stripe" x="416.0" y="474.0" width="5" height="82.0"/>
-<text class="sn-diagram__t body-strong" x="428.5" y="494.8">RabbitMQ 4.3</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="428.5" y="512.7">ops · rabbitmq</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="428.5" y="529.5">compose service rabbitmq,…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="428.5" y="546.3">+1 more reader &#x28;table)</text>
+<rect class="sn-diagram__box" x="304.5" y="472.5" width="196.0" height="85.0"/>
+<rect class="sn-diagram__stripe" x="306.0" y="474.0" width="5" height="82.0"/>
+<text class="sn-diagram__t body-strong" x="318.5" y="494.8">RabbitMQ 4.3</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="318.5" y="512.7">ops · rabbitmq</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="318.5" y="529.5">compose service rabbitmq,…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="318.5" y="546.3">+1 more reader &#x28;table)</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-store-redis" tabindex="0" aria-label="Redis 8.10 &#x28;sn-be-store-redis) – redis at compose service redis &#x28;anonymous volume /data); owner rest-api &#x28;OAuth state), graph-api &#x28;batch status), unified-scraper spiders &#x28;quota, dedupe); concurrency: &#x54;TL keys only; no locks">
 <title>Redis 8.10 &#x28;sn-be-store-redis) – redis at compose service redis &#x28;anonymous volume /data); owner rest-api &#x28;OAuth state), graph-api &#x28;batch status), unified-scraper spiders &#x28;quota, dedupe); concurrency: &#x54;TL keys only; no locks</title>
-<rect class="sn-diagram__box" x="224.0" y="464.0" width="169.0" height="102.0"/>
-<rect class="sn-diagram__stripe" x="225.5" y="465.5" width="5" height="99.0"/>
-<text class="sn-diagram__t body-strong" x="238.0" y="486.3">Redis 8.10</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="238.0" y="504.2">ops · redis</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="238.0" y="521.0">compose service redis…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="238.0" y="537.8">concurrency: lock</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="238.0" y="554.6">+1 more reader &#x28;table)</text>
-<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(371.0 472.0)"/>
+<rect class="sn-diagram__box" x="101.0" y="464.0" width="169.0" height="102.0"/>
+<rect class="sn-diagram__stripe" x="102.5" y="465.5" width="5" height="99.0"/>
+<text class="sn-diagram__t body-strong" x="115.0" y="486.3">Redis 8.10</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.0" y="504.2">ops · redis</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.0" y="521.0">compose service redis…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.0" y="537.8">concurrency: lock</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.0" y="554.6">+1 more reader &#x28;table)</text>
+<path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(248.0 472.0)"/>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-be-store-refmb" tabindex="0" aria-label="ref_mb MusicBrainz mirror &#x28;sn-be-store-refmb) – postgres at host.docker.internal:55433 db ref_mb &#x28;optional, MB_LOCAL_ENABLED=false); owner external &#x28;musicLibrary fetch_metabrainz); concurrency: read-only role, 2000ms statement timeout">
 <title>ref_mb MusicBrainz mirror &#x28;sn-be-store-refmb) – postgres at host.docker.internal:55433 db ref_mb &#x28;optional, MB_LOCAL_ENABLED=false); owner external &#x28;musicLibrary fetch_metabrainz); concurrency: read-only role, 2000ms statement timeout</title>
-<rect class="sn-diagram__box" x="206.0" y="236.0" width="193.0" height="90.0"/>
-<rect class="sn-diagram__stripe" x="207.5" y="237.5" width="5" height="87.0"/>
-<text class="sn-diagram__t body-strong" x="220.0" y="258.3">ref_mb MusicBrainz</text>
-<text class="sn-diagram__t body-strong" x="220.0" y="279.3">mirror</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="220.0" y="297.2">ingest · postgres</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="220.0" y="314.0">host.docker.internal:55433…</text>
+<rect class="sn-diagram__box" x="83.0" y="236.0" width="193.0" height="90.0"/>
+<rect class="sn-diagram__stripe" x="84.5" y="237.5" width="5" height="87.0"/>
+<text class="sn-diagram__t body-strong" x="97.0" y="258.3">ref_mb MusicBrainz</text>
+<text class="sn-diagram__t body-strong" x="97.0" y="279.3">mirror</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="97.0" y="297.2">ingest · postgres</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="97.0" y="314.0">host.docker.internal:55433…</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-be-store-scraper-progress" tabindex="0" aria-label="unified scraper in-memory progress &#x28;sn-be-store-scraper-progress) – memory at OrderedDict in unified_scraper_api process; owner unified-scraper; concurrency: ContextVar per request; lost on restart">
 <title>unified scraper in-memory progress &#x28;sn-be-store-scraper-progress) – memory at OrderedDict in unified_scraper_api process; owner unified-scraper; concurrency: ContextVar per request; lost on restart</title>
-<rect class="sn-diagram__box" x="227.5" y="87.0" width="178.0" height="106.0"/>
-<rect class="sn-diagram__stripe" x="229.0" y="88.5" width="5" height="103.0"/>
-<text class="sn-diagram__t body-strong" x="241.5" y="109.3">unified scraper</text>
-<text class="sn-diagram__t body-strong" x="241.5" y="130.3">in-memory progress</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="241.5" y="148.2">ingest · memory</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="241.5" y="165.0">OrderedDict in…</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="241.5" y="181.8">+1 more reader &#x28;table)</text>
+<rect class="sn-diagram__box" x="101.5" y="87.0" width="178.0" height="106.0"/>
+<rect class="sn-diagram__stripe" x="103.0" y="88.5" width="5" height="103.0"/>
+<text class="sn-diagram__t body-strong" x="115.5" y="109.3">unified scraper</text>
+<text class="sn-diagram__t body-strong" x="115.5" y="130.3">in-memory progress</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.5" y="148.2">ingest · memory</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.5" y="165.0">OrderedDict in…</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="115.5" y="181.8">+1 more reader &#x28;table)</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-svc-rest-api" tabindex="0" aria-label="&#x52;EST &#x41;PI &#x28;sn-be-svc-rest-api) – ops, service-ui, Production">
 <title>&#x52;EST &#x41;PI &#x28;sn-be-svc-rest-api) – ops, service-ui, Production</title>
-<rect class="sn-diagram__box" x="638.5" y="369.0" width="140.0" height="52.0"/>
-<rect class="sn-diagram__stripe" x="640.0" y="370.5" width="5" height="49.0"/>
-<text class="sn-diagram__t body-strong" x="652.5" y="391.3">&#x52;EST &#x41;PI</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="652.5" y="409.2">ops · service</text>
+<rect class="sn-diagram__box" x="910.5" y="369.0" width="140.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="912.0" y="370.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="924.5" y="391.3">&#x52;EST &#x41;PI</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="924.5" y="409.2">ops · service</text>
 </g>
 <g class="sn-diagram__node sn-dg-c1 sn-diagram__node--production" data-node="sn-be-svc-unified-scraper" tabindex="0" aria-label="Unified scraper &#x28;sn-be-svc-unified-scraper) – ingest, service-ui, Production">
 <title>Unified scraper &#x28;sn-be-svc-unified-scraper) – ingest, service-ui, Production</title>
-<rect class="sn-diagram__box" x="800.5" y="369.0" width="140.0" height="52.0"/>
-<rect class="sn-diagram__stripe" x="802.0" y="370.5" width="5" height="49.0"/>
-<text class="sn-diagram__t body-strong" x="814.5" y="391.3">Unified scraper</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="814.5" y="409.2">ingest · service</text>
+<rect class="sn-diagram__box" x="735.5" y="369.0" width="140.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="737.0" y="370.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="749.5" y="391.3">Unified scraper</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="749.5" y="409.2">ingest · service</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-svc-worker" tabindex="0" aria-label="Worker &#x28;sn-be-svc-worker) – ops, service-ui, Production">
 <title>Worker &#x28;sn-be-svc-worker) – ops, service-ui, Production</title>
-<rect class="sn-diagram__box" x="962.5" y="369.0" width="140.0" height="52.0"/>
-<rect class="sn-diagram__stripe" x="964.0" y="370.5" width="5" height="49.0"/>
-<text class="sn-diagram__t body-strong" x="976.5" y="391.3">Worker</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="976.5" y="409.2">ops · service</text>
+<rect class="sn-diagram__box" x="1085.5" y="369.0" width="140.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="1087.0" y="370.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="1099.5" y="391.3">Worker</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="1099.5" y="409.2">ops · service</text>
 </g>
 <g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-be-tbl-outbox" tabindex="0" aria-label="outbox_events +2 &#x28;sn-be-tbl-outbox) – ops, postgres, Production">
 <title>outbox_events +2 &#x28;sn-be-tbl-outbox) – ops, postgres, Production</title>
-<rect class="sn-diagram__box" x="808.5" y="114.0" width="158.0" height="52.0"/>
-<rect class="sn-diagram__stripe" x="810.0" y="115.5" width="5" height="49.0"/>
-<text class="sn-diagram__t body-strong" x="822.5" y="136.3">outbox_events +2</text>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="822.5" y="154.2">ops · postgres</text>
+<rect class="sn-diagram__box" x="711.5" y="114.0" width="158.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="713.0" y="115.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="725.5" y="136.3">outbox_events +2</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="725.5" y="154.2">ops · postgres</text>
+</g>
+<g class="sn-diagram__node sn-dg-c1 sn-diagram__node--nonfinal" data-node="sn-be-tool-scrapers-scraper-api-real-py" tabindex="0" aria-label="scraper_api_real.py &#x28;sn-be-tool-scrapers-scraper-api-real-py) – ingest, cli, Non-final">
+<title>scraper_api_real.py &#x28;sn-be-tool-scrapers-scraper-api-real-py) – ingest, cli, Non-final</title>
+<rect class="sn-diagram__box" x="528.5" y="369.0" width="172.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="530.0" y="370.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="542.5" y="391.3">scraper_api_real.py</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="542.5" y="409.2">ingest · cli</text>
+</g>
+<g class="sn-diagram__node sn-dg-c8 sn-diagram__node--production" data-node="sn-fe-store-nginx" tabindex="0" aria-label="frontend nginx &#x28;sn-fe-store-nginx) – ops, proxy, Production">
+<title>frontend nginx &#x28;sn-fe-store-nginx) – ops, proxy, Production</title>
+<rect class="sn-diagram__box" x="535.5" y="255.0" width="140.0" height="52.0"/>
+<rect class="sn-diagram__stripe" x="537.0" y="256.5" width="5" height="49.0"/>
+<text class="sn-diagram__t body-strong" x="549.5" y="277.3">frontend nginx</text>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="549.5" y="295.2">ops · proxy</text>
 </g>
 <g class="sn-diagram__legend" aria-label="Legend">
 <text class="sn-diagram__t body-strong" x="24.0" y="623.3">Key</text>
@@ -939,10 +965,10 @@
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="318.2" y="650.2">ops and design</text>
 <rect class="sn-diagram__legend-box sn-diagram__node--production" x="426.5" y="638.4" width="22" height="16"/>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="456.5" y="650.2">Production &#x28;solid outline)</text>
-<rect class="sn-diagram__legend-box sn-diagram__node--queued" x="621.9" y="638.4" width="22" height="16"/>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="651.9" y="650.2">Queued &#x28;dashed)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M772.4 646.4 L794.4 646.4"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="802.4" y="650.2">Built flow &#x28;solid, domain colour)</text>
+<rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="621.9" y="638.4" width="22" height="16"/>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="651.9" y="650.2">Non-final &#x28;dotted outline)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M818.5 646.4 L840.5 646.4"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="848.5" y="650.2">Built flow &#x28;solid, domain colour)</text>
 <g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="665.2" width="22" height="16"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="54.0" y="677.0">Badge = flow numbers &#x28;none: reader listed on the store)</text>
 <path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(407.1 667.2)"/>

@@ -828,7 +828,7 @@
 <title>Unified scraper → silver_enriched_tracks +6 &#x28;writes; flows 15)</title>
 <path class="sn-diagram__line" d="M499.9 547.8 L797.4 547.8"/>
 <path class="sn-diagram__head" d="M797.4 547.8 L790.4 543.9 L790.4 551.6 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="634.5" y="535.3" width="28.4" height="25.0"/><text class="sn-diagram__t body-strong" x="648.7" y="552.6" text-anchor="middle">15</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="634.6" y="535.3" width="28.1" height="25.0"/><text class="sn-diagram__t body-strong" x="648.7" y="552.6" text-anchor="middle">15</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-svc-worker" data-to="sn-be-tbl-silver" data-edge="sn-be-svc-worker&gt;sn-be-tbl-silver" tabindex="0" aria-label="Worker → silver_enriched_tracks +6 &#x28;writes; flows 72)">
 <title>Worker → silver_enriched_tracks +6 &#x28;writes; flows 72)</title>
@@ -846,7 +846,7 @@
 <title>outbox_events +2 → Memgraph &#x28;read by; flows 53)</title>
 <path class="sn-diagram__line" d="M1244.7 593.5 L1318.2 593.5"/>
 <path class="sn-diagram__head" d="M1318.2 593.5 L1311.2 589.6 L1311.2 597.4 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1265.6" y="581.0" width="31.7" height="25.0"/><text class="sn-diagram__t body-strong" x="1281.5" y="598.3" text-anchor="middle">53</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1265.7" y="581.0" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="1281.5" y="598.3" text-anchor="middle">53</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-tbl-outbox" data-to="sn-be-tbl-projection-tracks" data-edge="sn-be-tbl-outbox&gt;sn-be-tbl-projection-tracks" tabindex="0" aria-label="outbox_events +2 → projection_tracks &#x28;writes; flows 47)">
 <title>outbox_events +2 → projection_tracks &#x28;writes; flows 47)</title>
@@ -864,12 +864,13 @@
 <title>silver_enriched_tracks +6 → Graph &#x41;PI &#x28;read by; flows 54)</title>
 <path class="sn-diagram__line" d="M996.0 508.8 L1075.1 508.8"/>
 <path class="sn-diagram__head" d="M1075.1 508.8 L1068.1 504.9 L1068.1 512.6 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1019.5" y="496.3" width="32.2" height="25.0"/><text class="sn-diagram__t body-strong" x="1035.6" y="513.6" text-anchor="middle">54</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1019.6" y="496.3" width="31.9" height="25.0"/><text class="sn-diagram__t body-strong" x="1035.6" y="513.6" text-anchor="middle">54</text></g>
 </g>
-<g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-tbl-silver" data-to="sn-be-svc-rest-api" data-edge="sn-be-tbl-silver&gt;sn-be-svc-rest-api" tabindex="0" aria-label="silver_enriched_tracks +6 → &#x52;EST &#x41;PI &#x28;read by; listed in stores[].readers)">
-<title>silver_enriched_tracks +6 → &#x52;EST &#x41;PI &#x28;read by; listed in stores[].readers)</title>
+<g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-tbl-silver" data-to="sn-be-svc-rest-api" data-edge="sn-be-tbl-silver&gt;sn-be-svc-rest-api" tabindex="0" aria-label="silver_enriched_tracks +6 → &#x52;EST &#x41;PI &#x28;read by; flows 90)">
+<title>silver_enriched_tracks +6 → &#x52;EST &#x41;PI &#x28;read by; flows 90)</title>
 <path class="sn-diagram__line" d="M896.7 607.0 L896.7 689.8 L499.9 689.8"/>
 <path class="sn-diagram__head" d="M499.9 689.8 L506.9 685.9 L506.9 693.6 Z"/>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="880.6" y="635.9" width="32.3" height="25.0"/><text class="sn-diagram__t body-strong" x="896.7" y="653.2" text-anchor="middle">90</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c8 sn-diagram__edge--built" data-from="sn-be-tbl-silver" data-to="sn-be-svc-worker" data-edge="sn-be-tbl-silver&gt;sn-be-svc-worker" tabindex="0" aria-label="silver_enriched_tracks +6 → Worker &#x28;read by; listed in stores[].readers)">
 <title>silver_enriched_tracks +6 → Worker &#x28;read by; listed in stores[].readers)</title>

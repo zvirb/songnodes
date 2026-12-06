@@ -29,30 +29,30 @@
   "title": "System architecture – ingest, musiclibrary",
   "caption": "Every ingest, musiclibrary flow, numbered as in the flow table; all of them are built.",
   "unit": "flows",
-  "n": 11,
+  "n": 14,
   "state": "built",
   "source": "flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map",
-  "method": "graphviz dot layered layout (TB, order reverse; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 1 crossings, 0 edges through nodes",
+  "method": "graphviz dot layered layout (TB, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 18 units; 2 crossings, 0 edges through nodes",
   "wide": true,
   "checks": {
-   "crossings": 1,
+   "crossings": 2,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 12.56,
-   "font_floor_used": 15,
+   "min_font_units": 17.59,
+   "font_floor_used": 18,
    "viewbox": [
-    1364,
-    601
+    1911,
+    738
    ],
    "projected": {
-    "crossings": 1,
+    "crossings": 2,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 12.56,
-    "font_floor_used": 15,
+    "min_font_units": 17.59,
+    "font_floor_used": 18,
     "viewbox": [
-     1364,
-     601
+     1911,
+     738
     ]
    }
   },
@@ -65,30 +65,30 @@
   "title": "System architecture – ingest, songnodes",
   "caption": "Every ingest, songnodes flow, numbered as in the flow table; all of them are built.",
   "unit": "flows",
-  "n": 14,
+  "n": 17,
   "state": "built",
   "source": "flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map",
-  "method": "graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 4 crossings, 0 edges through nodes",
+  "method": "graphviz dot layered layout (LR, order reverse; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 5 crossings, 0 edges through nodes",
   "wide": true,
   "checks": {
-   "crossings": 4,
+   "crossings": 5,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 12.37,
+   "min_font_units": 13.66,
    "font_floor_used": 15,
    "viewbox": [
-    1344,
-    739
+    1484,
+    816
    ],
    "projected": {
-    "crossings": 4,
+    "crossings": 5,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 12.37,
+    "min_font_units": 13.66,
     "font_floor_used": 15,
     "viewbox": [
-     1344,
-     739
+     1484,
+     816
     ]
    }
   },
@@ -209,30 +209,30 @@
   "title": "System architecture – services",
   "caption": "Every services flow, numbered as in the flow table; all of them are built.",
   "unit": "flows",
-  "n": 11,
+  "n": 12,
   "state": "built",
   "source": "flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map",
-  "method": "graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 0 crossings, 0 edges through nodes",
+  "method": "graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 1 crossings, 0 edges through nodes",
   "wide": true,
   "checks": {
-   "crossings": 0,
+   "crossings": 1,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 10.83,
+   "min_font_units": 11.17,
    "font_floor_used": 12,
    "viewbox": [
-    1176,
-    634
+    1214,
+    668
    ],
    "projected": {
-    "crossings": 0,
+    "crossings": 1,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 14.59,
-    "font_floor_used": 15,
+    "min_font_units": 11.17,
+    "font_floor_used": 12,
     "viewbox": [
-     1585,
-     872
+     1214,
+     668
     ]
    }
   },
@@ -284,17 +284,17 @@
   "n": 12,
   "state": "built",
   "source": "stores[] (kind, location, owner, readers, concurrency); flows[] touching stores",
-  "method": "graphviz dot layered layout (LR, order reverse, ungrouped; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 17 units; 3 crossings, 0 edges through nodes",
+  "method": "graphviz dot layered layout (LR, order reverse, ungrouped; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 17 units; 7 crossings, 0 edges through nodes",
   "wide": true,
   "checks": {
-   "crossings": 3,
+   "crossings": 7,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 16.79,
+   "min_font_units": 16.09,
    "font_floor_used": 17,
    "viewbox": [
-    1824,
-    1003
+    1748,
+    961
    ]
   },
   "file": "storage-topology.svg",
@@ -384,10 +384,10 @@
   "n": 6,
   "state": "built",
   "source": "stores[] (kind, location, owner, readers, concurrency); flows[] touching stores",
-  "method": "graphviz dot layered layout (TB, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 0 crossings, 0 edges through nodes",
+  "method": "graphviz dot layered layout (TB, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 2 crossings, 0 edges through nodes",
   "wide": true,
   "checks": {
-   "crossings": 0,
+   "crossings": 2,
    "edges_through_nodes": 0,
    "label_collisions": 0,
    "min_font_units": 11.89,
@@ -429,32 +429,32 @@
   "id": "D4a",
   "kind": "diagram",
   "title": "Page link graph – songnodes frontend",
-  "caption": "7 of 17 songnodes frontend pages carry at least one standing-rule violation.",
+  "caption": "6 of 17 songnodes frontend pages carry at least one standing-rule violation.",
   "unit": "pages",
   "n": 17,
-  "state": "built+queued",
+  "state": "built",
   "source": "pages[] (links_out, classification, state, domain); flows[] between pages; rule_results[] (result = violation)",
-  "method": "graphviz dot layered layout (LR, order degree, ungrouped; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 1 crossings, 0 edges through nodes",
+  "method": "graphviz dot layered layout (LR, order degree, ungrouped; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 2 crossings, 0 edges through nodes",
   "wide": true,
   "checks": {
-   "crossings": 1,
+   "crossings": 2,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 13.03,
+   "min_font_units": 13.51,
    "font_floor_used": 15,
    "viewbox": [
-    1415,
-    726
+    1467,
+    807
    ],
    "projected": {
-    "crossings": 4,
+    "crossings": 2,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 17.82,
-    "font_floor_used": 18,
+    "min_font_units": 13.51,
+    "font_floor_used": 15,
     "viewbox": [
-     1936,
-     1065
+     1467,
+     807
     ]
    }
   },
@@ -465,10 +465,10 @@
   "id": "D4b",
   "kind": "diagram",
   "title": "Page link graph – songnodes backend",
-  "caption": "3 of 20 songnodes backend pages carry at least one standing-rule violation.",
+  "caption": "3 of 17 songnodes backend pages carry at least one standing-rule violation.",
   "unit": "pages",
-  "n": 20,
-  "state": "built+queued",
+  "n": 17,
+  "state": "built",
   "source": "pages[] (links_out, classification, state, domain); flows[] between pages; rule_results[] (result = violation)",
   "method": "graphviz dot layered layout (TB, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 17 units; 3 crossings, 0 edges through nodes",
   "wide": true,
@@ -483,14 +483,14 @@
     638
    ],
    "projected": {
-    "crossings": 0,
+    "crossings": 3,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 11.69,
-    "font_floor_used": 12,
+    "min_font_units": 15.84,
+    "font_floor_used": 17,
     "viewbox": [
-     1270,
-     662
+     1721,
+     638
     ]
    }
   },
@@ -501,9 +501,9 @@
   "id": "D4c",
   "kind": "diagram",
   "title": "Page link graph – musicLibrary",
-  "caption": "0 of 19 musicLibrary pages carry at least one standing-rule violation.",
+  "caption": "0 of 20 musicLibrary pages carry at least one standing-rule violation.",
   "unit": "pages",
-  "n": 19,
+  "n": 20,
   "state": "built",
   "source": "pages[] (links_out, classification, state, domain); flows[] between pages; rule_results[] (result = violation)",
   "method": "graphviz dot layered layout (LR, order reverse, ungrouped; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 0 crossings, 0 edges through nodes",
@@ -512,21 +512,21 @@
    "crossings": 0,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 14.56,
+   "min_font_units": 14.93,
    "font_floor_used": 15,
    "viewbox": [
-    1582,
-    870
+    1622,
+    892
    ],
    "projected": {
     "crossings": 0,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 14.56,
+    "min_font_units": 14.93,
     "font_floor_used": 15,
     "viewbox": [
-     1582,
-     870
+     1622,
+     892
     ]
    }
   },
@@ -783,17 +783,17 @@
   "n": 11,
   "state": "built",
   "source": "protocols[] sn-be-proto-recurring-schedule, sn-be-proto-job-queue, sn-be-proto-scrape-etl-order, sn-be-proto-outbox (algorithm, conflict_resolution, stale_fallback); timings[]",
-  "method": "hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-be-proto-recurring-schedule 6, sn-be-proto-job-queue 31, sn-be-proto-scrape-etl-order 10, sn-be-proto-outbox 0); 0 crossings",
+  "method": "hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-be-proto-recurring-schedule 6, sn-be-proto-job-queue 34, sn-be-proto-scrape-etl-order 10, sn-be-proto-outbox 0); 0 crossings",
   "wide": true,
   "checks": {
    "crossings": 0,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 14.54,
+   "min_font_units": 14.19,
    "font_floor_used": 15,
    "viewbox": [
-    1580,
-    869
+    1542,
+    848
    ]
   },
   "file": "sequence-scrape-to-bronze-silver-and-projections.svg"
@@ -831,7 +831,7 @@
   "n": 15,
   "state": "built",
   "source": "protocols[] sn-fe-proto-oauth, sn-be-proto-oauth-pkce (algorithm, conflict_resolution, stale_fallback); timings[]",
-  "method": "hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-fe-proto-oauth 4, sn-be-proto-oauth-pkce 25); 0 crossings",
+  "method": "hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-fe-proto-oauth 4, sn-be-proto-oauth-pkce 29); 0 crossings",
   "wide": true,
   "checks": {
    "crossings": 0,
@@ -927,17 +927,17 @@
   "n": 9,
   "state": "built",
   "source": "gaps[] (title, contract, affects, severity, effort); modules[]; tasks[] (gaps, title)",
-  "method": "graphviz dot layered layout (TB, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 0 crossings, 0 edges through nodes; gap endpoints = first two affected paths matched to pages by path prefix",
+  "method": "graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 0 crossings, 0 edges through nodes; gap endpoints = first two affected paths matched to pages by path prefix",
   "wide": true,
   "checks": {
    "crossings": 0,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 14.44,
+   "min_font_units": 14.54,
    "font_floor_used": 15,
    "viewbox": [
-    1569,
-    863
+    1580,
+    869
    ]
   },
   "file": "enhanced-architecture-connections-and-gaps.svg"
@@ -999,17 +999,17 @@
   "n": 8,
   "state": "built",
   "source": "gaps[] (title, contract, affects, severity, effort); modules[]; tasks[] (gaps, title)",
-  "method": "graphviz dot layered layout (LR, order given, components packed 4 across; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 0 crossings, 0 edges through nodes; gap endpoints = first two affected paths matched to pages by path prefix",
+  "method": "graphviz dot layered layout (LR, order degree, components packed 4 across; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 0 crossings, 0 edges through nodes; gap endpoints = first two affected paths matched to pages by path prefix",
   "wide": true,
   "checks": {
    "crossings": 0,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 13.45,
+   "min_font_units": 13.8,
    "font_floor_used": 15,
    "viewbox": [
-    1461,
-    804
+    1499,
+    824
    ]
   },
   "file": "enhanced-architecture-connections-and-gaps-d.svg"
@@ -1018,9 +1018,9 @@
   "id": "D9",
   "kind": "diagram",
   "title": "Built to Projected change map",
-  "caption": "Queued work adds 10 cards and 6 edges and changes 3 built items; 32 briefs wait behind them.",
+  "caption": "Queued work adds 5 cards and 6 edges and changes 7 built items; 32 briefs wait behind them.",
   "unit": "items",
-  "n": 51,
+  "n": 50,
   "state": "built+queued",
   "source": "queued[] (PR touches and effect, brief notes); flows[] and pages[]/stores[] with state queued",
   "method": "graphviz dot layered layout (LR, order given, components packed 2 across; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 0 crossings, 0 edges through nodes",
@@ -1029,21 +1029,21 @@
    "crossings": 0,
    "edges_through_nodes": 0,
    "label_collisions": 0,
-   "min_font_units": 6.33,
+   "min_font_units": 6.72,
    "font_floor_used": 12,
    "viewbox": [
-    688,
-    314
+    730,
+    351
    ],
    "projected": {
     "crossings": 0,
     "edges_through_nodes": 0,
     "label_collisions": 0,
-    "min_font_units": 14.87,
+    "min_font_units": 13.94,
     "font_floor_used": 15,
     "viewbox": [
-     1616,
-     764
+     1515,
+     833
     ]
    }
   },
@@ -1053,9 +1053,9 @@
   "id": "D10",
   "kind": "diagram",
   "title": "Storage backbone before and after",
-  "caption": "Each project keeps its own data folder; the change is 4 new contract and exchange entries that carry the 8 cross-project hops.",
+  "caption": "Each project keeps its own data folder; the change is 4 new contract and exchange entries that carry the 11 cross-project hops.",
   "unit": "stores and backbone entries",
-  "n": 66,
+  "n": 69,
   "state": "built+projected",
   "source": "stores[] (repo, kind, domain, state); backbone.tree; flows[] crossing repos",
   "method": "hand-placed two-panel tree; 0 edges",
@@ -1125,7 +1125,7 @@
   "id": "D12",
   "kind": "diagram",
   "title": "Sister-project dependency graph",
-  "caption": "Only 8 of 87 flows cross between songnodes and musicLibrary; the rest stay inside one project or reach an external service.",
+  "caption": "Only 11 of 94 flows cross between songnodes and musicLibrary; the rest stay inside one project or reach an external service.",
   "unit": "project pairs",
   "n": 15,
   "state": "built",
@@ -1149,10 +1149,10 @@
   "id": "C1",
   "kind": "chart",
   "title": "Pages by domain and status",
-  "caption": "ops holds the most pages (56 of 115); 67 pages are non-final and 4 queued.",
+  "caption": "ops holds the most pages (57 of 118); 72 pages are non-final and 0 queued.",
   "unit": "pages",
-  "n": 115,
-  "state": "projected",
+  "n": 118,
+  "state": "built",
   "source": "pages[].domain, pages[].classification, pages[].state",
   "method": "Count of pages per domain; built pages split by classification, queued pages counted separately; sorted by total.",
   "wide": false,
@@ -1163,9 +1163,9 @@
   "id": "C2",
   "kind": "chart",
   "title": "Page and store access matrix",
-  "caption": "The 21 most connected pages against the 15 most used stores (of 23 pages and 35 stores with 61 access links); letters give the access, R read, W write, RW both.",
+  "caption": "The 23 most connected pages against the 15 most used stores (of 25 pages and 35 stores with 64 access links); letters give the access, R read, W write, RW both.",
   "unit": "page–store links",
-  "n": 61,
+  "n": 64,
   "state": "projected",
   "source": "signals[] (from, to, direction, state), flows[] (from, to, state)",
   "method": "A link is any signal or flow between a page and a store; signal direction gives R/W/RW, a flow into a store is W and out of a store is R. Rows and columns ranked by distinct connections (ties by id) and capped at 25 by 15.",
@@ -1177,9 +1177,9 @@
   "id": "C3",
   "kind": "chart",
   "title": "Signal primitives, built and projected",
-  "caption": "http-endpoint carries 225 of 404 signals; queued work adds 7 signals (cookie, fetch, http-endpoint, redis).",
+  "caption": "http-endpoint carries 234 of 419 signals; queued work adds 7 signals (cookie, fetch, http-endpoint, redis).",
   "unit": "signals",
-  "n": 404,
+  "n": 419,
   "state": "projected",
   "source": "signals[].type, signals[].state",
   "method": "Count of signals per type; Built = state built, Projected = built + queued; sorted by projected count.",
@@ -1191,9 +1191,9 @@
   "id": "C4",
   "kind": "chart",
   "title": "Store fan-in and fan-out",
-  "caption": "silver_enriched_tracks is the busiest store (3 flows in, 2 out); 31 of 48 stores sit on a numbered flow.",
+  "caption": "silver_enriched_tracks is the busiest store (3 flows in, 3 out); 32 of 51 stores sit on a numbered flow.",
   "unit": "flows",
-  "n": 49,
+  "n": 53,
   "state": "projected",
   "source": "flows[] (from, to, channel, state), stores[], signals[] for the contract",
   "method": "In = flows whose target is the store, out = flows whose source is the store; main contract = the signal named by the store's most frequent flow channel.",
@@ -1205,9 +1205,9 @@
   "id": "C5",
   "kind": "chart",
   "title": "Timing constants on a log axis",
-  "caption": "105 timing constants span 100 ms to 365 d; reference lines mark Heartbeat stale (sn-be-t-heartbeat-stale), Job lease (sn-be-t-lease-default), Job stall (sn-fe-t-stall), Token lifetime (ml-t-tidal-user-default).",
+  "caption": "116 timing constants span 100 ms to 365 d; reference lines mark Heartbeat stale (sn-be-t-heartbeat-stale), Job lease (sn-be-t-lease-default), Job stall (sn-fe-t-stall), Token lifetime (ml-t-tidal-user-default).",
   "unit": "milliseconds (log scale)",
-  "n": 105,
+  "n": 116,
   "state": "projected",
   "source": "timings[].value_ms, timings[].kind, timings[].state",
   "method": "Each constant is one dot on a log10 axis, one lane per kind (kinds ordered by median value); coincident dots stack. Reference lines are the timings matched by name: heartbeat staleness, default job lease, job stall threshold and default token lifetime.",
@@ -1219,9 +1219,9 @@
   "id": "C6",
   "kind": "chart",
   "title": "Polling load by target store (Estimate)",
-  "caption": "Estimate: the heaviest polling target is via Melbourne crate (3 stores), 1,800 requests per hour; queued work adds no polling.",
+  "caption": "Estimate: the heaviest polling target is via songnodes frontend (store not traced), 2,160 requests per hour; queued work adds no polling.",
   "unit": "requests per hour (Estimate)",
-  "n": 17,
+  "n": 19,
   "state": "built",
   "source": "timings[] (kind poll|schedule, value_ms, where), signals[] and flows[] to resolve the store",
   "method": "Estimate: requests per hour = 3,600,000 / value_ms per poll or schedule timing, summed by target store; the target is the timing's own store, else the single store linked to its component by signals or flows, else the component is named with its store count. Assumes every tick makes one request.",
@@ -1247,7 +1247,7 @@
   "id": "C8",
   "kind": "chart",
   "title": "Standing-rule conformance",
-  "caption": "17 of 128 page results are violations; R5 has the most (6).",
+  "caption": "15 of 128 page results are violations; R5 has the most (6).",
   "unit": "page results",
   "n": 128,
   "state": "built",
@@ -1288,7 +1288,7 @@
   "id": "C11",
   "kind": "chart",
   "title": "Verification outcome by area",
-  "caption": "37 of 81 repo claims hold as written; 23 needed correcting and 17 are refuted.",
+  "caption": "59 of 81 repo claims hold as written; 19 needed correcting and 1 are refuted.",
   "unit": "claims",
   "n": 81,
   "state": "built",

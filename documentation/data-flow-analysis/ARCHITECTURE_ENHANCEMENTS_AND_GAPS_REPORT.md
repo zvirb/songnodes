@@ -1,6 +1,6 @@
 # Architecture enhancements and gaps
 
-Part of the SongNodes data flow report (7 Nov 2026). Source: `findings.json` sha256 `9239a01d7141`. Web: `report/index.html#gaps`; PDF section 8.
+Part of the SongNodes data flow report (7 Nov 2026). Source: `findings.json` sha256 `6eb44f766b66`. Web: `report/index.html#gaps`; PDF section 8.
 
 ## 1. Critical data gaps
 
@@ -275,7 +275,7 @@ Keep each project's own data folder and owner. Add one shared contracts folder a
 
 ![D10: Storage backbone before and after](storage-backbone-before-after.svg)
 
-**D10 Storage backbone before and after.** Each project keeps its own data folder; the change is 4 new contract and exchange entries that carry the 8 cross-project hops. *n = 66 · stores and backbone entries · state built+projected · source stores[] (repo, kind, domain, state); backbone.tree; flows[] crossing repos · method hand-placed two-panel tree; 0 edges*
+**D10 Storage backbone before and after.** Each project keeps its own data folder; the change is 4 new contract and exchange entries that carry the 11 cross-project hops. *n = 69 · stores and backbone entries · state built+projected · source stores[] (repo, kind, domain, state); backbone.tree; flows[] crossing repos · method hand-placed two-panel tree; 0 edges*
 
 ```
 songnodes/

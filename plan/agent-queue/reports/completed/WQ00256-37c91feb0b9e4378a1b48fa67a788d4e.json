@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/tests/e2e/all-pages.spec.ts",
+      "proposed": "ff1c9c7c017485736da80baf0e0088cf6aff8a65175bac18240d960083cbf2d8",
+      "baseline": "9c6189b6239d196e9e399c51d62e7949cc26e2194348bd67bf775a0bfa18bee3"
+    }
+  ],
+  "review": "Done (WQ00256); nothing for Markus. Criterion 1 verified: frontend/tests/e2e/all-pages.spec.ts reads frontend/src/styles/design-system/VERSION at test start into DS_VERSION and asserts SongNodes.version equals DS_VERSION; no code version literal remains in frontend/tests/e2e (settings.spec.ts already reads VERSION; accessibility.spec.ts:14 is a historical comment outside owned paths). Checks passed: precheck and independent verify (check_design_system.py --check --strict, tsc --noEmit -p frontend), oxlint (0 new warnings/errors). Criterion 2 (Q020): scripts/e2e-docker.sh --project=chromium design-rules all-pages routes.smoke shell accessibility not run at apply time; deferred to E2E task WQ00170-20b402115d5344df976e18d1f4ad1745.",
+  "reviewer": "ag-test-integrator-20261206-1",
+  "verification": {
+    "proposal": "6c08a403bdf6426ca3275cc261abacde",
+    "agent": "ag-test-integrator-20261206-1",
+    "claim": "73be9531bd9547af8b9f674bdb5d5a53",
+    "tested": "2026-12-06T00:49:23.073759+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\b7879fbcda",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/tests/e2e/all-pages.spec.ts",
+        "proposed": "ff1c9c7c017485736da80baf0e0088cf6aff8a65175bac18240d960083cbf2d8",
+        "baseline": "9c6189b6239d196e9e399c51d62e7949cc26e2194348bd67bf775a0bfa18bee3"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "9eebab0582b5a39dac45527afd329ccc29e32c441a369c8898dd125f9093848d",
+      "frontend/src/styles/design-system/bundle.css": "82325e51ba0c7d26ab0bd8202c699df0b32b322d04de7835fbae3fe00d629f94",
+      "frontend/src/styles/design-system/tokens.css": "9c9ec9721e3b5d86e7eb39aeafd4ce3ff481096703885487a9018c06c216a01b"
+    }
+  },
+  "applied": "2026-12-06T00:49:49.005190+00:00",
+  "deployed": false
+}

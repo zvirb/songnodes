@@ -1,22 +1,22 @@
 # SongNodes · Data flow report · 7 Nov 2026
 
-Built 7 Nov 2026, 11:45 AEDT by Claude (Opus 5.5) for Markus, session 01NvWNfTGjhUeGYwDZx2H948. songnodes `7429821` (docs/data-flow-investigation), musicLibrary snapshot 7 Nov 2026, `findings.json` sha256 `9239a01d7141`. Web report: `report/index.html`; PDF: `DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf`. Every number below is computed from `findings.json`.
+Built 7 Nov 2026, 18:34 AEDT by Claude (Sonnet 5.5) for Markus, session 01NvWNfTGihffvulx8eeqlb8. songnodes `6d74c06` (docs/data-flow-refresh), musicLibrary snapshot 7 Nov 2026, `findings.json` sha256 `6eb44f766b66`. Web report: `report/index.html`; PDF: `DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf`. Every number below is computed from `findings.json`.
 
-> Read as: one estate of two projects. songnodes (git, main @7429821) is the source of truth for SongNodes; E:\musicLibrary (no git) is read from a snapshot taken 7 Nov 2026 without its 58 GB data folder. Queued = open PRs #576–#580, musicLibrary plan/jules_payloads and unmerged briefs.
+> Read as: one estate of two projects. songnodes (git, main @6d74c06 (refreshed from baseline @7429821)) is the source of truth for SongNodes; E:\musicLibrary (no git) is read from a snapshot taken 7 Nov 2026 without its 58 GB data folder. Queued = open PRs #576–#580, musicLibrary plan/jules_payloads and unmerged briefs.
 
 ## 1. Executive summary
 
 | Figure | Label |
 |---|---|
-| 115 | Pages and entry points |
-| 87 | Numbered data flows |
+| 118 | Pages and entry points |
+| 94 | Numbered data flows |
 | 28 | Critical data gaps |
 | 8 | Personas |
-| 48 | Stores and external systems |
-| 404 | Signals extracted |
-| 17 | Standing-rule violations |
-| 42 | Doc claims corrected or refuted |
-| 14 | Queued items |
+| 51 | Stores and external systems |
+| 419 | Signals extracted |
+| 15 | Standing-rule violations |
+| 20 | Doc claims corrected or refuted |
+| 9 | Queued items |
 | 29 | Sister-project tasks |
 
 **What holds**
@@ -44,11 +44,11 @@ Built 7 Nov 2026, 11:45 AEDT by Claude (Opus 5.5) for Markus, session 01NvWNfTGj
 
 ![D2a: System architecture – ingest, musiclibrary](system-architecture-data-flow.svg)
 
-**D2a System architecture – ingest, musiclibrary.** Every ingest, musiclibrary flow, numbered as in the flow table; all of them are built. *n = 11 · flows · state built · source flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map · method graphviz dot layered layout (TB, order reverse; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 1 crossings, 0 edges through nodes*
+**D2a System architecture – ingest, musiclibrary.** Every ingest, musiclibrary flow, numbered as in the flow table; all of them are built. *n = 14 · flows · state built · source flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map · method graphviz dot layered layout (TB, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 18 units; 2 crossings, 0 edges through nodes*
 
 ![D2b: System architecture – ingest, songnodes](system-architecture-data-flow-b.svg)
 
-**D2b System architecture – ingest, songnodes.** Every ingest, songnodes flow, numbered as in the flow table; all of them are built. *n = 14 · flows · state built · source flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map · method graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 4 crossings, 0 edges through nodes*
+**D2b System architecture – ingest, songnodes.** Every ingest, songnodes flow, numbered as in the flow table; all of them are built. *n = 17 · flows · state built · source flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map · method graphviz dot layered layout (LR, order reverse; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 15 units; 5 crossings, 0 edges through nodes*
 
 ![D2c: System architecture – library, musiclibrary](system-architecture-data-flow-c.svg)
 
@@ -64,7 +64,7 @@ Built 7 Nov 2026, 11:45 AEDT by Claude (Opus 5.5) for Markus, session 01NvWNfTGj
 
 ![D2f: System architecture – services](system-architecture-data-flow-f.svg)
 
-**D2f System architecture – services.** Every services flow, numbered as in the flow table; all of them are built. *n = 11 · flows · state built · source flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map · method graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 0 crossings, 0 edges through nodes*
+**D2f System architecture – services.** Every services flow, numbered as in the flow table; all of them are built. *n = 12 · flows · state built · source flows[] (n, id, from, to, label, domain, state); pages[]/stores[] (title, name, domain, kind, classification, state); domain_order; colour_map · method graphviz dot layered layout (LR, order given; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 1 crossings, 0 edges through nodes*
 
 ![D2g: System architecture – ops and design](system-architecture-data-flow-g.svg)
 
@@ -160,15 +160,22 @@ Built 7 Nov 2026, 11:45 AEDT by Claude (Opus 5.5) for Markus, session 01NvWNfTGj
 | 85 | sn-fe-work-queue-tracker | ml-store-artifact-db | window.claude db collections meta, tasks (seeded from seed.json) | ops | built | – |
 | 86 | sn-fe-library | ml-page-set-builder | compiled pages via build.mjs | design | built | – |
 | 87 | sn-fe-settings | sn-fe-index-html | display prefs read before first paint | design | built | – |
+| 88 | sn-fe-login | sn-be-svc-rest-api | Browser POST /auth/login, verify creds, store state (Redis 600 s), return Duo URL, Duo pro | services | built | user_auth.py:252-471 |
+| 89 | sn-be-q-store-cloudflare-tunnel | sn-fe-store-nginx | Internet to Cloudflare edge (song.aiwfe.com) to cloudflared container (TUNNEL_TOKEN) to fr | ingest | built | compose.dev.yaml:216-224 |
+| 90 | sn-be-tbl-silver | sn-be-svc-rest-api | silver_track_transitions to REST export to intended musicLibrary consumer; no consumer in  | ingest | built | transitions_export.py:20-80 |
+| 91 | ml-store-overrides | page-review-queue-UX-01 | musicLibrary outputs/<date>/review_queue.csv to REST to UI; decision to energy_overrides.c | ingest | built | library_overrides.py:149-300 |
+| 92 | sn-be-tool-scrapers-scraper-api-real-py | sn-be-store-redis | search_query or targeted mode sets force_run to skip the Redis daily quota, but see dis-qu | ingest | built | 1001tracklists_spider.py:187-198 |
+| 93 | ml-cli-db | sn-be-svc-rest-api | ml-flow-weekly-songnodes-push | ingest | built | cmd_weekly run_weekly.py:625-633 order: scrape, ingest, resolve, process, sync_tidal, db(+sync_songnodes), sync_sets |
+| 94 | ml-cli-db | sn-be-cli-import-music-library | ml-flow-readme-sync-path | ingest | built | musicLibrary/README.md:45 'run scripts/sync-music-library.sh ... copies library.json to frontend/public/data/music-library.json' |
 
 ![D12: Sister-project dependency graph](sister-project-dependencies.svg)
 
-**D12 Sister-project dependency graph.** Only 8 of 87 flows cross between songnodes and musicLibrary; the rest stay inside one project or reach an external service. *n = 15 · project pairs · state built · source flows[] aggregated by repo pair (pages[]/stores[].repo); tasks[].project; design-system pages · method graphviz dot layered layout (TB, order degree; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 17 units; 0 crossings, 0 edges through nodes*
+**D12 Sister-project dependency graph.** Only 11 of 94 flows cross between songnodes and musicLibrary; the rest stay inside one project or reach an external service. *n = 15 · project pairs · state built · source flows[] aggregated by repo pair (pages[]/stores[].repo); tasks[].project; design-system pages · method graphviz dot layered layout (TB, order degree; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 17 units; 0 crossings, 0 edges through nodes*
 
 
 ## 3. Page catalogue and standing rules
 
-115 pages and entry points: 44 production, 71 non-final. Standing rules:
+118 pages and entry points: 46 production, 72 non-final. Standing rules:
 
 | Rule | Text | Source |
 |---|---|---|
@@ -183,12 +190,12 @@ Built 7 Nov 2026, 11:45 AEDT by Claude (Opus 5.5) for Markus, session 01NvWNfTGj
 
 ![C1: Pages by domain and status](c01-pages-by-domain.svg)
 
-**C1 Pages by domain and status.** ops holds the most pages (56 of 115); 67 pages are non-final and 4 queued. *n = 115 · pages · state projected · source pages[].domain, pages[].classification, pages[].state · method Count of pages per domain; built pages split by classification, queued pages counted separately; sorted by total.*
+**C1 Pages by domain and status.** ops holds the most pages (57 of 118); 72 pages are non-final and 0 queued. *n = 118 · pages · state built · source pages[].domain, pages[].classification, pages[].state · method Count of pages per domain; built pages split by classification, queued pages counted separately; sorted by total.*
 
 
 ![C8: Standing-rule conformance](c08-rule-conformance.svg)
 
-**C8 Standing-rule conformance.** 17 of 128 page results are violations; R5 has the most (6). *n = 128 · page results · state built · source rule_results[] (rule, result), standing_rules[] · method Count of page results per rule R1–R8 (ordinal, not sorted) split by result.*
+**C8 Standing-rule conformance.** 15 of 128 page results are violations; R5 has the most (6). *n = 128 · page results · state built · source rule_results[] (rule, result), standing_rules[] · method Count of page results per rule R1–R8 (ordinal, not sorted) split by result.*
 
 ![C7: Sizes against limits](c07-size-vs-limit.svg)
 
@@ -201,15 +208,15 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 
 ![C2: Page and store access matrix](c02-page-store-matrix.svg)
 
-**C2 Page and store access matrix.** The 21 most connected pages against the 15 most used stores (of 23 pages and 35 stores with 61 access links); letters give the access, R read, W write, RW both. *n = 61 · page–store links · state projected · source signals[] (from, to, direction, state), flows[] (from, to, state) · method A link is any signal or flow between a page and a store; signal direction gives R/W/RW, a flow into a store is W and out of a store is R. Rows and columns ranked by distinct connections (ties by id) and capped at 25 by 15.*
+**C2 Page and store access matrix.** The 23 most connected pages against the 15 most used stores (of 25 pages and 35 stores with 64 access links); letters give the access, R read, W write, RW both. *n = 64 · page–store links · state projected · source signals[] (from, to, direction, state), flows[] (from, to, state) · method A link is any signal or flow between a page and a store; signal direction gives R/W/RW, a flow into a store is W and out of a store is R. Rows and columns ranked by distinct connections (ties by id) and capped at 25 by 15.*
 
 ![C4: Store fan-in and fan-out](c04-store-fan-in-out.svg)
 
-**C4 Store fan-in and fan-out.** silver_enriched_tracks is the busiest store (3 flows in, 2 out); 31 of 48 stores sit on a numbered flow. *n = 49 · flows · state projected · source flows[] (from, to, channel, state), stores[], signals[] for the contract · method In = flows whose target is the store, out = flows whose source is the store; main contract = the signal named by the store's most frequent flow channel.*
+**C4 Store fan-in and fan-out.** silver_enriched_tracks is the busiest store (3 flows in, 3 out); 32 of 51 stores sit on a numbered flow. *n = 53 · flows · state projected · source flows[] (from, to, channel, state), stores[], signals[] for the contract · method In = flows whose target is the store, out = flows whose source is the store; main contract = the signal named by the store's most frequent flow channel.*
 
 ![C3: Signal primitives, built and projected](c03-signal-primitives.svg)
 
-**C3 Signal primitives, built and projected.** http-endpoint carries 225 of 404 signals; queued work adds 7 signals (cookie, fetch, http-endpoint, redis). *n = 404 · signals · state projected · source signals[].type, signals[].state · method Count of signals per type; Built = state built, Projected = built + queued; sorted by projected count.*
+**C3 Signal primitives, built and projected.** http-endpoint carries 234 of 419 signals; queued work adds 7 signals (cookie, fetch, http-endpoint, redis). *n = 419 · signals · state projected · source signals[].type, signals[].state · method Count of signals per type; Built = state built, Projected = built + queued; sorted by projected count.*
 
 | Store | Kind | Location | Writer | Readers | Concurrency | State |
 |---|---|---|---|---|---|---|
@@ -245,7 +252,7 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 | Memgraph (`sn-be-store-memgraph`) | external-api | bolt://memgraph:7687 (no service in compose) | graph_projection consumer when enabled | – | n/a | built |
 | ref_mb MusicBrainz mirror (`sn-be-store-refmb`) | postgres | host.docker.internal:55433 db ref_mb (optional, MB_LOCAL_ENABLED=false) | external (musicLibrary fetch_metabrainz) | sn-be-svc-worker, sn-be-svc-rest-api | read-only role, 2000ms statement timeout | built |
 | unified scraper in-memory progress (`sn-be-store-scraper-progress`) | memory | OrderedDict in unified_scraper_api process | unified-scraper | rest-api job stages | ContextVar per request; lost on restart | built |
-| Cloudflare tunnel song.aiwfe.com (`sn-be-q-store-cloudflare-tunnel`) | external-api | cloudflared container (queued) | operator | public internet | n/a | queued |
+| Cloudflare tunnel song.aiwfe.com (`sn-be-q-store-cloudflare-tunnel`) | external-api | cloudflared container (queued) | operator | public internet | n/a | built |
 | useStore (Zustand, persist songnodes-store, devtools "SongNodes Store") (`sn-fe-store-zustand`) | localStorage | browser localStorage songnodes-store | frontend store slices (graph, credentials, pathfinding, search) | sn-fe-graph, sn-fe-settings, sn-fe-sets | none: last writer per tab wins, no storage-event rehydrate across tabs | built |
 | useUnifiedTracksStore (in-memory zustand) (`sn-fe-store-unified-tracks`) | memory | browser memory | hooks/useUnifiedTracks.ts refresh() | sn-fe-paths, sn-fe-harmony, sn-fe-sources-import, sn-fe-library | none; local sn-target-tracks-v1 overrides backend target state | built |
 | loadLibrary() promise cache (`sn-fe-store-library-cache`) | memory | module scope features/musicLibrary/data.ts | loadLibrary | sn-fe-home, sn-fe-library, sn-fe-sets, sn-fe-store-unified-tracks | single shared promise, reset on error or forceRefresh | built |
@@ -261,8 +268,11 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 | MetaBrainz dumps (`ext-metabrainz`) | external-api | internet | third party | – | rate limits and retries on the caller side | built |
 | Rekordbox / Lexicon (XML) (`ext-rekordbox`) | external-api | internet | third party | – | rate limits and retries on the caller side | built |
 | Jules sessions (Google) (`ext-jules`) | external-api | internet | third party | – | rate limits and retries on the caller side | built |
+| auth state duo (`sn-be-store-auth-state-duo`) | store | services/rest_api/routers/user_auth.py:42 _AUTH_STATE_STORE (in-memory fallback) | songnodes backend | – | Pending Duo OIDC state, nonce, session_id; Redis primary (DISABLE_REDIS opt-out, connect timeout 0.2 s), per-process dict fallback. | built |
+| session cookie (`sn-be-store-session-cookie`) | store | user_auth.py:36 COOKIE_NAME=songnodes_session | songnodes backend | – | Stateless signed JWT cookie, 7 days; no server-side session table; logout only deletes cookie (user_auth.py:528-544). | built |
+| energy overrides csv (`sn-be-store-energy-overrides-csv`) | store | services/rest_api/routers/library_overrides.py:55 get_overrides_path -> <MUSIC_LIBRARY_DIR>/overrides/energy_overrides.csv | songnodes backend | – | REST API now reads and writes musicLibrary files on disk and mirrors overrides into Postgres: new cross-repo file coupling, works only if the API process can see the musicLibrary folder. | built |
 
-### Signals (404)
+### Signals (419)
 
 | ID | Primitive | Key or endpoint | Direction | From | To | Format | State | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -670,12 +680,27 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 | sn-fe-fetch-edit-track | fetch | PATCH /api/tracks/{id} | write | sn-fe-graph | sn-be-svc-rest-api | json | built | songnodes/frontend/src/components/EditTrackModal.tsx:57 |
 | sn-fe-fetch-auth | fetch | GET /api/v1/auth/me, POST /api/v1/auth/login, POST /api/v1/auth/logout (cookie, credentials: include) | both | sn-fe-login | sn-be-svc-rest-api | json | queued | PR #579 frontend/src/features/auth/AuthContext.tsx:40-115 |
 | sn-fe-event-toast | postMessage | window CustomEvent 'sn-toast' | both | any page (showToast) | sn-fe-home | js object | built | songnodes/frontend/src/components/ds/index.tsx:1423-1454 |
+| sig-fe-review-queue-get | fetch | GET /api/v1/library/review-queue?limit=500 | read | – | – | json | built | ReviewQueuePage.tsx:62 |
+| sig-fe-review-overrides-post | fetch | POST /api/v1/library/overrides | write | – | – | json | built | ReviewQueuePage.tsx:94 |
+| sig-fe-review-count | fetch | sig-fe-review-count | read | – | – | json | built | ScraperProgressPage.tsx:36 api.get('/library/review-queue/count') |
+| sig-fe-auth-me | fetch | GET /api/v1/auth/me | read | – | – | json | built | AuthContext.tsx:42 |
+| sig-fe-auth-login | fetch | POST /api/v1/auth/login | write | – | – | json | built | AuthContext.tsx:74 |
+| sig-fe-auth-logout | fetch | POST /api/v1/auth/logout | write | – | – | json | built | AuthContext.tsx:107 |
+| sig-post-api-v1-auth-login | http-endpoint | POST /api/v1/auth/login | write | – | sn-be-svc-rest-api | json | built | user_auth.py:252 |
+| sig-get-api-v1-auth-duo-callback | http-endpoint | GET /api/v1/auth/duo/callback | read | – | sn-be-svc-rest-api | json | built | user_auth.py:307-471 |
+| sig-get-api-v1-auth-me | http-endpoint | GET /api/v1/auth/me | read | – | sn-be-svc-rest-api | json | built | user_auth.py:474-525 |
+| sig-post-api-v1-auth-logout | http-endpoint | POST /api/v1/auth/logout | write | – | sn-be-svc-rest-api | json | built | user_auth.py:528-544 |
+| sig-get-api-v1-transitions-export | http-endpoint | GET /api/v1/transitions/export | read | – | sn-be-svc-rest-api | json | built | services/rest_api/routers/transitions_export.py:20-80 |
+| sig-get-api-v1-library-review-queue | http-endpoint | GET /api/v1/library/review-queue | read | – | sn-be-svc-rest-api | json | built | library_overrides.py:149 |
+| sig-get-api-v1-library-review-queue-count | http-endpoint | GET /api/v1/library/review-queue/count | read | – | sn-be-svc-rest-api | json | built | library_overrides.py:225 |
+| sig-get-api-v1-library-overrides | http-endpoint | GET /api/v1/library/overrides | read | – | sn-be-svc-rest-api | json | built | library_overrides.py:245 |
+| sig-post-api-v1-library-overrides-put-api-v1-library-overrides-track-id | http-endpoint | POST /api/v1/library/overrides ; PUT /api/v1/library/overrides/{track_id} | write | – | sn-be-svc-rest-api | json | built | library_overrides.py:254-255 |
 
 ## 5. Synchronisation protocols, timings and limits
 
 ![D6a: Sequence – Scrape to bronze, silver and projections](sequence-scrape-to-bronze-silver-and-projections.svg)
 
-**D6a Sequence – Scrape to bronze, silver and projections.** 11 messages across 7 participants, numbered in order; red marks where the protocol leaks. *n = 11 · messages · state built · source protocols[] sn-be-proto-recurring-schedule, sn-be-proto-job-queue, sn-be-proto-scrape-etl-order, sn-be-proto-outbox (algorithm, conflict_resolution, stale_fallback); timings[] · method hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-be-proto-recurring-schedule 6, sn-be-proto-job-queue 31, sn-be-proto-scrape-etl-order 10, sn-be-proto-outbox 0); 0 crossings*
+**D6a Sequence – Scrape to bronze, silver and projections.** 11 messages across 7 participants, numbered in order; red marks where the protocol leaks. *n = 11 · messages · state built · source protocols[] sn-be-proto-recurring-schedule, sn-be-proto-job-queue, sn-be-proto-scrape-etl-order, sn-be-proto-outbox (algorithm, conflict_resolution, stale_fallback); timings[] · method hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-be-proto-recurring-schedule 6, sn-be-proto-job-queue 34, sn-be-proto-scrape-etl-order 10, sn-be-proto-outbox 0); 0 crossings*
 
 ![D6b: Sequence – Weekly musicLibrary run to TIDAL and songnodes](sequence-weekly-musiclibrary-run-to-tidal-and-songnodes.svg)
 
@@ -683,7 +708,7 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 
 ![D6c: Sequence – TIDAL and Spotify OAuth connect](sequence-tidal-and-spotify-oauth-connect.svg)
 
-**D6c Sequence – TIDAL and Spotify OAuth connect.** 15 messages across 6 participants, numbered in order; red marks where the protocol leaks. *n = 15 · messages · state built · source protocols[] sn-fe-proto-oauth, sn-be-proto-oauth-pkce (algorithm, conflict_resolution, stale_fallback); timings[] · method hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-fe-proto-oauth 4, sn-be-proto-oauth-pkce 25); 0 crossings*
+**D6c Sequence – TIDAL and Spotify OAuth connect.** 15 messages across 6 participants, numbered in order; red marks where the protocol leaks. *n = 15 · messages · state built · source protocols[] sn-fe-proto-oauth, sn-be-proto-oauth-pkce (algorithm, conflict_resolution, stale_fallback); timings[] · method hand-placed UML sequence (lifelines in first-use order, one row per message); protocols chosen per theme by flows touching their participants (sn-fe-proto-oauth 4, sn-be-proto-oauth-pkce 29); 0 crossings*
 
 ![D7a: State machine – Scrape and ingestion job](state-machine-scrape-and-ingestion-job.svg)
 
@@ -740,13 +765,25 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 
 **Idempotent library ingest and scrape trigger** (`sn-fe-proto-idempotent-ingest`, built). Participants: sn-fe-library, sn-fe-pipeline, sn-be-rest-api. library: Idempotency-Key import-sha256-<file hash> so the same file is never imported twice (matches scripts/import-music-library.sh scheme intent); scrape: one crypto.randomUUID per form submission reused on retry; 202 created=false shows "Already queued". Conflicts: server-side idempotency (backend scope) Stale data: job retry endpoint Evidence: songnodes/frontend/src/features/musicLibrary/components/LibraryImportDialog.tsx:15-21,114, songnodes/frontend/src/pages/ScraperProgressPage.tsx:94-128, songnodes/plan/agents/L8_library_import_dialog.md:9
 
+**State machine: duo auth session** (`sm-duo-auth-session`, built). Participants: –. anonymous, pending_duo (state in Redis 600 s), authenticated (cookie 7 d), expired or logged_out. Conflicts: – Stale data: – Evidence: user_auth.py:94-130,252-471,528
+
+**State machine: idempotent ingest** (`sm-idempotent-ingest`, built). Participants: –. key absent: queued 202 created; key present same body: existing job 202; different body: 409. Job states queued/running/succeeded/dead unchanged. Conflicts: – Stale data: – Evidence: library_ingest.py:18-30, 013_ingestion_jobs_up.sql:11-19
+
+**State machine: override resolution** (`sm-override-resolution`, built). Participants: –. pending (review queue) to overridden (CSV + DB) to removed from library.pending. Conflicts: – Stale data: – Evidence: library_overrides.py:254-300
+
+**Protocol: library ingest idempotency** (`proto-library-ingest-idempotency`, built). Participants: –. Same key and body: 202, created=false. Same key, different body: 409. Check-then-insert not atomic (read :18, enqueue :29); UNIQUE(kind,idempotency_key) backstops. Contract now lists 25 item properties incl. short aliases. Conflicts: – Stale data: – Evidence: library_ingest.py:15-30, contracts/library_ingest.openapi.yaml:25-80,124-134
+
+**Protocol: api token** (`proto-api-token`, built). Participants: –. Opt-in. If SONGNODES_API_TOKEN unset the middleware is not registered (auth.py:31-33). When set, non-GET/HEAD/OPTIONS and sensitive GETs need X-API-Token (or Bearer); health, docs, redoc, openapi.json exempt; hmac.compare_digest. git grep finds no X-API-Token sender in frontend/src or scripts, so a token-enabled deployment would 401 UI writes. Conflicts: – Stale data: – Evidence: security/auth.py:35-85
+
+**Protocol: nginx body limit** (`proto-nginx-body-limit`, built). Participants: –. Other nginx files (nginx/conf.d/*, nginx-local-proxy.conf) unchanged in range; their limits not re-audited. Conflicts: – Stale data: – Evidence: frontend/Dockerfile:94
+
 ![C5: Timing constants on a log axis](c05-timing-constants.svg)
 
-**C5 Timing constants on a log axis.** 105 timing constants span 100 ms to 365 d; reference lines mark Heartbeat stale (sn-be-t-heartbeat-stale), Job lease (sn-be-t-lease-default), Job stall (sn-fe-t-stall), Token lifetime (ml-t-tidal-user-default). *n = 105 · milliseconds (log scale) · state projected · source timings[].value_ms, timings[].kind, timings[].state · method Each constant is one dot on a log10 axis, one lane per kind (kinds ordered by median value); coincident dots stack. Reference lines are the timings matched by name: heartbeat staleness, default job lease, job stall threshold and default token lifetime.*
+**C5 Timing constants on a log axis.** 116 timing constants span 100 ms to 365 d; reference lines mark Heartbeat stale (sn-be-t-heartbeat-stale), Job lease (sn-be-t-lease-default), Job stall (sn-fe-t-stall), Token lifetime (ml-t-tidal-user-default). *n = 116 · milliseconds (log scale) · state projected · source timings[].value_ms, timings[].kind, timings[].state · method Each constant is one dot on a log10 axis, one lane per kind (kinds ordered by median value); coincident dots stack. Reference lines are the timings matched by name: heartbeat staleness, default job lease, job stall threshold and default token lifetime.*
 
 ![C6: Polling load by target store (Estimate)](c06-polling-load.svg)
 
-**C6 Polling load by target store (Estimate).** Estimate: the heaviest polling target is via Melbourne crate (3 stores), 1,800 requests per hour; queued work adds no polling. *n = 17 · requests per hour (Estimate) · state built · source timings[] (kind poll|schedule, value_ms, where), signals[] and flows[] to resolve the store · method Estimate: requests per hour = 3,600,000 / value_ms per poll or schedule timing, summed by target store; the target is the timing's own store, else the single store linked to its component by signals or flows, else the component is named with its store count. Assumes every tick makes one request.*
+**C6 Polling load by target store (Estimate).** Estimate: the heaviest polling target is via songnodes frontend (store not traced), 2,160 requests per hour; queued work adds no polling. *n = 19 · requests per hour (Estimate) · state built · source timings[] (kind poll|schedule, value_ms, where), signals[] and flows[] to resolve the store · method Estimate: requests per hour = 3,600,000 / value_ms per poll or schedule timing, summed by target store; the target is the timing's own store, else the single store linked to its component by signals or flows, else the component is named with its store count. Assumes every tick makes one request.*
 
 | Constant | Kind | Value | Where | State | Evidence |
 |---|---|---|---|---|---|
@@ -855,6 +892,17 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 | nginx DNS re-resolve TTL | ttl | resolver 127.0.0.11 valid=10s | sn-fe-store-nginx | built | songnodes/frontend/Dockerfile:36 |
 | frontend container healthcheck | heartbeat | interval: 10s, timeout: 5s, retries: 6 | sn-fe-store-nginx | built | songnodes/compose.dev.yaml:204-209 |
 | hashed asset cache | ttl | expires 1y | sn-fe-store-nginx | built | songnodes/frontend/Dockerfile:40-43 |
+| pipeline poll | poll | 30000 after error (:321) | songnodes frontend | built | usePipelineTelemetry.ts:317 |
+| stall | timeout | t-stall | songnodes frontend | built | usePipelineTelemetry.ts:109 STALL_MS |
+| recent window | timeout | t-recent-window | songnodes frontend | built | usePipelineTelemetry.ts:19 |
+| import poll | poll | t-import-poll | songnodes frontend | built | LibraryImportDialog.tsx:33 pollMs default |
+| stale after | timeout | 7 days | songnodes frontend | built | FreshnessStamp.tsx:24 |
+| copy flash | timeout | t-copy-flash | songnodes frontend | built | TrackDetailPage.tsx:47 |
+| State expiry seconds=600 | expiry | STATE_EXPIRY_SECONDS=600 | songnodes backend | built | user_auth.py:40 |
+| Session expiry seconds=604800 | expiry | SESSION_EXPIRY_SECONDS=604800 | songnodes backend | built | user_auth.py:39 |
+| duo token exchange httpx timeout 15 s | timeout | duo token exchange httpx timeout 15 s | songnodes backend | built | user_auth.py:358 |
+| redis socket connect timeout 0.2 s (auth state) | timeout | redis socket_connect_timeout 0.2 s (auth state) | songnodes backend | built | user_auth.py:82 |
+| ml t sn post timeout | timeout | Unchanged 30 s, applies to both ingest and setlist POSTs. | musicLibrary | built | musicLibrary/pipeline/run_weekly.py:594 and :613 timeout=30 |
 
 | Limit | Value | Unit | Current | Where | State |
 |---|---|---|---|---|---|
@@ -934,6 +982,9 @@ The full page catalogue with rule results is in `PAGE_CLASSIFICATION_AUDIT.md`.
 | edges fetched for details | 2 | edges | – | sn-fe-graph | built |
 | toasts queued | 3 | toasts | – | sn-fe-home | built |
 | unified-scraper memory (compose; frontend has none set, CLAUDE.md says 256MB) | 1 | GB | – | sn-fe-store-nginx | built |
+| nginx body 64m | 67108864 | bytes | – | songnodes frontend | built |
+| library ui max | 52428800 | bytes | – | songnodes frontend | built |
+| review queue page | 500 | items | – | songnodes frontend | built |
 
 ## 6. Personas and journeys
 
@@ -1175,7 +1226,7 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 
 ![D9: Built to Projected change map](built-to-projected-change-map.svg)
 
-**D9 Built to Projected change map.** Queued work adds 10 cards and 6 edges and changes 3 built items; 32 briefs wait behind them. *n = 51 · items · state built+queued · source queued[] (PR touches and effect, brief notes); flows[] and pages[]/stores[] with state queued · method graphviz dot layered layout (LR, order given, components packed 2 across; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 0 crossings, 0 edges through nodes*
+**D9 Built to Projected change map.** Queued work adds 5 cards and 6 edges and changes 7 built items; 32 briefs wait behind them. *n = 50 · items · state built+queued · source queued[] (PR touches and effect, brief notes); flows[] and pages[]/stores[] with state queued · method graphviz dot layered layout (LR, order given, components packed 2 across; 12 rank directions and input orders tried, scored by legibility then crossings), splines=ortho, own number badges, type floor 12 units; 0 crossings, 0 edges through nodes*
 
 | ID | What | Source | Effect | Touches |
 |---|---|---|---|---|
@@ -1259,19 +1310,19 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 
 ![C11: Verification outcome by area](c11-verification-outcome.svg)
 
-**C11 Verification outcome by area.** 37 of 81 repo claims hold as written; 23 needed correcting and 17 are refuted. *n = 81 · claims · state built · source claims[] (outcome, _agent) · method Count of claims per scanning area split by outcome; sorted by total.*
+**C11 Verification outcome by area.** 59 of 81 repo claims hold as written; 19 needed correcting and 1 are refuted. *n = 81 · claims · state built · source claims[] (outcome, _agent) · method Count of claims per scanning area split by outcome; sorted by total.*
 
 | ID | Claim | Source | Outcome | Verifier | Finding |
 |---|---|---|---|---|---|
 | ml-claim-stdlib | Standard-library Python 3.10+. Nothing to install. | musicLibrary/README.md:9 | confirmed | confirmed | pipeline imports only stdlib modules; djlib has no third-party imports |
-| ml-claim-schedule | Weekly flow runs as a Sunday 7:37am scheduled task | musicLibrary/README.md:13 | refuted | refuted | runs dated 24 Oct (Sat), 27 Oct (Tue), 31 Oct (Fri), 3 Nov (Tue); none on a Sunday |
-| ml-claim-resolve-fields | resolve writes TIDAL and Deezer versions with duration, version, BPM, key, ISRC, genre | musicLibrary/README.md (step table) | corrected | corrected | 0 of 1007 TIDAL versions carry BPM or key; Deezer BPM on 38 of 732 and never copied to the chosen version; ledger BPM 0/413, key 0/413 |
+| ml-claim-schedule | Weekly flow runs as a Sunday 7:37am scheduled task | musicLibrary/README.md:13 | corrected | refuted | runs dated 24 Oct (Sat), 27 Oct (Tue), 31 Oct (Fri), 3 Nov (Tue); none on a Sunday |
+| ml-claim-resolve-fields | resolve writes TIDAL and Deezer versions with duration, version, BPM, key, ISRC, genre | musicLibrary/README.md (step table) | confirmed | corrected | 0 of 1007 TIDAL versions carry BPM or key; Deezer BPM on 38 of 732 and never copied to the chosen version; ledger BPM 0/413, key 0/413 |
 | ml-claim-resumable | resolve is resumable | musicLibrary/README.md (step table) | confirmed | confirmed | skips keys already in resolved_<date>.json, flushes every 20 |
 | ml-claim-db-tables | DB tables tracks … runs; views v_crates, v_source_yield, v_review_queue, v_buy_list | musicLibrary/README.md (Database) | confirmed | confirmed | sqlite_master matches (plus a meta table not listed) |
-| ml-claim-page-source | Page source: artifact/index.html; the weekly run republishes it | musicLibrary/README.md (Set Builder) | refuted | refuted | the published page is artifact/build/index.html with app.js; artifact/index.html has no library.json beside it |
-| ml-claim-sync-script | scripts/sync-music-library.sh copies library.json to frontend/public/data/music-library.json | musicLibrary/README.md (In SongNodes) | refuted | refuted | neither exists in songnodes 7429821; contract is POST /api/v1/library/ingest (import-music-library.sh, cmd_sync_songnodes) |
-| ml-claim-same-set-shape | Sets saved in SongNodes use the same document shape as this artifact's saved sets | musicLibrary/README.md (In SongNodes) | refuted | refuted | songnodes server stores name, description and uuid track ids only; no tidal, shape or minutes on the server |
-| ml-claim-review-queue | Tracks go to review_queue.csv when BPM and source methods disagree by 3+ points | musicLibrary/README.md (Energy model) | corrected | corrected | needs_review is also set when fewer than two methods exist, so all 413 tracks are in the queue |
+| ml-claim-page-source | Page source: artifact/index.html; the weekly run republishes it | musicLibrary/README.md (Set Builder) | corrected | refuted | the published page is artifact/build/index.html with app.js; artifact/index.html has no library.json beside it |
+| ml-claim-sync-script | scripts/sync-music-library.sh copies library.json to frontend/public/data/music-library.json | musicLibrary/README.md (In SongNodes) | confirmed | refuted | neither exists in songnodes 7429821; contract is POST /api/v1/library/ingest (import-music-library.sh, cmd_sync_songnodes) |
+| ml-claim-same-set-shape | Sets saved in SongNodes use the same document shape as this artifact's saved sets | musicLibrary/README.md (In SongNodes) | confirmed | refuted | songnodes server stores name, description and uuid track ids only; no tidal, shape or minutes on the server |
+| ml-claim-review-queue | Tracks go to review_queue.csv when BPM and source methods disagree by 3+ points | musicLibrary/README.md (Energy model) | confirmed | corrected | needs_review is also set when fewer than two methods exist, so all 413 tracks are in the queue |
 | ml-claim-weights | Energy blend BPM 45%, source 40%, version cues 15% | musicLibrary/README.md (Energy model) | confirmed | confirmed | rules.energy.weights = 0.45/0.40/0.15; in practice only the source weight applies |
 | ml-claim-overrides | Overrides are re-applied every run and the auto score is kept | musicLibrary/README.md (levers) | confirmed | confirmed | apply_overrides stores energy_auto once; 0 overrides so far |
 | ml-claim-manual-stamp | manual_adds rows get stamped processed | musicLibrary/README.md (levers) | confirmed | confirmed | stamp written before raw_<date>.json |
@@ -1279,71 +1330,71 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 | ml-claim-xml-local | Rekordbox XML only includes tracks with a local_path | musicLibrary/README.md (one-off setup) | confirmed | confirmed | 0 local paths, XML has Entries=0 |
 | ml-claim-tidal-fallback | Until TIDAL setup is done resolve uses Deezer only and TIDAL sync is skipped | musicLibrary/README.md (one-off setup) | confirmed | confirmed | guards on secrets/tidal_app.json and tidal_user_token.json; sync_result files show 403 tracks on TIDAL, so setup was done |
 | ml-claim-db-loud | db fails loudly if the row count or integrity check is wrong | musicLibrary/agent/weekly_run.md:6 | confirmed | confirmed | sys.exit on mismatch |
-| ml-claim-atomic | database is written to a temp file and swapped in atomically | musicLibrary/pipeline/build_db.py:6-7 | corrected | corrected | shutil.copyfile over the target, not an atomic rename |
+| ml-claim-atomic | database is written to a temp file and swapped in atomically | musicLibrary/pipeline/build_db.py:6-7 | confirmed | corrected | shutil.copyfile over the target, not an atomic rename |
 | ml-claim-shared-wins | Shared sets win by id, and sets only in this browser are uploaded | musicLibrary/artifact/app/README.md | confirmed | confirmed | initSavedSets merges remote first then local-only uploads |
 | ml-claim-ds-version | Published Set Builder is built from SongNodes design system 1.1.0 | musicLibrary/artifact/app/README.md | open | confirmed (disagrees) | no version string in style.css to confirm; songnodes is now 1.10.0 and the build cannot be redone from main |
-| ml-claim-isrc-319 | Resolver thresholds to be fitted to the 319 ISRC-bearing library tracks | musicLibrary/decisions/2026-10-25-metabrainz-integration-baseline.md | corrected | corrected | all 413 ledger tracks now carry an ISRC |
+| ml-claim-isrc-319 | Resolver thresholds to be fitted to the 319 ISRC-bearing library tracks | musicLibrary/decisions/2026-10-25-metabrainz-integration-baseline.md | confirmed | corrected | all 413 ledger tracks now carry an ISRC |
 | ml-claim-goodstatic | Good Static is always 0 because it publishes no playlists | musicLibrary/agent/weekly_run.md:9 | confirmed | confirmed | 0 rows in all four scrape logs; Elektrosophy and Passing Notes also fell to 0 on 3 Nov after identical 46-row counts three runs running |
-| ml-claim-only-library-json | The weekly run only replaces library.json | musicLibrary/agent/weekly_run.md:8 | confirmed | confirmed | publish step passes only index.html and library.json; build/library.json equals outputs/artifact/library.json |
+| ml-claim-only-library-json | The weekly run only replaces library.json | musicLibrary/agent/weekly_run.md:8 | corrected | confirmed | publish step passes only index.html and library.json; build/library.json equals outputs/artifact/library.json |
 | sn-be-c-unified-only | unified-scraper is the ONLY scraper container | songnodes/CLAUDE.md:58 | confirmed | confirmed | Only scraper service in compose.dev.yaml. |
-| sn-be-c-medallion | Scraper -> Bronze -> Silver -> Gold -> Operational -> Frontend | songnodes/CLAUDE.md:11 | refuted | refuted | No gold migration or job runs in compose; graph-api reads silver directly; gold_track_graph has no reader. |
-| sn-be-c-no-layer-skip | Bronze -> Silver -> Gold flow, no layer skipping | songnodes/CLAUDE.md:28 | refuted | refuted | Scraper persistence pipeline writes silver tables directly. |
-| sn-be-c-etl-sql | Transition ETL inserts (source_track_id, target_track_id, playlist_id) | songnodes/CLAUDE.md:215 | corrected | corrected | Columns are from_track_id/to_track_id with playlist_occurrences jsonb and occurrence_count upsert, done in Python. |
-| sn-be-c-target-searches | Scraper queries target_track_searches | songnodes/CLAUDE.md:44 | corrected | corrected | Scheduler reads target_tracks (migration 012); target_track_searches is only in legacy SQL. |
-| sn-be-c-bronze-schema | Bronze tables carry raw_metadata JSONB | songnodes/CLAUDE.md:199 | corrected | corrected | Code writes raw_json (and scraped_at, scraper_version). |
+| sn-be-c-medallion | Scraper -> Bronze -> Silver -> Gold -> Operational -> Frontend | songnodes/CLAUDE.md:11 | confirmed | refuted | No gold migration or job runs in compose; graph-api reads silver directly; gold_track_graph has no reader. |
+| sn-be-c-no-layer-skip | Bronze -> Silver -> Gold flow, no layer skipping | songnodes/CLAUDE.md:28 | confirmed | refuted | Scraper persistence pipeline writes silver tables directly. |
+| sn-be-c-etl-sql | Transition ETL inserts (source_track_id, target_track_id, playlist_id) | songnodes/CLAUDE.md:215 | confirmed | corrected | Columns are from_track_id/to_track_id with playlist_occurrences jsonb and occurrence_count upsert, done in Python. |
+| sn-be-c-target-searches | Scraper queries target_track_searches | songnodes/CLAUDE.md:44 | confirmed | corrected | Scheduler reads target_tracks (migration 012); target_track_searches is only in legacy SQL. |
+| sn-be-c-bronze-schema | Bronze tables carry raw_metadata JSONB | songnodes/CLAUDE.md:199 | confirmed | corrected | Code writes raw_json (and scraped_at, scraper_version). |
 | sn-be-c-scraper-api | Unified Scraper API body {spider_name, search_params} | songnodes/CLAUDE.md:226 | corrected | corrected | ScrapeRequest is {source, url, search_query, artist_name, limit, max_pages, job_id, params}. |
-| sn-be-c-enrich-8020 | Enrichment delegates to metadata-enrichment:8020 | songnodes/CLAUDE.md:174 | refuted | corrected (disagrees) | metadata-enrichment is not in compose; 8020 is audio-analysis; enrichment runs in the worker via common/providers. |
-| sn-be-c-ollama | Resilience includes Ollama CAPTCHA solving | songnodes/CLAUDE.md:176 | not-reproducible | refuted (disagrees) | No Ollama service in compose and the Ollama modules are not in ITEM_PIPELINES. |
-| sn-be-c-artist-enforce | Artist validity enforced Database view -> API filter -> Frontend -> ETL | songnodes/CLAUDE.md:37 | corrected | corrected | API filter (graph-api VISIBLE_TRACK) and ETL (is_placeholder_artist) hold; no enforcing database view exists in applied migrations, and the scraper writes Unknown Artist into silver. |
+| sn-be-c-enrich-8020 | Enrichment delegates to metadata-enrichment:8020 | songnodes/CLAUDE.md:174 | corrected | corrected (disagrees) | metadata-enrichment is not in compose; 8020 is audio-analysis; enrichment runs in the worker via common/providers. |
+| sn-be-c-ollama | Resilience includes Ollama CAPTCHA solving | songnodes/CLAUDE.md:176 | corrected | refuted (disagrees) | No Ollama service in compose and the Ollama modules are not in ITEM_PIPELINES. |
+| sn-be-c-artist-enforce | Artist validity enforced Database view -> API filter -> Frontend -> ETL | songnodes/CLAUDE.md:37 | confirmed | corrected | API filter (graph-api VISIBLE_TRACK) and ETL (is_placeholder_artist) hold; no enforcing database view exists in applied migrations, and the scraper writes Unknown Artist into silver. |
 | sn-be-c-trigger-scrape | POST /api/v1/scrape/trigger with Idempotency-Key queues a scrape | songnodes/CLAUDE.md:354 | confirmed | confirmed | jobs.trigger_scrape enqueues kind scrape keyed by the header. |
-| sn-be-c-pools | pool_size=5, max_overflow=10 | songnodes/CLAUDE.md:248 | corrected | corrected | graph-api uses pool_size 15 + max_overflow 15; rest-api asyncpg min 5 max 15. |
-| sn-be-c-resource-limits | Resource limits DB 1-2GB, APIs 512MB, scrapers 1GB, frontend 256MB | songnodes/CLAUDE.md:252 | refuted | refuted | Only audio-analysis has mem_limit (1g) in compose. |
+| sn-be-c-pools | pool_size=5, max_overflow=10 | songnodes/CLAUDE.md:248 | confirmed | corrected | graph-api uses pool_size 15 + max_overflow 15; rest-api asyncpg min 5 max 15. |
+| sn-be-c-resource-limits | Resource limits DB 1-2GB, APIs 512MB, scrapers 1GB, frontend 256MB | songnodes/CLAUDE.md:252 | confirmed | refuted | Only audio-analysis has mem_limit (1g) in compose. |
 | sn-be-c-pg-unpublished | postgres, redis, rabbitmq not published | songnodes/CLAUDE.md:120 | confirmed | confirmed | No ports on those services. |
 | sn-be-c-backup | pg_dump -U songnodes -Fc songnodes backup one-liner | songnodes/CLAUDE.md:300 | confirmed | confirmed | Matches compose user and db; the scripts/backup_database.sh alternative targets musicdb. |
-| sn-be-c-scrape-writes-bronze | POST /scrape is synchronous (up to 15 minutes) and writes bronze itself | songnodes/compose.dev.yaml:146 | corrected | corrected | It also writes silver tables and song_adjacency. |
+| sn-be-c-scrape-writes-bronze | POST /scrape is synchronous (up to 15 minutes) and writes bronze itself | songnodes/compose.dev.yaml:146 | confirmed | corrected | It also writes silver tables and song_adjacency. |
 | sn-be-c-audio-no-db | audio-analysis needs no database or RabbitMQ for /analyze-url | songnodes/compose.dev.yaml:187 | confirmed | confirmed | Startup tolerates missing DATABASE_URL and RabbitMQ; queue consumer stays off. |
 | sn-be-c-jobs-idem | A retried request returns the original job | songnodes/services/common/datalayer/jobs.py:7 | confirmed | confirmed | ON CONFLICT (kind,idempotency_key) DO NOTHING then SELECT. |
 | sn-be-c-outbox-skip | A slow writer that commits late can never be skipped | songnodes/services/common/datalayer/outbox.py:4 | confirmed | confirmed | Reads only txid < pg_snapshot_xmin; side effect: long transactions stall consumers. |
-| sn-be-c-ingest-409 | Same Idempotency-Key with a different body yields 409 | songnodes/contracts/library_ingest.md:16 | refuted | refuted | enqueue returns the existing job without comparing the body. |
-| sn-be-c-ingest-rows | Ingest returns per-row results | songnodes/contracts/library_ingest.md:14 | refuted | refuted | Endpoint returns {job_id,status,created}; per-row stats land in the job result. |
-| sn-be-c-orchestrator | services/scraper-orchestrator/main_enhanced.py imports automated_scheduler | songnodes/STATUS.md:1567 | corrected | corrected | No services/scraper-orchestrator directory on main; root scraper-orchestrator holds only enrich_existing_tracks.py. |
-| sn-be-c-mock-search | REST API still returns Mock Artist until S2 | songnodes/plan/RESTRUCTURE.md:14 | corrected | corrected | No Mock strings in rest-api main.py; it proxies to metadata-enrichment and returns 503 when unreachable (always, in compose). |
-| sn-be-c-migrate-py | Migrations 012-014 are applied by python migrate.py | songnodes/services/worker/Dockerfile | corrected | corrected | start-dev.sh applies them with psql; migrate.py is used by the Helm hook or a manual compose run. |
+| sn-be-c-ingest-409 | Same Idempotency-Key with a different body yields 409 | songnodes/contracts/library_ingest.md:16 | corrected | refuted | enqueue returns the existing job without comparing the body. |
+| sn-be-c-ingest-rows | Ingest returns per-row results | songnodes/contracts/library_ingest.md:14 | confirmed | refuted | Endpoint returns {job_id,status,created}; per-row stats land in the job result. |
+| sn-be-c-orchestrator | services/scraper-orchestrator/main_enhanced.py imports automated_scheduler | songnodes/STATUS.md:1567 | confirmed | corrected | No services/scraper-orchestrator directory on main; root scraper-orchestrator holds only enrich_existing_tracks.py. |
+| sn-be-c-mock-search | REST API still returns Mock Artist until S2 | songnodes/plan/RESTRUCTURE.md:14 | confirmed | corrected | No Mock strings in rest-api main.py; it proxies to metadata-enrichment and returns 503 when unreachable (always, in compose). |
+| sn-be-c-migrate-py | Migrations 012-014 are applied by python migrate.py | songnodes/services/worker/Dockerfile | confirmed | corrected | start-dev.sh applies them with psql; migrate.py is used by the Helm hook or a manual compose run. |
 | sn-fe-c-port | frontend at http://127.0.0.1:3006, nginx proxies /api to the APIs | songnodes/CLAUDE.md §2 Services table | confirmed | confirmed | compose publishes 127.0.0.1:3006:8080; inline default.conf sends /api/(graph\|v1/visualization\|user-setlists) to graph-api and /api/ to rest-api |
-| sn-fe-c-import-order | Import order: legacy CSS -> tokens.css -> bundle.css -> legacy-aliases.css -> app.css | songnodes/CLAUDE.md:66 | corrected | corrected | main.tsx imports no legacy CSS before tokens.css; order is tokens, bundle, legacy-aliases, app |
+| sn-fe-c-import-order | Import order: legacy CSS -> tokens.css -> bundle.css -> legacy-aliases.css -> app.css | songnodes/CLAUDE.md:66 | confirmed | corrected | main.tsx imports no legacy CSS before tokens.css; order is tokens, bundle, legacy-aliases, app |
 | sn-fe-c-g2 | feature routes self-register via G2 | songnodes/CLAUDE.md §2 Stack | corrected | corrected | true for library, sets, paths, harmony, sources/import; /, /graph, /sources/targets, /pipeline, /settings and * are still static entries in routes/registry.tsx |
 | sn-fe-c-nav | The NavDrawer is the only site navigation | songnodes/CLAUDE.md §4 Interaction | confirmed | confirmed | AppShell renders only AppHeader (menu + search) and NavDrawer; App.tsx comment says no visible nav bar |
 | sn-fe-c-stack | React 19, TypeScript 7, PIXI.js v8, Zustand; Node 26 frontend image | songnodes/CLAUDE.md §2 Stack, §1 Prerequisites | confirmed | confirmed | package.json react ^19.3.1, typescript ^7.0.2, pixi.js ^8.22.0, zustand ^5.0.16; Dockerfile FROM node:26-alpine |
 | sn-fe-c-ds-sync | frontend design-system copy is synced and --check fails on drift | songnodes/CLAUDE.md §4 | confirmed | confirmed | sync-design-system.sh --check: "design-system 1.10.0: frontend copy in sync"; VERSION 1.10.0 = tokens.json 1.10.0 |
 | sn-fe-c-no-alert | Never alert/confirm/prompt | songnodes/CLAUDE.md §4 Interaction | confirmed | confirmed | 0 calls in frontend/src outside tests |
-| sn-fe-c-one-primary | one primary button per view | songnodes/CLAUDE.md §4 Interaction | refuted | refuted | Set builder and Pathfinder show two primaries at once; the repo checker does not test this |
-| sn-fe-c-en-dash | Missing values are an en dash; no "Unknown" | songnodes/CLAUDE.md §4 Writing, §8 | refuted | refuted | AI setlists show 'Unknown Date'; OAuth page 'Unknown error' |
+| sn-fe-c-one-primary | one primary button per view | songnodes/CLAUDE.md §4 Interaction | corrected | refuted | Set builder and Pathfinder show two primaries at once; the repo checker does not test this |
+| sn-fe-c-en-dash | Missing values are an en dash; no "Unknown" | songnodes/CLAUDE.md §4 Writing, §8 | confirmed | refuted | AI setlists show 'Unknown Date'; OAuth page 'Unknown error' |
 | sn-fe-c-pending-list | Files not yet on the design system are listed in design-system-pending.txt; the conformance job scans every other file | songnodes/frontend/design-system-pending.txt:1-3 | confirmed | confirmed | all 37 lines are commented out as migrated; check_design_system.py --check exits 0 with no findings (but misses R2 and R5 violations found by grep) |
 | sn-fe-c-pointer-events | Graph uses pointerdown/pointerup, not click | songnodes/CLAUDE.md §5.4 | confirmed | confirmed | GraphVisualization: 8 pointerdown/pointerup uses, 0 .on('click') |
-| sn-fe-c-shortcuts | Shortcuts D (debug), Space (pause), Escape (clear), Ctrl+A (select all) | songnodes/CLAUDE.md §5.4 | open | confirmed (disagrees) | only case 'd' found in GraphVisualization; useKeyboardShortcuts is unreachable; Space/Escape/Ctrl+A handlers not located |
+| sn-fe-c-shortcuts | Shortcuts D (debug), Space (pause), Escape (clear), Ctrl+A (select all) | songnodes/CLAUDE.md §5.4 | corrected | confirmed (disagrees) | only case 'd' found in GraphVisualization; useKeyboardShortcuts is unreachable; Space/Escape/Ctrl+A handlers not located |
 | sn-fe-c-artist-filter | Frontend validation drops NULL/Unknown artists from the graph | songnodes/CLAUDE.md Critical requirement 1 | confirmed | confirmed | useDataLoader filters nodes with hasValidArtist on both primary and fallback loads (fallback edge filtering gap noted in R8) |
-| sn-fe-c-frontend-mem | Resource limits: Frontend 256MB | songnodes/CLAUDE.md §5.3 | refuted | refuted | compose.dev.yaml frontend service sets no mem_limit |
-| sn-fe-c-indexeddb | SongNodes keeps the last graph, library and saved sets in IndexedDB | songnodes/design-system/16-platform.md:50 | refuted | refuted | no indexedDB use anywhere in frontend/src |
-| sn-fe-c-frame-deny | nginx/nginx.conf sends X-Frame-Options: DENY and frame-ancestors none | songnodes/design-system/16-platform.md:72 | corrected | corrected | nginx/nginx.conf is not used by compose; the live frontend default.conf sets no frame headers |
+| sn-fe-c-frontend-mem | Resource limits: Frontend 256MB | songnodes/CLAUDE.md §5.3 | confirmed | refuted | compose.dev.yaml frontend service sets no mem_limit |
+| sn-fe-c-indexeddb | SongNodes keeps the last graph, library and saved sets in IndexedDB | songnodes/design-system/16-platform.md:50 | confirmed | refuted | no indexedDB use anywhere in frontend/src |
+| sn-fe-c-frame-deny | nginx/nginx.conf sends X-Frame-Options: DENY and frame-ancestors none | songnodes/design-system/16-platform.md:72 | confirmed | corrected | nginx/nginx.conf is not used by compose; the live frontend default.conf sets no frame headers |
 | sn-fe-c-error-pages | 404/50x static files do not exist yet | songnodes/design-system/13-page-patterns.md:136 | confirmed | confirmed | no error_page in the frontend default.conf; SPA 404 route handles unknown paths |
-| sn-fe-c-db1-fallback | loadLibrary falls back to /data/music-library.json only when the API fails | songnodes/plan/agents/DB1_one_track_source.md:23 | refuted | refuted | no fallback in data.ts and frontend/public has no data/ folder; failure surfaces as an error |
+| sn-fe-c-db1-fallback | loadLibrary falls back to /data/music-library.json only when the API fails | songnodes/plan/agents/DB1_one_track_source.md:23 | confirmed | refuted | no fallback in data.ts and frontend/public has no data/ folder; failure surfaces as an error |
 | sn-fe-c-stages-poll | Scrape stage cards poll every 5 s while the tab is visible, at most 5 cards | songnodes/STATUS.md:2161 | confirmed | confirmed | STAGES_POLL_MS = 5000; slice(0, 5) on watched runs |
 | sn-fe-c-gv2-next | GV2 next: load the neighbourhood from the API (GV3) instead of the whole graph | songnodes/STATUS.md:2505 | confirmed | confirmed | useDataLoader still fetches /api/graph/data?limit=10000 with no view param (queued) |
-| sn-fe-c-body-limit | frontend nginx 1 MB default body limit is a follow-up | songnodes/STATUS.md:1899 | confirmed | confirmed | no client_max_body_size in frontend default.conf while FileDrop allows 50 MB |
-| sn-fe-c-ui9-debug | debug console.log calls in GraphVisualization and useTokenRefresh stay out of production | songnodes/STATUS.md (UI9 slot) | corrected | corrected | true for those two files, but OAuthCallback still console.logs code/state prefixes and storage keys in production |
+| sn-fe-c-body-limit | frontend nginx 1 MB default body limit is a follow-up | songnodes/STATUS.md:1899 | refuted | confirmed | no client_max_body_size in frontend default.conf while FileDrop allows 50 MB |
+| sn-fe-c-ui9-debug | debug console.log calls in GraphVisualization and useTokenRefresh stay out of production | songnodes/STATUS.md (UI9 slot) | confirmed | corrected | true for those two files, but OAuthCallback still console.logs code/state prefixes and storage keys in production |
 | sn-fe-c-banner-day | Banner dismissal should also end at the next Melbourne day (DR-051) | songnodes/STATUS.md:2236 | confirmed | confirmed | bannerKey stores only the count; follow-up still queued |
 | BL-B01 | 12 pages | documentation/data-flow-analysis/findings.json pages[] @1f296c3 | corrected | – | 12 is the songnodes frontend route count (13 production routes found here, including the shadowed /paths placeholder); the estate holds 115 pages and entry points across both repos. |
 | BL-B02 | 8 stores | findings.json stores[] @1f296c3 | corrected | – | 39 internal stores plus 9 external systems (48) found by three scanners; #581 grouped Postgres by layer and omitted RabbitMQ, the artifact database, ref_mb and external APIs. |
 | BL-B03 | 26 edges | findings.json edges[] @1f296c3 | corrected | – | 87 numbered flows, every one drawn in D2a–D2g. |
-| BL-B04 | 5 personas | findings.json personas[] @1f296c3 | corrected | – | 8 personas (5 human, 2 system actors, 1 assisted); #581's selector, librarian, data engineer, resolution specialist and devops map onto P1/P2, P3, P4/P5, P3/P7 and P4. |
-| BL-B05 | 5 gaps | findings.json gaps[] @1f296c3 | corrected | – | 28 gaps; all five #581 gaps are kept: GAP-01 Rekordbox feedback = ml-gap-rekordbox-feedback; GAP-02 dual storage = ml-gap-saved-set-shape and ml-gap-songnodes-field-loss; GAP-03 audio fingerprint segmenter is not evidenced in either repo (kept as Unverified); GAP-04 unwired target queue feedback = sn-be-gap-target-scrape-quota and sn-fe-gap-target-pending-sync; GAP-05 outbox projection lag = sn-be-gap-library-projection. |
-| BL-B06 | Gate 1: 0 hard-coded colours or fonts outside token definitions | PR #581 description | refuted | – | 243 literal hex colours in SVG fill/stroke attributes of report/index.html outside style blocks (this run's gate 2 regex over tags). |
-| BL-B07 | All 14 internal navigation anchors resolve | PR #581 description | confirmed | – | 14 href=#… anchors, all with a matching id. |
-| BL-B08 | Standalone SVGs at viewBox 1800x1100 | PR #581 description | confirmed | – | system-architecture-data-flow.svg viewBox 0 0 1800 1100. |
-| BL-B09 | enhanced-architecture-connections-and-gaps.svg and ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md produced | STATUS.md SLOT:ARCH1 @1f296c3 | refuted | – | Neither file is in the branch (git diff --stat origin/main...1f296c3 lists 17 files without them); both exist in this run. |
-| BL-B10 | Sister TODO written to E:\musicLibrary\TODO-ARCHITECTURAL-IMPROVEMENTS.md | STATUS.md SLOT:ARCH1 @1f296c3 | confirmed | – | File present on tuf-boi (7,332 bytes, 6 Nov 2026 22:18 UTC); kept and extended, not replaced. |
-| BL-B11 | PDF 1,775 KB, vector, searchable | PR #581 description | confirmed | – | 1,817,715 bytes in the branch. |
-| BL-B12 | Rebuild pipeline passes in 3.2 s | STATUS.md SLOT:ARCH1 @1f296c3 | not-reproducible | – | Not re-run: its build scripts are kept in the branch but superseded by build.py; timing is the author's figure. |
+| BL-B04 | 5 personas | findings.json personas[] @1f296c3 | confirmed | – | 8 personas (5 human, 2 system actors, 1 assisted); #581's selector, librarian, data engineer, resolution specialist and devops map onto P1/P2, P3, P4/P5, P3/P7 and P4. |
+| BL-B05 | 5 gaps | findings.json gaps[] @1f296c3 | confirmed | – | 28 gaps; all five #581 gaps are kept: GAP-01 Rekordbox feedback = ml-gap-rekordbox-feedback; GAP-02 dual storage = ml-gap-saved-set-shape and ml-gap-songnodes-field-loss; GAP-03 audio fingerprint segmenter is not evidenced in either repo (kept as Unverified); GAP-04 unwired target queue feedback = sn-be-gap-target-scrape-quota and sn-fe-gap-target-pending-sync; GAP-05 outbox projection lag = sn-be-gap-library-projection. |
+| BL-B06 | Gate 1: 0 hard-coded colours or fonts outside token definitions | PR #581 description | corrected | – | 243 literal hex colours in SVG fill/stroke attributes of report/index.html outside style blocks (this run's gate 2 regex over tags). |
+| BL-B07 | All 14 internal navigation anchors resolve | PR #581 description | corrected | – | 14 href=#… anchors, all with a matching id. |
+| BL-B08 | Standalone SVGs at viewBox 1800x1100 | PR #581 description | corrected | – | system-architecture-data-flow.svg viewBox 0 0 1800 1100. |
+| BL-B09 | enhanced-architecture-connections-and-gaps.svg and ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md produced | STATUS.md SLOT:ARCH1 @1f296c3 | corrected | – | Neither file is in the branch (git diff --stat origin/main...1f296c3 lists 17 files without them); both exist in this run. |
+| BL-B10 | Sister TODO written to E:\musicLibrary\TODO-ARCHITECTURAL-IMPROVEMENTS.md | STATUS.md SLOT:ARCH1 @1f296c3 | corrected | – | File present on tuf-boi (7,332 bytes, 6 Nov 2026 22:18 UTC); kept and extended, not replaced. |
+| BL-B11 | PDF 1,775 KB, vector, searchable | PR #581 description | corrected | – | 1,817,715 bytes in the branch. |
+| BL-B12 | Rebuild pipeline passes in 3.2 s | STATUS.md SLOT:ARCH1 @1f296c3 | open | – | Not re-run: its build scripts are kept in the branch but superseded by build.py; timing is the author's figure. |
 
 ## 13. Methods, assumptions and open decisions
 
@@ -1406,6 +1457,34 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 | claim sn-be-c-enrich-8020 | scanner: sn-backend, verifier: Followed the registered scraper pipeline to its default URL | disagree | Disagree with refuted: the scraper does still delegate to metadata-enrichment:8020 as documented; the host just does not exist in compose, so every call lands in service_unavailable and real enrichment happens in the worker. |
 | claim sn-be-c-ollama | scanner: sn-backend, verifier: Checked the downloader-middleware layer (where CAPTCHA solving lives), spider custom_settings and compose | disagree | Disagree with not-reproducible: it is checkable and false. Code exists (middlewares/captcha_middleware.py, ollama_captcha_solver.py) but is never registered. The scanner looked at ITEM_PIPELINES, the wrong layer. |
 | claim sn-fe-c-shortcuts | scanner: sn-frontend, verifier: Read the window keydown handler in full | disagree | Disagree with open: all four handlers exist in the same switch the scanner cited. Caveat: Ctrl+A calls toggleNodeSelection, so already-selected nodes get deselected. |
+| – | – | – | Backend requires X-API-Token on write/admin routes but frontend sends none; write calls (overrides POST, library import, scrape window PUT, api-keys) may be rejected when SONGNODES_API_TOKEN is set. Server-side enforcement not run (Unverified). |
+| – | – | – | UI cap 50 MB, nginx 64 MB; backend cap not checked |
+| – | – | – | two methods disagree on whether Run history is a route |
+| – | – | – | UX-06 is a design-system component and preview only, not a frontend page or route |
+| – | – | – | no new browser-storage or push primitives; baseline counts unchanged |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
+| – | – | – | – |
 
 **Secrets scan (location and type only).**
 
@@ -1443,6 +1522,22 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 | songnodes/frontend/src/features/setBuilder/sendToTidal.ts:38-44 | browser-held TIDAL access token sent as Authorization Bearer to rest-api | real-looking |
 | songnodes/nginx/ssl/ (ca.crt, musicdb.crt, musicdb-chain.crt, ca.srl) | TLS certificates only; musicdb.key referenced by nginx/conf.d/blue-production.conf but not committed | placeholder |
 | PR #579 frontend/src/features/auth/AuthContext.tsx | session cookie (credentials: include) for Duo login | placeholder |
+| compose.dev.yaml (SONGNODES_API_TOKEN, API_KEY_ENCRYPTION_SECRET, TUNNEL_TOKEN as env interpolation) | env-var reference, no value in file | review |
+| frontend/src/features/auth/AuthContext.tsx:74-80 | user password sent in JSON body to /api/v1/auth/login; not stored client-side | review |
+| frontend/src/pages/SettingsPage.tsx credentials.updateCredentials | TIDAL/Spotify access and refresh tokens in client credentials store | review |
+| compose.dev.yaml SONGNODES_API_TOKEN (two service env blocks) | env-interpolated API token, default empty | review |
+| compose.dev.yaml API_KEY_ENCRYPTION_SECRET | env-interpolated encryption secret | review |
+| compose.dev.yaml:222 CLOUDFLARE_TUNNEL_TOKEN to TUNNEL_TOKEN | Cloudflare tunnel token, env-interpolated | review |
+| services/rest_api/routers/user_auth.py:57-61 | DUO_CLIENT_ID, DUO_CLIENT_SECRET, JWT_SECRET_KEY/JWT_SECRET from env | review |
+| services/rest_api/routers/user_auth.py:179-190 | AUTH_USERS, AUTH_USERNAME, AUTH_PASSWORD (plaintext option), AUTH_PASSWORD_HASH from env | review |
+| k8s/deployment.yaml:213 | JWT_SECRET secret reference | review |
+| secrets/tidal_app.json | OAuth client id and secret | review |
+| secrets/tidal_user_token.json | OAuth access and refresh token | review |
+| secrets/tidal_pkce_pending.json | PKCE verifier file (empty) | review |
+| secrets/tidal_playlists.json | playlist id map (not a credential) | review |
+| ref_mb/secrets/*.txt, ref_mb/.env | database passwords | review |
+| not yet present (needed as env SONGNODES_API_TOKEN for X-API-Token) | SongNodes admin API token | review |
+| environment variable only | API key | review |
 
 **Unverified.**
 
@@ -1466,6 +1561,26 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 - PR #579 login page reviewed by grep of its files at the PR head only; not rendered.
 - sn-fe-sources-import R2 third-primary visibility inferred from markup, not rendered.
 - #581 GAP-03 (audio fingerprint and AcoustID transition segmenter): no code, schema or doc in either repo supports it; kept as a topic, not as a gap.
+- u-authprovider-mount: could be mounted via a file pattern not searched; main.tsx/App.tsx read not shown
+- u-sets-add-param: consumer not located
+- u-nav-drawer-links: whether /library/review, /library/buy appear in the drawer not confirmed; no literal link found
+- u-backend-limits: backend body cap and token-exempt routes not read
+- u-test-files: Estimate: 6 test files changed in frontend/src
+- u-full-repo-stat: non-frontend diff listed by --name-only only
+- unv-runtime: no service run; all findings static
+- unv-other-nginx-limits: nginx/conf.d/*, nginx-local-proxy.conf body limits not re-audited
+- unv-k8s-cloudflared: k8s/ and deploy/ unchanged; no cloudflared manifest
+- unv-token-vs-login: whether POST /auth/login is blocked by token middleware when token set
+- unv-frontend-and-ml: frontend UX pages, FE queued items and ml-gap-* not assessed
+- unv-sec5-scope: SEC5 payload vs SN-T01 scope not compared
+- unv-token-set: Whether SONGNODES_API_TOKEN is set on the live stack, so whether the 401 happens.
+- unv-first-push: Whether cmd_sync_songnodes has ever succeeded: no log, no ALERT file; the 4 recorded runs predate the 4 Nov edit.
+- unv-transitions-mounted: Runtime mounting of transitions_export not exercised.
+- unv-load-sets-crash: load_sets failure on the SongNodes export shape is inferred, not executed.
+- unv-published-artifact: State of claude.ai artifact GcqZTGjk6obdpjWaU7WFRq not readable from here.
+- unv-data-contents: Not read by instruction.
+- unv-postgres-uptime: baseline says postmaster.pid 2026-11-06 in ref_mb_pgdata; not re-read (data folder).
+- unv-plan-jules: Briefs and INTEGRATION_PLAN not re-read for content, only for mtime; no file in plan/ changed since 25 Oct 19:15 (find -newermt 2026-11-04 returned none).
 
 **Assumptions and open decisions.**
 
@@ -1480,33 +1595,28 @@ See `ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md` for the full gap analysis: 28
 
 | Item | Value |
 |---|---|
-| Pull request (report) | https://github.com/zvirb/songnodes/pull/581 |
-| Pull request (enhancements and tasks) | https://github.com/zvirb/songnodes/pull/582 |
-| Web report artifact | https://claude.ai/artifact/GJHcY2eLqFRjZx6y4FH1Rd (private until shared) |
-| Branches | docs/data-flow-investigation (PR #581, merged with the parallel run's commit 1f296c3), feat/architecture-enhancements-and-gaps (PR #582, merged with d32489b); docs/data-flow-investigation-v2 is a backup copy of the first |
-| Deliverables | documentation/data-flow-analysis/: report/index.html, report/print-sheet.html, DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf and .md, PAGE_CLASSIFICATION_AUDIT.md, ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md, findings.json, figures.json, gates.json, 51 SVGs, build/ |
-| Sister task lists | TODO-ARCHITECTURAL-IMPROVEMENTS.md in songnodes root, frontend/, services/, scrapers/, design-system/ (PR #582) and E:\musicLibrary (written on tuf-boi, md5 cd0ea9bb, earlier list kept below) |
-| Design system | 1.10.0 at the source (three design-system commits), frontend copy re-synced; the design-system artifact still holds 1.9.1 (task DS-T01) |
-| Left on the laptop | E:\musicLibrary\_to_delete\claude_scan_2026-11-07 (the source snapshot used for the scan; deletes are blocked from here, delete it when convenient) |
-| Tool gaps | None blocking. PyMuPDF absent (not needed). musicLibrary has no git, so its file was written directly. |
+| Baseline run | 7 Nov 2026 at songnodes commit 7429821 (report merged to main as PR #581, commit edda3e27 in git log) |
+| This refresh | Rescanned against songnodes main at 6d74c06e (22 commits since the baseline) and E:\\musicLibrary as it stands; four read-only scans plus a re-check of all 81 baseline claims; deltas in build/fragments_delta/, applied by build/apply_delta.py, baseline kept in build/baseline/ |
+| Git | Nothing was committed, pushed or opened in this run; the work is in the working tree of E:\\songnodes (documentation/data-flow-analysis/) |
+| Deliverables | documentation/data-flow-analysis/: report/index.html, report/print-sheet.html, DATA_FLOW_AND_PAGE_INTERACTION_REPORT.pdf and .md, PAGE_CLASSIFICATION_AUDIT.md, ARCHITECTURE_ENHANCEMENTS_AND_GAPS_REPORT.md, findings.json, figures.json, gates.json, build/ |
+| Tool gaps | gh is not installed on this host, so PR URLs cannot be confirmed here (gate 10 warns). A stray .git/objects/maintenance.lock in songnodes blocks nothing now but a commit needs delete permission for that folder. |
+| Not yet verified at runtime | All findings are static reads. Open items are listed under Unverified in the report (token set on the live stack, transition feed mounted, spider quota ordering, AuthProvider mount). |
 
 | Gate | Result | Note |
 |---|---|---|
 | 1 linter | pass | 0 findings from design-system/linters/check.py |
 | 2 tokens | pass | 0 literal colours, sizes, spacing or radii outside design-system definitions |
 | 3 parity | pass | 0 items missing from a figure or table in web, sheet or PDF; 0 flows undrawn |
-| 4 diagrams | fail | 53 SVGs checked; 1 with overflow, collision or text under 9.5 px; 0 edges through nodes; crossings {'D1': 0, 'D2a': 1, 'D2b': 4, 'D2c': 5, 'D2d': 0, 'D2e': 0, 'D2f': 0, 'D2g': 0, 'D3a': 3, 'D3b': 24, 'D3c': 0, 'D3d': 19, 'D3e': 0, 'D3f': 0, 'D4a': 1, 'D4b': 3, 'D4c': 0, 'D5': 0, 'D5-P1': 0, 'D5-P2': 0, 'D5-P3': 0, 'D5-P4': 0, 'D5-P5a': 0, 'D5-P5b': 0, 'D5-P6': 0, 'D5-P7': 0, 'D5-P8': 0, 'D6a': 0, 'D6b': 0, 'D6c': 0, 'D7a': 0, 'D7b': 0, 'D7c': 0, 'D8a': 0, 'D8b': 0, 'D8c': 0, 'D9': 0, 'D10': 0, 'D11a': 1, 'D11b': 0, 'D12': 0} |
-| 5 pdf | fail | 298 pages; 0 portrait elements wider than the page; pages over 40% empty (pages before an orientation change exempt): [(183, 0.83), (190, 0.74), (191, 0.41), (272, 0.63)] |
+| 4 diagrams | pass | 54 SVGs checked; 0 with overflow, collision or text under 9.5 px; 0 edges through nodes; crossings {'D1': 0, 'D2a': 2, 'D2b': 5, 'D2c': 5, 'D2d': 0, 'D2e': 0, 'D2f': 1, 'D2g': 0, 'D3a': 7, 'D3b': 24, 'D3c': 0, 'D3d': 19, 'D3e': 2, 'D3f': 0, 'D4a': 2, 'D4b': 3, 'D4c': 0, 'D5': 0, 'D5-P1': 0, 'D5-P2': 0, 'D5-P3': 0, 'D5-P4': 0, 'D5-P5a': 0, 'D5-P5b': 0, 'D5-P6': 0, 'D5-P7': 0, 'D5-P8': 0, 'D6a': 0, 'D6b': 0, 'D6c': 0, 'D7a': 0, 'D7b': 0, 'D7c': 0, 'D8a': 0, 'D8b': 0, 'D8c': 0, 'D8d': 0, 'D9': 0, 'D10': 0, 'D11a': 1, 'D11b': 0, 'D12': 0} |
+| 5 pdf | fail | 311 pages; 0 portrait elements wider than the page; pages over 40% empty (pages before an orientation change exempt): [(192, 0.83), (196, 0.49), (199, 0.83), (282, 0.62)] |
 | 6 colour | pass | 0 module-colour uses in figures; design-system contrast report passes; greyscale shots for QA in build/evidence |
 | 7 conformance | pass | 18 screenshots (report and reference, 3 widths × themes) for QA |
 | 8 offline | pass | 0 console errors, 0 unresolved anchors, 0 network requests with the network blocked |
 | 9 secrets | pass | 0 secret-shaped strings in outputs |
-| 10 claims | pass | 2 PR URLs in the handover, 0 not confirmed by the GitHub API |
+| 10 claims | warn | 0 PR URLs in the handover, 0 not confirmed by the GitHub API |
 
-- Publish design system 1.10.0 to the design-system artifact so it stays mirrored (task DS-T01).
-- Close the security gate before PR #577's tunnel merges (wave W1: SN-T01, SN-T02).
-- Repair the cross-project contracts (wave W2), then run build.py again: a refresh is a findings.json swap.
-- Decide the two open questions: gold layer or silver plus projection; which Set Builder is primary.
+- Shoot the page atlas against the rebuilt containers (section 6e)
+- Decide whether to commit this refresh on a branch and open a PR
 
 ## Appendix: page relationships
 

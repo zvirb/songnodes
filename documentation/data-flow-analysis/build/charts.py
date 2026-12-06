@@ -324,7 +324,7 @@ def data_c3(F):
 def c3(F):
     D = data_c3(F)
     cid, W = "C3", W_PORTRAIT
-    x0, x1, top, rh = 120, W - 48, 34, 26
+    x0, x1, top, rh = 120, W - 150, 34, 34   # room right of the bars for the "N projected" label; rows tall enough that the two value labels do not touch
     vmax = max(D["b"][k] + D["q"][k] for k in D["types"])
     ticks = nice_ticks(vmax)
     sx = lambda v: x0 + (x1 - x0) * v / ticks[-1]
@@ -335,12 +335,12 @@ def c3(F):
     for i, k in enumerate(D["types"]):
         y = top + i * rh + 3
         bv, pv = D["b"][k], D["b"][k] + D["q"][k]
-        b.append(t(x0 - 8, y + 13, k, "sn-rchart__label", "end"))
+        b.append(t(x0 - 8, y + 16, k, "sn-rchart__label", "end"))
         b.append(rect(x0, y, sx(bv) - x0, 9, "sn-rchart__bar", MEASURE_COLOUR, "%s built: %d" % (k, bv)))
         b.append(t(sx(bv) + 4, y + 8, str(bv), "sn-rchart__value"))
-        b.append(rect(x0, y + 11, sx(pv) - x0, 9, "sn-rchart__bar--proj", title="%s projected: %d" % (k, pv)))
+        b.append(rect(x0, y + 15, sx(pv) - x0, 9, "sn-rchart__bar--proj", title="%s projected: %d" % (k, pv)))
         if pv != bv:
-            b.append(t(sx(pv) + 4, y + 19, "%d projected" % pv, "sn-rchart__value"))
+            b.append(t(sx(pv) + 4, y + 24, "%d projected" % pv, "sn-rchart__value"))
     H = y_bot + 36
     title = "Signal primitives, built and projected"
     top_k = D["types"][0]

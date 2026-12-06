@@ -6,6 +6,7 @@ import { useLibraryFixture } from './libraryApi';
 
 // Discover route declarations so newly registered pages cannot silently escape this audit.
 const src = new URL('../../src/', import.meta.url);
+const DS_VERSION = readFileSync(new URL('styles/design-system/VERSION', src), 'utf8').trim();
 const features = new URL('features/', src);
 const sources = [new URL('App.tsx', src), new URL('routes/registry.tsx', src),
   ...readdirSync(features, { withFileTypes: true }).filter((entry) => entry.isDirectory())
@@ -34,7 +35,7 @@ async function audit(page: Page, route: string) {
   await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
   expect(await main.locator('.sn-btn--primary:visible').count()).toBeLessThanOrEqual(1);
   await expect(main).not.toContainText(/\bN\/A\b|\bUnknown\b/);
-  expect(await page.evaluate(() => (window as unknown as { SongNodes: { version: string } }).SongNodes.version)).toBe('1.10.0');
+  expect(await page.evaluate(() => (window as unknown as { SongNodes: { version: string } }).SongNodes.version)).toBe(DS_VERSION);
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations.filter((item) => item.impact === 'serious' || item.impact === 'critical')
     .map((item) => ({ id: item.id, targets: item.nodes.map((node) => node.target) }))).toEqual([]);

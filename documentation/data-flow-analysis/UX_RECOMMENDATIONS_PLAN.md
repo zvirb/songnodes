@@ -1,6 +1,6 @@
 # User experience plan: proposed pages and design-system updates
 
-Part of the SongNodes data flow report of 7 Nov 2026 (`findings.json` sha256 `9239a01d7141`). Web report section 9; PDF section 9. Every proposal answers evidence in the investigation (persona failure modes, standing-rule violations, gaps) and is sized as a one-job package in roadmap wave W6. State: Proposed (nothing built or queued). Effort is an Estimate against the AGENTS.md package budget.
+Part of the SongNodes data flow report of 7 Nov 2026 (`findings.json` sha256 `6eb44f766b66`). Web report section 9; PDF section 9. Every proposal answers evidence in the investigation (persona failure modes, standing-rule violations, gaps) and is sized as a one-job package in roadmap wave W6. State: Proposed (nothing built or queued). Effort is an Estimate against the AGENTS.md package budget.
 
 ## Order of work
 

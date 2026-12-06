@@ -867,9 +867,9 @@
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="54.0" y="500.2">ops and design</text>
 <rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="162.3" y="488.4" width="22" height="16"/>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="192.3" y="500.2">Non-final &#x28;dotted outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M358.6 496.4 L380.6 496.4"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="388.6" y="500.2">Next step &#x28;▶ marks the trigger at the arrow head)</text>
-<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M699.2 496.4 L721.2 496.4"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="729.2" y="500.2">Fallback branch &#x28;dashed card: if it fails)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M358.9 496.4 L380.9 496.4"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="388.9" y="500.2">Next step &#x28;▶ marks the trigger at the arrow head)</text>
+<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M696.1 496.4 L718.1 496.4"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="726.1" y="500.2">Fallback branch &#x28;dashed card: if it fails)</text>
 </g>
 </svg>

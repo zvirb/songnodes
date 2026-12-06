@@ -809,55 +809,55 @@
 <title>Flow 50 &#x28;F50): run_weekly sync-songnodes → &#x52;EST &#x41;PI – setlists.v1 &#x28;shape mismatch) [graph, Built]</title>
 <path class="sn-diagram__line" d="M713.0 284.1 L713.0 326.7"/>
 <path class="sn-diagram__head" d="M713.0 326.7 L709.1 319.7 L716.9 319.7 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="696.9" y="292.9" width="32.1" height="25.0"/><text class="sn-diagram__t body-strong" x="713.0" y="310.2" text-anchor="middle">50</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="697.1" y="292.9" width="31.8" height="25.0"/><text class="sn-diagram__t body-strong" x="713.0" y="310.2" text-anchor="middle">50</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c3 sn-diagram__edge--built" data-from="sn-be-svc-graph-api" data-to="sn-fe-graph" data-edge="F51" tabindex="0" aria-label="Flow 51 &#x28;F51): Graph &#x41;PI → Adjacency – graph nodes/edges for &#x50;IXI [graph, Built]">
 <title>Flow 51 &#x28;F51): Graph &#x41;PI → Adjacency – graph nodes/edges for &#x50;IXI [graph, Built]</title>
 <path class="sn-diagram__line" d="M1131.5 273.7 L1131.5 326.9"/>
 <path class="sn-diagram__head" d="M1131.5 326.9 L1127.7 319.9 L1135.3 319.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1117.3" y="287.8" width="28.4" height="25.0"/><text class="sn-diagram__t body-strong" x="1131.5" y="305.1" text-anchor="middle">51</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1117.4" y="287.8" width="28.1" height="25.0"/><text class="sn-diagram__t body-strong" x="1131.5" y="305.1" text-anchor="middle">51</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c3 sn-diagram__edge--built" data-from="sn-be-tbl-outbox" data-to="sn-be-store-memgraph" data-edge="F53" tabindex="0" aria-label="Flow 53 &#x28;F53): outbox_events +2 → Memgraph – graph_projection_consume &#x28;disabled) [graph, Built]">
 <title>Flow 53 &#x28;F53): outbox_events +2 → Memgraph – graph_projection_consume &#x28;disabled) [graph, Built]</title>
 <path class="sn-diagram__line" d="M988.4 126.0 L1261.0 126.0 L1261.0 217.5"/>
 <path class="sn-diagram__head" d="M1261.0 217.5 L1257.2 210.5 L1264.8 210.5 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1108.8" y="113.5" width="31.7" height="25.0"/><text class="sn-diagram__t body-strong" x="1124.7" y="130.8" text-anchor="middle">53</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1109.0" y="113.5" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="1124.7" y="130.8" text-anchor="middle">53</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c3 sn-diagram__edge--built" data-from="sn-be-tbl-silver" data-to="sn-be-svc-graph-api" data-edge="F54" tabindex="0" aria-label="Flow 54 &#x28;F54): silver_enriched_tracks +6 → Graph &#x41;PI – graph read &#x28;silver direct) [graph, Built]">
 <title>Flow 54 &#x28;F54): silver_enriched_tracks +6 → Graph &#x41;PI – graph read &#x28;silver direct) [graph, Built]</title>
 <path class="sn-diagram__line" d="M795.2 159.0 L1086.0 159.0 L1086.0 217.2"/>
 <path class="sn-diagram__head" d="M1086.0 217.2 L1082.2 210.2 L1089.8 210.2 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1011.7" y="146.5" width="32.2" height="25.0"/><text class="sn-diagram__t body-strong" x="1027.8" y="163.8" text-anchor="middle">54</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1011.9" y="146.5" width="31.9" height="25.0"/><text class="sn-diagram__t body-strong" x="1027.8" y="163.8" text-anchor="middle">54</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c3 sn-diagram__edge--built" data-from="sn-fe-paths" data-to="sn-fe-graph" data-edge="F55" tabindex="0" aria-label="Flow 55 &#x28;F55): Route finder → Adjacency – Open Pathfinder in Graph [graph, Built]">
 <title>Flow 55 &#x28;F55): Route finder → Adjacency – Open Pathfinder in Graph [graph, Built]</title>
 <path class="sn-diagram__line" d="M1436.0 273.7 L1436.0 355.0 L1247.1 355.0"/>
 <path class="sn-diagram__head" d="M1247.1 355.0 L1254.1 351.1 L1254.1 358.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1325.7" y="342.5" width="31.6" height="25.0"/><text class="sn-diagram__t body-strong" x="1341.5" y="359.8" text-anchor="middle">55</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="1326.0" y="342.5" width="31.1" height="25.0"/><text class="sn-diagram__t body-strong" x="1341.5" y="359.8" text-anchor="middle">55</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="ml-agent-weekly-run" data-to="ml-cli-build-db" data-edge="F56" tabindex="0" aria-label="Flow 56 &#x28;F56): Weekly run playbook → build_db – artifact_sets.json [sets, Built]">
 <title>Flow 56 &#x28;F56): Weekly run playbook → build_db – artifact_sets.json [sets, Built]</title>
 <path class="sn-diagram__line" d="M805.9 355.0 L776.0 355.0 L776.0 425.9"/>
 <path class="sn-diagram__head" d="M776.0 425.9 L772.1 418.9 L779.9 418.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="760.1" y="388.6" width="31.8" height="25.0"/><text class="sn-diagram__t body-strong" x="776.0" y="405.9" text-anchor="middle">56</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="760.2" y="388.6" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="776.0" y="405.9" text-anchor="middle">56</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="ml-cli-build-db" data-to="ml-cli-sync-sets" data-edge="F57" tabindex="0" aria-label="Flow 57 &#x28;F57): build_db → run_weekly sync-sets – sets marked tidal [sets, Built]">
 <title>Flow 57 &#x28;F57): build_db → run_weekly sync-sets – sets marked tidal [sets, Built]</title>
 <path class="sn-diagram__line" d="M640.7 464.0 L323.0 464.0 L323.0 524.8"/>
 <path class="sn-diagram__head" d="M323.0 524.8 L319.1 517.8 L326.9 517.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="466.4" y="451.5" width="30.8" height="25.0"/><text class="sn-diagram__t body-strong" x="481.9" y="468.8" text-anchor="middle">57</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="466.6" y="451.5" width="30.5" height="25.0"/><text class="sn-diagram__t body-strong" x="481.9" y="468.8" text-anchor="middle">57</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="ml-cli-sync-sets" data-to="ext-tidal" data-edge="F58" tabindex="0" aria-label="Flow 58 &#x28;F58): run_weekly sync-sets → &#x54;IDAL developer &#x41;PI – &#x53;ET · &lt;name&gt; playlists [sets, Built]">
 <title>Flow 58 &#x28;F58): run_weekly sync-sets → &#x54;IDAL developer &#x41;PI – &#x53;ET · &lt;name&gt; playlists [sets, Built]</title>
 <path class="sn-diagram__line" d="M333.0 581.0 L333.0 641.8"/>
 <path class="sn-diagram__head" d="M333.0 641.8 L329.1 634.8 L336.9 634.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="354.9" y="598.9" width="31.8" height="25.0"/><text class="sn-diagram__t body-strong" x="370.8" y="616.2" text-anchor="middle">58</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="354.8" y="598.9" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="370.5" y="616.2" text-anchor="middle">58</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="ml-page-set-builder" data-to="ml-store-artifact-db" data-edge="F59" tabindex="0" aria-label="Flow 59 &#x28;F59): Naarm Set Builder → Set Builder artifact database, collection sets – SavedSet documents [sets, Built]">
 <title>Flow 59 &#x28;F59): Naarm Set Builder → Set Builder artifact database, collection sets – SavedSet documents [sets, Built]</title>
 <path class="sn-diagram__line" d="M358.0 153.6 L358.0 186.0 L812.5 186.0 L812.5 206.8"/>
 <path class="sn-diagram__head" d="M812.5 206.8 L808.6 199.8 L816.4 199.8 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="569.4" y="173.5" width="31.8" height="25.0"/><text class="sn-diagram__t body-strong" x="585.2" y="190.8" text-anchor="middle">59</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="569.5" y="173.5" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="585.2" y="190.8" text-anchor="middle">59</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="ml-store-artifact-db" data-to="ml-agent-weekly-run" data-edge="F60" tabindex="0" aria-label="Flow 60 &#x28;F60): Set Builder artifact database, collection sets → Weekly run playbook – saved sets rows [sets, Built]">
 <title>Flow 60 &#x28;F60): Set Builder artifact database, collection sets → Weekly run playbook – saved sets rows [sets, Built]</title>
@@ -893,7 +893,7 @@
 <title>Flow 65 &#x28;F65): Set builder → inbox – artifact_sets.json download &#x28;manual copy to musicLibrary inbox) [sets, Built]</title>
 <path class="sn-diagram__line" d="M358.0 273.8 L358.0 346.0 L455.7 346.0"/>
 <path class="sn-diagram__head" d="M455.7 346.0 L448.7 342.1 L448.7 349.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="391.0" y="333.5" width="31.8" height="25.0"/><text class="sn-diagram__t body-strong" x="406.9" y="350.8" text-anchor="middle">65</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="391.1" y="333.5" width="31.5" height="25.0"/><text class="sn-diagram__t body-strong" x="406.9" y="350.8" text-anchor="middle">65</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c4 sn-diagram__edge--built" data-from="sn-fe-sets" data-to="sn-be-svc-rest-api" data-edge="F66" tabindex="0" aria-label="Flow 66 &#x28;F66): Set builder → &#x52;EST &#x41;PI – SavedSet upsert {name,description,tracks[{track_id}]} [sets, Built]">
 <title>Flow 66 &#x28;F66): Set builder → &#x52;EST &#x41;PI – SavedSet upsert {name,description,tracks[{track_id}]} [sets, Built]</title>

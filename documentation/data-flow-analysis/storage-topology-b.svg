@@ -823,7 +823,7 @@
 <title>Deezer &#x41;PI → run_weekly resolve &#x28;read by; flows 5)</title>
 <path class="sn-diagram__line" d="M745.8 348.0 L624.7 348.0 L624.7 413.9"/>
 <path class="sn-diagram__head" d="M624.7 413.9 L620.9 406.9 L628.6 406.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="612.7" y="366.3" width="24.0" height="29.2"/><text class="sn-diagram__t title-s" x="624.7" y="386.7" text-anchor="middle">5</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="612.9" y="366.3" width="23.6" height="29.2"/><text class="sn-diagram__t title-s" x="624.7" y="386.7" text-anchor="middle">5</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c1 sn-diagram__edge--built" data-from="ext-metabrainz" data-to="ml-store-data" data-edge="ext-metabrainz&gt;ml-store-data" tabindex="0" aria-label="MetaBrainz dumps → data &#x28;read by; flows 6)">
 <title>MetaBrainz dumps → data &#x28;read by; flows 6)</title>
@@ -853,7 +853,7 @@
 <title>run_weekly sync-sets → &#x54;IDAL developer &#x41;PI &#x28;writes; flows 58)</title>
 <path class="sn-diagram__line" d="M132.0 192.7 L132.0 261.0 L908.4 261.0"/>
 <path class="sn-diagram__head" d="M908.4 261.0 L901.4 257.1 L901.4 264.9 Z"/>
-<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="191.6" y="246.4" width="36.2" height="29.2"/><text class="sn-diagram__t title-s" x="209.6" y="266.8" text-anchor="middle">58</text></g>
+<g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="191.7" y="246.4" width="35.8" height="29.2"/><text class="sn-diagram__t title-s" x="209.6" y="266.8" text-anchor="middle">58</text></g>
 </g>
 <g class="sn-diagram__edge sn-dg-c7 sn-diagram__edge--built" data-from="ml-cli-sync-tidal" data-to="ext-tidal" data-edge="ml-cli-sync-tidal&gt;ext-tidal" tabindex="0" aria-label="run_weekly sync-tidal → &#x54;IDAL developer &#x41;PI &#x28;writes; flows 36)">
 <title>run_weekly sync-tidal → &#x54;IDAL developer &#x41;PI &#x28;writes; flows 36)</title>
@@ -1012,16 +1012,16 @@
 <text class="sn-diagram__t sn-diagram__t--2 title-s" x="159.0" y="598.6">library</text>
 <rect class="sn-diagram__swatch sn-dg-c4" x="236.4" y="587.8" width="22" height="10"/>
 <text class="sn-diagram__t sn-diagram__t--2 title-s" x="266.4" y="598.6">sets</text>
-<rect class="sn-diagram__swatch sn-dg-c7" x="323.3" y="587.8" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 title-s" x="353.3" y="598.6">services</text>
-<rect class="sn-diagram__swatch sn-dg-c8" x="449.8" y="587.8" width="22" height="10"/>
-<text class="sn-diagram__t sn-diagram__t--2 title-s" x="479.8" y="598.6">ops and design</text>
+<rect class="sn-diagram__swatch sn-dg-c7" x="323.2" y="587.8" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 title-s" x="353.2" y="598.6">services</text>
+<rect class="sn-diagram__swatch sn-dg-c8" x="449.7" y="587.8" width="22" height="10"/>
+<text class="sn-diagram__t sn-diagram__t--2 title-s" x="479.7" y="598.6">ops and design</text>
 <rect class="sn-diagram__legend-box sn-diagram__node--production" x="636.7" y="584.8" width="22" height="16"/>
 <text class="sn-diagram__t sn-diagram__t--2 title-s" x="666.7" y="598.6">Production &#x28;solid outline)</text>
 <rect class="sn-diagram__legend-box sn-diagram__node--nonfinal" x="914.6" y="584.8" width="22" height="16"/>
 <text class="sn-diagram__t sn-diagram__t--2 title-s" x="944.6" y="598.6">Non-final &#x28;dotted outline)</text>
-<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M1193.8 592.8 L1215.8 592.8"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 title-s" x="1223.8" y="598.6">Built flow &#x28;solid, domain colour)</text>
+<g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M1194.3 592.8 L1216.3 592.8"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 title-s" x="1224.3" y="598.6">Built flow &#x28;solid, domain colour)</text>
 <g class="sn-diagram__badge"><rect class="sn-diagram__badge-box" x="24.0" y="620.0" width="22" height="16"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 title-s" x="54.0" y="633.8">Badge = flow numbers &#x28;none: reader listed on the store)</text>
 <path class="sn-diagram__lock" d="M2 6h8v5H2z M4 6V4a2 2 0 0 1 4 0v2" transform="translate(585.2 622.0)"/>

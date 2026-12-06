@@ -997,7 +997,7 @@
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="276.3" y="420.0">Production &#x28;solid outline)</text>
 <g class="sn-diagram__edge--built"><path class="sn-diagram__line" d="M441.7 416.2 L463.7 416.2"/></g>
 <text class="sn-diagram__t sn-diagram__t--2 caption" x="471.7" y="420.0">Next step &#x28;▶ marks the trigger at the arrow head)</text>
-<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M782.3 416.2 L804.3 416.2"/></g>
-<text class="sn-diagram__t sn-diagram__t--2 caption" x="812.3" y="420.0">Fallback branch &#x28;dashed card: if it fails)</text>
+<g class="sn-diagram__edge--fallback"><path class="sn-diagram__line" d="M779.0 416.2 L801.0 416.2"/></g>
+<text class="sn-diagram__t sn-diagram__t--2 caption" x="809.0" y="420.0">Fallback branch &#x28;dashed card: if it fails)</text>
 </g>
 </svg>
