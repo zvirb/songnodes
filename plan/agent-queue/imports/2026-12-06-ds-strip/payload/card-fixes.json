@@ -1,0 +1,372 @@
+[
+ {
+  "file": "components/KeyValueGrid/README.md",
+  "change": "Copy line: show \"Copied\" for 2 s (not 1.6 s) and announce \"ISRC copied\" (CopyButton wording), not \"Copied ISRC\".",
+  "rules": [
+   "INP-101",
+   "INP-102",
+   "components/KeyValueGrid/README.md#7"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "components/DateField/README.md",
+  "change": "Content: replace 'format them from their parts, not through SongNodes.format (which converts instants to Melbourne time)' with 'pass them to SongNodes.format as their YYYY-MM-DD string; it formats date-only values from their parts with no time-zone shift'.",
+  "rules": [
+   "WRT-044"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "12-inputs.md",
+  "change": "SecretField row: mask \"sk-…3f9a\" (prefix, ellipsis, last four) instead of \"•••• 3f9a\"; reveal toggle swaps its name Show/Hide without aria-pressed.",
+  "rules": [
+   "INP-080",
+   "ICO-037"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "components/SecretField/README.md",
+  "change": "Markup and Accessibility: drop aria-pressed from sn-secret-field__reveal; the name changes \"Show key\"/\"Hide key\".",
+  "rules": [
+   "ICO-037",
+   "components/SecretField/README.md#6"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "14-identity-icons.md",
+  "change": "Accessible names: replace 'Toggle buttons keep one name and change aria-pressed; do not swap the label between Show and Hide' with the either/or rule (fixed name + aria-pressed, or swapped action label without aria-pressed, never both).",
+  "rules": [
+   "ICO-037"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "19-songnodes-migration.md",
+  "change": "Clean-up row for OnboardingOverlay.tsx: 'onboarding retired (first-run EmptyState on Home and ShortcutSheet)' instead of 'onboarding → Dialog'.",
+  "rules": [
+   "IA-024"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "components/Checkbox/README.md",
+  "change": "When to use: 'Radio: exactly one of 2–4 visible options' (5 or more: SelectField).",
+  "rules": [
+   "INP-031"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "12-inputs.md",
+  "change": "Form fields: replace 'Mark the minority' with 'Mark optional fields \"(optional)\"; required is the default and is not marked; never asterisks.'",
+  "rules": [
+   "INP-055"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "02-information-architecture.md",
+  "change": "Page inventory: Edit track row has no route (Dialog from Track detail), not /track/:id/edit.",
+  "rules": [
+   "IA-014"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "12-inputs.md",
+  "change": "Modal surfaces table: Toast stays 4 s, or 8 s with an action (Markus), pausable on hover/focus — not 5 s.",
+  "rules": [
+   "INP-111"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "components/GraphExplorerPage/README.md",
+  "change": "Replaces: 'No 2D/3D switch: the Camelot helix is retired and the 3D graph is its own page at /graph/3d' instead of 'the 3D graph and Camelot helix are retired'.",
+  "rules": [
+   "IA-013",
+   "MIG-005",
+   "MIG-006"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "02-information-architecture.md",
+  "change": "Page inventory: add the 3D graph page (/graph/3d) to the Graph module.",
+  "rules": [
+   "IA-013"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "12-inputs.md",
+  "change": "Files: FileDrop text 'Drag files here, or choose them' and the 'Choose files' button (FileDrop card), not 'Drop a JSON or CSV file, or choose a file' / 'Choose a file'.",
+  "rules": [
+   "INP-087",
+   "INP-089"
+  ],
+  "by": "A"
+ },
+ {
+  "file": "components/DataTable/README.md",
+  "change": "Replace \"Flagged rows data-flag (flag-bg) always pair with a TrackCell flag word\" with \"Flagged rows data-flag (flag-bg) always pair with a CardFlag in the Flags cell giving the reason in words\".",
+  "rules": [
+   "DATA-122",
+   "CFL-015"
+  ],
+  "by": "B"
+ },
+ {
+  "file": "components/InfoTip/README.md",
+  "change": "Remove the \"How rotation is worked out\" note from the InfoTip examples (it is a Disclosure in the FilterRail); use another example for an InfoTip panel inside a heading.",
+  "rules": [
+   "MUS-041"
+  ],
+  "by": "B"
+ },
+ {
+  "file": "11-data-display.md",
+  "change": "FigureTile paragraph: figure first with the label below in fg-2, change line mono fg-3 (not fg-2); tiles auto-fit at 160px (four per row on desktop, two on phones).",
+  "rules": [
+   "DATA-108",
+   "DATA-110",
+   "DATA-111"
+  ],
+  "by": "B"
+ },
+ {
+  "file": "components/Heatmap/README.md",
+  "change": "Ramp row and intro: surface-2 to chart-1 (not brand lavender); Accessibility: \"More always means stronger chart-1\"; hover count text by contrast.",
+  "rules": [
+   "DATA-131",
+   "DATA-133"
+  ],
+  "by": "B"
+ },
+ {
+  "file": "components/ChartFrame/README.md",
+  "change": "States: loading shows the Skeleton chart form (grid and zero line, no bars), not sn-skel columns.",
+  "rules": [
+   "SKL-010"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "14-identity-icons.md",
+  "change": "Document titles: say each page sets the title through usePageHeader (an effect in the page), not a react-router handle in Shell.",
+  "rules": [
+   "NAV-136"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/DataTable/README.md",
+  "change": "States: loading shows skeleton rows counted by the Skeleton rule (last shown, else first screen, max 12), not a fixed 5.",
+  "rules": [
+   "SKL-013"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/ShortcutSheet/README.md",
+  "change": "Graph row: list \"F or 0\" for fit so it matches GraphControls.",
+  "rules": [
+   "A11Y-038"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "06-interaction-accessibility.md",
+  "change": "Keyboard access and shortcut table: graph arrows pan (not move between neighbours), 0 or F fits, Space pauses/resumes the layout, and remove the 1–4 tool keys (removed with Markus's accepted shortcut list).",
+  "rules": [
+   "A11Y-038",
+   "A11Y-074",
+   "A11Y-075"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/LogPage/README.md",
+  "change": "States: drop the fixed \"5 skeleton rows\"; the count follows the Skeleton rule.",
+  "rules": [
+   "SKL-013"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "16-platform.md",
+  "change": "Themes: Booth is set in PreferencesPanel; Play mode only links to it.",
+  "rules": [
+   "PLT-010"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "04-typography.md",
+  "change": "Thin–bold titles: section headings are bold, with a lead-in only when it names the module or object.",
+  "rules": [
+   "TYP-037"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/SettingsPage/README.md",
+  "change": "Setting detail page: remove the PageHeader back action and the \"← Back to all settings\" link; the module band is the way back.",
+  "rules": [
+   "NAV-138"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "08-motion.md",
+  "change": "Layout stability: stale content keeps text at full contrast; only charts, icons and swatches go to opacity-stale, with a \"Stale\" marker.",
+  "rules": [
+   "RSP-004"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "20-responsive-pages.md",
+  "change": "\"Old content stays, dimmed\": replace \"dimmed\" with the stale form (text full contrast, non-text at opacity-stale, \"Stale\" marker).",
+  "rules": [
+   "RSP-004"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "13-page-patterns.md",
+  "change": "Error pages: 50x sentence becomes \"Try again in a minute: reload this page.\" with the status page link, as the ErrorPage card.",
+  "rules": [
+   "PAT-083"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "06-interaction-accessibility.md",
+  "change": "1.4.13 row: Tooltip shows on a long press on touch (a tap acts); InfoTip opens on a tap.",
+  "rules": [
+   "PLT-073"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "10-navigation.md",
+  "change": "PeriodNav label formats: day \"Saturday 24 Oct 2026\", week \"Week of 19 Oct 2026\", month \"October 2026\"; keyboard is [ and ] only (no t).",
+  "rules": [
+   "NAV-095",
+   "NAV-096",
+   "NAV-097",
+   "NAV-101"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "05-layout.md",
+  "change": "Breakpoints table: MonitoringPage row becomes \"auto-fit, at least 160px per tile, at most four; figures keep desktop size\"; Cards grid row becomes \"auto-fill, --sn-card-min 220px\"; Fixed widths: SideSheet --sheet-w 380px by default (GraphExplorerPage 340px, 420px on wall), not 420/480px.",
+  "rules": [
+   "LAY-040",
+   "LAY-041",
+   "LAY-079",
+   "TYP-071"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "06-interaction-accessibility.md",
+  "change": "Shortcut table: remove G then P (Pathfinder); the ShortcutSheet Everywhere set is G then L / S / G.",
+  "rules": [
+   "A11Y-073"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/SettingsPage/README.md",
+  "change": "Responsive: drop the 220px section list; describe the overview grid (sn-card-grid, 320px min) and the setting page reflow.",
+  "rules": [
+   "LAY-189",
+   "LAY-145"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/GraphStyles/README.md",
+  "change": "3D page: header action \"View in 2D\" instead of \"Back to 2D graph\".",
+  "rules": [
+   "NAV-227",
+   "NAV-138"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/Tooltip/README.md",
+  "change": "In SongNodes: drop \"title attributes on graph controls\" from what Tooltip replaces; GraphControls keeps a title matching its aria-label.",
+  "rules": [
+   "A11Y-215"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/PreferencesPanel/README.md",
+  "change": "Add the Single-key shortcuts set (WCAG 2.1.4).",
+  "rules": [
+   "A11Y-079"
+  ],
+  "by": "C"
+ },
+ {
+  "file": "components/HomePage/README.md",
+  "change": "Health row: ServiceStatus rows only for Spotify/TIDAL connection problems; API and scraper problems as StatusPill rows.",
+  "rules": [
+   "PAT-015",
+   "FBK-074"
+  ],
+  "by": "D"
+ },
+ {
+  "file": "components/SetBuilderPage/README.md",
+  "change": "Offline state: use the built kept message \"Kept on this device: <set> will be saved when you are back online.\"",
+  "rules": [
+   "FBK-031",
+   "QSV-026"
+  ],
+  "by": "D"
+ },
+ {
+  "file": "components/MediaViewer/README.md",
+  "change": "Mix cue lines: draw as the WaveformStrip cue lane (1px dashed 2 2 fg at 70%, mono labels), not --now.",
+  "rules": [
+   "COL-096"
+  ],
+  "by": "D"
+ },
+ {
+  "file": "components/SettingsPage/README.md",
+  "change": "Remove the detail page's quiet back action and '← Back to all settings' link (the module band is the way back, NAV-138), and the old '≥1100px 220px section list' responsive line; describe the grid at its breakpoints.",
+  "rules": [
+   "PAT-064",
+   "NAV-138",
+   "NAV-049"
+  ],
+  "by": "D"
+ },
+ {
+  "file": "components/Heatmap/README.md",
+  "change": "Ramp from surface-2 to chart-1, not brand lavender.",
+  "rules": [
+   "COL-090"
+  ],
+  "by": "D"
+ },
+ {
+  "file": "components/Dialog/README.md",
+  "change": "Errors: the field's .sn-field__error under the field (not an InlineMessage).",
+  "rules": [
+   "FBK-114",
+   "FBK-045"
+  ],
+  "by": "D"
+ }
+]

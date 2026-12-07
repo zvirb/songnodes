@@ -3334,13 +3334,13 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 
 <!-- SLOT:PLANNER BEGIN -->
 ### PLANNER — Nightly queue planner (slot added 2026-11-15 by planner-20261115-2141)
-- Last run planner-20261205-2139 (5 Dec 21:39 Sydney): 55 tasks Done in 24 h, all independently applied; none Wasted or Unverified. Next for Markus: answer WQ00199 GX8 options a-c (about 10 min; no human task exists).
-1. Health: validate valid (264 tasks, 0 claims), git-check safe, rule --check in sync, audit dead dependencies 4 -> 0. Done 192, Ready 52, Waiting 1, Retired 17, Split 2. Export 192/192 agree.
-2. Queue: WQ00195 Retired (duplicate of WQ00229); WQ00227, WQ00228, WQ00229 off Retired WQ00226; WQ00206 now waits on WQ00229. WQ00229 (GX6) is claimable. Decision D048.
-3. Spot-check WQ00166: passed, two methods (rotation.ts vs Python date maths on 8 dates; hashes equal Done record). Live stack: not run.
-4. Row effectiveness (Q036): A 5 (all Done), B 0, C 1 (WQ00222), D 0. Nothing added (Ready over 30). No undefined steps. No stale claims.
-- For Markus: build runs used planner commands (amend/add/transition) on their own tasks, logged as 'planner'; same-session self-integration in 8 groups; Q034 follow-up WQ00222; lint missing from WQ00165/WQ00205 notes; Queue Monitor upload refused; planner prompt still names .runtime/sandboxes.
-- Report: plan/agent-queue/reports/20261205-planner.md. Next: nightly run 6 Dec 21:40.
+- Last run planner-20261206-2139 (6 Dec 21:39 Sydney): 11 tasks Done in 24 h, all independently applied; none Wasted or Unverified. Next for Markus: gate the 18 strip tasks WQ03091-WQ03108 behind a human task (about 10 min; planner may not add with Ready over 30).
+1. Health: validate valid (3,109 tasks, 0 claims), git-check safe (in sync with origin), rule --check in sync, audit all 0. Done 203, Ready 2,885 (40 claimable; 2,823 behind WQ00267), Waiting 1, Retired 18, Split 2. Export 203/203 agree.
+2. Queue: no task retired, split, returned to Ready or added. Decision D049.
+3. Spot-check WQ00240: passed, two methods (hashes equal Done records; phone caps 20/25 and heights under 8,440 px). Live render: not run.
+4. Row effectiveness (Q036): A 6 (all Done), B 0, C 2 (no new breach), D 0. No undefined steps. No stale claims.
+- For Markus (after chat fixes 22:10, D051): answer WQ03110 (apply the strip, gates WQ03091-WQ03108), WQ03111 (GX8 options a-c) and WQ03112 (sign off the 6 Dec merges); edit the scheduled-task TMPDIR line yourself (refused here). Ready for runs: WQ03113 and WQ03114 (queue tool). Queue Monitor refreshed.
+- Report: plan/agent-queue/reports/20261206-planner.md. Next: nightly run 7 Dec 21:40.
 <!-- SLOT:PLANNER END -->
 
 <!-- SLOT:WQ00203 BEGIN -->
@@ -3891,6 +3891,8 @@ Nothing for Markus. Twelve tasks are Ready in the agent queue: WQ00230 to WQ0024
 
 <!-- SLOT:IR-FIXES-20261206 BEGIN -->
 ### IR-FIXES-20261206 — Interface review remediation, PR merges, and full E2E verification (completed 2026-12-06)
+- Outcome (Q021 form, added by chat-markus-20261206-2210 at Markus's request): 11 queue tasks Done (WQ00256, WQ00259, WQ00231, WQ00232, WQ00234, WQ00240, WQ00239, WQ00257, WQ00248, WQ00265, WQ00266); unit 723/723 and the Docker e2e suites listed below pass on the rebuilt stack. Next for Markus: confirm or revert the 15 PR merges, the origin/main merge and the 'AI Bot' commits (human task WQ03112, about 5 min).
+- Separately: scripts/e2e-docker.sh (Playwright image v1.65.1-noble) was changed in commit f33a11d3, not through a queue proposal; covered by WQ03112.
 - Scope:
   - Merged all 15 mergeable open PRs (`#1`–`#15`) on `zvirb/songnodes` and closed superseded PR `#16`; merged `origin/main` (`cd5a5b79`) into local `main` (`cf83c7d5`) preserving the latest synced design system, local data-flow docs, and applied queue features.
   - Completed and independently integrated 10 queue tasks via proposal-only builder subagents + `agy-int-20261206`: `WQ00259` (`UNIT2`, `lexiconTrie.test.ts`), `WQ00231` (`IR2`, `CamelotPage.tsx`, `TrackDetailPage.tsx`), `WQ00232` (`IR3`, `BuyListPage.tsx`, `ReviewQueuePage.tsx`, `RunsPage.tsx`), `WQ00234` (`IR5`, `LibraryPage.tsx`, `DiscoveryBanner.tsx`), `WQ00240` (`IR8`, `CamelotPage.tsx`, `LibraryPage.tsx`), `WQ00239` (`IR7`, `BuyListPage.tsx`), `WQ00257` (`E2E2`, `accessibility.spec.ts`), `WQ00248` (`FP2`, `BuyListPage.tsx`, `LibraryPage.tsx`, `musicLibrary.css`), `WQ00265` (`E2E3`, `routes.smoke.spec.ts`), and `WQ00266` (`E2E4`, `DataTable.tsx`, `DataTable.test.tsx`, `RunsPage.tsx`). Retired `WQ00258` (`UNIT1`, resolved upstream by `CMT84`); `WQ00256` (`E2E1`, `all-pages.spec.ts`) already applied.

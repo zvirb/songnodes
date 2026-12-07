@@ -1,0 +1,17 @@
+[
+ {
+  "origin": "chat:2026-12-07-q039-checks:comment-ratchet-stale-paths",
+  "role": "frontend",
+  "type": "check",
+  "priority": 1,
+  "dependencies": [],
+  "resources": ["file:scripts/comment-ratchet-modules.txt"],
+  "source": "Markus in chat Mon 7 Dec 2026 (D053 step 4: app checks after the design-system 2.0.0 landing, commits 9111a464 and 33bca032)",
+  "description": "Remove the two ratchet entries that point at folders 9111a464 removed: scripts/comment-ratchet-modules.txt lines 'design-system/source/agentconf' (line 108) and 'design-system/source/previews' (line 113). The comment-ratchet CI job on push to main runs 'python3 scripts/check_comments.py --check', which reports each missing path. Out of scope: the 5,490 'disallowed comment' findings that the same command also reports; they were already there before the landing (5,713 at f33a11d3) and belong to the existing comment-ratchet work.",
+  "criteria": [
+   "Failing command (Q020): from a clean export of HEAD (git archive HEAD into an empty folder, git init), 'python3 scripts/check_comments.py --check' printed \"comment-ratchet-modules.txt: ratcheted path 'design-system/source/agentconf' does not exist\" and \"comment-ratchet-modules.txt: ratcheted path 'design-system/source/previews' does not exist\" and exited 1",
+   "After the fix the same command, run the same way on the applied tree, prints no 'does not exist' line; its exit code and the count of 'disallowed comment' lines are recorded (expected still 1 and about 5,490, unchanged by this task)",
+   "Only those two lines are removed; every other ratchet entry stays"
+  ]
+ }
+]
