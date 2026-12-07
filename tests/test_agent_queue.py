@@ -189,7 +189,7 @@ def test_concurrent_allocations_preserve_every_task(queue):
         path = queue.home / f'input-{index}.json'
         path.write_text(json.dumps([task(f'unique-{index}')]), encoding='utf8')
         for _ in range(100):
-            result = subprocess.run([sys.executable, str(SCRIPT), '--queue', str(queue.home), 'add', str(path)], capture_output=True, text=True)
+            result = subprocess.run([sys.executable, str(SCRIPT), '--queue', str(queue.home), 'add', str(path), '--agent', 'adder'], capture_output=True, text=True)
             if result.returncode == 0:
                 return
             assert 'BUSY' in result.stderr
@@ -328,6 +328,49 @@ def test_retired_resources_and_invalid_splits_are_blocked(queue):
         change(queue, 'claim', 'worker', new, 'frontend')
     with pytest.raises(ValueError, match='Split requires'):
         change(queue, 'transition', new, 'Split', 'Too large')
+
+
+def test_retiring_a_duplicate_leaves_paths_an_open_task_owns_claimable(queue):
+    # Rule Q040: a duplicate's paths stay open when its replacement still owns them
+    duplicate, replacement = change(queue, 'add', [task('duplicate'), task('replacement')])
+    change(queue, 'transition', [duplicate], 'Retired', 'Duplicate of the replacement', (), 'planner-test')
+    assert queue.load().get('retired_resources', []) == []
+    assert change(queue, 'claim', 'worker', [replacement], 'frontend')['token']
+
+
+def test_release_retired_lifts_a_lock_by_name_and_logs_the_run(queue):
+    old = change(queue, 'add', [task('old')])
+    change(queue, 'transition', old, 'Retired', 'Replaced by another module')
+    new = change(queue, 'add', [task('new')])
+    with pytest.raises(ValueError, match='Retired resource'):
+        change(queue, 'claim', 'worker', new, 'frontend')
+    result = cli(queue, 'release-retired', '--agent', 'operator-test', '--resources', 'file:src/a', '--note', 'Open task owns src/a')
+    assert result.returncode == 0, result.stderr
+    state = queue.load()
+    assert state.get('retired_resources') == [] and state['events'][-1]['run'] == 'operator-test'
+    assert state['events'][-1]['outcome'] == 'retired-resources-released'
+    assert cli(queue, 'release-retired', '--agent', 'operator-test', '--resources', 'file:src/a', '--note', 'again').returncode == 1
+    orphan = change(queue, 'add', [task('orphan', 'file:src/b')])
+    change(queue, 'transition', orphan, 'Retired', 'No open task owns src/b')
+    assert cli(queue, 'release-retired', '--agent', 'operator-test', '--resources', 'folder:src', '--note', 'too wide').returncode == 1
+    assert queue.load()['retired_resources'] == ['file:src/b']
+    assert 'retired-resources-released' in (queue.home / 'QUEUE.md').read_text(encoding='utf8')
+    assert change(queue, 'claim', 'worker', new, 'frontend')['token']
+
+
+def test_add_amend_and_transition_record_the_calling_run(queue):
+    path = queue.home / 'records.json'
+    path.write_text(json.dumps([task('traced')]), encoding='utf8')
+    for args in [('add', str(path)), ('amend', '--tasks', 'x', '--note', 'n'), ('transition', '--tasks', 'x', '--state', 'Retired', '--note', 'n')]:
+        result = cli(queue, *args)
+        assert result.returncode == 1 and '--agent' in result.stderr
+    assert cli(queue, 'add', str(path), '--agent', 'run-add').returncode == 0
+    ident = queue.load()['tasks'][0]['id']
+    assert queue.load()['events'][-1]['run'] == 'run-add'
+    assert cli(queue, 'amend', '--agent', 'run-amend', '--tasks', ident, '--note', 'priority', '--priority', '1').returncode == 0
+    assert queue.load()['events'][-1]['run'] == 'run-amend'
+    assert cli(queue, 'transition', '--agent', 'run-retire', '--tasks', ident, '--state', 'Retired', '--note', 'gone').returncode == 0
+    assert queue.load()['events'][-1]['run'] == 'run-retire'
 
 
 def test_active_leases_never_enter_catalog_or_follow_new_branch(queue):
@@ -473,7 +516,7 @@ def test_two_writers_in_parallel_lose_no_task(queue):
             path = queue.home / f'input-{name}-{index}.json'
             path.write_text(json.dumps([task(f'{name}-{index}', 'file:src/' + ('a' if name == 'one' else 'b'))]), encoding='utf8')
             for _ in range(200):
-                result = cli(queue, 'add', str(path))
+                result = cli(queue, 'add', str(path), '--agent', f'writer-{name}')
                 if result.returncode == 0:
                     break
                 assert 'BUSY' in result.stderr, result.stderr

@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/shell/AppShell.tsx",
+      "proposed": "818b8ed0789ab33666ede61c1fbcb0372d98719b05db8ad6a97c43a477581f3b",
+      "baseline": "a2e46a67a51be61bd16feca626dbebb1e5549224547e20a1617a565603200818"
+    },
+    {
+      "path": "frontend/src/shell/connection.test.ts",
+      "proposed": "7e72754e7ba82e6c25f61cd36ede2b971334f5a7923fcf8ba93b836e6b61f7ef",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/shell/connection.ts",
+      "proposed": "1cedb1b6c54dbc8364ac29775fb4792e01c6aa8c75ea335b691b0877e5a6302a",
+      "baseline": null
+    }
+  ],
+  "review": "Done: WQ00230 header ConnectionStatus now reflects /api requests and renders empty when live. Nothing for Markus. 1. Design system (FBK-091, FBK-225, A11Y-157, A11Y-190): verified tokens and sn-* classes only in connection.ts, connection.test.ts, AppShell.tsx; check_design_system.py --strict exit 0. 2. connection.ts and connection.test.ts: verified 5xx/network failure sets partial, 200 clears to live, navigator.onLine false sets offline; 5 unit tests pass in builder vitest run (728/728 total). 3. AppShell.tsx ConnectionStatus markup: verified empty when live, data-state=partial (SongNodes API unreachable) and data-state=offline (Offline), no Live pill. 4. Q031 screenshots inspected: plan/agent-queue/reports/agy-b-wq00230-20261207/shots/home-502-390.png, home-502-1440.png, library-502-390.png, library-502-1440.png, home-200-390.png, home-200-1440.png, library-200-390.png, library-200-1440.png. 5. Independent verify passed (check_design_system --strict exit 0, tsc --noEmit exit 0); builder oxlint 11 warnings 0 errors; post-apply checks follow.",
+  "reviewer": "agy-i-wq00230-20261207",
+  "verification": {
+    "proposal": "b773a4f27fc348e5a099653e802dc86b",
+    "agent": "agy-i-wq00230-20261207",
+    "claim": "9ee7e114908d4eab9f4cb7f2ed3b999a",
+    "tested": "2026-12-07T08:17:03.522589+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\969fe154d6",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/shell/AppShell.tsx",
+        "proposed": "818b8ed0789ab33666ede61c1fbcb0372d98719b05db8ad6a97c43a477581f3b",
+        "baseline": "a2e46a67a51be61bd16feca626dbebb1e5549224547e20a1617a565603200818"
+      },
+      {
+        "path": "frontend/src/shell/connection.test.ts",
+        "proposed": "7e72754e7ba82e6c25f61cd36ede2b971334f5a7923fcf8ba93b836e6b61f7ef",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/shell/connection.ts",
+        "proposed": "1cedb1b6c54dbc8364ac29775fb4792e01c6aa8c75ea335b691b0877e5a6302a",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T08:17:33.116003+00:00",
+  "deployed": false
+}

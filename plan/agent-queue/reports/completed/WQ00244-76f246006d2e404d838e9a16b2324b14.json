@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+      "proposed": "fb9909361907d5ceac759f0edc1cdc3be09270135297fbd49bec2655472e9cf2",
+      "baseline": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924"
+    },
+    {
+      "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+      "proposed": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314",
+      "baseline": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e"
+    }
+  ],
+  "review": "WQ00244 Done; nothing for Markus. 1. DATA-165 and NAV-138 rules: read rules.yaml; check_design_system.py --check --strict passed. 2. Real sources and no library-fixture: diff verified TrackDetailPage.tsx fetches /api/v1/library/search with readLastGood fallback, formats src via formatSourceName matching Library, filters out library-fixture, shows en dash when src empty, and removes hardcoded origin/rotation columns. 3. Module band and no breadcrumb row: diff verified nav.sn-breadcrumbs removed and PageHeader here prop sets Library > track title link to /library. 4. Tests: diff verified TrackDetailPage.test.tsx covers tracks with src, without src, no library-fixture, and band link. 5. Q031 screenshots and checks: visually inspected plan/agent-queue/reports/agy-b-wq00244-20261207/shots/track-390.png and plan/agent-queue/reports/agy-b-wq00244-20261207/shots/track-1440.png (clean layout, zero overflow, Balance Selections shown, no breadcrumb row); independent verify passed (check_design_system.py --strict, tsc --noEmit); builder recorded oxlint 0 errors, npm run lint 0 errors, type-check passed, vitest 81/81 files 743/743 tests.",
+  "reviewer": "agy-i-wq00244-20261207",
+  "verification": {
+    "proposal": "6f04d4b571d14682a6bf98eb064e4884",
+    "agent": "agy-i-wq00244-20261207",
+    "claim": "fe84af2a7eb442f89fd32c3adf985b3c",
+    "tested": "2026-12-07T10:16:08.258361+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\d9cba1e4f2",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+        "proposed": "fb9909361907d5ceac759f0edc1cdc3be09270135297fbd49bec2655472e9cf2",
+        "baseline": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924"
+      },
+      {
+        "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+        "proposed": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314",
+        "baseline": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T10:16:28.510295+00:00",
+  "deployed": false
+}

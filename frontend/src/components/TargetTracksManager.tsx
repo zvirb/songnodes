@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import { useTargetSuggestions, type TargetSuggestion } from '../hooks/useTargetSuggestions';
 import MusicServiceSearch from './MusicServiceSearch';
-import { Plus, Upload, Download, Archive, ArchiveRestore, Search, Pencil, Trash2, Target, X, SearchX, ServerCrash } from 'lucide-react';
+import { Plus, Upload, Download, Archive, ArchiveRestore, Search, Pencil, Trash2, Target, X, SearchX, Server, ChevronRight } from 'lucide-react';
 import { SN } from '../lib/songnodes';
-import { SegmentedControl, OverflowMenu, StatusPill, ConfirmDialog, Dialog, EmptyPanel, ErrorPanel, LoadingPanel, showToast, Card, Title, Text } from './ds';
+import { SegmentedControl, OverflowMenu, StatusPill, ConfirmDialog, Dialog, EmptyPanel, LoadingPanel, showToast, Card, Title, Text } from './ds';
 import { targetSearchStatus, isPendingSearch, type TargetSearchJobs } from './targetSearchStatus';
 import './TargetTracksManager.css';
 
@@ -59,6 +59,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
   const [importData, setImportData] = useState('');
   const [activeTab, setActiveTab] = useState<'manage' | 'search'>('manage');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
   const [formData, setFormData] = useState<Partial<TargetTrack>>({
@@ -91,8 +92,10 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
       const response = await api.get('/target-tracks');
       setTracks(Array.isArray(response.data) ? response.data : []);
       setLoadFailed(false);
+      setLoadError(null);
     } catch (error) {
       setLoadFailed(true);
+      setLoadError(error instanceof Error && error.message ? error.message : 'The request did not complete.');
       console.error('Error loading tracks:', error);
       setTracks([]);
     } finally {
@@ -534,16 +537,48 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
           {loading ? (
             <LoadingPanel message="Loading target tracks…" rows={4} />
           ) : loadFailed ? (
-            <ErrorPanel
-              icon={ServerCrash}
-              status="bad"
-              panel
-              title="SongNodes couldn’t load target tracks"
-              retry="Try again in a few minutes."
-              actions={<button type="button" className="sn-btn" onClick={() => loadTracks()}>Try again</button>}
+            <section
+              className={`sn-error-state${embedded ? ' sn-error-state--panel' : ''}`}
+              data-status="bad"
+              aria-labelledby="ttm-error-title"
             >
-              The target tracks API didn’t answer.
-            </ErrorPanel>
+              <div className="sn-error-state__icon" aria-hidden="true">
+                <Server size={20} strokeWidth={2} />
+              </div>
+              {embedded ? (
+                <h3 className="sn-error-state__title" id="ttm-error-title">
+                  SongNodes couldn’t load target tracks
+                </h3>
+              ) : (
+                <h2 className="sn-error-state__title" id="ttm-error-title">
+                  SongNodes couldn’t load target tracks
+                </h2>
+              )}
+              <div className="sn-error-state__text">
+                The target tracks service didn’t answer. Your saved target tracks are unaffected.
+              </div>
+              <p className="sn-error-state__retry">
+                Try again in a few minutes.
+              </p>
+              <div className="sn-error-state__actions">
+                <button type="button" className="sn-btn" onClick={() => { void loadTracks(); }}>
+                  Try again
+                </button>
+              </div>
+              {loadError ? (
+                <details className="sn-disclosure" style={{ gridColumn: '1 / -1', marginTop: 'var(--space-2)' }}>
+                  <summary>
+                    <span className="sn-disclosure__chev" aria-hidden="true">
+                      <ChevronRight size={16} strokeWidth={2} />
+                    </span>
+                    Technical details
+                  </summary>
+                  <div className="sn-disclosure__body">
+                    <p className="sn-mono">{loadError}</p>
+                  </div>
+                </details>
+              ) : null}
+            </section>
           ) : filteredTracks.length === 0 ? (
             tracks.length === 0 ? (
               <EmptyPanel

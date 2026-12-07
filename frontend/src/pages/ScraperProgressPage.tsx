@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, FormEvent } from 'react';
-import { RefreshCw, Activity, CheckCircle2, ServerCrash, Clock, Zap, AlertTriangle, XCircle, ListFilter } from 'lucide-react';
+import { RefreshCw, Activity, CheckCircle2, Server, ServerCrash, Clock, Zap, AlertTriangle, XCircle, ListFilter, ChevronRight } from 'lucide-react';
 import TargetTracksManager from '../components/TargetTracksManager';
 import { SN } from '../lib/songnodes';
 import { ConfirmDialog, showToast, StatusPill } from '../components/ds';
@@ -211,42 +211,36 @@ const ScraperProgressPage: React.FC = () => {
     return (
       <main className="sn-page__main" id="main" tabIndex={-1}>
         <PageHeader mod="pipeline" lead="Pipeline" title="Health" />
-        <section
-          className="sn-page__section sn-empty-state"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '300px',
-            backgroundColor: 'var(--surface-1)',
-            borderRadius: 'var(--radius-card)',
-            border: '1px solid var(--line)',
-          }}
-        >
-          <ServerCrash size={48} color="var(--status-bad)" style={{ marginBottom: 'var(--space-4)' }} />
-          <h2 className="heading-3" style={{ marginBottom: 'var(--space-2)' }}>
-            Pipeline telemetry unavailable
+        <section className="sn-error-state" data-status="bad" aria-labelledby="pipeline-error-title">
+          <div className="sn-error-state__icon" aria-hidden="true">
+            <Server size={20} strokeWidth={2} />
+          </div>
+          <h2 className="sn-error-state__title" id="pipeline-error-title">
+            SongNodes couldn’t load pipeline health
           </h2>
-          <p className="body" style={{ color: 'var(--fg-2)', marginBottom: 'var(--space-4)' }}>
-            {error}
+          <div className="sn-error-state__text">
+            The pipeline service didn’t answer. Your saved scrapes and configuration are unaffected.
+          </div>
+          <p className="sn-error-state__retry">
+            Try again in a few minutes.
           </p>
-          <button className="sn-btn sn-btn--primary" onClick={() => { void refresh(); }}>
-            <RefreshCw size={16} aria-hidden="true" /> Retry connection
-          </button>
+          <div className="sn-error-state__actions">
+            <button type="button" className="sn-btn" onClick={() => { void refresh(); }}>
+              Try again
+            </button>
+          </div>
+          <details className="sn-disclosure" style={{ gridColumn: '1 / -1', marginTop: 'var(--space-2)' }}>
+            <summary>
+              <span className="sn-disclosure__chev" aria-hidden="true">
+                <ChevronRight size={16} strokeWidth={2} />
+              </span>
+              Technical details
+            </summary>
+            <div className="sn-disclosure__body">
+              <p className="sn-mono">{error}</p>
+            </div>
+          </details>
         </section>
-
-        {confirmRetryId && (
-          <ConfirmDialog
-            open={!!confirmRetryId}
-            title="Retry Job"
-            confirmLabel="Retry Job"
-            onConfirm={handleRetryJob}
-            onCancel={() => setConfirmRetryId(null)}
-          >
-            <p>Are you sure you want to retry this job? It will be moved back to the queue.</p>
-          </ConfirmDialog>
-        )}
       </main>
     );
   }

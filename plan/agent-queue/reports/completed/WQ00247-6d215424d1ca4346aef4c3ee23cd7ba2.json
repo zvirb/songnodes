@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/pages/HomePage.test.tsx",
+      "proposed": "dfb4b4341cc7cda17351bde13a04f0a47276ff74543eeab788447937dbaf73b1",
+      "baseline": "1cf76d35ab924eeed6a1c9bf73aa54e578ef1816dc5ed1e261ef30b2e25e034c"
+    },
+    {
+      "path": "frontend/src/pages/HomePage.tsx",
+      "proposed": "ca6b9755fc923a76997f43b3e5620fe261ab42c8061b5475ea1e5ae7677f2a07",
+      "baseline": "5a55a0a72eba522703ae6274ad2d744708b357bb6e5e77b68bd7f5dbaa43117d"
+    }
+  ],
+  "review": "Done. Nothing for Markus. WQ00247 HomePage.tsx and HomePage.test.tsx applied; open / to see Skeleton loading blocks before data settles and singular/plural count agreement across all 8 LauncherCard tiles. 1. Design system (LauncherCard/FigureTile/Skeleton, tokens/sn-* only): checked diff and check_design_system.py --check --strict exit 0 in verify. 2. Skeleton loading instead of en dashes: verified in HomePage.tsx diff, HomePage.test.tsx, and home-loading-1440.png (15 .sn-skel blocks, 0 en dashes, 0 overflow). 3. Count-word agreement via SN.format.count: verified countWord helper in HomePage.tsx and home-loaded-1440.png / home-loaded-390.png (1 active job, 1 saved set, 1 key in use, 1 needs an energy check, API key saved, 0 overflow). 4. HomePage.test.tsx loading and singular coverage: verified pending skeleton, settled en-dash, and 1-vs-2 singular/plural tests. 5. Q031 screenshots and checks: inspected plan/agent-queue/reports/agy-b-wq00247-20261207/shots/home-loading-1440.png, plan/agent-queue/reports/agy-b-wq00247-20261207/shots/home-loaded-1440.png, plan/agent-queue/reports/agy-b-wq00247-20261207/shots/home-loaded-390.png; builder oxlint 0 warnings 0 errors; independent verify passed (check_design_system.py exit 0, tsc exit 0).",
+  "reviewer": "agy-i-wq00247-20261207",
+  "verification": {
+    "proposal": "431a72d044274e8a9c330dc5d203d777",
+    "agent": "agy-i-wq00247-20261207",
+    "claim": "7558ca55fa634b6f93afc365ca3b1b3b",
+    "tested": "2026-12-07T09:10:17.714859+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\5468f3c897",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/pages/HomePage.test.tsx",
+        "proposed": "dfb4b4341cc7cda17351bde13a04f0a47276ff74543eeab788447937dbaf73b1",
+        "baseline": "1cf76d35ab924eeed6a1c9bf73aa54e578ef1816dc5ed1e261ef30b2e25e034c"
+      },
+      {
+        "path": "frontend/src/pages/HomePage.tsx",
+        "proposed": "ca6b9755fc923a76997f43b3e5620fe261ab42c8061b5475ea1e5ae7677f2a07",
+        "baseline": "5a55a0a72eba522703ae6274ad2d744708b357bb6e5e77b68bd7f5dbaa43117d"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T09:10:35.476788+00:00",
+  "deployed": false
+}

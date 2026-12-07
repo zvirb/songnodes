@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/TargetTracksManager.tsx",
+      "proposed": "0a98be1acfc53d6378cd7e45604935990c56525ea9e15f4f15ecc444e12e91f7",
+      "baseline": "853144ff278f0b2882b2daf0a03688e0094daeb255df9396b35a2376e867c9ef"
+    },
+    {
+      "path": "frontend/src/pages/ScraperProgressPage.test.tsx",
+      "proposed": "dee46de982c070292bbd3ded79ca41c3a91b1a3076bfba1369404b4120385e8f",
+      "baseline": "addf668f17ca71aa473d9b4603ed559642a17d89e322daeb5540fd71293b5e4b"
+    },
+    {
+      "path": "frontend/src/pages/ScraperProgressPage.tsx",
+      "proposed": "66b2a12b7148ddaeb0da2f4914fc5a0269ae3ae53f250791652cf3604d812959",
+      "baseline": "8b341e568f804466ef85b73d9a7a1fba3a4a7645eced8567bbbb6225c53fb045"
+    }
+  ],
+  "review": "Done WQ00233-fda7cd00f68746499710676eca406e1f; Nothing for Markus. 1. Design system and markup: diff review and verify check_design_system.py --strict (exit 0) and tsc --noEmit (exit 0) passed; tokens and sn-* classes only, no design-system/ edits. 2. ErrorState Server 5xx: ScraperProgressPage.tsx and TargetTracksManager.tsx render section.sn-error-state[data-status=bad] with __icon (Server 20px in 40x40), plain-words title/text, retry hint, default .sn-btn 'Try again', and zero .sn-error-state .sn-btn--primary; TargetTracksManager drops --panel when standalone and keeps it when embedded. 3. Hidden raw status: HTTP 502 / Bad Gateway stays inside collapsed details.sn-disclosure ('Technical details'), verified in diff and ScraperProgressPage.test.tsx. 4. Icon box size consistency (/pipeline, /sources/targets, /graph): builder Playwright run recorded 40x40 on all three routes and visually confirmed in shots; live integrator browser check on /graph not run. 5. Q031 screenshots inspected: plan/agent-queue/reports/agy-b-wq00233-20261207/shots/pipeline-502-390.png, pipeline-502-1440.png, targets-502-390.png, targets-502-1440.png; post-apply oxlint, vitest, and type-check run immediately after apply.",
+  "reviewer": "agy-i-wq00233-20261207",
+  "verification": {
+    "proposal": "96cf8d4e850e4892826f796a161fc565",
+    "agent": "agy-i-wq00233-20261207",
+    "claim": "6e25b3717e514e5ea1e14e13e7e7c6c8",
+    "tested": "2026-12-07T09:42:39.812187+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\62efe05d7a",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/TargetTracksManager.tsx",
+        "proposed": "0a98be1acfc53d6378cd7e45604935990c56525ea9e15f4f15ecc444e12e91f7",
+        "baseline": "853144ff278f0b2882b2daf0a03688e0094daeb255df9396b35a2376e867c9ef"
+      },
+      {
+        "path": "frontend/src/pages/ScraperProgressPage.test.tsx",
+        "proposed": "dee46de982c070292bbd3ded79ca41c3a91b1a3076bfba1369404b4120385e8f",
+        "baseline": "addf668f17ca71aa473d9b4603ed559642a17d89e322daeb5540fd71293b5e4b"
+      },
+      {
+        "path": "frontend/src/pages/ScraperProgressPage.tsx",
+        "proposed": "66b2a12b7148ddaeb0da2f4914fc5a0269ae3ae53f250791652cf3604d812959",
+        "baseline": "8b341e568f804466ef85b73d9a7a1fba3a4a7645eced8567bbbb6225c53fb045"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T09:43:00.251329+00:00",
+  "deployed": false
+}

@@ -44,10 +44,11 @@ verify --agent REVIEWER --claim REVIEW_TOKEN --proposal STAGE_TOKEN
 apply --agent REVIEWER --claim REVIEW_TOKEN --proposal STAGE_TOKEN --note "Independent criteria review and evidence"
 recover-apply --agent REVIEWER --claim REVIEW_TOKEN
 rollback --agent REVIEWER --claim FOLLOWUP_TOKEN --proposal APPLIED_TOKEN
-transition --tasks WQ00001 --state Ready --note "Blocker resolved"
-transition --tasks WQ00001 --state Split --children WQ00002 WQ00003 --note "Precise split"
-transition --tasks WQ00001 --state Retired --note "Replacement and rationale"
-amend --tasks WQ00001 --note "Reason" [--dependencies ... --criteria ... --set-criteria ... --description ... --priority N --resources ... --set-role ROLE]
+transition --agent RUN --tasks WQ00001 --state Ready --note "Blocker resolved"
+transition --agent RUN --tasks WQ00001 --state Split --children WQ00002 WQ00003 --note "Precise split"
+transition --agent RUN --tasks WQ00001 --state Retired --note "Replacement and rationale"   (a duplicate whose replacement owns the same paths: Split --children REPLACEMENT, Q040)
+release-retired --agent RUN --resources file:PATH ... --note "Open task that owns it"   (lifts a retired-resource lock; logged, Q040)
+amend --agent RUN --tasks WQ00001 --note "Reason" [--dependencies ... --criteria ... --set-criteria ... --description ... --priority N --resources ... --set-role ROLE]
 complete --agent REVIEWER --tasks WQ00001 --note "Evidence: tests, report. Rollback: _archive/... Review: each criterion"   (tooling tasks with no resources only, Q029)
 audit                       (read only: human lane, chat-only tasks, dead dependencies, tasks handed back twice; Q032)
 export [DIR]                (Queue Monitor CSVs via tools/monitor_refresh.py; exit 3 when its two counts disagree; Q032)
@@ -148,7 +149,7 @@ integration journals require recovery or rollback under a current authorized cla
 Terminal tasks never reopen. Retirement protects resources; splitting requires
 existing child IDs. Deferred checks need a verification-task owner, whose completion
 resolves the pending record before the affected task can return Ready. Add linked
-follow-ups with `add records.json`; origins deduplicate and IDs are immutable.
+follow-ups with `add records.json --agent RUN` (add, amend and transition refuse to run without --agent, WQ03113); origins deduplicate and IDs are immutable.
 
 ## Reproduction and checks
 

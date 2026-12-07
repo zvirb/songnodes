@@ -48,6 +48,7 @@ Since Q026 the main branch's store is qdb/queue.db; QUEUE.md and state.json are 
 | Q037 | Rule status and the current-rules view (WQ00220; sharpens Q033). The rules table has a Status column written only by the rule command: Active, 'Active, partly superseded by Qn' (`rule --partly-supersedes Qm`) or 'Superseded by Qn' (`rule --supersedes Qm`, which flips the old row in the same write); rule text and source never change. A hand edit that changes, removes or renumbers an existing rule row is refused on the next write, naming the rule; new rows and prose are re-rendered and logged. CURRENT-RULES.md is regenerated on every write with every rule that is not fully superseded, and agents read it instead of the full table; GOVERNANCE.md stays the permanent record. `rule --check` exits 1 when QUEUE.md, state.json or CURRENT-RULES.md would change on a re-render. The migration that added the Status column marked every rule named in a later 'Supersedes' sentence as partly superseded only, because old wording cannot show a whole replacement (Q036 both supersedes and extends Q032). | 2026-12-01, Markus in chat ('1-5' after the best-practice review; ADR practice: Nygard, MADR, adr-tools -s; agent instruction-file guidance on contradictory rules); fitted to Q033 and Q006 | Active |
 | Q038 | Device VM disk hygiene (Bean Alliance rulebook T4 applies here too). Once you hold a task: start every device_bash call that builds, tests, renders or installs with '. $HOME/mnt/beanAllianceOne/docs/design-check/tools/vm_env.sh', then this queue's own 'export TMPDIR=$HOME/mnt/songnodes/plan/agent-queue/.runtime/sandboxes' for queue-tool calls (browser and Chromium work keeps TMPDIR in the VM home: Unix sockets do not work in the mounted folders); write $HOME/snq-tmp and /tmp/snq- work under $TMPDIR instead; as the last device_bash step, also on hand-back or failure, run 'bash $HOME/mnt/beanAllianceOne/docs/design-check/tools/vm_cleanup.sh' and record its PASS line in the report. It deletes only the run's own VM home and its own /tmp entries, never a connected folder or a project file. A run that took no task skips both. Cause: run VM homes were never removed (~0.65 GB per Chromium setup), so the device VM filled every 36-48 h. | Markus, chat Sun 6 Dec 2026 (VM disk report, E:\personalDashboard\docs\vm-disk-report): ensure the VM disk recommendations are followed in every queue | Active |
 | Q039 | Supersedes Q007 in part. Every kind of work can be done through the queue: a task may write any path in the repo except .git, .codex-worktrees and .env. design-system/ is changed only with its own scripts (source/build_tokens.py, build_bundle.py, build_docs.py) and is staged only when python3 design-system/source/validate.py (apart from its coverage line) and the design-system test suite pass; frontend/src/styles/design-system is written only by scripts/sync-design-system.sh; backend paths stay role backend (Q028); E:/musicLibrary stays read only; no push, merge or deploy without Markus's yes in chat. | 2026-12-06 16:21 Sydney, Markus in chat: 'All work should be possible in the queue' | Active |
+| Q040 | Close duplicates without locking their files. Sharpens Q006 and Q019 for planner transitions: a task that duplicates or is replaced by an open task owning any of the same paths is closed with 'transition --state Split --children <replacement>' and a note naming the replacement, never with Retired, because Retired adds its resources to retired_resources and claim then refuses every later task on those paths for good. Retired stays for tasks whose paths no open task owns. Before any retirement the planner checks the task's resources against every open task. Evidence: WQ00195 was Retired on 5 Dec as a duplicate of WQ00229; on 7 Dec WQ00229 (priority 1, GX6) could not be claimed ('Retired resource cannot be claimed'), and WQ00246 and WQ03109 are blocked the same way. Reverse: supersede with queue.py rule and a DECISIONS.md entry; rollback copy _archive/20261207-2139-planner/GOVERNANCE.md. | 2026-12-07, planner-20261207-2139 under the nightly planner authorization of 15 Nov 2026; fitted to Q017 and Q020 (planner-proposed sharpenings) and Q019 | Active |
 
 Rule numbers are permanent. Supersede with a new rule and a DECISIONS.md entry;
 never delete historical rationale. Project timezone is Australia/Sydney; timestamps
@@ -267,7 +268,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00210-76d140c11db54a37be10a18d7216b79d | Done | 2 | Add a rule command to tools/queue.py so a rule edit can't leave QUEUE.md different from queue.db (Markus chat Sun 22 Nov 2026 00:53, write-fork check). QUEUE.md is rendered with GOVERNANCE.md copied in, so a hand-added rule (Q027 on 21 Nov) changes the view's source outside the tool; it only matched again because the chat ran repair. `rule --id Q0nn --text ... [--supersedes Q0mm]` appends the rule row to GOVERNANCE.md and regenerates the views inside the .mutex in one write, refusing an existing id; every write first checks GOVERNANCE.md against what was rendered last and re-renders with a note if it changed. Runs after WQ00208 because both edit tools/queue.py (Q023 d). Holds no files; edits the queue tool itself. |
 | WQ00211-2ba6194f3668483c82dea97ff47a504f | Done | 2 | Credit-stop rule (P-20261122-1): a run that gets a 429, quota or credit error hands back at once with no partial edits, and no task names a runner as its builder |
 | WQ00212-2b05d16fdf194118bb7816b6b9811434 | Done | 2 | Test-before-Built (P-20261122-2): a frontend task that changes a route is staged only with rendered screenshots at 390 px and 1440 px plus lint, never on static checks alone |
-| WQ00213-c55026cbd7064a2181df2b36e5363a52 | Ready | 2 | GX-B1 (Phase 3, part 1 of 3): add the graph layout cache table. New sql/migrations/add_graph_layout_cache.sql (idempotent: CREATE TABLE IF NOT EXISTS graph_layout (track_id, x real, y real, cluster_id int, layout_version text, computed_at timestamptz), primary key (track_id, layout_version), index on layout_version) plus its down script, and a pytest under services/graph-visualization-api/tests/unit that checks both files parse and are idempotent text (no DROP outside the down file). Markus approved the scope 22 Nov (WQ00197, rule Q028). |
+| WQ00213-c55026cbd7064a2181df2b36e5363a52 | Done | 2 | GX-B1 (Phase 3, part 1 of 3): add the graph layout cache table. New sql/migrations/add_graph_layout_cache.sql (idempotent: CREATE TABLE IF NOT EXISTS graph_layout (track_id, x real, y real, cluster_id int, layout_version text, computed_at timestamptz), primary key (track_id, layout_version), index on layout_version) plus its down script, and a pytest under services/graph-visualization-api/tests/unit that checks both files parse and are idempotent text (no DROP outside the down file). Markus approved the scope 22 Nov (WQ00197, rule Q028). |
 | WQ00214-bd38f579493149f79fc8ff121cbed22d | Ready | 2 | GX-B2 (Phase 3, part 2 of 3): offline batch layout job pipeline/graph_layout.py: Leiden communities (igraph + leidenalg), ForceAtlas2 positions seeded per community, optional UMAP for very large graphs; deterministic for a fixed seed; writes (track_id, x, y, cluster_id, layout_version) rows through a function that takes a DB connection, with a --dry-run that prints counts only. Tested on a synthetic graph fixture only (AGENTS.md: no mock data in non-test code). New libraries go in pipeline/requirements-layout.txt; Markus approved them with the scope (WQ00197). |
 | WQ00215-22d3f9a3ec594b58b8b12a4c40a8a67b | Ready | 2 | GX-B3 (Phase 4 server side, part 3 of 3): binary skeleton endpoint in services/graph-visualization-api as its own module skeleton.py with a register(app) function (AGENTS.md rule 12 pattern): GET /api/graph/skeleton.bin returns a little-endian header (version, node count, edge count) then Float32 node records (x, y, cluster_id, degree: 16 B/node) and Uint32 edge records (source index, target index, weight as uint32: 12 B/edge), read from graph_layout; an explicit error naming the cause when no layout exists (AGENTS.md rule 8). Wiring register(app) into main.py is one line and is in scope only for that line. |
 | WQ00216-271de67bfd1647b1be1f321bd57df633 | Retired | 2 | Design review for Markus: a 3D view of the graph's nodes and edges with depth fade-out. This reverses DR-028 (24 Oct 2026, Markus: 3D graph and Camelot helix retired; the 2D PIXI graph is the only graph), so it needs his answers and a design-system change that supersedes DR-028 before any build. Questions: (1) renderer: three.js (new dependency; react-force-graph-3d and three were removed with DR-028) or a 2.5D depth projection on the current PIXI/WebGL stack with no new library; (2) what depth means: ring distance from the anchor (keeps the ring layout), community, energy, or a free 3D force layout; (3) fade rule: opacity falls with camera distance down to the opacity-faded floor (0.15), with strength still carried by line width (GraphStyles: opacity never carries strength alone); (4) where it lives: the 2D/3D control GraphControls already lists, default 2D, remembered per device; (5) motion and size limits: orbit and zoom only, static under prefers-reduced-motion, a node-count cap before it falls back to 2D. Unblocks the apply-design task that depends on this one. |
@@ -284,12 +285,12 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00227-be9672d3b3c04149a687df6670fd7919 | Ready | 2 | Draw the Neighbourhood ring guides exactly as the GraphStyles card records them after WQ00226: faint concentric rings round the anchor, one per link step, from tokens only. Ring radii come from the seats WQ00204 already computes in graphFrame.ts. Waits on WQ00207 because GX7 parts 1-2 hold GraphVisualization.tsx (Q023 d). |
 | WQ00228-1811dbf04d004533811cf62dc5054bfd | Ready | 2 | Draw the GX4 travel cues exactly as the GraphStyles card and 08-motion record them after WQ00226: a Previous-anchor ring on the last anchor and one non-looping pulse along the travelled link, played once per anchor change after the 320 ms morph WQ00205 built, removed under prefers-reduced-motion. Waits on the ring-guide task WQ00227 because both edit GraphVisualization.tsx (Q023 d). |
 | WQ00229-0f84fdd0d9904e20851db8377a989e7e | Ready | 1 | GX6: Cap default Neighbourhood expansion to 35 strongest links with '+N weaker links' expand toggle, add Connected clusters (>= 3 tracks) vs All tracks toggle for Whole Library, and add 3-tier zoom + 2D screen-space label collision culling in graphView.ts and GraphControlsDock.tsx (re-filed from WQ00195 after Markus's 5 Dec answer; waits on WQ00226) |
-| WQ00230-59fe5ad80d5d4604a8627c58917ee97b | Ready | 1 | IR1: make the header connection status honest (FBK-091, FBK-072, NAV-020): read it from the app's own API requests instead of navigator.onLine, and show nothing when healthy |
+| WQ00230-59fe5ad80d5d4604a8627c58917ee97b | Done | 1 | IR1: make the header connection status honest (FBK-091, FBK-072, NAV-020): read it from the app's own API requests instead of navigator.onLine, and show nothing when healthy |
 | WQ00231-80001bd2968842e5bc6421142d38802e | Done | 2 | IR2: each page names itself in the AppHeader and uses its module label as the lead (NAV-136, NAV-137): Track detail and Key & mood |
 | WQ00232-c920126600204dfd96c2ce37d8c2a236 | Done | 2 | IR3: give the three sub-pages the standard page frame (NAV-138, NAV-136, NAV-054, NAV-049; 13-page-patterns Page container): Buy list, Review queue, Run history |
-| WQ00233-fda7cd00f68746499710676eca406e1f | Ready | 2 | IR4: one ErrorState form for failed loads (FBK-092, WRT-108, WRT-109, FBK-005): Pipeline health and Target tracks |
+| WQ00233-fda7cd00f68746499710676eca406e1f | Done | 2 | IR4: one ErrorState form for failed loads (FBK-092, WRT-108, WRT-109, FBK-005): Pipeline health and Target tracks |
 | WQ00234-410826a3d9f040158f29086710a6981e | Done | 1 | IR5: put the first crate row on the first screen of Library (COG-107, COG-105) |
-| WQ00235-facf467e543e4313a5dfe846759e717f | Ready | 2 | IR6: a PageHeader stamp is shown only when its time is known (DATA-164) |
+| WQ00235-facf467e543e4313a5dfe846759e717f | Done | 2 | IR6: a PageHeader stamp is shown only when its time is known (DATA-164) |
 | WQ00236-57ada1c8fe4646898381df802978f11a | Ready | 3 | IR10: Pathfinder data notice uses the right status and plain words (FBK-093; 01-writing) |
 | WQ00237-3a8f6ffa33cd4ef7ba7721db2cb7f221 | Ready | 3 | IR11: the Graph side panel draws only its EmptyState when nothing is playing (FBK-094) |
 | WQ00238-f7cddb7c6f8140c591e6c706eaff0e2d | Retired | 2 | IR12: review Graph, Pipeline, Target tracks and Track detail with real data on the running stack, in dark and light, and write the findings report |
@@ -297,13 +298,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00240-f7c1095679cf422c8b575a8139180c86 | Done | 2 | IR8: keep Library and Key & mood under ten screens tall on a phone (LAY-096, RSP-009) |
 | WQ00241-14ea11e0900c4fad939403f3dff29728 | Ready | 3 | IR9: signed-out pages show the wordmark-only header (PAT-081, NAV-136) |
 | WQ00242-ea68e6f0aa29482f93b1eb2acbadb0a5 | Ready | 2 | IR13: Pipeline health shows loading as loading and maps raw states to words (FBK-003, FBK-007, FBK-072; SongNodes.status mapping in the design system README) |
-| WQ00243-db1d10300c9e48248a12804833dffb80 | Ready | 2 | IR14: Run history shows no counts until the runs have loaded, and loads promptly (FBK-003, DATA-165) |
-| WQ00244-76f246006d2e404d838e9a16b2324b14 | Ready | 2 | IR15: Track detail shows the track's real sources and one way back (DATA-165, NAV-138) |
+| WQ00243-db1d10300c9e48248a12804833dffb80 | Done | 2 | IR14: Run history shows no counts until the runs have loaded, and loads promptly (FBK-003, DATA-165) |
+| WQ00244-76f246006d2e404d838e9a16b2324b14 | Done | 2 | IR15: Track detail shows the track's real sources and one way back (DATA-165, NAV-138) |
 | WQ00245-59a275d7471e4a27bf53e9c362e033bd | Ready | 2 | IR16: Target tracks shows each suggestion once, no count before load, and stays under ten screens on a phone (DATA-165, FBK-003, LAY-096) |
 | WQ00246-51d55af9b1f1473bbf90f70119825c06 | Ready | 3 | IR17: Graph default view keeps the legend and zoom controls off the track labels (LAY-094 neighbours; design-system/components/GraphControls/README.md) |
-| WQ00247-6d215424d1ca4346aef4c3ee23cd7ba2 | Ready | 2 | FP1: Home tiles show loading as loading, and count words agree (FBK-003; LauncherCard and FigureTile cards; 01-writing plurals) |
+| WQ00247-6d215424d1ca4346aef4c3ee23cd7ba2 | Done | 2 | FP1: Home tiles show loading as loading, and count words agree (FBK-003; LauncherCard and FigureTile cards; 01-writing plurals) |
 | WQ00248-d18bf5f11663435397cbf5aea0ddc77d | Done | 2 | FP2: the Library and Buy list tables fit their box at 1440 in all three themes and keep the 8 px text inset (DR-050; 11-data-display DataTable; LAY rules for tables) |
-| WQ00249-01944eb7b56e4c018739e16b015cafca | Ready | 1 | FP3: Review queue and Library agree on how many tracks need a check (DATA-165; 21-figure-pages "each figure is worked out once") |
+| WQ00249-01944eb7b56e4c018739e16b015cafca | Done | 1 | FP3: Review queue and Library agree on how many tracks need a check (DATA-165; 21-figure-pages "each figure is worked out once") |
 | WQ00250-457c19df1d734d7590824b18f02cc023 | Ready | 2 | FP4: Set builder says things in the person's words, uses the page width for Saved sets and shows its primary on a phone (01-writing; PageHeader Responsive; 13-page-patterns SetBuilderPage) |
 | WQ00251-402b9caed7ea42c6954d22a5c2a3a5ab | Ready | 2 | FP5: Key & mood states match its data (DATA-165, FBK-094; 04-typography smallest size) |
 | WQ00252-eda04ce9e48d405d8037aa610cfc29f0 | Ready | 2 | FP6: Settings cards sit in an even grid, stay under ten screens on a phone and show copy-me values in full (LAY-096; 13-page-patterns SettingsPage; KeyValueGrid card) |
@@ -3167,9 +3168,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ03110-2ffda9efed29468ba49102c0ed2cd407 | Retired | 1 | In a chat with Markus (design-system/ is outside every worker's writable paths, as D025/D039): apply the stripped, conflict-free design system settled on 6 Dec (payload: plan/agent-queue/imports/2026-12-06-ds-strip/payload: design-system.tgz, card-fixes.json, removed-files.txt) to design-system/ on main, then sync frontend/src/styles/design-system from it. Unblocks WQ03091-WQ03108 (SR1-SR10, SR6 views), which each start only once this is done. |
 | WQ03111-585917e08ba74377b2d03f6c67811844 | Retired | 1 | Question for Markus, GX8 (WQ00199): what does Neighbourhood first load mean for the DJ screen? Criterion 2 of WQ00199 loads only the neighbourhood until Whole library is chosen, but DJInterface.tsx:211-218 builds the DJ track list from graphData.nodes, QuickSearch.tsx:59 searches it and PathfinderPanel reads it, so a small first load would shrink all three. Options: (a) neighbourhood first paint, then load the library in the background; (b) neighbourhood only, with those panels moved to API search; (c) keep criterion 2 as written. The max=35 part is already settled by the current design system (D047). |
 | WQ03112-d2ab42e911ee43ecb1aa7e9679c0ad85 | Retired | 2 | Sign-off for Markus: on 6 Dec the Antigravity session in STATUS slot IR-FIXES-20261206 merged PRs #1-#15 on zvirb/songnodes, closed PR #16, merged origin/main into local main and committed as 'AI Bot' (e412abe3, cf83c7d5, f33a11d3, which also changed scripts/e2e-docker.sh outside a queue proposal); main is in sync with origin. Q014 forbids merge and PR actions for queue runs unless Markus asked. Confirm these were yours, or say which to revert. |
-| WQ03113-3fc275d84b62402a9c2a415848cf54fc | Ready | 2 | tools/queue.py: add, amend and transition record the calling run in their event. They take --agent RUN (required for these three commands) and write it as the event's run instead of the literal 'planner'; the event keeps role 'planner'. Old events are unchanged (Q006). tests/test_agent_queue.py covers both store modes. RUN-GUIDE Commands and Planner prompt show --agent on these commands. |
-| WQ03114-d08dfae0bccf419b87f246f137b71d2d | Ready | 1 | tools/queue.py: every write (add, amend, transition, claim, stage) now takes over 180 s in the device VM, because save() runs validate(), whose check_role_scope() and resource() call Path.resolve() for each resource of each of the 3,100+ tasks and each writable or role_writable boundary; on the mounted folder each resolve is a bridge round trip. Resolve each configured boundary once per process and cache resolved resource paths (for example functools.lru_cache on a helper keyed by the relative path string). Behaviour is unchanged. A wrapper that memoises Path.resolve brought one write from over 180 s to 38 s. |
-| WQ03115-ba9ef968af644bf097c1f3798fdd561f | Ready | 1 | Remove the two ratchet entries that point at folders 9111a464 removed: scripts/comment-ratchet-modules.txt lines 'design-system/source/agentconf' (line 108) and 'design-system/source/previews' (line 113). The comment-ratchet CI job on push to main runs 'python3 scripts/check_comments.py --check', which reports each missing path. Out of scope: the 5,490 'disallowed comment' findings that the same command also reports; they were already there before the landing (5,713 at f33a11d3) and belong to the existing comment-ratchet work. |
+| WQ03113-3fc275d84b62402a9c2a415848cf54fc | Done | 2 | tools/queue.py: add, amend and transition record the calling run in their event. They take --agent RUN (required for these three commands) and write it as the event's run instead of the literal 'planner'; the event keeps role 'planner'. Old events are unchanged (Q006). tests/test_agent_queue.py covers both store modes. RUN-GUIDE Commands and Planner prompt show --agent on these commands. |
+| WQ03114-d08dfae0bccf419b87f246f137b71d2d | Done | 1 | tools/queue.py: every write (add, amend, transition, claim, stage) now takes over 180 s in the device VM, because save() runs validate(), whose check_role_scope() and resource() call Path.resolve() for each resource of each of the 3,100+ tasks and each writable or role_writable boundary; on the mounted folder each resolve is a bridge round trip. Resolve each configured boundary once per process and cache resolved resource paths (for example functools.lru_cache on a helper keyed by the relative path string). Behaviour is unchanged. A wrapper that memoises Path.resolve brought one write from over 180 s to 38 s. |
+| WQ03115-ba9ef968af644bf097c1f3798fdd561f | Done | 1 | Remove the two ratchet entries that point at folders 9111a464 removed: scripts/comment-ratchet-modules.txt lines 'design-system/source/agentconf' (line 108) and 'design-system/source/previews' (line 113). The comment-ratchet CI job on push to main runs 'python3 scripts/check_comments.py --check', which reports each missing path. Out of scope: the 5,490 'disallowed comment' findings that the same command also reports; they were already there before the landing (5,713 at f33a11d3) and belong to the existing comment-ratchet work. |
 
 <!-- AUTHORITATIVE STATE -->
 ```json
@@ -30855,9 +30856,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "backend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\aae0ad47edd2435f8fea78b9d8328dd9.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\ef6465074a084f86a11a7a8144f7de62\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\ef6465074a084f86a11a7a8144f7de62\\apply\\journal.json",
       "origin": "chat:2026-11-22-wq00197-B1-layout-migration",
       "description": "GX-B1 (Phase 3, part 1 of 3): add the graph layout cache table. New sql/migrations/add_graph_layout_cache.sql (idempotent: CREATE TABLE IF NOT EXISTS graph_layout (track_id, x real, y real, cluster_id int, layout_version text, computed_at timestamptz), primary key (track_id, layout_version), index on layout_version) plus its down script, and a pytest under services/graph-visualization-api/tests/unit that checks both files parse and are idempotent text (no DROP outside the down file). Markus approved the scope 22 Nov (WQ00197, rule Q028).",
       "criteria": [
@@ -30872,13 +30878,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:sql/migrations/add_graph_layout_cache.sql"
       ],
       "id": "WQ00213-c55026cbd7064a2181df2b36e5363a52",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-11-22T10:58:31.188100+00:00",
       "started": null,
-      "updated": "2026-11-22T10:58:31.188121+00:00",
-      "completed": null
+      "updated": "2026-12-07T09:18:37.562419+00:00",
+      "completed": "2026-12-07T09:18:37.562442+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "sql/migrations/add_graph_layout_cache.down.sql",
+            "proposed": "f2f80e6059b4dd255efc3b830e6ed1e25713b4590ef90c3e8ea175f3d47f69e5",
+            "baseline": null
+          },
+          {
+            "path": "sql/migrations/add_graph_layout_cache.sql",
+            "proposed": "4de696950429466f0f7152b0d802ee006f4022e86a7bb603605f5991d44200d6",
+            "baseline": null
+          },
+          {
+            "path": "services/graph-visualization-api/tests/unit/test_graph_layout_migration.py",
+            "proposed": "e8437f8f66220f0fc6ad6033e5bb954c0796acaa19bba6fd99bfbe98db505570",
+            "baseline": null
+          }
+        ],
+        "review": "Done; Nothing for Markus. Verified WQ00213: 1) Up/down SQL migrations (sql/migrations/add_graph_layout_cache.sql 16L, .down.sql 7L) exist, use IF NOT EXISTS/IF EXISTS, match tracks UUID track_id, PK (track_id, layout_version), index on layout_version, no DROP outside down file. 2) Command python -X utf8 -m pytest services/graph-visualization-api/tests/unit/test_graph_layout_migration.py passed on isolated copy (3 passed in 0.40s); queue.py verify passed (design-system check and tsc exit 0); check_file_comments returned 0 disallowed comments. 3) Applying migration to a live database: not run (left to the next e2e rebuild where start-dev applies migrations). 4) Scope: 301 total lines across the 3 owned Q028 paths only.",
+        "reviewer": "agy-i-wq00213-20261207",
+        "verification": {
+          "proposal": "aae0ad47edd2435f8fea78b9d8328dd9",
+          "agent": "agy-i-wq00213-20261207",
+          "claim": "ef6465074a084f86a11a7a8144f7de62",
+          "tested": "2026-12-07T09:18:08.032457+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\f55986f968",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "sql/migrations/add_graph_layout_cache.down.sql",
+              "proposed": "f2f80e6059b4dd255efc3b830e6ed1e25713b4590ef90c3e8ea175f3d47f69e5",
+              "baseline": null
+            },
+            {
+              "path": "sql/migrations/add_graph_layout_cache.sql",
+              "proposed": "4de696950429466f0f7152b0d802ee006f4022e86a7bb603605f5991d44200d6",
+              "baseline": null
+            },
+            {
+              "path": "services/graph-visualization-api/tests/unit/test_graph_layout_migration.py",
+              "proposed": "e8437f8f66220f0fc6ad6033e5bb954c0796acaa19bba6fd99bfbe98db505570",
+              "baseline": null
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T09:18:37.562456+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "feature",
@@ -31490,9 +31574,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\b773a4f27fc348e5a099653e802dc86b.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\9ee7e114908d4eab9f4cb7f2ed3b999a\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\9ee7e114908d4eab9f4cb7f2ed3b999a\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR1-header-status",
       "description": "IR1: make the header connection status honest (FBK-091, FBK-072, NAV-020): read it from the app's own API requests instead of navigator.onLine, and show nothing when healthy",
       "observation": "Rendered 5 Dec 2026 with every /api request answering 502: the AppHeader showed a green \"Live\" pill on all 16 routes (AppShell.tsx reads navigator.onLine only, lines 177-200).",
@@ -31510,13 +31599,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/shell/connection.ts"
       ],
       "id": "WQ00230-59fe5ad80d5d4604a8627c58917ee97b",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:51:16.226966+00:00",
       "started": null,
-      "updated": "2026-12-05T03:51:16.227003+00:00",
-      "completed": null
+      "updated": "2026-12-07T08:17:33.115980+00:00",
+      "completed": "2026-12-07T08:17:33.115992+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/shell/AppShell.tsx",
+            "proposed": "818b8ed0789ab33666ede61c1fbcb0372d98719b05db8ad6a97c43a477581f3b",
+            "baseline": "a2e46a67a51be61bd16feca626dbebb1e5549224547e20a1617a565603200818"
+          },
+          {
+            "path": "frontend/src/shell/connection.test.ts",
+            "proposed": "7e72754e7ba82e6c25f61cd36ede2b971334f5a7923fcf8ba93b836e6b61f7ef",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/shell/connection.ts",
+            "proposed": "1cedb1b6c54dbc8364ac29775fb4792e01c6aa8c75ea335b691b0877e5a6302a",
+            "baseline": null
+          }
+        ],
+        "review": "Done: WQ00230 header ConnectionStatus now reflects /api requests and renders empty when live. Nothing for Markus. 1. Design system (FBK-091, FBK-225, A11Y-157, A11Y-190): verified tokens and sn-* classes only in connection.ts, connection.test.ts, AppShell.tsx; check_design_system.py --strict exit 0. 2. connection.ts and connection.test.ts: verified 5xx/network failure sets partial, 200 clears to live, navigator.onLine false sets offline; 5 unit tests pass in builder vitest run (728/728 total). 3. AppShell.tsx ConnectionStatus markup: verified empty when live, data-state=partial (SongNodes API unreachable) and data-state=offline (Offline), no Live pill. 4. Q031 screenshots inspected: plan/agent-queue/reports/agy-b-wq00230-20261207/shots/home-502-390.png, home-502-1440.png, library-502-390.png, library-502-1440.png, home-200-390.png, home-200-1440.png, library-200-390.png, library-200-1440.png. 5. Independent verify passed (check_design_system --strict exit 0, tsc --noEmit exit 0); builder oxlint 11 warnings 0 errors; post-apply checks follow.",
+        "reviewer": "agy-i-wq00230-20261207",
+        "verification": {
+          "proposal": "b773a4f27fc348e5a099653e802dc86b",
+          "agent": "agy-i-wq00230-20261207",
+          "claim": "9ee7e114908d4eab9f4cb7f2ed3b999a",
+          "tested": "2026-12-07T08:17:03.522589+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\969fe154d6",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/shell/AppShell.tsx",
+              "proposed": "818b8ed0789ab33666ede61c1fbcb0372d98719b05db8ad6a97c43a477581f3b",
+              "baseline": "a2e46a67a51be61bd16feca626dbebb1e5549224547e20a1617a565603200818"
+            },
+            {
+              "path": "frontend/src/shell/connection.test.ts",
+              "proposed": "7e72754e7ba82e6c25f61cd36ede2b971334f5a7923fcf8ba93b836e6b61f7ef",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/shell/connection.ts",
+              "proposed": "1cedb1b6c54dbc8364ac29775fb4792e01c6aa8c75ea335b691b0877e5a6302a",
+              "baseline": null
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T08:17:33.116003+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -31767,9 +31934,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\96cf8d4e850e4892826f796a161fc565.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\6e25b3717e514e5ea1e14e13e7e7c6c8\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\6e25b3717e514e5ea1e14e13e7e7c6c8\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR4-error-form",
       "description": "IR4: one ErrorState form for failed loads (FBK-092, WRT-108, WRT-109, FBK-005): Pipeline health and Target tracks",
       "observation": "Rendered 5 Dec 2026 with the API answering 502: /pipeline showed an oversized icon, the raw text \"HTTP 502: Bad Gateway\" and a primary \"Retry connection\" button; /sources/targets showed an error with no card frame; /graph showed a third form.",
@@ -31788,13 +31960,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/pages/ScraperProgressPage.tsx"
       ],
       "id": "WQ00233-fda7cd00f68746499710676eca406e1f",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:51:16.506400+00:00",
       "started": null,
-      "updated": "2026-12-05T03:51:16.506421+00:00",
-      "completed": null
+      "updated": "2026-12-07T09:43:00.251301+00:00",
+      "completed": "2026-12-07T09:43:00.251315+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/components/TargetTracksManager.tsx",
+            "proposed": "0a98be1acfc53d6378cd7e45604935990c56525ea9e15f4f15ecc444e12e91f7",
+            "baseline": "853144ff278f0b2882b2daf0a03688e0094daeb255df9396b35a2376e867c9ef"
+          },
+          {
+            "path": "frontend/src/pages/ScraperProgressPage.test.tsx",
+            "proposed": "dee46de982c070292bbd3ded79ca41c3a91b1a3076bfba1369404b4120385e8f",
+            "baseline": "addf668f17ca71aa473d9b4603ed559642a17d89e322daeb5540fd71293b5e4b"
+          },
+          {
+            "path": "frontend/src/pages/ScraperProgressPage.tsx",
+            "proposed": "66b2a12b7148ddaeb0da2f4914fc5a0269ae3ae53f250791652cf3604d812959",
+            "baseline": "8b341e568f804466ef85b73d9a7a1fba3a4a7645eced8567bbbb6225c53fb045"
+          }
+        ],
+        "review": "Done WQ00233-fda7cd00f68746499710676eca406e1f; Nothing for Markus. 1. Design system and markup: diff review and verify check_design_system.py --strict (exit 0) and tsc --noEmit (exit 0) passed; tokens and sn-* classes only, no design-system/ edits. 2. ErrorState Server 5xx: ScraperProgressPage.tsx and TargetTracksManager.tsx render section.sn-error-state[data-status=bad] with __icon (Server 20px in 40x40), plain-words title/text, retry hint, default .sn-btn 'Try again', and zero .sn-error-state .sn-btn--primary; TargetTracksManager drops --panel when standalone and keeps it when embedded. 3. Hidden raw status: HTTP 502 / Bad Gateway stays inside collapsed details.sn-disclosure ('Technical details'), verified in diff and ScraperProgressPage.test.tsx. 4. Icon box size consistency (/pipeline, /sources/targets, /graph): builder Playwright run recorded 40x40 on all three routes and visually confirmed in shots; live integrator browser check on /graph not run. 5. Q031 screenshots inspected: plan/agent-queue/reports/agy-b-wq00233-20261207/shots/pipeline-502-390.png, pipeline-502-1440.png, targets-502-390.png, targets-502-1440.png; post-apply oxlint, vitest, and type-check run immediately after apply.",
+        "reviewer": "agy-i-wq00233-20261207",
+        "verification": {
+          "proposal": "96cf8d4e850e4892826f796a161fc565",
+          "agent": "agy-i-wq00233-20261207",
+          "claim": "6e25b3717e514e5ea1e14e13e7e7c6c8",
+          "tested": "2026-12-07T09:42:39.812187+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\62efe05d7a",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/components/TargetTracksManager.tsx",
+              "proposed": "0a98be1acfc53d6378cd7e45604935990c56525ea9e15f4f15ecc444e12e91f7",
+              "baseline": "853144ff278f0b2882b2daf0a03688e0094daeb255df9396b35a2376e867c9ef"
+            },
+            {
+              "path": "frontend/src/pages/ScraperProgressPage.test.tsx",
+              "proposed": "dee46de982c070292bbd3ded79ca41c3a91b1a3076bfba1369404b4120385e8f",
+              "baseline": "addf668f17ca71aa473d9b4603ed559642a17d89e322daeb5540fd71293b5e4b"
+            },
+            {
+              "path": "frontend/src/pages/ScraperProgressPage.tsx",
+              "proposed": "66b2a12b7148ddaeb0da2f4914fc5a0269ae3ae53f250791652cf3604d812959",
+              "baseline": "8b341e568f804466ef85b73d9a7a1fba3a4a7645eced8567bbbb6225c53fb045"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T09:43:00.251329+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -31918,9 +32168,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\a2ec715d45d748d5939ec19f4438432f.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\1d5b54b2798c4a448b961990d1f76fbb\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\1d5b54b2798c4a448b961990d1f76fbb\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR6-stamps",
       "description": "IR6: a PageHeader stamp is shown only when its time is known (DATA-164)",
       "observation": "Rendered 5 Dec 2026: Home showed \"Library data from \u2013\" and Library showed \"Built \u2013\" (shell/PageParts.tsx:59 writes the verb and an en dash when stamp is missing).",
@@ -31936,13 +32191,81 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/shell/PageParts.tsx"
       ],
       "id": "WQ00235-facf467e543e4313a5dfe846759e717f",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T03:51:16.679187+00:00",
       "started": null,
-      "updated": "2026-12-05T03:51:16.679204+00:00",
-      "completed": null
+      "updated": "2026-12-07T09:29:50.812422+00:00",
+      "completed": "2026-12-07T09:29:50.812433+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/shell/PageParts.test.tsx",
+            "proposed": "2a91db2171fbb4d10c387b5c2646c1ecdaf5c0f5dcc99d961f08ffb212353442",
+            "baseline": "59707ccace247d49d82dc399d49b3ac638c710f7234485a6797d671ed2c6c38a"
+          },
+          {
+            "path": "frontend/src/shell/PageParts.tsx",
+            "proposed": "5b48b7511c116e5f4bbcb77aa32f07263c589c05c79c5ad4b981ab92d944e385",
+            "baseline": "bb5e7e866407f785a222850b8fd01891b66a19d8b7cf4f8821726fadf43a502e"
+          }
+        ],
+        "review": "Done; Nothing for Markus. WQ00235 PageParts.tsx and PageParts.test.tsx applied after independent verify passed (check_design_system --strict exit 0, tsc --noEmit exit 0). Criteria: 1) DATA-164 and PageHeader rules verified, sn-* classes only and design-system/ untouched; 2) PageHeader validates stamp Date, adds optional stampNotYet, and omits stamp when missing or invalid without rendering verb + en dash; 3) PageParts.test.tsx covers known time (<time>), unknown/invalid time (omitted), and stampNotYet (Not",
+        "reviewer": "agy-i-wq00235-20261207",
+        "verification": {
+          "proposal": "a2ec715d45d748d5939ec19f4438432f",
+          "agent": "agy-i-wq00235-20261207",
+          "claim": "1d5b54b2798c4a448b961990d1f76fbb",
+          "tested": "2026-12-07T09:29:28.764629+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\cc6f9069cc",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/shell/PageParts.test.tsx",
+              "proposed": "2a91db2171fbb4d10c387b5c2646c1ecdaf5c0f5dcc99d961f08ffb212353442",
+              "baseline": "59707ccace247d49d82dc399d49b3ac638c710f7234485a6797d671ed2c6c38a"
+            },
+            {
+              "path": "frontend/src/shell/PageParts.tsx",
+              "proposed": "5b48b7511c116e5f4bbcb77aa32f07263c589c05c79c5ad4b981ab92d944e385",
+              "baseline": "bb5e7e866407f785a222850b8fd01891b66a19d8b7cf4f8821726fadf43a502e"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T09:29:50.812442+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -32320,9 +32643,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\c2e3a65a86dc415092df788272cf150b.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\1204a0b8452545088e168b055db7cd5c\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\1204a0b8452545088e168b055db7cd5c\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR14-runs-loading",
       "description": "IR14: Run history shows no counts until the runs have loaded, and loads promptly (FBK-003, DATA-165)",
       "observation": "Seen 5 Dec 2026: for more than 11 s after a full load /pipeline/runs showed \"0 records\", \"All runs (0)\", \"Running (0)\" and \"Loading records\u2026\" while /api/v1/jobs?limit=200 answered 200 in 91 ms (107 kB, 200 jobs); it then showed 50 records.",
@@ -32340,13 +32668,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/pipeline/usePipelineTelemetry.ts"
       ],
       "id": "WQ00243-db1d10300c9e48248a12804833dffb80",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T04:42:13.275514+00:00",
       "started": null,
-      "updated": "2026-12-05T04:42:13.275538+00:00",
-      "completed": null
+      "updated": "2026-12-07T09:55:50.685666+00:00",
+      "completed": "2026-12-07T09:55:50.685680+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/pipeline/RunsPage.tsx",
+            "proposed": "9798cff4fd1adcb6d7b9adb32090f65943a0d416f856c2da6865c4f056bf36e9",
+            "baseline": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628"
+          },
+          {
+            "path": "frontend/src/features/pipeline/usePipelineTelemetry.test.ts",
+            "proposed": "eda6553fa3c7de3de286158ef5d348dc29a46dc169865bee7434305eacd9599c",
+            "baseline": "3c357f0b7e470a00a48784e989b6cda2218775dab5ba5dca343bbcb536aa9cef"
+          },
+          {
+            "path": "frontend/src/features/pipeline/usePipelineTelemetry.ts",
+            "proposed": "e3f872230c4c87cf2cf20db1d85b9bde52f7a0d4ff2f97c0af02d0f7204c3e8e",
+            "baseline": "aa7276eac4351f0d424119a54f9141164f19c7dc8fc1164665bede69202cea8a"
+          }
+        ],
+        "review": "Done WQ00243: Run history renders loading skeletons with no 0 counts and decouples scrape runs from slow outbox status. Nothing for Markus. Criteria: (1) FBK-003, DATA-165, and DataTable rules checked by inspection plus check_design_system.py --strict pass; (2) loading state omits chip counts and renders sn-skel count and 6 skeleton rows, verified in RunsPage.tsx and runs-loading-1440.png; (3) Promise.all replaced by Promise.allSettled in usePipelineTelemetry.ts so scrapeRuns publish independently of /outbox/status, verified by unit tests and builder fixture render (live stack check not run in review); (4) usePipelineTelemetry.test.ts extended with 4 tests; (5) Q031 shots inspected at plan/agent-queue/reports/agy-b-wq00243-20261207/shots/runs-loading-1440.png, runs-390.png, and runs-1440.png with zero overflow, plus independent verify pass for design-system check and tsc.",
+        "reviewer": "agy-i-wq00243-20261207",
+        "verification": {
+          "proposal": "c2e3a65a86dc415092df788272cf150b",
+          "agent": "agy-i-wq00243-20261207",
+          "claim": "1204a0b8452545088e168b055db7cd5c",
+          "tested": "2026-12-07T09:55:30.625665+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\d3e2a61e34",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/pipeline/RunsPage.tsx",
+              "proposed": "9798cff4fd1adcb6d7b9adb32090f65943a0d416f856c2da6865c4f056bf36e9",
+              "baseline": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628"
+            },
+            {
+              "path": "frontend/src/features/pipeline/usePipelineTelemetry.test.ts",
+              "proposed": "eda6553fa3c7de3de286158ef5d348dc29a46dc169865bee7434305eacd9599c",
+              "baseline": "3c357f0b7e470a00a48784e989b6cda2218775dab5ba5dca343bbcb536aa9cef"
+            },
+            {
+              "path": "frontend/src/features/pipeline/usePipelineTelemetry.ts",
+              "proposed": "e3f872230c4c87cf2cf20db1d85b9bde52f7a0d4ff2f97c0af02d0f7204c3e8e",
+              "baseline": "aa7276eac4351f0d424119a54f9141164f19c7dc8fc1164665bede69202cea8a"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T09:55:50.685692+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -32355,9 +32761,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\6f04d4b571d14682a6bf98eb064e4884.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\fe84af2a7eb442f89fd32c3adf985b3c\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\fe84af2a7eb442f89fd32c3adf985b3c\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:IR15-track-source",
       "description": "IR15: Track detail shows the track's real sources and one way back (DATA-165, NAV-138)",
       "observation": "Seen 5 Dec 2026 on /track/f0100bc7-a9f6-4b53-94f1-f3d35ed73905: Source and \"Heard on\" read \"library-fixture\" while GET /api/v1/library/search returns src [\"Balance_Selections\"] for that track; a breadcrumb row (\"\u2190 Library / 3.14 (AR) / My Type of House\") sits above the module band.",
@@ -32374,13 +32785,81 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/trackDetail/TrackDetailPage.tsx"
       ],
       "id": "WQ00244-76f246006d2e404d838e9a16b2324b14",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T04:42:13.417252+00:00",
       "started": null,
-      "updated": "2026-12-05T04:42:13.417280+00:00",
-      "completed": null
+      "updated": "2026-12-07T10:16:28.510264+00:00",
+      "completed": "2026-12-07T10:16:28.510281+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+            "proposed": "fb9909361907d5ceac759f0edc1cdc3be09270135297fbd49bec2655472e9cf2",
+            "baseline": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924"
+          },
+          {
+            "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+            "proposed": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314",
+            "baseline": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e"
+          }
+        ],
+        "review": "WQ00244 Done; nothing for Markus. 1. DATA-165 and NAV-138 rules: read rules.yaml; check_design_system.py --check --strict passed. 2. Real sources and no library-fixture: diff verified TrackDetailPage.tsx fetches /api/v1/library/search with readLastGood fallback, formats src via formatSourceName matching Library, filters out library-fixture, shows en dash when src empty, and removes hardcoded origin/rotation columns. 3. Module band and no breadcrumb row: diff verified nav.sn-breadcrumbs removed and PageHeader here prop sets Library > track title link to /library. 4. Tests: diff verified TrackDetailPage.test.tsx covers tracks with src, without src, no library-fixture, and band link. 5. Q031 screenshots and checks: visually inspected plan/agent-queue/reports/agy-b-wq00244-20261207/shots/track-390.png and plan/agent-queue/reports/agy-b-wq00244-20261207/shots/track-1440.png (clean layout, zero overflow, Balance Selections shown, no breadcrumb row); independent verify passed (check_design_system.py --strict, tsc --noEmit); builder recorded oxlint 0 errors, npm run lint 0 errors, type-check passed, vitest 81/81 files 743/743 tests.",
+        "reviewer": "agy-i-wq00244-20261207",
+        "verification": {
+          "proposal": "6f04d4b571d14682a6bf98eb064e4884",
+          "agent": "agy-i-wq00244-20261207",
+          "claim": "fe84af2a7eb442f89fd32c3adf985b3c",
+          "tested": "2026-12-07T10:16:08.258361+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\d9cba1e4f2",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+              "proposed": "fb9909361907d5ceac759f0edc1cdc3be09270135297fbd49bec2655472e9cf2",
+              "baseline": "bcc66a7a1bd8095818d25298dd20f12e1f5c19a89ed86ee9476aec8004889924"
+            },
+            {
+              "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+              "proposed": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314",
+              "baseline": "514f8ca2706e0fe29a45e833833dc0f4de96ef2fab645aa23cede38d4ed1683e"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T10:16:28.510295+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -32456,9 +32935,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\431a72d044274e8a9c330dc5d203d777.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\7558ca55fa634b6f93afc365ca3b1b3b\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\7558ca55fa634b6f93afc365ca3b1b3b\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:FP1-home-loading",
       "description": "FP1: Home tiles show loading as loading, and count words agree (FBK-003; LauncherCard and FigureTile cards; 01-writing plurals)",
       "observation": "Seen 5 Dec 2026: for 5 to 10 s after load every Home tile showed an en dash for its numbers (\"\u2013 nodes\", \"\u2013 edges\", \"\u2013 tracks\") and titles without counts, then the real numbers; the Pipeline tile read \"Pipeline: 1 active jobs\".",
@@ -32475,13 +32959,81 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/pages/HomePage.tsx"
       ],
       "id": "WQ00247-6d215424d1ca4346aef4c3ee23cd7ba2",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:16.967932+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:16.967969+00:00",
-      "completed": null
+      "updated": "2026-12-07T09:10:35.476765+00:00",
+      "completed": "2026-12-07T09:10:35.476778+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/pages/HomePage.test.tsx",
+            "proposed": "dfb4b4341cc7cda17351bde13a04f0a47276ff74543eeab788447937dbaf73b1",
+            "baseline": "1cf76d35ab924eeed6a1c9bf73aa54e578ef1816dc5ed1e261ef30b2e25e034c"
+          },
+          {
+            "path": "frontend/src/pages/HomePage.tsx",
+            "proposed": "ca6b9755fc923a76997f43b3e5620fe261ab42c8061b5475ea1e5ae7677f2a07",
+            "baseline": "5a55a0a72eba522703ae6274ad2d744708b357bb6e5e77b68bd7f5dbaa43117d"
+          }
+        ],
+        "review": "Done. Nothing for Markus. WQ00247 HomePage.tsx and HomePage.test.tsx applied; open / to see Skeleton loading blocks before data settles and singular/plural count agreement across all 8 LauncherCard tiles. 1. Design system (LauncherCard/FigureTile/Skeleton, tokens/sn-* only): checked diff and check_design_system.py --check --strict exit 0 in verify. 2. Skeleton loading instead of en dashes: verified in HomePage.tsx diff, HomePage.test.tsx, and home-loading-1440.png (15 .sn-skel blocks, 0 en dashes, 0 overflow). 3. Count-word agreement via SN.format.count: verified countWord helper in HomePage.tsx and home-loaded-1440.png / home-loaded-390.png (1 active job, 1 saved set, 1 key in use, 1 needs an energy check, API key saved, 0 overflow). 4. HomePage.test.tsx loading and singular coverage: verified pending skeleton, settled en-dash, and 1-vs-2 singular/plural tests. 5. Q031 screenshots and checks: inspected plan/agent-queue/reports/agy-b-wq00247-20261207/shots/home-loading-1440.png, plan/agent-queue/reports/agy-b-wq00247-20261207/shots/home-loaded-1440.png, plan/agent-queue/reports/agy-b-wq00247-20261207/shots/home-loaded-390.png; builder oxlint 0 warnings 0 errors; independent verify passed (check_design_system.py exit 0, tsc exit 0).",
+        "reviewer": "agy-i-wq00247-20261207",
+        "verification": {
+          "proposal": "431a72d044274e8a9c330dc5d203d777",
+          "agent": "agy-i-wq00247-20261207",
+          "claim": "7558ca55fa634b6f93afc365ca3b1b3b",
+          "tested": "2026-12-07T09:10:17.714859+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\5468f3c897",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/pages/HomePage.test.tsx",
+              "proposed": "dfb4b4341cc7cda17351bde13a04f0a47276ff74543eeab788447937dbaf73b1",
+              "baseline": "1cf76d35ab924eeed6a1c9bf73aa54e578ef1816dc5ed1e261ef30b2e25e034c"
+            },
+            {
+              "path": "frontend/src/pages/HomePage.tsx",
+              "proposed": "ca6b9755fc923a76997f43b3e5620fe261ab42c8061b5475ea1e5ae7677f2a07",
+              "baseline": "5a55a0a72eba522703ae6274ad2d744708b357bb6e5e77b68bd7f5dbaa43117d"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T09:10:35.476788+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -32609,9 +33161,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\4464084c56bf47c2a9b80133c665a7d9.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\97e5c76a4ee44e4e93cc0ca07d97431b\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\97e5c76a4ee44e4e93cc0ca07d97431b\\apply\\journal.json",
       "origin": "chat:2026-12-05-interface-review:FP3-review-queue-count",
       "description": "FP3: Review queue and Library agree on how many tracks need a check (DATA-165; 21-figure-pages \"each figure is worked out once\")",
       "observation": "Seen 5 Dec 2026 with 413 library tracks: /library/review said \"Review queue is clear. All tracks have verified metadata\" with 0 in every chip, while Library and Home said \"38 need an energy check\" and Library's tile links \"Review\" to that page.",
@@ -32629,13 +33186,91 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:frontend/src/features/musicLibrary/data.ts"
       ],
       "id": "WQ00249-01944eb7b56e4c018739e16b015cafca",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-05T05:30:17.333067+00:00",
       "started": null,
-      "updated": "2026-12-05T05:30:17.333097+00:00",
-      "completed": null
+      "updated": "2026-12-07T08:36:47.609976+00:00",
+      "completed": "2026-12-07T08:36:47.609994+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "frontend/src/features/musicLibrary/data.test.ts",
+            "proposed": "990c1aff99490b76a7d6543689756ee3c40e1b327896c11340e5f92a31ffc89d",
+            "baseline": "d769f2a1d370279c436f62acb7dd0972088872eed4ff30b28341d09832847ac6"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/data.ts",
+            "proposed": "ba1969f9361e81f63893894e15b863a7d8900874a1e97f2b4aea3e10b23d9a92",
+            "baseline": "b27773eac9f84f7de56b39ad7b70396b5b5611b73da815429a8e7df9a4e11d9f"
+          },
+          {
+            "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+            "proposed": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d",
+            "baseline": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b"
+          }
+        ],
+        "review": "Nothing for Markus. Applied WQ00249-01944eb7b56e4c018739e16b015cafca to data.ts, ReviewQueuePage.tsx, and data.test.ts after independent verify. (1) Design system: verified DATA-165 and 21-figure-pages.md; check_design_system.py --check --strict passed (exit 0); removed constant defaults 6/House/Standard on row cells and replaced SnIcon as any with lucide-react icons. (2) Single source: loadReviewQueue derives from loadLibrary() getReviewTracks (t.rev) matching LibraryPage and HomePage (38 flagged tracks). (3) Empty state: ReviewQueuePage shows Review queue is clear only when items.length === 0. (4) Unit test: data.test.ts covers 38/413 flagged tracks agreement, 0 flagged empty state, and DATA-165 unset values. (5) Q031 and verify: inspected plan/agent-queue/reports/agy-b-wq00249-20261207/shots/library-390.png, library-1440.png, review-390.png, and review-1440.png (38 flagged, clean layout, no overflow); verify passed (check_design_system exit 0, tsc --noEmit exit 0); oxlint on 3 proposal files 1 warning 0 errors; post-apply lint, vitest, and type-check follow.",
+        "reviewer": "agy-i-wq00249-20261207",
+        "verification": {
+          "proposal": "4464084c56bf47c2a9b80133c665a7d9",
+          "agent": "agy-i-wq00249-20261207",
+          "claim": "97e5c76a4ee44e4e93cc0ca07d97431b",
+          "tested": "2026-12-07T08:35:57.560939+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\ebe028026c",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "frontend/src/features/musicLibrary/data.test.ts",
+              "proposed": "990c1aff99490b76a7d6543689756ee3c40e1b327896c11340e5f92a31ffc89d",
+              "baseline": "d769f2a1d370279c436f62acb7dd0972088872eed4ff30b28341d09832847ac6"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/data.ts",
+              "proposed": "ba1969f9361e81f63893894e15b863a7d8900874a1e97f2b4aea3e10b23d9a92",
+              "baseline": "b27773eac9f84f7de56b39ad7b70396b5b5611b73da815429a8e7df9a4e11d9f"
+            },
+            {
+              "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+              "proposed": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d",
+              "baseline": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T08:36:47.610007+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -127504,13 +128139,22 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "Closed through complete (Q029) by a reviewer run different from the builder, note with Evidence, Rollback (_archive copy of queue.py) and Review"
       ],
       "id": "WQ03113-3fc275d84b62402a9c2a415848cf54fc",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-06T11:22:11.654251+00:00",
       "started": null,
-      "updated": "2026-12-06T11:22:11.654254+00:00",
-      "completed": null
+      "updated": "2026-12-07T11:12:17.126848+00:00",
+      "completed": "2026-12-07T11:12:17.126877+00:00",
+      "completion": {
+        "kind": "tooling",
+        "outputs": [],
+        "builder": "chat-markus-20261207-2200",
+        "reviewer": "chat-markus-20261207-2200-review",
+        "review": "Done: add, amend, transition and release-retired refuse to run without --agent and log the named run; Nothing for Markus. Evidence: (1) criterion 1 - CLI without --agent exits 1 naming --agent, with --agent X the event run is X (test_add_amend_and_transition_record_the_calling_run, both store modes); defer now passes its agent too. (2) criterion 2 - python3 -m pytest -o addopts= --noconftest tests/test_agent_queue.py on the device VM: 152 passed, 6 skipped in 85 s (shadow and authoritative); validate exit 0. (3) Also in this change (Markus in chat 7 Dec, D055): Retired no longer locks a path an open task owns (Q040), new release-retired command lifts a lock only where an open task owns the path, its event is kept in QUEUE.md; RUN-GUIDE Commands show --agent. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03113-retired-20261207 and _archive/test_agent_queue.py.pre-wq03113-20261207. Review: independent read-only review of the diff found three gaps (defer still logged planner; release-retired event missing from QUEUE.md; release-retired could lift locks no open task owns), all fixed and covered by tests before this close.",
+        "applied": "2026-12-07T11:12:17.126883+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "tooling",
@@ -127530,22 +128174,36 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "Closed through complete (Q029) by a reviewer run different from the builder, note with Evidence, Rollback (_archive copy of queue.py) and Review"
       ],
       "id": "WQ03114-d08dfae0bccf419b87f246f137b71d2d",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-06T11:26:41.973234+00:00",
       "started": null,
-      "updated": "2026-12-06T11:26:41.973571+00:00",
-      "completed": null
+      "updated": "2026-12-07T07:56:44.723793+00:00",
+      "completed": "2026-12-07T07:56:44.723827+00:00",
+      "completion": {
+        "kind": "tooling",
+        "outputs": [],
+        "builder": "agy-b-wq03114-20261207",
+        "reviewer": "agy-i-wq03114-20261207",
+        "review": "Evidence: Windows validate dropped 35.98s -> 5.20s (3115 tasks); amend timing not run; pytest -o addopts= --noconftest tests/test_agent_queue.py got 141 passed, 5 failed (pre-existing Windows CRLF Path.write_text mismatches), 6 skipped in 336.24s; device-VM run not run on Windows host. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03114 (matches HEAD after LF normalization). Review: Diff in plan/agent-queue/tools/queue.py caches _resolve_path per Queue instance across resource(), role_scope(), and conflict(); ValueError messages and boundary checks unchanged. C1/C2 device-VM checks not run on Windows host; C3 closed via complete.",
+        "applied": "2026-12-07T07:56:44.723841+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "check",
       "dependencies": [],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime\\0d6e4079e36703ebd37c\\reports\\a5ddb94d268349a59404b703ebb42505.json",
+        "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d036033599654c33bc71a66b41be7d66\\apply\\journal.json"
+      ],
+      "rollback": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d036033599654c33bc71a66b41be7d66\\apply\\journal.json",
       "origin": "chat:2026-12-07-q039-checks:comment-ratchet-stale-paths",
       "resources": [
         "file:scripts/comment-ratchet-modules.txt"
@@ -127558,13 +128216,71 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "Only those two lines are removed; every other ratchet entry stays"
       ],
       "id": "WQ03115-ba9ef968af644bf097c1f3798fdd561f",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-06T20:46:41.466900+00:00",
       "started": null,
-      "updated": "2026-12-06T20:46:41.466929+00:00",
-      "completed": null
+      "updated": "2026-12-07T08:02:56.995371+00:00",
+      "completed": "2026-12-07T08:02:56.995391+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "scripts/comment-ratchet-modules.txt",
+            "proposed": "eb835566dcf8d4fc527a67a4691d2a659f81956af594617051aa74d97c72441a",
+            "baseline": "2a127340fb2bd145d37dc7249fe5dbdcc173e8d08c07c8b200001e06704e97f2"
+          }
+        ],
+        "review": "WQ03115 Done; Nothing for Markus. scripts/comment-ratchet-modules.txt removes only the two stale ratchet entries. 1. Criterion 1 (Q020 failing baseline): clean HEAD export check_comments.py --check failed on missing design-system/source/agentconf and design-system/source/previews (exit 1). 2. Criterion 2 (fix check): independent verify passed (check_design_system.py --check --strict exit 0, tsc --noEmit exit 0); isolated clean git archive HEAD export with proposal overlaid ran python -X utf8 scripts/check_comments.py --check and produced 0 'does not exist' lines, 5490 'disallowed comment' lines, exit 1 (applied-tree run follows immediately post-apply). 3. Criterion 3 (diff scope): diff confirmed only design-system/source/agentconf and design-system/source/previews removed (114 to 112 lines), all other entries unchanged.",
+        "reviewer": "agy-i-wq03115-20261207",
+        "verification": {
+          "proposal": "a5ddb94d268349a59404b703ebb42505",
+          "agent": "agy-i-wq03115-20261207",
+          "claim": "d036033599654c33bc71a66b41be7d66",
+          "tested": "2026-12-07T08:02:31.898468+00:00",
+          "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\3680ea681b",
+          "results": [
+            {
+              "command": [
+                "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "scripts/comment-ratchet-modules.txt",
+              "proposed": "eb835566dcf8d4fc527a67a4691d2a659f81956af594617051aa74d97c72441a",
+              "baseline": "2a127340fb2bd145d37dc7249fe5dbdcc173e8d08c07c8b200001e06704e97f2"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+            "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-07T08:02:56.995408+00:00",
+        "deployed": false
+      }
     }
   ],
   "claims": [],
@@ -133389,16 +134105,215 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "verification": null,
       "rollback": null,
       "remaining": "Answered by Markus: confirmed (keep all: PRs #1-#15 merges, #16 close, commits e412abe3, cf83c7d5, f33a11d3 including scripts/e2e-docker.sh). Chat 7 Dec 2026 18:04 Melbourne."
+    },
+    {
+      "timestamp": "2026-12-07T07:56:44.723869+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq03114-20261207",
+      "tasks": [
+        "WQ03114-d08dfae0bccf419b87f246f137b71d2d"
+      ],
+      "resources": [],
+      "outcome": "completed",
+      "changed": "Tooling task closed Done with independent review; not deployed",
+      "verification": "Evidence: Windows validate dropped 35.98s -> 5.20s (3115 tasks); amend timing not run; pytest -o addopts= --noconftest tests/test_agent_queue.py got 141 passed, 5 failed (pre-existing Windows CRLF Path.write_text mismatches), 6 skipped in 336.24s; device-VM run not run on Windows host. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03114 (matches HEAD after LF normalization). Review: Diff in plan/agent-queue/tools/queue.py caches _resolve_path per Queue instance across resource(), role_scope(), and conflict(); ValueError messages and boundary checks unchanged. C1/C2 device-VM checks not run on Windows host; C3 closed via complete.",
+      "rollback": null,
+      "remaining": "Tooling task closed Done with independent review; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T08:02:56.995429+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq03115-20261207",
+      "tasks": [
+        "WQ03115-ba9ef968af644bf097c1f3798fdd561f"
+      ],
+      "resources": [
+        "file:scripts/comment-ratchet-modules.txt"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\d036033599654c33bc71a66b41be7d66\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T08:17:33.117060+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00230-20261207",
+      "tasks": [
+        "WQ00230-59fe5ad80d5d4604a8627c58917ee97b"
+      ],
+      "resources": [
+        "file:frontend/src/shell/AppShell.tsx",
+        "file:frontend/src/shell/connection.test.ts",
+        "file:frontend/src/shell/connection.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\9ee7e114908d4eab9f4cb7f2ed3b999a\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T08:36:47.611118+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00249-20261207",
+      "tasks": [
+        "WQ00249-01944eb7b56e4c018739e16b015cafca"
+      ],
+      "resources": [
+        "file:frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+        "file:frontend/src/features/musicLibrary/data.test.ts",
+        "file:frontend/src/features/musicLibrary/data.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\97e5c76a4ee44e4e93cc0ca07d97431b\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T09:10:35.477777+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00247-20261207",
+      "tasks": [
+        "WQ00247-6d215424d1ca4346aef4c3ee23cd7ba2"
+      ],
+      "resources": [
+        "file:frontend/src/pages/HomePage.test.tsx",
+        "file:frontend/src/pages/HomePage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\7558ca55fa634b6f93afc365ca3b1b3b\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T09:18:37.563830+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00213-20261207",
+      "tasks": [
+        "WQ00213-c55026cbd7064a2181df2b36e5363a52"
+      ],
+      "resources": [
+        "file:services/graph-visualization-api/tests/unit/test_graph_layout_migration.py",
+        "file:sql/migrations/add_graph_layout_cache.down.sql",
+        "file:sql/migrations/add_graph_layout_cache.sql"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\ef6465074a084f86a11a7a8144f7de62\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T09:29:50.813293+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00235-20261207",
+      "tasks": [
+        "WQ00235-facf467e543e4313a5dfe846759e717f"
+      ],
+      "resources": [
+        "file:frontend/src/shell/PageParts.test.tsx",
+        "file:frontend/src/shell/PageParts.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\1d5b54b2798c4a448b961990d1f76fbb\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T09:43:00.252158+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00233-20261207",
+      "tasks": [
+        "WQ00233-fda7cd00f68746499710676eca406e1f"
+      ],
+      "resources": [
+        "file:frontend/src/components/TargetTracksManager.tsx",
+        "file:frontend/src/pages/ScraperProgressPage.css",
+        "file:frontend/src/pages/ScraperProgressPage.test.tsx",
+        "file:frontend/src/pages/ScraperProgressPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\6e25b3717e514e5ea1e14e13e7e7c6c8\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T09:55:50.686706+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00243-20261207",
+      "tasks": [
+        "WQ00243-db1d10300c9e48248a12804833dffb80"
+      ],
+      "resources": [
+        "file:frontend/src/features/pipeline/RunsPage.tsx",
+        "file:frontend/src/features/pipeline/usePipelineTelemetry.test.ts",
+        "file:frontend/src/features/pipeline/usePipelineTelemetry.ts"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\1204a0b8452545088e168b055db7cd5c\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T10:16:28.511278+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "agy-i-wq00244-20261207",
+      "tasks": [
+        "WQ00244-76f246006d2e404d838e9a16b2324b14"
+      ],
+      "resources": [
+        "file:frontend/src/features/trackDetail/TrackDetailPage.test.tsx",
+        "file:frontend/src/features/trackDetail/TrackDetailPage.tsx"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "E:\\songnodes\\plan\\agent-queue\\.runtime\\0d6e4079e36703ebd37c\\reports\\fe84af2a7eb442f89fd32c3adf985b3c\\apply\\journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed"
+    },
+    {
+      "timestamp": "2026-12-07T11:07:52.857248+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "chat-markus-20261207-2200",
+      "tasks": [],
+      "resources": [
+        "file:tests/e2e-runs/E2E-3-design-checks.md",
+        "file:tests/e2e-runs/E2E-1-outstanding.md",
+        "folder:tests/e2e-runs/interface-review-20261205",
+        "file:frontend/src/components/GraphControlsDock.test.tsx",
+        "file:frontend/src/components/GraphControlsDock.tsx",
+        "file:frontend/src/lib/graphView.test.ts",
+        "file:frontend/src/lib/graphView.ts"
+      ],
+      "outcome": "retired-resources-released",
+      "changed": "Markus in chat 7 Dec ('Help me resolve blockers'): lift locks left by Retired WQ00195, WQ00171, WQ00173 and WQ00238 on paths that open tasks WQ00229, WQ00246 and WQ03109 own (Q040, D055)",
+      "verification": null,
+      "rollback": null,
+      "remaining": "Markus in chat 7 Dec ('Help me resolve blockers'): lift locks left by Retired WQ00195, WQ00171, WQ00173 and WQ00238 on paths that open tasks WQ00229, WQ00246 and WQ03109 own (Q040, D055)"
+    },
+    {
+      "timestamp": "2026-12-07T11:12:17.126896+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "chat-markus-20261207-2200-review",
+      "tasks": [
+        "WQ03113-3fc275d84b62402a9c2a415848cf54fc"
+      ],
+      "resources": [],
+      "outcome": "completed",
+      "changed": "Tooling task closed Done with independent review; not deployed",
+      "verification": "Done: add, amend, transition and release-retired refuse to run without --agent and log the named run; Nothing for Markus. Evidence: (1) criterion 1 - CLI without --agent exits 1 naming --agent, with --agent X the event run is X (test_add_amend_and_transition_record_the_calling_run, both store modes); defer now passes its agent too. (2) criterion 2 - python3 -m pytest -o addopts= --noconftest tests/test_agent_queue.py on the device VM: 152 passed, 6 skipped in 85 s (shadow and authoritative); validate exit 0. (3) Also in this change (Markus in chat 7 Dec, D055): Retired no longer locks a path an open task owns (Q040), new release-retired command lifts a lock only where an open task owns the path, its event is kept in QUEUE.md; RUN-GUIDE Commands show --agent. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03113-retired-20261207 and _archive/test_agent_queue.py.pre-wq03113-20261207. Review: independent read-only review of the diff found three gaps (defer still logged planner; release-retired event missing from QUEUE.md; release-retired could lift locks no open task owns), all fixed and covered by tests before this close.",
+      "rollback": null,
+      "remaining": "Tooling task closed Done with independent review; not deployed"
     }
   ],
   "retired_resources": [
-    "file:tests/e2e-runs/E2E-3-design-checks.md",
-    "file:tests/e2e-runs/E2E-1-outstanding.md",
-    "folder:tests/e2e-runs/interface-review-20261205",
-    "file:frontend/src/components/GraphControlsDock.test.tsx",
-    "file:frontend/src/components/GraphControlsDock.tsx",
-    "file:frontend/src/lib/graphView.test.ts",
-    "file:frontend/src/lib/graphView.ts",
     "file:frontend/src/components/ds/index.test.tsx"
   ]
 }

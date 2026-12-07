@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "scripts/comment-ratchet-modules.txt",
+      "proposed": "eb835566dcf8d4fc527a67a4691d2a659f81956af594617051aa74d97c72441a",
+      "baseline": "2a127340fb2bd145d37dc7249fe5dbdcc173e8d08c07c8b200001e06704e97f2"
+    }
+  ],
+  "review": "WQ03115 Done; Nothing for Markus. scripts/comment-ratchet-modules.txt removes only the two stale ratchet entries. 1. Criterion 1 (Q020 failing baseline): clean HEAD export check_comments.py --check failed on missing design-system/source/agentconf and design-system/source/previews (exit 1). 2. Criterion 2 (fix check): independent verify passed (check_design_system.py --check --strict exit 0, tsc --noEmit exit 0); isolated clean git archive HEAD export with proposal overlaid ran python -X utf8 scripts/check_comments.py --check and produced 0 'does not exist' lines, 5490 'disallowed comment' lines, exit 1 (applied-tree run follows immediately post-apply). 3. Criterion 3 (diff scope): diff confirmed only design-system/source/agentconf and design-system/source/previews removed (114 to 112 lines), all other entries unchanged.",
+  "reviewer": "agy-i-wq03115-20261207",
+  "verification": {
+    "proposal": "a5ddb94d268349a59404b703ebb42505",
+    "agent": "agy-i-wq03115-20261207",
+    "claim": "d036033599654c33bc71a66b41be7d66",
+    "tested": "2026-12-07T08:02:31.898468+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\3680ea681b",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "scripts/comment-ratchet-modules.txt",
+        "proposed": "eb835566dcf8d4fc527a67a4691d2a659f81956af594617051aa74d97c72441a",
+        "baseline": "2a127340fb2bd145d37dc7249fe5dbdcc173e8d08c07c8b200001e06704e97f2"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T08:02:56.995408+00:00",
+  "deployed": false
+}

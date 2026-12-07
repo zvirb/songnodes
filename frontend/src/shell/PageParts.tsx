@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
+import { SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
 import { FreshnessStamp } from '../components/ds/FreshnessStamp';
 
 interface PageHeaderProps {
@@ -12,6 +12,7 @@ interface PageHeaderProps {
   stampVerb?: string;
   stamp?: Date | string | null;
   stampUnknown?: boolean;
+  stampNotYet?: string;
   staleAfterDays?: number;
   staleMessage?: string;
   pill?: React.ReactNode;
@@ -19,9 +20,11 @@ interface PageHeaderProps {
   size?: 'title-l' | 'title-m';
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ mod, here, lead, title, desc, stampVerb = 'Updated', stamp, stampUnknown, staleAfterDays = 7, staleMessage, pill, actions, size = 'title-l' }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ mod, here, lead, title, desc, stampVerb = 'Updated', stamp, stampUnknown: _stampUnknown, stampNotYet, staleAfterDays = 7, staleMessage, pill, actions, size = 'title-l' }) => {
   const m = mod ? moduleOf(mod) : null;
-  const st = stamp ? new Date(stamp) : null;
+  const parsedStamp = stamp ? new Date(stamp) : null;
+  const st = parsedStamp && !Number.isNaN(parsedStamp.getTime()) ? parsedStamp : null;
+  const notYet = stampNotYet?.trim() || null;
   return (
     <header className={`sn-page-header${mod ? ` sn-m-${mod}` : ''}`}>
       {m && mod ? (
@@ -35,7 +38,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ mod, here, lead, title, 
         <div className="sn-page-header__text">
           <h1 className={`sn-title ${size}`}><span className="sn-lead">{lead}:</span> {title}</h1>
           {desc ? <p className="sn-page-header__desc">{desc}</p> : null}
-          {st || stampUnknown || pill ? (
+          {st || notYet || pill ? (
             <p className="sn-page-header__meta">
               {st ? (
                 <FreshnessStamp
@@ -45,10 +48,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ mod, here, lead, title, 
                   staleAfterDays={staleAfterDays}
                   staleMessage={staleMessage}
                 />
-              ) : stampUnknown ? (
+              ) : notYet ? (
                 <span className="sn-page-header__stamp">
                   <SnIcon name="clock" size={14} />
-                  {stampVerb} <span className="sn-none">–</span>
+                  {notYet}
                 </span>
               ) : null}
               {pill}

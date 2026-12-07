@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "sql/migrations/add_graph_layout_cache.down.sql",
+      "proposed": "f2f80e6059b4dd255efc3b830e6ed1e25713b4590ef90c3e8ea175f3d47f69e5",
+      "baseline": null
+    },
+    {
+      "path": "sql/migrations/add_graph_layout_cache.sql",
+      "proposed": "4de696950429466f0f7152b0d802ee006f4022e86a7bb603605f5991d44200d6",
+      "baseline": null
+    },
+    {
+      "path": "services/graph-visualization-api/tests/unit/test_graph_layout_migration.py",
+      "proposed": "e8437f8f66220f0fc6ad6033e5bb954c0796acaa19bba6fd99bfbe98db505570",
+      "baseline": null
+    }
+  ],
+  "review": "Done; Nothing for Markus. Verified WQ00213: 1) Up/down SQL migrations (sql/migrations/add_graph_layout_cache.sql 16L, .down.sql 7L) exist, use IF NOT EXISTS/IF EXISTS, match tracks UUID track_id, PK (track_id, layout_version), index on layout_version, no DROP outside down file. 2) Command python -X utf8 -m pytest services/graph-visualization-api/tests/unit/test_graph_layout_migration.py passed on isolated copy (3 passed in 0.40s); queue.py verify passed (design-system check and tsc exit 0); check_file_comments returned 0 disallowed comments. 3) Applying migration to a live database: not run (left to the next e2e rebuild where start-dev applies migrations). 4) Scope: 301 total lines across the 3 owned Q028 paths only.",
+  "reviewer": "agy-i-wq00213-20261207",
+  "verification": {
+    "proposal": "aae0ad47edd2435f8fea78b9d8328dd9",
+    "agent": "agy-i-wq00213-20261207",
+    "claim": "ef6465074a084f86a11a7a8144f7de62",
+    "tested": "2026-12-07T09:18:08.032457+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\f55986f968",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "sql/migrations/add_graph_layout_cache.down.sql",
+        "proposed": "f2f80e6059b4dd255efc3b830e6ed1e25713b4590ef90c3e8ea175f3d47f69e5",
+        "baseline": null
+      },
+      {
+        "path": "sql/migrations/add_graph_layout_cache.sql",
+        "proposed": "4de696950429466f0f7152b0d802ee006f4022e86a7bb603605f5991d44200d6",
+        "baseline": null
+      },
+      {
+        "path": "services/graph-visualization-api/tests/unit/test_graph_layout_migration.py",
+        "proposed": "e8437f8f66220f0fc6ad6033e5bb954c0796acaa19bba6fd99bfbe98db505570",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T09:18:37.562456+00:00",
+  "deployed": false
+}

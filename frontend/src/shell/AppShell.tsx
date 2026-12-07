@@ -2,13 +2,14 @@
  * App shell: AppHeader + NavDrawer + page outlet (design-system AppHeader, NavDrawer).
  * Markup and classes follow design-system/components/AppHeader and NavDrawer exactly.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
 import { SlidersHorizontal } from 'lucide-react';
 import { LoadingPanel, OverflowMenu, ToastRegion, type OverflowItem } from '../components/ds';
 import { CreditsFooter } from './CreditsFooter';
 import { useFailedRuns, type FailedRuns } from '../hooks/useFailedRuns';
+import { ensureNetworkListeners, installFetchObserver, useConnectionState, type ConnectionState } from './connection';
 
 interface HeaderState {
   lead: string;
@@ -131,7 +132,10 @@ const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderS
   );
 };
 
-type ConnectionState = 'live' | 'offline';
+const CONNECTION_LABEL: Record<Exclude<ConnectionState, 'live'>, string> = {
+  partial: 'SongNodes API unreachable',
+  offline: 'Offline',
+};
 
 const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; drawerOpen: boolean; onOpenDrawer: () => void; menuRef: React.RefObject<HTMLButtonElement | null> }> = ({ state, connection, drawerOpen, onOpenDrawer, menuRef }) => {
   const navigate = useNavigate();
@@ -155,10 +159,16 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
               <time dateTime={stamp.toISOString()} title={`Updated ${SN.format.stamp(stamp)}`}>{SN.format.relative(stamp)}</time>
             </span>
           ) : null}
-          <span className="sn-pill sn-app-header__conn" data-status={connection === 'live' ? 'ok' : 'bad'}>
-            <span className="sn-app-header__conn-text">{connection === 'live' ? 'Live' : 'Offline'}</span>
-            <span className="sn-sr"> live updates</span>
-          </span>
+          {connection !== 'live' ? (
+            <span
+              className="sn-connection-status sn-app-header__conn"
+              data-state={connection}
+              role="status"
+              title={CONNECTION_LABEL[connection]}
+            >
+              <span className="sn-app-header__conn-text">{CONNECTION_LABEL[connection]}</span>
+            </span>
+          ) : null}
           <button className="sn-btn sn-btn--sm sn-app-header__search" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => navigate('/library?focus=search')}>
             <SnIcon name="search" size={16} />
             <span className="sn-app-header__search-label">Search</span>
@@ -174,9 +184,7 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
 /** Shell used by every page except the OAuth return page. */
 export const AppShell: React.FC = () => {
   const [state, setState] = useState<HeaderState>({ lead: 'SongNodes', title: 'Home', current: 'home' });
-  const [connection, setConnection] = useState<ConnectionState>(() => (
-    typeof navigator === 'undefined' || navigator.onLine ? 'live' : 'offline'
-  ));
+  const connection = useConnectionState();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
@@ -191,15 +199,9 @@ export const AppShell: React.FC = () => {
 
   useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
 
-  useEffect(() => {
-    const handleOnline = () => setConnection('live');
-    const handleOffline = () => setConnection('offline');
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
+  useLayoutEffect(() => {
+    ensureNetworkListeners();
+    return installFetchObserver();
   }, []);
 
   // Ctrl/⌘ K and / (outside text fields) jump to search (AppHeader contract).

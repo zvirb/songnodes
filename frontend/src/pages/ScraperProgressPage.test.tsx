@@ -7,6 +7,8 @@ import ScraperProgressPage from './ScraperProgressPage';
 import { showToast } from '../components/ds';
 import { api } from '../services/api';
 
+import { usePipelineTelemetry } from '../features/pipeline/usePipelineTelemetry';
+
 const telemetryState = vi.hoisted(() => ({ scrapeRuns: [] as any[] }));
 
 vi.mock('../features/pipeline/usePipelineTelemetry', () => ({
@@ -232,5 +234,51 @@ describe('ScraperProgressPage', () => {
     const link = screen.getByRole('link', { name: 'See run history' });
     expect(link).toBeTruthy();
     expect(link.getAttribute('href')).toBe('/pipeline/runs');
+  });
+
+  it('renders ErrorState with Try again and Technical details disclosure when telemetry is unavailable', () => {
+    const refreshMock = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    vi.mocked(usePipelineTelemetry).mockReturnValueOnce({
+      telemetry: {
+        activeWorkers: 0,
+        itemsProcessed: 0,
+        itemsRemaining: 0,
+        throughputRate: null,
+        errorCount: 0,
+        lastSyncIso: new Date().toISOString(),
+      },
+      stages: [],
+      workers: [],
+      jobs: [],
+      scrapeRuns: [],
+      isLoading: false,
+      error: 'HTTP 502: Bad Gateway',
+      lastUpdated: Date.now(),
+      source: 'unavailable',
+      refresh: refreshMock,
+    });
+
+    const { container } = render(<MemoryRouter><ScraperProgressPage /></MemoryRouter>);
+
+    const card = container.querySelector('.sn-error-state');
+    expect(card).toBeTruthy();
+    expect(card?.getAttribute('data-status')).toBe('bad');
+    expect(card?.querySelector('.sn-error-state__icon')).toBeTruthy();
+    expect(card?.querySelector('.sn-error-state__title')?.textContent).toBe('SongNodes couldn’t load pipeline health');
+    expect(card?.querySelector('.sn-error-state__text')?.textContent).not.toMatch(/HTTP 502|Bad Gateway/);
+    expect(card?.querySelector('.sn-error-state__retry')?.textContent).toBe('Try again in a few minutes.');
+
+    expect(container.querySelector('.sn-error-state .sn-btn--primary')).toBeNull();
+    const tryAgain = screen.getByRole('button', { name: 'Try again' });
+    expect(tryAgain.className).toBe('sn-btn');
+
+    const disclosure = card?.querySelector<HTMLDetailsElement>('details.sn-disclosure');
+    expect(disclosure).toBeTruthy();
+    expect(disclosure?.open).toBe(false);
+    expect(disclosure?.querySelector('summary')?.textContent).toContain('Technical details');
+    expect(disclosure?.querySelector('.sn-disclosure__body')?.textContent).toContain('HTTP 502: Bad Gateway');
+
+    fireEvent.click(tryAgain);
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 });

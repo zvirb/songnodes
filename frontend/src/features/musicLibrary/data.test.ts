@@ -1,6 +1,23 @@
 /** @vitest-environment jsdom */
+import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
-import { readSavedSetsAsync, writeSavedSetsAsync, readSavedSets, writeSavedSets, SAVED_SETS_KEY, type SavedSet, loadLibrary, mapApiToLibraryTrack } from './data';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import {
+    readSavedSetsAsync,
+    writeSavedSetsAsync,
+    readSavedSets,
+    writeSavedSets,
+    SAVED_SETS_KEY,
+    type SavedSet,
+    loadLibrary,
+    mapApiToLibraryTrack,
+    countTracksNeedingReview,
+    getReviewTracks,
+    loadReviewQueue,
+} from './data';
+import LibraryPage from './LibraryPage';
+import { ReviewQueuePage } from './ReviewQueuePage';
 
 describe('loadLibrary', () => {
     beforeEach(() => {
@@ -58,6 +75,157 @@ describe('loadLibrary', () => {
         expect(fetchMock).toHaveBeenCalledWith('/api/v1/library/search?limit=5000');
         expect(lib.tracks).toHaveLength(1);
         expect(lib.tracks[0].id).toBe('api-1');
+    });
+});
+
+function buildTrackRow(index: number, rev: boolean, overrides: Record<string, unknown> = {}) {
+    return {
+        id: `trk-${index}`,
+        a: `Artist ${index}`,
+        t: `Track ${index}`,
+        m: null,
+        d: 240,
+        bpm: 126,
+        k: '8A',
+        e: 7,
+        p: 'House',
+        rot: 2,
+        tags: [],
+        src: ['PBS_Elektrosophy'],
+        first: '2026-11-01',
+        last: '2026-12-01',
+        g: 'House',
+        lbl: null,
+        sync: null,
+        tidal: null,
+        dz: null,
+        bp: null,
+        chart: null,
+        rev,
+        ovr: false,
+        local: false,
+        ...overrides,
+    };
+}
+
+describe('Review queue and Library single source agreement (FP3)', () => {
+    let fetchMock: Mock<typeof fetch>;
+
+    beforeEach(() => {
+        fetchMock = vi.fn<typeof fetch>();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
+
+    it('agrees on 38 flagged tracks between Library tile and Review queue and hides the empty state', async () => {
+        const rows = Array.from({ length: 413 }, (_, i) => {
+            const flagged = i < 38;
+            if (!flagged) return buildTrackRow(i, false);
+            if (i < 20) return buildTrackRow(i, true, { bpm: null });
+            if (i < 30) return buildTrackRow(i, true, { bpm: 128, e: null });
+            return buildTrackRow(i, true, { bpm: 130, e: 8 });
+        });
+
+        fetchMock.mockResolvedValue({
+            ok: true,
+            json: async () => rows,
+        } as Response);
+
+        const lib = await loadLibrary(true);
+        expect(countTracksNeedingReview(lib.tracks)).toBe(38);
+        expect(getReviewTracks(lib.tracks).map((t) => t.id)).toEqual(
+            (await loadReviewQueue()).map((item) => item.track_id)
+        );
+
+        const libRender = render(
+            React.createElement(MemoryRouter, null, React.createElement(LibraryPage))
+        );
+
+        await waitFor(() => {
+            const glance = screen.getByRole('list', { name: 'Library at a glance' });
+            const reviewTile = within(glance).getByText('Need an energy check').closest('[role="listitem"]');
+            if (!(reviewTile instanceof HTMLElement)) {
+                throw new Error('Expected Need an energy check tile');
+            }
+            expect(within(reviewTile).getByText('38')).toBeTruthy();
+            const reviewLink = within(reviewTile).getByRole('link', { name: 'Review' });
+            expect(reviewLink.getAttribute('href')).toContain('checks=energy');
+        });
+        libRender.unmount();
+
+        render(
+            React.createElement(MemoryRouter, null, React.createElement(ReviewQueuePage))
+        );
+
+        await waitFor(() => {
+            const allChip = screen.getByRole('button', { name: /All\s+38/i });
+            expect(allChip).toBeTruthy();
+        });
+
+        expect(screen.getByRole('button', { name: /Missing BPM\s+20/i })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /Energy estimate\s+10/i })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /Needs check\s+8/i })).toBeTruthy();
+        expect(screen.queryByText(/Review queue is clear/i)).toBeNull();
+        expect(screen.queryByText(/All tracks have verified metadata/i)).toBeNull();
+
+        const table = screen.getByRole('table', { name: 'Library review queue' });
+        const bodyRows = table.querySelectorAll('tbody tr');
+        expect(bodyRows).toHaveLength(38);
+    });
+
+    it('shows the empty-state sentence only when the one source has 0 flagged tracks', async () => {
+        const rows = Array.from({ length: 10 }, (_, i) => buildTrackRow(i, false));
+        fetchMock.mockResolvedValue({
+            ok: true,
+            json: async () => rows,
+        } as Response);
+
+        const lib = await loadLibrary(true);
+        expect(countTracksNeedingReview(lib.tracks)).toBe(0);
+        expect(await loadReviewQueue()).toHaveLength(0);
+
+        render(
+            React.createElement(MemoryRouter, null, React.createElement(ReviewQueuePage))
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Review queue is clear')).toBeTruthy();
+        });
+        expect(screen.getByText(/All tracks have verified metadata\. The weekly run has no pending checks\./i)).toBeTruthy();
+        expect(screen.getByRole('button', { name: /All\s+0/i })).toBeTruthy();
+    });
+
+    it('does not substitute constant defaults for missing energy, pillar, or rotation (DATA-165)', async () => {
+        const rows = [
+            buildTrackRow(1, true, { bpm: null, e: null, p: null, rot: null }),
+        ];
+        fetchMock.mockResolvedValue({
+            ok: true,
+            json: async () => rows,
+        } as Response);
+
+        await loadLibrary(true);
+
+        render(
+            React.createElement(MemoryRouter, null, React.createElement(ReviewQueuePage))
+        );
+
+        await waitFor(() => {
+            expect(screen.getByRole('table', { name: 'Library review queue' })).toBeTruthy();
+        });
+
+        const energyInput = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Energy for Artist 1 – Track 1' });
+        expect(energyInput.value).toBe('');
+
+        const pillarSelect = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Genre pillar for Artist 1 – Track 1' });
+        expect(pillarSelect.value).toBe('');
+
+        const rotationSelect = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Rotation for Artist 1 – Track 1' });
+        expect(rotationSelect.value).toBe('');
     });
 });
 

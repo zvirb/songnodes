@@ -25,6 +25,9 @@ interface TargetTrackSummary extends TargetSearchFields {
 
 const HIDDEN_SERVICES = new Set(['beatport']);
 
+const countWord = (n: number, singular: string, plural: string) =>
+  `${SN.format.count(n)} ${n === 1 ? singular : plural}`;
+
 const isTokenValid = (cred?: { accessToken?: string; isConnected?: boolean; expiresAt?: number }) =>
   Boolean(cred?.accessToken) && cred?.isConnected === true && cred?.expiresAt != null && Date.now() < cred.expiresAt - 5 * 60 * 1000;
 
@@ -35,12 +38,16 @@ const HomePage: React.FC = () => {
   const [lib, setLib] = useState<LibraryFile | null>(null);
   const [libError, setLibError] = useState(false);
   const [sets, setSets] = useState<SavedSet[]>(readSavedSets);
+  const [setsLoaded, setSetsLoaded] = useState(() => readSavedSets().length > 0 || typeof fetch !== 'function');
   const [graphStats, setGraphStats] = useState<GraphStatsPayload | null>(null);
   const [graphError, setGraphError] = useState(false);
   const [targets, setTargets] = useState<TargetTrackSummary[] | null>(null);
+  const [targetsSettled, setTargetsSettled] = useState(() => typeof fetch !== 'function');
   const [jobs, setJobs] = useState<JobResponse[] | null>(null);
+  const [jobsSettled, setJobsSettled] = useState(() => typeof fetch !== 'function');
   const [scraperReqs, setScraperReqs] = useState<APIKeyRequirement[] | null>(null);
   const [scraperKeys, setScraperKeys] = useState<APIKey[] | null>(null);
+  const [keysSettled, setKeysSettled] = useState(() => typeof fetch !== 'function');
 
   const musicCredentials = useStore((s) => s.musicCredentials);
   const [aiConfig] = useState(() => {
@@ -64,7 +71,8 @@ const HomePage: React.FC = () => {
       fetch('/api/v1/library/sets')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (active && Array.isArray(data) && data.length > 0) {
+          if (!active) return;
+          if (Array.isArray(data) && data.length > 0) {
             setSets(
               data.map((d) => ({
                 ...d,
@@ -77,8 +85,9 @@ const HomePage: React.FC = () => {
               }))
             );
           }
+          setSetsLoaded(true);
         })
-        .catch(() => {});
+        .catch(() => { if (active) setSetsLoaded(true); });
 
       fetch('/api/graph/stats')
         .then((res) => {
@@ -102,13 +111,21 @@ const HomePage: React.FC = () => {
 
       fetch('/api/v1/target-tracks')
         .then((res) => (res.ok ? res.json() : null))
-        .then((data) => { if (active && Array.isArray(data)) setTargets(data); })
-        .catch(() => {});
+        .then((data) => {
+          if (!active) return;
+          if (Array.isArray(data)) setTargets(data);
+          setTargetsSettled(true);
+        })
+        .catch(() => { if (active) setTargetsSettled(true); });
 
       fetch('/api/v1/jobs?limit=200')
         .then((res) => (res.ok ? res.json() : null))
-        .then((data) => { if (active && Array.isArray(data)) setJobs(data); })
-        .catch(() => {});
+        .then((data) => {
+          if (!active) return;
+          if (Array.isArray(data)) setJobs(data);
+          setJobsSettled(true);
+        })
+        .catch(() => { if (active) setJobsSettled(true); });
 
       Promise.all([
         fetch('/api/v1/api-keys/requirements').then((r) => (r.ok ? r.json() : null)),
@@ -118,8 +135,9 @@ const HomePage: React.FC = () => {
           if (!active) return;
           if (Array.isArray(reqs)) setScraperReqs(reqs);
           if (Array.isArray(keys)) setScraperKeys(keys);
+          setKeysSettled(true);
         })
-        .catch(() => {});
+        .catch(() => { if (active) setKeysSettled(true); });
     }
 
     return () => {
@@ -130,28 +148,40 @@ const HomePage: React.FC = () => {
   usePageHeader({ lead: 'SongNodes', title: 'Home', current: 'home', updatedAt: lib?.generated ?? undefined });
 
   const none = <span className="sn-none">–</span>;
+  const skel = (
+    <span className="sn-skeleton" style={{ display: 'block' }} aria-busy="true">
+      <span className="sn-skel" aria-hidden="true" style={{ width: '3.5rem', height: '1.05em' }} />
+      <span className="sn-sr">Loading</span>
+    </span>
+  );
+
+  const libFallback = libError ? none : skel;
   const trackCountStr = lib ? SN.format.count(lib.tracks.length) : null;
-  const tracks = trackCountStr ?? none;
+  const tracks = trackCountStr ?? libFallback;
   const reviewCount = lib ? lib.tracks.filter((t) => t.rev).length : null;
-  const review = reviewCount != null ? SN.format.count(reviewCount) : none;
+  const review = reviewCount != null ? SN.format.count(reviewCount) : libFallback;
   const lastRun = lib?.runs?.[lib.runs.length - 1];
+
+  const setsLoading = !setsLoaded;
   const latest = sets.reduce<(typeof sets)[number] | null>((n, s) => (!n || s.updated > n.updated ? s : n), null);
   const longestMinutes = sets.reduce((m, s) => (typeof s.minutes === 'number' && s.minutes > m ? s.minutes : m), 0);
 
+  const setsTitle = setsLoading ? 'Saved sets' : countWord(sets.length, 'saved set', 'saved sets');
   const setsFigures: [string, React.ReactNode][] = [
-    ['longest set', longestMinutes > 0 && SN.format.span ? SN.format.span(longestMinutes * 60) : none],
-    ['tracks in the latest', latest ? SN.format.count(latest.tracks.length) : none],
+    ['longest set', setsLoading ? skel : (longestMinutes > 0 && SN.format.span ? SN.format.span(longestMinutes * 60) : none)],
+    [latest?.tracks.length === 1 ? 'track in the latest' : 'tracks in the latest', setsLoading ? skel : (latest ? SN.format.count(latest.tracks.length) : none)],
   ];
 
-  const graphNodes = graphStats?.nodes != null ? SN.format.count(graphStats.nodes) : none;
-  const graphEdges = graphStats?.edges != null ? SN.format.count(graphStats.edges) : none;
+  const graphLoading = graphStats === null && !graphError && typeof fetch === 'function';
+  const graphNodes = graphStats?.nodes != null ? SN.format.count(graphStats.nodes) : (graphLoading ? skel : none);
+  const graphEdges = graphStats?.edges != null ? SN.format.count(graphStats.edges) : (graphLoading ? skel : none);
   const graphTitle = graphStats?.edges != null
-    ? `${SN.format.count(graphStats.edges)} connections`
+    ? countWord(graphStats.edges, 'connection', 'connections')
     : 'Adjacency';
   const graphSummary = graphError
     ? 'Explore which tracks DJs play next to each other. The graph service did not answer.'
     : graphStats?.nodes != null && graphStats?.edges != null
-      ? `${SN.format.count(graphStats.nodes)} tracks and ${SN.format.count(graphStats.edges)} adjacency edges${graphStats.playlists != null ? ` across ${SN.format.count(graphStats.playlists)} sets` : ''}.`
+      ? `${countWord(graphStats.nodes, 'track', 'tracks')} and ${countWord(graphStats.edges, 'adjacency edge', 'adjacency edges')}${graphStats.playlists != null ? ` across ${countWord(graphStats.playlists, 'set', 'sets')}` : ''}.`
       : 'Explore which tracks DJs play next to each other.';
 
   const keyCounts: Record<string, number> = {};
@@ -175,30 +205,37 @@ const HomePage: React.FC = () => {
   }
   const keysInUse = Object.keys(keyCounts).length;
 
-  const pathsTitle = lib ? `${SN.format.count(keyedCount)} routeable tracks` : 'Route finder';
+  const pathsTitle = lib ? countWord(keyedCount, 'routeable track', 'routeable tracks') : 'Route finder';
   const pathsFigures: [string, React.ReactNode][] = [
-    ['routeable tracks', lib ? SN.format.count(keyedCount) : none],
-    ['edges', graphEdges],
+    [lib && keyedCount === 1 ? 'routeable track' : 'routeable tracks', lib ? SN.format.count(keyedCount) : libFallback],
+    [graphStats?.edges === 1 ? 'edge' : 'edges', graphEdges],
   ];
 
-  const harmonyTitle = lib && keysInUse > 0 ? `${SN.format.count(keysInUse)} keys in use` : 'Camelot wheel';
+  const harmonyTitle = lib && keysInUse > 0 ? countWord(keysInUse, 'key in use', 'keys in use') : 'Camelot wheel';
+  const harmonyTopLabel = topKey
+    ? topKey[1] === 1 ? `track in ${topKey[0]}` : `tracks in ${topKey[0]}`
+    : lib && keyedCount === 1 ? 'keyed track' : 'keyed tracks';
   const harmonyFigures: [string, React.ReactNode][] = [
-    [topKey ? `tracks in ${topKey[0]}` : 'keyed tracks', lib ? SN.format.count(topKey ? topKey[1] : keyedCount) : none],
-    ['missing key', lib ? SN.format.count(unkeyedCount) : none],
+    [harmonyTopLabel, lib ? SN.format.count(topKey ? topKey[1] : keyedCount) : libFallback],
+    ['missing key', lib ? SN.format.count(unkeyedCount) : libFallback],
   ];
 
   const activeTargets = targets ? targets.filter((t) => !t.archived && t.is_active !== false) : null;
   const pendingTargets = activeTargets ? activeTargets.filter((t) => isPendingSearch(t)).length : null;
   const failedTargets = activeTargets ? activeTargets.filter((t) => targetSearchStatus(t).kind === 'failed').length : null;
-  const sourcesTitle = activeTargets ? `${SN.format.count(activeTargets.length)} target tracks` : 'Target tracks';
+  const sourcesTitle = activeTargets ? countWord(activeTargets.length, 'target track', 'target tracks') : 'Target tracks';
   const sourcesSummary = lastRun
-    ? `Weekly run ${SN.format.dateOnly(lastRun.date)} added ${SN.format.count(lastRun.added)} tracks.`
+    ? `Weekly run ${SN.format.dateOnly(lastRun.date)} added ${countWord(lastRun.added, 'track', 'tracks')}.`
     : 'Target tracks, tracklist imports and AI setlists.';
+  const sourcesFallback = targetsSettled ? none : skel;
   const sourcesFigures: [string, React.ReactNode][] = lastRun
     ? [['added', SN.format.count(lastRun.added)], ['rejected', SN.format.count(lastRun.rejected)]]
-    : [['active targets', activeTargets ? SN.format.count(activeTargets.length) : none], ['pending search', pendingTargets != null ? SN.format.count(pendingTargets) : none]];
+    : [
+        [activeTargets?.length === 1 ? 'active target' : 'active targets', activeTargets ? SN.format.count(activeTargets.length) : sourcesFallback],
+        ['pending search', pendingTargets != null ? SN.format.count(pendingTargets) : sourcesFallback],
+      ];
   const sourcesPill = failedTargets && failedTargets > 0
-    ? <span className="sn-pill" data-status="bad">{SN.format.count(failedTargets)} search failed</span>
+    ? <span className="sn-pill" data-status="bad">{countWord(failedTargets, 'search failed', 'searches failed')}</span>
     : undefined;
 
   const pipelineJobs = jobs ? jobs.filter((j) => !HOUSEKEEPING_KINDS.has(j.kind)) : null;
@@ -207,12 +244,13 @@ const HomePage: React.FC = () => {
   const deadJobs = pipelineJobs ? pipelineJobs.filter((j) => j.status === 'dead').length : null;
   const pipelineTitle = pipelineJobs
     ? activeJobs && activeJobs > 0
-      ? `${SN.format.count(activeJobs)} active jobs`
-      : `${SN.format.count(pipelineJobs.length)} recent jobs`
+      ? countWord(activeJobs, 'active job', 'active jobs')
+      : countWord(pipelineJobs.length, 'recent job', 'recent jobs')
     : 'Scrapers and jobs';
+  const pipelineFallback = jobsSettled ? none : skel;
   const pipelineFigures: [string, React.ReactNode][] = [
-    ['running or queued', activeJobs != null ? SN.format.count(activeJobs) : none],
-    [deadJobs && deadJobs > 0 ? 'failed' : 'completed', pipelineJobs ? SN.format.count(deadJobs && deadJobs > 0 ? deadJobs : (succeededJobs ?? 0)) : none],
+    ['running or queued', activeJobs != null ? SN.format.count(activeJobs) : pipelineFallback],
+    [deadJobs && deadJobs > 0 ? 'failed' : 'completed', pipelineJobs ? SN.format.count(deadJobs && deadJobs > 0 ? deadJobs : (succeededJobs ?? 0)) : pipelineFallback],
   ];
   const pipelinePill = deadJobs && deadJobs > 0
     ? <span className="sn-pill" data-status="bad">{SN.format.count(deadJobs)} failed</span>
@@ -228,17 +266,18 @@ const HomePage: React.FC = () => {
   const visibleScraperServices = scraperReqs
     ? new Set(scraperReqs.filter((r) => !HIDDEN_SERVICES.has(r.service_name)).map((r) => r.service_name))
     : null;
+  const keysKnown = scraperReqs !== null && scraperKeys !== null;
   const configuredScraperServices = scraperKeys && visibleScraperServices
     ? new Set(scraperKeys.filter((k) => visibleScraperServices.has(k.service_name)).map((k) => k.service_name)).size
     : 0;
   const totalConfiguredKeys = aiKeysConfigured + configuredScraperServices;
 
-  const servicesTitle = connectedStreaming > 0 || totalConfiguredKeys > 0
+  const servicesTitle = connectedStreaming > 0 || (keysKnown && totalConfiguredKeys > 0)
     ? `${SN.format.count(connectedStreaming)} of 2 streaming connected`
     : 'Settings';
   const servicesFigures: [string, React.ReactNode][] = [
     ['streaming connected', SN.format.count(connectedStreaming)],
-    ['API keys saved', SN.format.count(totalConfiguredKeys)],
+    [keysKnown && totalConfiguredKeys === 1 ? 'API key saved' : 'API keys saved', !keysSettled ? skel : keysKnown ? SN.format.count(totalConfiguredKeys) : none],
   ];
   const servicesPill = tidalExpired
     ? <span className="sn-pill" data-status="warn">TIDAL expired</span>
@@ -247,7 +286,7 @@ const HomePage: React.FC = () => {
       : undefined;
 
   const libraryPill = reviewCount && reviewCount > 0
-    ? <span className="sn-pill" data-status="warn">{SN.format.count(reviewCount)} need an energy check</span>
+    ? <span className="sn-pill" data-status="warn">{countWord(reviewCount, 'needs an energy check', 'need an energy check')}</span>
     : undefined;
 
   return (
@@ -265,7 +304,7 @@ const HomePage: React.FC = () => {
         <div className="sn-launcher-card__grid">
           <LauncherCard
             mod="sets"
-            title={`${SN.format.count(sets.length)} saved sets`}
+            title={setsTitle}
             summary="Shape a set from the crate, check every transition and save it."
             figures={setsFigures}
           />
@@ -279,13 +318,13 @@ const HomePage: React.FC = () => {
             mod="graph"
             title={graphTitle}
             summary={graphSummary}
-            figures={[['nodes', graphNodes], ['edges', graphEdges]]}
+            figures={[[graphStats?.nodes === 1 ? 'node' : 'nodes', graphNodes], [graphStats?.edges === 1 ? 'edge' : 'edges', graphEdges]]}
           />
           <LauncherCard
             mod="library"
-            title={trackCountStr ? `${trackCountStr} tracks` : 'Melbourne crate'}
+            title={lib ? countWord(lib.tracks.length, 'track', 'tracks') : 'Melbourne crate'}
             summary={libError ? 'The library file did not load. It is refreshed by the weekly run.' : 'Filter, search and sort the club library, then build a set from what is left.'}
-            figures={[['tracks', tracks], ['need an energy check', review]]}
+            figures={[[lib?.tracks.length === 1 ? 'track' : 'tracks', tracks], [reviewCount === 1 ? 'needs an energy check' : 'need an energy check', review]]}
             pill={libraryPill}
           />
           <LauncherCard

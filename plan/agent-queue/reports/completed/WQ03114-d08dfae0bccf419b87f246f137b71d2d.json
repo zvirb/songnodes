@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "agy-b-wq03114-20261207",
+  "reviewer": "agy-i-wq03114-20261207",
+  "review": "Evidence: Windows validate dropped 35.98s -> 5.20s (3115 tasks); amend timing not run; pytest -o addopts= --noconftest tests/test_agent_queue.py got 141 passed, 5 failed (pre-existing Windows CRLF Path.write_text mismatches), 6 skipped in 336.24s; device-VM run not run on Windows host. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03114 (matches HEAD after LF normalization). Review: Diff in plan/agent-queue/tools/queue.py caches _resolve_path per Queue instance across resource(), role_scope(), and conflict(); ValueError messages and boundary checks unchanged. C1/C2 device-VM checks not run on Windows host; C3 closed via complete.",
+  "applied": "2026-12-07T07:56:44.723841+00:00",
+  "deployed": false
+}

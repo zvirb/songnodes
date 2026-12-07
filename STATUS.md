@@ -3334,13 +3334,13 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 
 <!-- SLOT:PLANNER BEGIN -->
 ### PLANNER — Nightly queue planner (slot added 2026-11-15 by planner-20261115-2141)
-- Last run planner-20261206-2139 (6 Dec 21:39 Sydney): 11 tasks Done in 24 h, all independently applied; none Wasted or Unverified. Next for Markus: gate the 18 strip tasks WQ03091-WQ03108 behind a human task (about 10 min; planner may not add with Ready over 30).
-1. Health: validate valid (3,109 tasks, 0 claims), git-check safe (in sync with origin), rule --check in sync, audit all 0. Done 203, Ready 2,885 (40 claimable; 2,823 behind WQ00267), Waiting 1, Retired 18, Split 2. Export 203/203 agree.
-2. Queue: no task retired, split, returned to Ready or added. Decision D049.
-3. Spot-check WQ00240: passed, two methods (hashes equal Done records; phone caps 20/25 and heights under 8,440 px). Live render: not run.
-4. Row effectiveness (Q036): A 6 (all Done), B 0, C 2 (no new breach), D 0. No undefined steps. No stale claims.
-- For Markus (after chat fixes 22:10, D051): answer WQ03110 (apply the strip, gates WQ03091-WQ03108), WQ03111 (GX8 options a-c) and WQ03112 (sign off the 6 Dec merges); edit the scheduled-task TMPDIR line yourself (refused here). Ready for runs: WQ03113 and WQ03114 (queue tool). Queue Monitor refreshed.
-- Report: plan/agent-queue/reports/20261206-planner.md. Next: nightly run 7 Dec 21:40.
+- Last run planner-20261207-2139 (7 Dec 21:39 Sydney): 10 tasks Done in 24 h, all independently applied; WQ03114 Partial (device-VM criteria not run). Next for Markus: queue.py fix so Retired WQ00195 stops blocking priority-1 WQ00229 (about 30 min; planner may not add with Ready over 30).
+1. Health: validate valid (3,115 tasks, 0 claims), git-check safe (0 ahead of origin; 36 uncommitted paths from today's applies), rule --check in sync. Done 213, Ready 2,879 (39 claimable; 2,823 behind WQ00267), Waiting 0, Retired 21, Split 2. Export 213/213 agree; Queue Monitor refreshed.
+2. Queue: rule Q040 added (close duplicates with Split, not Retired). No task retired, split, returned to Ready or added. Decision D054.
+3. Spot-check WQ00249: passed, two methods (hashes equal Done record; one t.rev source on Home, Library and Review queue, test 38 of 413). Live count: not run.
+4. Row effectiveness (Q036): A 5 (all Done), B 0, C 2 (no new breach), D 0. No undefined steps. No stale claims.
+- For Markus: WQ00229, WQ00246 and WQ03109 unclaimable (retired_resources); WQ03113 is chat only (role planner); WQ00235 apply note cut off before criterion 4 (Q017).
+- Report: plan/agent-queue/reports/20261207-planner.md. Next: nightly run 8 Dec 21:40.
 <!-- SLOT:PLANNER END -->
 
 <!-- SLOT:WQ00203 BEGIN -->
@@ -3908,3 +3908,22 @@ Nothing for Markus. Twelve tasks are Ready in the agent queue: WQ00230 to WQ0024
 - Unresolved issues: None for the interface review test failures; concurrent unstaged workspace files (`plan/agent-queue/CURRENT-RULES.md`, `GOVERNANCE.md`, `_archive/GOVERNANCE.pre-vmhygiene-061226.md.txt`, `imports/2026-12-06-ds-coverage/`, `scripts/capture_stack_fixtures.py`) left untouched.
 - Next task: Continue remaining Ready items in `plan/agent-queue/qdb/queue.db` (44 open).
 <!-- SLOT:IR-FIXES-20261206 END -->
+
+<!-- SLOT:AGY-BATCH-20261207 BEGIN -->
+### AGY-BATCH-20261207 — Sequential 10-row queue batch (completed 2026-12-07)
+- Outcome (Q021): 10 queue rows verified and closed `Done` sequentially (`WQ03114`, `WQ03115`, `WQ00230`, `WQ00249`, `WQ00247`, `WQ00213`, `WQ00235`, `WQ00233`, `WQ00243`, `WQ00244`); 743/743 frontend unit tests and `type-check` pass on the applied tree; nothing committed, pushed, merged, or deployed. Next for Markus: clear the 4 active GX6 files (`GraphControlsDock.tsx`, `GraphControlsDock.test.tsx`, `graphView.ts`, `graphView.test.ts`) from `state_meta.retired_resources` so `WQ00229` can be claimed (~5 min), and optionally confirm/commit the applied changes when ready.
+- Separately: `WQ00229-0f84fdd0d9904e20851db8377a989e7e` could not be claimed (`Retired resource cannot be claimed`, left `Ready`) because superseded `WQ00195` (`Retired`) recorded those 4 active files in `retired_resources`; `WQ00247` ran as Row 5 instead.
+- Rows completed (`Done`):
+  1. `WQ03114-d08dfae0bccf419b87f246f137b71d2d` (`tooling`, Q029 `complete` via `agy-i-wq03114-20261207`): `plan/agent-queue/tools/queue.py` caches `_resolve_path` per `Queue` instance (`validate` 35.98 s -> 4.06 s / 5.20 s on Windows; rollback `plan/agent-queue/_archive/queue.py.pre-wq03114`; `tests/test_agent_queue.py`: 141 passed, 5 pre-existing Windows CRLF `Path.write_text` mismatches, 6 skipped; device-VM timing/run not run on Windows host).
+  2. `WQ03115-ba9ef968af644bf097c1f3798fdd561f` (`check`, `agy-i-wq03115-20261207`): removed `design-system/source/agentconf` and `design-system/source/previews` from `scripts/comment-ratchet-modules.txt` (`check_comments.py --check` on clean `HEAD` export dropped `'does not exist'` lines 2 -> 0; `disallowed comment` 5,490 unchanged).
+  3. `WQ00230-59fe5ad80d5d4604a8627c58917ee97b` (`IR1`, `agy-i-wq00230-20261207`): `frontend/src/shell/connection.ts`, `connection.test.ts`, `AppShell.tsx` track `/api` fetch + browser `offline` state (`ConnectionStatus` empty when live, `"SongNodes API unreachable"` on 5xx, no `"Live"` pill; 8 Q031 screenshots verified; post-apply 11/11 shell tests, `oxlint` 0 errors).
+  4. `WQ00249-01944eb7b56e4c018739e16b015cafca` (`FP3`, `agy-i-wq00249-20261207`): `frontend/src/features/musicLibrary/data.ts`, `data.test.ts`, `ReviewQueuePage.tsx` share `loadLibrary()` as the single review-count/list source (38 flagged tracks match across Library and `/library/review`; 4 Q031 screenshots verified; post-apply 96/96 musicLibrary tests, `oxlint` 0 errors).
+  5. `WQ00247-6d215424d1ca4346aef4c3ee23cd7ba2` (`FP1`, `agy-i-wq00247-20261207`): `frontend/src/pages/HomePage.tsx`, `HomePage.test.tsx` show `.sn-skel` while loading and `SN.format.count` singular/plural labels (`1 active job`; 3 Q031 screenshots verified; post-apply 5/5 tests, `oxlint` 0 warnings/0 errors).
+  6. `WQ00213-c55026cbd7064a2181df2b36e5363a52` (`GX-B1`, `agy-i-wq00213-20261207`): idempotent `sql/migrations/add_graph_layout_cache.sql` and `.down.sql` + `services/graph-visualization-api/tests/unit/test_graph_layout_migration.py` (`pytest` 3/3 passed; `check_comments.py` 0 violations; live DB apply not run, left to next `start-dev` rebuild).
+  7. `WQ00235-facf467e543e4313a5dfe846759e717f` (`IR6`, `agy-i-wq00235-20261207`): `frontend/src/shell/PageParts.tsx`, `PageParts.test.tsx` omit unknown timestamps or render `stampNotYet` (no verb + en dash; 4 Q031 screenshots verified; post-apply 4/4 tests, `oxlint` 0 warnings/0 errors).
+  8. `WQ00233-fda7cd00f68746499710676eca406e1f` (`IR4`, `agy-i-wq00233-20261207`): `frontend/src/pages/ScraperProgressPage.tsx`, `ScraperProgressPage.test.tsx`, `TargetTracksManager.tsx` render matching Server 5xx `ErrorState` (40x40 `__icon` matching `/graph`, default `"Try again"` `.sn-btn`, collapsed `"Technical details"` disclosure; 4 Q031 screenshots verified; post-apply 19/19 tests, `oxlint` 0 errors).
+  9. `WQ00243-db1d10300c9e48248a12804833dffb80` (`IR14`, `agy-i-wq00243-20261207`): `frontend/src/features/pipeline/usePipelineTelemetry.ts`, `usePipelineTelemetry.test.ts`, `RunsPage.tsx` settle telemetry independently with `Promise.allSettled` and render skeleton/no-count chips while loading (3 Q031 screenshots verified; post-apply 34/34 pipeline tests, `oxlint` 0 errors).
+  10. `WQ00244-76f246006d2e404d838e9a16b2324b14` (`IR15`, `agy-i-wq00244-20261207`): `frontend/src/features/trackDetail/TrackDetailPage.tsx`, `TrackDetailPage.test.tsx` show formatted `src` from `/api/v1/library/search` (no `"library-fixture"`), remove the extra breadcrumb row, and render `Library › <track title>` in `PageHeader` (2 Q031 screenshots verified; post-apply 5/5 tests, `oxlint` 0 errors).
+- Final applied-tree checks: `queue.py validate` (`{"valid": true, "tasks": 3115, "active_claims": 0}`), `queue.py git-check` (`{"safe": true, "branch": "main"}`), `monitor_refresh.py` (exit 0; 213 complete, 2879 open, 0 held claims), `scripts/check_design_system.py --check --strict` (exit 0), `npm run type-check` (exit 0), `npm run test:unit -- --maxWorkers=4` (81/81 files, 743/743 tests passed).
+- Next task: Continue remaining Ready items in `plan/agent-queue/qdb/queue.db` (run `WQ00170` e2e rebuild when ready to test against live containers).
+<!-- SLOT:AGY-BATCH-20261207 END -->

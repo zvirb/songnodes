@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { RefreshCw } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { RefreshCw, Server } from 'lucide-react';
 import { SN } from '../../lib/songnodes';
 import { Button, StatusPill, DataTable, type DataTableColumn } from '../../components/ds';
 import { usePageHeader } from '../../shell/AppShell';
@@ -19,12 +19,95 @@ const STATE_CONFIG: Record<ScrapeRunState, { label: string; raw: string }> = {
   found_nothing: { label: 'Found nothing', raw: 'warn' },
 };
 
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
+
+function renderQueryCell(r: ScrapeRun): React.ReactNode {
+  return (
+    <div className="sn-track-cell">
+      <span className="sn-track-cell__title">
+        <span className="sn-track-cell__name" style={{ fontWeight: 600 }}>
+          {r.query || '–'}
+        </span>
+      </span>
+      <span className="sn-track-cell__meta">
+        <span>Job {r.id.slice(0, 8)}</span>
+      </span>
+    </div>
+  );
+}
+
+function renderSourceCell(r: ScrapeRun): React.ReactNode {
+  const label = r.source === '1001tracklists' ? '1001Tracklists' : r.source === 'mixesdb' ? 'MixesDB' : r.source;
+  return label ? <span>{label}</span> : <span className="sn-none">–</span>;
+}
+
+function renderStatusCell(r: ScrapeRun): React.ReactNode {
+  const cfg = STATE_CONFIG[r.state] ?? { label: r.state, raw: r.state };
+  return <StatusPill raw={cfg.raw} label={cfg.label} />;
+}
+
+function renderTracksCell(r: ScrapeRun): React.ReactNode {
+  return r.tracks !== null ? <span>{SN.format.count(r.tracks)}</span> : <span className="sn-none">–</span>;
+}
+
+function renderTimeCell(r: ScrapeRun): React.ReactNode {
+  return (
+    <time dateTime={r.createdAt} title={SN.format.dateTime(r.createdAt)}>
+      {SN.format.relative(r.createdAt)}
+    </time>
+  );
+}
+
+function renderDurationCell(r: ScrapeRun): React.ReactNode {
+  return r.seconds !== null ? <span>{`${Math.round(r.seconds)} s`}</span> : <span className="sn-none">–</span>;
+}
+
 export const RunsPage: React.FC<RunsPageProps> = () => {
   usePageHeader({ lead: 'Pipeline', title: 'Run history', current: 'pipeline' });
 
-  const { scrapeRuns, isLoading, refresh } = usePipelineTelemetry();
+  const { scrapeRuns, isLoading, isRunsLoading, hasLoadedRuns, runsError, refresh } = usePipelineTelemetry();
   const [filter, setFilter] = useState<string>('all');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [slowLoadReady, setSlowLoadReady] = useState(false);
+
+  const loadingRuns = isRunsLoading ?? isLoading;
+  const hasData = scrapeRuns.length > 0;
+  const runsLoaded = hasData || (hasLoadedRuns ?? (!loadingRuns && !runsError));
+  const showLoadingSkeleton = loadingRuns && !hasData;
+  const showInitialError = !loadingRuns && !hasData && Boolean(runsError);
+
+  useEffect(() => {
+    if (!showLoadingSkeleton) return undefined;
+    const timer = window.setTimeout(() => setSlowLoadReady(true), 1000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlowLoadReady(false);
+    };
+  }, [showLoadingSkeleton]);
+
+  const isSlowLoad = showLoadingSkeleton && slowLoadReady;
+
+  const filterCounts = useMemo(
+    () => ({
+      all: scrapeRuns.length,
+      running: scrapeRuns.filter((r) => r.state === 'running').length,
+      done: scrapeRuns.filter((r) => r.state === 'done').length,
+      found_nothing: scrapeRuns.filter((r) => r.state === 'found_nothing').length,
+      failed: scrapeRuns.filter((r) => r.state === 'failed').length,
+    }),
+    [scrapeRuns],
+  );
+
+  const filterOptions = useMemo(
+    () => [
+      { id: 'all', label: 'All runs', count: filterCounts.all },
+      { id: 'running', label: 'Running', count: filterCounts.running },
+      { id: 'done', label: 'Done', count: filterCounts.done },
+      { id: 'found_nothing', label: 'Found nothing', count: filterCounts.found_nothing },
+      { id: 'failed', label: 'Failed', count: filterCounts.failed },
+    ],
+    [filterCounts],
+  );
 
   const filteredRuns = useMemo(() => {
     if (filter === 'all') return scrapeRuns;
@@ -42,57 +125,39 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
         id: 'query',
         header: 'Target / Query',
         fixed: true,
-        cell: (r) => (
-          <div className="sn-track-cell">
-            <span className="sn-track-cell__title">
-              <span className="sn-track-cell__name" style={{ fontWeight: 600 }}>
-                {r.query || '–'}
-              </span>
-            </span>
-            <span className="sn-track-cell__meta">
-              <span>Job {r.id.slice(0, 8)}</span>
-            </span>
-          </div>
-        ),
+        cell: renderQueryCell,
         sortValue: (r) => r.query,
       },
       {
         id: 'source',
         header: 'Source',
-        cell: (r) => <span>{r.source === '1001tracklists' ? '1001Tracklists' : r.source === 'mixesdb' ? 'MixesDB' : r.source || '–'}</span>,
+        cell: renderSourceCell,
         sortValue: (r) => r.source,
       },
       {
         id: 'state',
         header: 'Status',
-        cell: (r) => {
-          const cfg = STATE_CONFIG[r.state] ?? { label: r.state, raw: r.state };
-          return <StatusPill raw={cfg.raw} label={cfg.label} />;
-        },
+        cell: renderStatusCell,
         sortValue: (r) => r.state,
       },
       {
         id: 'tracks',
         header: 'Tracks yield',
         numeric: true,
-        cell: (r) => <span>{r.tracks !== null ? SN.format.count(r.tracks) : '–'}</span>,
+        cell: renderTracksCell,
         sortValue: (r) => r.tracks ?? -1,
       },
       {
         id: 'time',
         header: 'Created',
-        cell: (r) => (
-          <time dateTime={r.createdAt} title={SN.format.dateTime(r.createdAt)}>
-            {SN.format.relative(r.createdAt)}
-          </time>
-        ),
+        cell: renderTimeCell,
         sortValue: (r) => new Date(r.createdAt).getTime(),
       },
       {
         id: 'duration',
         header: 'Duration',
         numeric: true,
-        cell: (r) => <span>{r.seconds !== null ? `${Math.round(r.seconds)} s` : '–'}</span>,
+        cell: renderDurationCell,
         sortValue: (r) => r.seconds ?? -1,
       },
       {
@@ -128,29 +193,32 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
             kind="quiet"
             size="sm"
             onClick={() => { void refresh(); }}
-            disabled={isLoading}
+            disabled={loadingRuns}
           >
-            <RefreshCw size={14} className={isLoading ? 'sn-spinner' : ''} />
+            <RefreshCw size={14} className={loadingRuns ? 'sn-spinner' : ''} aria-hidden="true" />
             <span>Refresh</span>
           </Button>
         }
       />
 
       <div style={{ display: 'flex', gap: 'var(--space-2)', margin: 'var(--space-4) 0', flexWrap: 'wrap' }}>
-        {[
-          { id: 'all', label: `All runs (${scrapeRuns.length})` },
-          { id: 'running', label: `Running (${scrapeRuns.filter((r) => r.state === 'running').length})` },
-          { id: 'done', label: `Done (${scrapeRuns.filter((r) => r.state === 'done').length})` },
-          { id: 'found_nothing', label: `Found nothing (${scrapeRuns.filter((r) => r.state === 'found_nothing').length})` },
-          { id: 'failed', label: `Failed (${scrapeRuns.filter((r) => r.state === 'failed').length})` },
-        ].map((c) => (
+        {filterOptions.map((c) => (
           <button
             key={c.id}
             type="button"
-            className={`sn-chip${filter === c.id ? ' sn-chip--active' : ''}`}
+            className="sn-chip sn-filter-chip"
+            aria-pressed={filter === c.id}
+            data-empty={runsLoaded && c.count === 0 ? '' : undefined}
             onClick={() => setFilter(c.id)}
           >
-            {c.label}
+            <span>{c.label}</span>
+            {runsLoaded ? (
+              <span className="sn-filter-chip__count">
+                <span className="sn-sr">, </span>
+                {SN.format.count(c.count)}
+                <span className="sn-sr"> {c.count === 1 ? 'run' : 'runs'}</span>
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -175,20 +243,111 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
         </div>
       )}
 
-      <DataTable<ScrapeRun>
-        rows={filteredRuns}
-        columns={columns}
-        rowId={(r) => r.id}
-        caption="Pipeline and scrape run history"
-        state={isLoading && scrapeRuns.length === 0 ? 'loading' : filteredRuns.length === 0 ? 'empty' : 'data'}
-        emptyMessage={{
-          title: 'No runs recorded',
-          body: filter === 'all'
-            ? 'No scrape or pipeline runs have run yet.'
-            : `No runs matching status filter "${filter}".`,
-        }}
-        onRowOpen={(r) => setSelectedJobId(selectedJobId === r.id ? null : r.id)}
-      />
+      {showLoadingSkeleton ? (
+        <div className="sn-loading-state" aria-busy="true" data-slow={isSlowLoad ? '' : undefined}>
+          <div className="sn-data-table sn-data-table--stack">
+            <div className="sn-data-table__bar">
+              <span className="sn-data-table__count" aria-live="polite">
+                <span
+                  className="sn-skel"
+                  aria-hidden="true"
+                  style={{ ['--w' as string]: '5.5rem', ['--h' as string]: '0.9em' }}
+                />
+                <span className="sn-sr">Loading run history…</span>
+              </span>
+            </div>
+            <div className="sn-tablebox sn-data-table__box" style={{ maxHeight: '480px' }}>
+              <table className="sn-table" aria-busy="true">
+                <caption>Pipeline and scrape run history</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Target / Query</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="num">Tracks yield</th>
+                    <th scope="col">Created</th>
+                    <th scope="col" className="num">Duration</th>
+                    <th scope="col">Stages</th>
+                  </tr>
+                </thead>
+                <tbody className="sn-skeleton" aria-busy="true">
+                  {SKELETON_ROWS.map((rowIdx) => (
+                    <tr key={rowIdx} className="sn-skeleton__row sn-data-table__skel" aria-hidden="true">
+                      <td className="sn-data-table__track">
+                        <span className="sn-skeleton__lines">
+                          <span className="sn-skel sn-skeleton__bar" data-w="3" />
+                          <span className="sn-skel sn-skeleton__bar" data-w="1" />
+                        </span>
+                      </td>
+                      <td>
+                        <span className="sn-skel sn-skeleton__bar" data-w="2" />
+                      </td>
+                      <td>
+                        <span className="sn-skel sn-skeleton__bar" data-w="1" />
+                      </td>
+                      <td className="num">
+                        <span className="sn-skel sn-skeleton__bar" data-w="1" data-end="" />
+                      </td>
+                      <td>
+                        <span className="sn-skel sn-skeleton__bar" data-w="2" />
+                      </td>
+                      <td className="num">
+                        <span className="sn-skel sn-skeleton__bar" data-w="1" data-end="" />
+                      </td>
+                      <td>
+                        <span className="sn-skel sn-skeleton__bar" data-w="2" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p className="sn-loading-state__msg" role="status">
+            Loading run history…
+          </p>
+        </div>
+      ) : showInitialError ? (
+        <section className="sn-error-state" data-status="bad" role="alert" aria-labelledby="runs-error-title">
+          <div className="sn-error-state__icon" aria-hidden="true">
+            <Server size={20} strokeWidth={2} />
+          </div>
+          <h2 className="sn-error-state__title" id="runs-error-title">
+            Run history couldn’t be loaded
+          </h2>
+          <div className="sn-error-state__text">
+            {runsError || 'The pipeline service did not answer.'}
+          </div>
+          <p className="sn-error-state__retry">
+            Try again in a moment.
+          </p>
+          <div className="sn-error-state__actions">
+            <button type="button" className="sn-btn" onClick={() => { void refresh(); }}>
+              Try again
+            </button>
+          </div>
+        </section>
+      ) : (
+        <DataTable<ScrapeRun>
+          rows={filteredRuns}
+          columns={columns}
+          rowId={(r) => r.id}
+          caption="Pipeline and scrape run history"
+          state={filteredRuns.length === 0 ? 'empty' : 'data'}
+          emptyMessage={{
+            title: 'No runs recorded',
+            body: filter === 'all'
+              ? 'No scrape or pipeline runs have run yet.'
+              : `No runs matching status filter "${filter}".`,
+            action: filter !== 'all' ? (
+              <button type="button" className="sn-btn sn-btn--sm" onClick={() => setFilter('all')}>
+                Clear filter
+              </button>
+            ) : undefined,
+          }}
+          onRowOpen={(r) => setSelectedJobId(selectedJobId === r.id ? null : r.id)}
+        />
+      )}
     </main>
   );
 };

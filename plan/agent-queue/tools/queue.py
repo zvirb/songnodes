@@ -122,6 +122,22 @@ class Queue:
         self.qdb = self.home / 'qdb'
         self._auth = None
         self._generation = None  # See ADR-074: optimistic generation guard refuses save if another writer moved queue.db
+        self._resolved_cache = {}
+        for item in (
+            self.config.get('read_only', [])
+            + self.config.get('forbidden', [])
+            + self.config.get('writable', [])
+            + [p for items in self.config.get('role_writable', {}).values() for p in items]
+        ):
+            self._resolve_path(item)
+
+    def _resolve_path(self, rel):
+        """Resolve a project-relative path once per Queue instance."""
+        cached = self._resolved_cache.get(rel)
+        if cached is None:
+            cached = (self.root / rel).resolve()
+            self._resolved_cache[rel] = cached
+        return cached
 
     def qdb_config(self):
         try:
@@ -292,7 +308,7 @@ class Queue:
         # See ADR-074: strip active leases so Git transports definitions and terminal outcomes only
         catalog = copy.deepcopy(state)
         catalog['claims'] = []
-        catalog['events'] = [e for e in catalog['events'] if e['outcome'] in {'added', 'completed', 'retired', 'split', 'owner-map-corrected'}]
+        catalog['events'] = [e for e in catalog['events'] if e['outcome'] in {'added', 'completed', 'retired', 'split', 'owner-map-corrected', 'retired-resources-released'}]
         for task in catalog['tasks']:
             if task['state'] not in {'Done', 'Retired', 'Split'}:
                 task['state'] = 'Ready'
@@ -541,15 +557,15 @@ class Queue:
         kind, separator, value = value.partition(':')
         if not separator or kind not in {'file', 'folder'}:
             raise ValueError('Use file:path, folder:path, or a special resource')
-        path = (self.root / value).resolve()
+        path = self._resolve_path(value)
         if not path.is_relative_to(self.root):
             raise ValueError('Path escapes project')
         for item in self.config['read_only'] + self.config['forbidden']:
-            boundary = (self.root / item).resolve()
+            boundary = self._resolve_path(item)
             if path.is_relative_to(boundary) or (kind == 'folder' and boundary.is_relative_to(path)):
                 raise ValueError(f'Protected boundary: {item}')
         scoped = [item for items in self.config.get('role_writable', {}).values() for item in items]
-        if not any(path.is_relative_to((self.root / item).resolve()) for item in self.config['writable'] + scoped):
+        if not any(path.is_relative_to(self._resolve_path(item)) for item in self.config['writable'] + scoped):
             raise ValueError('Path is outside writable boundaries')
         return kind + ':' + path.relative_to(self.root).as_posix()
 
@@ -557,8 +573,8 @@ class Queue:
         # See ADR-074: enforce Q028 role_writable path ownership restrictions
         if not resource.startswith(('file:', 'folder:')):
             return None
-        path = (self.root / resource.partition(':')[2]).resolve()
-        roles = {role for role, items in self.config.get('role_writable', {}).items() for item in items if path.is_relative_to((self.root / item).resolve())}
+        path = self._resolve_path(resource.partition(':')[2])
+        roles = {role for role, items in self.config.get('role_writable', {}).items() for item in items if path.is_relative_to(self._resolve_path(item))}
         return roles or None
 
     def check_role_scope(self, task):
@@ -580,7 +596,7 @@ class Queue:
             return False
         lk, lp = left.split(':', 1)
         rk, rp = right.split(':', 1)
-        a, b = (self.root / lp).resolve(), (self.root / rp).resolve()
+        a, b = self._resolve_path(lp), self._resolve_path(rp)
         return a == b or (lk == 'folder' and b.is_relative_to(a)) or (rk == 'folder' and a.is_relative_to(b))
 
     def event(self, state, agent, tasks, outcome, note, resources=(), evidence=None):
@@ -588,7 +604,7 @@ class Queue:
                                     tasks=tasks, resources=list(resources), outcome=outcome,
                                     changed=note, verification=evidence, rollback=None, remaining=note))
 
-    def add(self, state, records):
+    def add(self, state, records, agent='planner'):
         added = []
         origins = {t['origin']: t['id'] for t in state['tasks']}
         for record in records:
@@ -609,7 +625,7 @@ class Queue:
             state['tasks'].append(task)
             origins[task['origin']] = task['id']
             added.append(task['id'])
-        self.event(state, 'planner', added, 'added', 'Imported task records')
+        self.event(state, agent, added, 'added', 'Imported task records')
         return added
 
     def owner(self, state, token, agent):
@@ -827,7 +843,7 @@ class Queue:
         if not record.get('passed'):
             raise ValueError('Precheck failed; fix the proposal and rerun precheck. Failing proposals are never staged')
 
-    def transition(self, state, ids, target, note, children=()):
+    def transition(self, state, ids, target, note, children=(), agent='planner'):
         if target not in {'Ready', 'Waiting', 'Retired', 'Split'} or not note:
             raise ValueError('Supported planner state and exact reason required')
         for ident in ids:
@@ -847,10 +863,26 @@ class Queue:
             if target == 'Retired':
                 if any(not c.get('released') and any(self.conflict(a, b) for a in task['resources'] for b in c['resources']) for c in state['claims']):
                     raise ValueError('BUSY: cannot retire a resource held by another task')
-                state.setdefault('retired_resources', []).extend(task['resources'])
-        self.event(state, 'planner', ids, target.lower(), note)
+                # Rule Q040: a path an open task still owns is not locked by retiring a duplicate
+                open_resources = [r for t in state['tasks'] if t['id'] != ident and t['state'] in {'Ready', 'Waiting', 'In progress'} for r in t['resources']]
+                state.setdefault('retired_resources', []).extend(r for r in task['resources'] if not any(self.conflict(r, o) for o in open_resources))
+        self.event(state, agent, ids, target.lower(), note)
 
-    def amend(self, state, ids, note, dependencies=None, criteria=None, description=None, priority=None, resources=None, role=None, set_criteria=None):
+    def release_retired(self, state, agent, resources, note):
+        """Lift retired-resource locks (Rule Q040) on paths that an open task owns, by name and with a reason."""
+        if not note or not resources:
+            raise ValueError('Resources and exact reason required')
+        targets = self.resolve(resources)
+        current = state.get('retired_resources', [])
+        owned = [r for t in state['tasks'] if t['state'] in {'Ready', 'Waiting', 'In progress'} for r in t['resources']]
+        released = [r for r in current if any(self.conflict(r, t) for t in targets) and any(self.conflict(r, o) for o in owned)]
+        if not released:
+            raise ValueError('No retired resource matches a named path that an open task owns')
+        state['retired_resources'] = [r for r in current if r not in released]
+        self.event(state, agent, [], 'retired-resources-released', note, released)
+        return released
+
+    def amend(self, state, ids, note, dependencies=None, criteria=None, description=None, priority=None, resources=None, role=None, set_criteria=None, agent='planner'):
         if not note:
             raise ValueError('Exact reason required')
         known = {t['id']: t for t in state['tasks']}
@@ -900,7 +932,7 @@ class Queue:
             self.check_role_scope(task)
             task['notes'].append(f"Amended: {note} ({'; '.join(changes)})")
             task['updated'] = now()
-        self.event(state, 'planner', ids, 'amended', note)
+        self.event(state, agent, ids, 'amended', note)
 
     def audit(self, state):
         open_states = {'Ready', 'Waiting', 'In progress'}
@@ -1096,9 +1128,9 @@ class Queue:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--queue', default=str(HERE))
-    parser.add_argument('command', choices=['init', 'status', 'resolve', 'add', 'claim', 'heartbeat', 'held', 'release', 'break-stale', 'precheck', 'stage', 'validate', 'repair', 'verify', 'apply', 'recover-apply', 'rollback', 'transition', 'amend', 'defer', 'git-check', 'qdb-import', 'complete', 'audit', 'export', 'rule'])
+    parser.add_argument('command', choices=['init', 'status', 'resolve', 'add', 'claim', 'heartbeat', 'held', 'release', 'break-stale', 'precheck', 'stage', 'validate', 'repair', 'verify', 'apply', 'recover-apply', 'rollback', 'transition', 'amend', 'defer', 'git-check', 'qdb-import', 'complete', 'audit', 'export', 'rule', 'release-retired'])
     parser.add_argument('items', nargs='*')
-    parser.add_argument('--agent', default='operator')
+    parser.add_argument('--agent', default=None)
     parser.add_argument('--role', default='frontend')
     parser.add_argument('--claim')
     parser.add_argument('--tasks', nargs='+')
@@ -1124,6 +1156,11 @@ def main():
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--status')
     args = parser.parse_args()
+    if args.agent is None:
+        if args.command in {'add', 'amend', 'transition', 'release-retired'}:
+            print(f'--agent RUN is required for {args.command} (WQ03113): name the run that makes this change', file=sys.stderr)
+            return 1
+        args.agent = 'operator'
     queue = Queue(args.queue)
     if args.command == 'verify':
         result = queue.verify(args.claim, args.agent, args.proposal)
@@ -1157,7 +1194,7 @@ def main():
         elif args.command == 'git-check':
             result = queue.git_check()
         elif args.command == 'add':
-            result = queue.add(state, json.loads(Path(args.items[0]).read_text(encoding='utf8')))
+            result = queue.add(state, json.loads(Path(args.items[0]).read_text(encoding='utf8')), args.agent)
         elif args.command == 'claim':
             result = queue.claim(state, args.agent, args.tasks, args.role)
         elif args.command == 'heartbeat':
@@ -1177,9 +1214,11 @@ def main():
         elif args.command == 'rollback':
             result = queue.rollback(state, args.claim, args.agent, args.proposal)
         elif args.command == 'transition':
-            queue.transition(state, args.tasks, args.state, args.note, args.children)
+            queue.transition(state, args.tasks, args.state, args.note, args.children, args.agent)
         elif args.command == 'amend':
-            queue.amend(state, args.tasks, args.note, args.dependencies, args.criteria, args.description, args.priority, args.resources, args.set_role, args.set_criteria)
+            queue.amend(state, args.tasks, args.note, args.dependencies, args.criteria, args.description, args.priority, args.resources, args.set_role, args.set_criteria, args.agent)
+        elif args.command == 'release-retired':
+            result = queue.release_retired(state, args.agent, args.resources or args.items, args.note)
         elif args.command == 'complete':
             queue.complete_tooling(state, args.tasks, args.agent, args.note)
         elif args.command == 'rule' and args.check:
@@ -1194,7 +1233,7 @@ def main():
             owner = next(t for t in state['tasks'] if t['id'] == args.batch)
             if owner['type'] != 'verification' or owner['state'] in {'Done', 'Retired', 'Split'}:
                 raise ValueError('A pending verification task must own the batch')
-            queue.transition(state, args.tasks, 'Waiting', args.note)
+            queue.transition(state, args.tasks, 'Waiting', args.note, (), args.agent)
             state.setdefault('batches', []).append(dict(id=uuid.uuid4().hex, owner=args.batch, tasks=args.tasks, state='Pending', reason=args.note))
         elif args.command == 'break-stale':
             for claim in state['claims']:

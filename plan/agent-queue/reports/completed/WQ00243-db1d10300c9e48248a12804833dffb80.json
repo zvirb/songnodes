@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.tsx",
+      "proposed": "9798cff4fd1adcb6d7b9adb32090f65943a0d416f856c2da6865c4f056bf36e9",
+      "baseline": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628"
+    },
+    {
+      "path": "frontend/src/features/pipeline/usePipelineTelemetry.test.ts",
+      "proposed": "eda6553fa3c7de3de286158ef5d348dc29a46dc169865bee7434305eacd9599c",
+      "baseline": "3c357f0b7e470a00a48784e989b6cda2218775dab5ba5dca343bbcb536aa9cef"
+    },
+    {
+      "path": "frontend/src/features/pipeline/usePipelineTelemetry.ts",
+      "proposed": "e3f872230c4c87cf2cf20db1d85b9bde52f7a0d4ff2f97c0af02d0f7204c3e8e",
+      "baseline": "aa7276eac4351f0d424119a54f9141164f19c7dc8fc1164665bede69202cea8a"
+    }
+  ],
+  "review": "Done WQ00243: Run history renders loading skeletons with no 0 counts and decouples scrape runs from slow outbox status. Nothing for Markus. Criteria: (1) FBK-003, DATA-165, and DataTable rules checked by inspection plus check_design_system.py --strict pass; (2) loading state omits chip counts and renders sn-skel count and 6 skeleton rows, verified in RunsPage.tsx and runs-loading-1440.png; (3) Promise.all replaced by Promise.allSettled in usePipelineTelemetry.ts so scrapeRuns publish independently of /outbox/status, verified by unit tests and builder fixture render (live stack check not run in review); (4) usePipelineTelemetry.test.ts extended with 4 tests; (5) Q031 shots inspected at plan/agent-queue/reports/agy-b-wq00243-20261207/shots/runs-loading-1440.png, runs-390.png, and runs-1440.png with zero overflow, plus independent verify pass for design-system check and tsc.",
+  "reviewer": "agy-i-wq00243-20261207",
+  "verification": {
+    "proposal": "c2e3a65a86dc415092df788272cf150b",
+    "agent": "agy-i-wq00243-20261207",
+    "claim": "1204a0b8452545088e168b055db7cd5c",
+    "tested": "2026-12-07T09:55:30.625665+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\d3e2a61e34",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.tsx",
+        "proposed": "9798cff4fd1adcb6d7b9adb32090f65943a0d416f856c2da6865c4f056bf36e9",
+        "baseline": "4d2f235ced0ef2f72eeb2c9c06b2b2b7f388887164d215f8160ddba50e7fc628"
+      },
+      {
+        "path": "frontend/src/features/pipeline/usePipelineTelemetry.test.ts",
+        "proposed": "eda6553fa3c7de3de286158ef5d348dc29a46dc169865bee7434305eacd9599c",
+        "baseline": "3c357f0b7e470a00a48784e989b6cda2218775dab5ba5dca343bbcb536aa9cef"
+      },
+      {
+        "path": "frontend/src/features/pipeline/usePipelineTelemetry.ts",
+        "proposed": "e3f872230c4c87cf2cf20db1d85b9bde52f7a0d4ff2f97c0af02d0f7204c3e8e",
+        "baseline": "aa7276eac4351f0d424119a54f9141164f19c7dc8fc1164665bede69202cea8a"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T09:55:50.685692+00:00",
+  "deployed": false
+}
