@@ -8,7 +8,7 @@ allure-python-commons==2.16.2
 annotated-types==0.8.0
 anyio==4.16.0
 attrs==26.1.0
-Authlib==1.9.10
+Authlib==1.9.11
 Automat==25.4.16
 backoff==2.2.1
 bandit==1.9.4
@@ -22,8 +22,8 @@ click==8.5.1
 colorama==0.4.6
 ConfigArgParse==1.10.2
 constantly==23.10.4
-coverage==7.17.5
-cryptography==50.0.2
+coverage==7.18.0
+cryptography==51.0.1
 cssselect==1.6.0
 curlify==3.0.0
 deprecation==2.1.0
@@ -31,7 +31,7 @@ docker==7.2.0
 dparse==0.6.4
 execnet==2.1.2
 factory-boy==3.3.3
-Faker==40.63.0
+Faker==40.69.0
 flake8==7.5.0
 Flask==3.1.3
 Flask-BasicAuth==0.2.0
@@ -47,10 +47,10 @@ h11==0.16.0
 httpcore==1.0.9
 httpx==0.29.0
 hyperlink==21.0.0
-hypothesis==6.170.23
+hypothesis==6.170.28
 hypothesis-graphql==0.13.7
 hypothesis-jsonschema==0.23.2
-idna==3.20
+idna==3.21
 incremental==24.11.0
 iniconfig==2.3.1
 isort==9.0.2
@@ -63,15 +63,15 @@ joblib==1.6.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 junit-xml==1.9
-locust==2.47.0
-lxml==6.2.0
+locust==2.48.0
+lxml==6.2.1
 Mako==1.4.3
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 marshmallow==4.4.0
 mccabe==0.7.0
 mdurl==0.1.2
-mirakuru==3.1.0
+mirakuru==4.0.0
 msgpack==1.2.4
 multidict==7.2.1
 mypy==2.4.1
@@ -82,7 +82,7 @@ parsel==1.12.1
 pathspec==1.1.1
 pbr==7.1.3
 platformdirs==4.14.9
-playwright==1.65.2
+playwright==1.65.3
 pluggy==1.7.0
 port-for==1.1.1
 prometheus-client==0.26.0
@@ -100,7 +100,7 @@ pydantic_core==2.50.5
 PyDispatcher==2.0.7
 pyflakes==4.1.0
 Pygments==2.21.0
-pyOpenSSL==26.4.0
+pyOpenSSL==26.5.1
 pyrate-limiter==4.6.0
 pytest==9.2.0
 pytest-asyncio==1.5.0
@@ -110,7 +110,7 @@ pytest-html==4.2.0
 pytest-json-report==1.5.0
 pytest-metadata==3.1.1
 pytest-mock==3.17.0
-pytest-postgresql==10.0.0
+pytest-postgresql==11.0.0
 pytest-redis==5.0.1
 pytest-subtests==0.15.0
 pytest-xdist==3.8.0
@@ -120,7 +120,7 @@ pyzmq==27.3.0
 queuelib==1.10.0
 redis==8.2.0
 referencing==0.37.0
-regex==2026.11.25
+regex==2026.12.2
 requests==2.34.2
 requests-file==3.0.1
 responses==0.26.3
@@ -129,7 +129,7 @@ roundrobin==0.1.0
 rpds-py==2026.9.1
 ruamel.yaml==0.19.1
 ruamel.yaml.clib==0.2.15
-schemathesis==4.34.4
+schemathesis==4.35.0
 Scrapy==2.20.0
 service-identity==26.1.0
 setuptools==84.2.1
@@ -138,7 +138,7 @@ six==1.17.0
 smmap==5.0.3
 sniffio==1.3.1
 sortedcontainers==2.4.0
-SQLAlchemy==2.1.9
+SQLAlchemy==2.1.10
 starlette==1.10.0
 starlette-testclient==0.4.1
 stevedore==5.10.0
