@@ -5,7 +5,7 @@ pytest-xdist==3.8.0
 pytest-cov==7.1.0
 httpx==0.29.0
 asyncpg==0.32.0
-faker==40.63.0
+faker==40.69.0
 prometheus-client==0.26.0
 redis==8.2.0
 aio-pika==10.2.3
