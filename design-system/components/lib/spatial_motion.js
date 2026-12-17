@@ -1,9 +1,3 @@
-/* Origin-traceable motion for a desktop music library.
-   Side sheets, dialogs and detail views expand and collapse from the control that opened them.
-   Popovers and menus take their transform-origin from that anchor.
-   Scroll memory covers Back, Forward and each tab. Reduced motion keeps a short opacity fade
-   and still restores scroll, locks the page and returns focus.
-   Graph canvas motion is not handled here. */
 (function () {
   'use strict';
   var SN = window.SongNodes = window.SongNodes || {};
@@ -47,7 +41,7 @@
     catch (e) { return {}; }
   }
   function write(key, value) {
-    try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage may be blocked */ }
+    try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
   function histKey() {
     var s = history.state;
@@ -63,7 +57,7 @@
     var anim = layer.animate(frames, { duration: dur, easing: EASE, fill: 'both' });
     var done = anim.finished ? anim.finished.catch(function () {}) : Promise.resolve();
     return done.then(function () {
-      try { anim.cancel(); } catch (e) { /* already finished */ }
+      try { anim.cancel(); } catch (e) {}
       layer.style.opacity = '';
       layer.style.transform = '';
     });
@@ -167,7 +161,7 @@
 
   var scroll = {
     install: function () {
-      try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* older host */ }
+      try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
       if (scroll._on) return;
       scroll._on = true;
       window.addEventListener('scroll', scroll.note, { passive: true });

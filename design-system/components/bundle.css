@@ -3600,8 +3600,8 @@ a.sn-btn[aria-disabled="true"] { pointer-events: none; }
    the input itself loses the field's border, ground and padding. FileDrop stays the drop zone for imports. ---------- */
 .sn-field input[type="file"], input[type="file"].sn-input { width: 100%; min-height: var(--control-md); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg-2); font: var(--fw-body-s) var(--fs-body-s)/var(--lh-body-s) var(--font-body); }
 .sn-field input[type="file"]::file-selector-button { min-height: var(--control-md); margin: 0 var(--space-3) 0 0; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); font: var(--fw-body-strong) var(--fs-body-strong)/var(--lh-body-strong) var(--font-body); cursor: pointer; }
-.sn-field input[type="file"]::file-selector-button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-2); }
-@media (hover: hover) { .sn-field input[type="file"]::file-selector-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--surface-2); } }
+.sn-field input[type="file"]:not(:disabled):not([aria-disabled="true"])::file-selector-button:active { background: var(--surface-2); }
+@media (hover: hover) { .sn-field input[type="file"]:not(:disabled):not([aria-disabled="true"])::file-selector-button:hover { background: var(--surface-2); } }
 .sn-field input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sn-field input[type="file"]:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 

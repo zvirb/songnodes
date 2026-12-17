@@ -130,14 +130,55 @@ def disabled_scope(sel):
     return ':disabled' in stripped or '[aria-disabled' in stripped
 
 
+def strip_guards(sel):
+    return sel.replace(':not(:disabled)', '').replace(':not([aria-disabled="true"])', '')
+
+
 def guard(sel):
+    """Keep disabled controls out of hover. A :not() after a pseudo-element is invalid CSS."""
     if ':hover' not in sel or disabled_scope(sel):
         return sel
+    bare = strip_guards(sel)
+    cut = bare.find('::')
+    if cut != -1 and cut < bare.find(':hover'):
+        return bare[:cut] + ':not(:disabled):not([aria-disabled="true"])' + bare[cut:]
     if ':not(:disabled)' not in sel:
         sel = sel.replace(':hover', ':hover:not(:disabled)')
     if ':not([aria-disabled="true"])' not in sel:
         sel = sel.replace(':hover:not(:disabled)', ':hover:not(:disabled):not([aria-disabled="true"])')
     return sel
+
+
+def move_nots_before_pseudo(part):
+    """Lightning CSS allows only :hover and :active after a pseudo-element."""
+    cut = part.find('::')
+    if cut == -1 or (':not(:disabled)' not in part[cut:] and ':not([aria-disabled="true"])' not in part[cut:]):
+        return part
+    bare = strip_guards(part)
+    cut = bare.find('::')
+    if disabled_scope(part):
+        return bare
+    return bare[:cut] + ':not(:disabled):not([aria-disabled="true"])' + bare[cut:]
+
+
+def relocate_nots(text):
+    masked = mask(text)
+    edits = []
+    for rule in scan(masked):
+        if rule.get('kind') != 'style' or 'body_e' not in rule:
+            continue
+        raw = text[rule['pre_s']:rule['pre_e']]
+        prefix, sel = leading_split(raw)
+        parts = split_sel(sel)
+        moved = [move_nots_before_pseudo(p) for p in parts]
+        if moved == parts:
+            continue
+        new_sel = (',\n' if '\n' in sel else ', ').join(moved)
+        edits.append((rule['pre_s'] + len(prefix), rule['pre_e'], new_sel))
+    out = text
+    for start, end, repl in sorted(edits, reverse=True):
+        out = out[:start] + repl + out[end:]
+    return out
 
 
 def base(sel):
@@ -242,6 +283,10 @@ def problems(text, path, active_all):
         if rule['kind'] != 'style' or 'body_e' not in rule:
             continue
         sel = leading_split(text[rule['pre_s']:rule['pre_e']])[1]
+        for part in split_sel(sel):
+            cut = part.find('::')
+            if cut != -1 and ':not(' in part[cut:]:
+                bad.append(f'{path}: :not() after a pseudo-element: {part[:120]}')
         if ':hover' not in sel:
             continue
         if 'hover' not in rule['parent']:
@@ -276,15 +321,16 @@ def main():
         active |= collect_active(text)
     changed = 0
     if write:
-        # Twins added while writing must be visible to later files and to the check.
         active = set()
         for _, text, _nl in files:
             active |= collect_active(text)
         new_files = []
         for name, text, nl in files:
+            original = text
+            text = relocate_nots(text)
             updated, active = transform(text, active)
             new_files.append((name, updated, nl))
-            if updated != text:
+            if updated != original:
                 changed += 1
                 data = updated.replace('\n', nl) if nl != '\n' else updated
                 open(os.path.join(CSS, name), 'wb').write(data.encode('utf-8'))
