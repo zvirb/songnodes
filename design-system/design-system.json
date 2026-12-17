@@ -1,5 +1,6 @@
 {
   "v": 3,
+  "version": "2.1.0",
   "assetGroups": {
     "Icons": {
       "files": {
@@ -850,9 +851,9 @@
   ],
   "lastChange": {
     "by": "Markus",
-    "at": "2026-12-06T19:21:00Z",
-    "via": "Claude",
-    "note": "2.0.0: rules live once in rules/rules.yaml (3,333 rules, 436 merged ids kept as aliases, no conflicting rules); guideline pages and component cards are generated from it and rules/pages.yaml by source/build_docs.py; history, rule sheets, sources, traceability and generated copies removed; prose comments removed from code."
+    "at": "2026-12-17T07:30:00Z",
+    "via": "Cursor",
+    "note": "2.1.0: touch-safe hover, manifest paths reconciled, origin-traceable motion for side sheets, dialogs and detail, library patterns for save truth, the selection bar, one header pill, floating layers, skeletons, review, one view switch, row flags, long-word wrap, figures and empty states, a choosing-components guide, and a control-border contrast check."
   },
   "layout": "files",
   "libraries": [],

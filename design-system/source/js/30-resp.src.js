@@ -227,6 +227,7 @@
   function flush() { clearTimeout(timer); rows.filter(function (r) { return r.state === 'waiting'; }).sort(function (a, b) { return a.at - b.at; }).forEach(function (r) { send(r); }); }
   function edit(o) {
     if (o.from === o.to) return null;
+    if (S.live && S.live.noteOwn) S.live.noteOwn(o.key);
     var r = { id: Date.now().toString(36) + '-' + (++seq), kind: o.kind, key: String(o.key), what: o.what || 'The change', from: o.from, to: o.to, fromText: o.fromText, toText: o.toText, at: Date.now(), payload: o.payload, job: null, keep: !!o.keep, quiet: !!o.quiet, state: 'sending', tries: 0, why: '' };
     rows.filter(function (x) { return x.kind === r.kind && x.key === r.key && x.state === 'waiting'; }).forEach(function (x) {
       r.from = x.from; r.fromText = x.fromText; clearTimeout(x._t); rows = rows.filter(function (y) { return y !== x; }); });

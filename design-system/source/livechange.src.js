@@ -167,11 +167,15 @@ window.SN_LIVE = (function () {
     return order.map(function (k) { var p = k.split('\u0000'), n = by[k]; return p[1].charAt(0).toUpperCase() + p[1].slice(1) + ' ' + n + ' ' + (n === 1 ? 'item' : 'items') + ' (' + p[0] + ')'; }).join('. ');
   }
 
+  var ownUntil = {};
+  function noteOwn(key) { if (key == null || key === '') return; ownUntil[String(key)] = Date.now() + 60000; }
+  function isOwn(key) { var t = ownUntil[String(key)]; return t != null && Date.now() < t; }
   function remote(root, mutate, changes, opts) {
     opts = opts || {}; changes = changes || [];
+    var heard = changes.filter(function (c) { return !isOwn(c.key); });
     var res = flip(root, mutate, opts);
-    changes.forEach(function (c) { mark(byKey(root, c.key), 'remote', who(c.verb || 'Moved', c.by, c.at, c.on), MARK_MS, true); });
-    if (opts.say !== false && changes.length) say(opts.say || summary(changes));
+    heard.forEach(function (c) { mark(byKey(root, c.key), 'remote', who(c.verb || 'Moved', c.by, c.at, c.on), MARK_MS, true); });
+    if (opts.say !== false && heard.length) say(opts.say || summary(heard));
     return res;
   }
 
@@ -312,7 +316,7 @@ window.SN_LIVE = (function () {
 
   function insert(root, mutate, opts) { return flip(root, mutate, opts); }
 
-  return { version: '1.1.0', source: 'LedgerSchedule LS_LIVE', setToast: function (f) { DEF_TOAST = f; }, setIcon: function (f) { ICON = f; }, flip: flip, remote: remote, send: send, cancel: cancel, generating: generating, filled: filled, failed: failed,
+  return { version: '1.1.0', source: 'LedgerSchedule LS_LIVE', setToast: function (f) { DEF_TOAST = f; }, setIcon: function (f) { ICON = f; }, flip: flip, remote: remote, noteOwn: noteOwn, isOwn: isOwn, send: send, cancel: cancel, generating: generating, filled: filled, failed: failed,
     remove: remove, restore: restore, insert: insert, motionToggle: motionToggle, mark: mark, clearMark: clearMark, say: say,
     reduced: reduced, limits: { LIMIT: LIMIT, MARK_MS: MARK_MS, FAILED_MS: FAILED_MS, PENDING_AFTER: PENDING_AFTER, DONE_MS: DONE_MS, TRIES: TRIES, TRY_TIMEOUT: TRY_TIMEOUT,
       BACKOFF: BACKOFF, BACKOFF_CAP: BACKOFF_CAP, GONE_HOLD: GONE_HOLD, GONE_MIN: GONE_MIN, STALL_MS: STALL_MS, WAVE_PERIOD: WAVE_PERIOD } };

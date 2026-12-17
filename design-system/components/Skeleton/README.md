@@ -42,6 +42,7 @@ Skeleton holds the exact shape of a known-layout slot while its data loads.
 - **SKL-010** A chart skeleton shall be one `.sn-skeleton__chart` at `skeleton-chart-h` or the chart's remembered height, with the horizontal grid and the zero line and no bars, lines or points.
 - **SKL-014** A page shall draw a slot skeleton with `SongNodes.resp.skeleton` and the `sn-skeleton` and `sn-skel` classes of the bundle, with every skeleton block `.sn-skel` so every skeleton on the page looks and pulses alike, and shall not draw a skeleton, shimmer or pulse of its own.
 - **SKL-031** `ui/Skeleton.tsx` shall draw `sn-skel` blocks, and slot-level skeletons in React shall use the same shapes as `SongNodes.resp.skeleton`.
+- **SKL-035** A skeleton shall hold the height of the slot it stands in, including a row of figure tiles, until the content is drawn.
 
 ## States
 

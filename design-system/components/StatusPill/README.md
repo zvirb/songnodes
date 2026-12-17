@@ -5,6 +5,7 @@ StatusPill is the single status vocabulary: seven statuses, each a glyph and wor
 ## When to use
 
 - **DATA-009** StatusPill shall be used for system or job status from a backend enum and not for categories or compatibility. *Review: Pass if StatusPill values come from a backend status enum.*
+- **DATA-428** The page header shall show one StatusPill. Connection and service detail shall sit in that pill’s panel and shall not add a second or third pill.
 
 ## Markup
 
