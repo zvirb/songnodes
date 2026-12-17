@@ -51,6 +51,7 @@ SongNodes.resp.edit({ kind: "energy", key: track.id, what: "Energy for " + track
 - **SVM-014** A newer change to the same item shall not be overwritten by an older change's result or put-back: the newest value the person entered stays, and each change that failed keeps its own Outbox row; a put-back shall not move focus, close a dialog or anything else the person has open, or scroll the page. *Review: Fail change one after making change two: the control shows change two and the outbox lists change one.*
 - **SVM-023** An away result (offline, or the service cannot be reached) shall not be marked or reported as refused or as a failure: the change waits as a Waiting Outbox row, never a not-applied one, and only the server's own refusal is "Not applied". *Review: Reject with `{offline: true}`: no text says "Not applied" and no fail event has `why: refused`.*
 - **SVM-028** A write the page makes on its own (a seed at start-up, a background sync write) shall go through `SongNodes.resp.edit({ quiet: true })`: kept and listed in the Outbox like any change, with no Saving or Saved mark, no live-region line and no saved toast; a quiet write that fails shall be said as any other failed change. *Review: Start a page that seeds a record: no mark, no announcement, no toast; block the write: the Outbox row and the put-back message appear as for a person's change.*
+- **QSV-042** A library edit shall show Waiting on its SaveMark while the write has not landed and Saved once it has, and the pressed control shall take the saved pulse.
 
 ## Content
 

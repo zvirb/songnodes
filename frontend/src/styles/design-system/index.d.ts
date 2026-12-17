@@ -1783,6 +1783,8 @@ export interface SongNodesLive {
   queued(root: Element): number;
   flush(root: Element): void;
   reduced(): boolean;
+  noteOwn(key: string): void;
+  isOwn(key: string): boolean;
   say(text: string): void;
   limits: Record<string, number>;
 }
@@ -2642,8 +2644,26 @@ export type DesignStatus = "ok" | "fair" | "warn" | "bad" | "info" | "running" |
 export type CompatLevel = "perfect" | "compatible" | "possible" | "clash" | "unknown";
 
 export type EnergyMove = "hold" | "step_up" | "lift" | "jarring" | "reset_drop" | "step_down" | "unknown";
+export interface SongNodesSpatial {
+  expand(layer: HTMLElement, origin?: Element | null): Promise<unknown>;
+  collapse(layer: HTMLElement, origin?: Element | null): Promise<unknown>;
+  open(layer: HTMLElement, origin?: Element | null): Promise<unknown>;
+  close(layer: HTMLElement, origin?: Element | null): Promise<unknown>;
+  place(layer: HTMLElement, anchor: Element): HTMLElement;
+  lock(layer: HTMLElement): () => void;
+  focusBack(el: Element | null): boolean;
+  reduced(): boolean;
+  scroll: {
+    install(): void;
+    note(): void;
+    restore(): boolean;
+    rememberTab(id: string): void;
+    restoreTab(id: string): boolean;
+  };
+}
 export interface SongNodesHelpers {
   version: string; locale: "en-AU"; timeZone: "Australia/Melbourne";
+  spatial: SongNodesSpatial;
   modules: { key: ModuleKey; label: string; icon: string; summary: string }[];
   icon(name: string, opts?: { size?: number; label?: string; cls?: string }): string;
 

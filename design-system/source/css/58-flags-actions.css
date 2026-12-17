@@ -48,8 +48,12 @@
 .sn-sugact { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; }
 .sn-sugact__item { position: relative; display: inline-flex; }
 .sn-sugact__btn { position: relative; }
-.sn-sugact__btn[data-state="done"], .sn-sugact__btn[data-state="done"]:hover { color: var(--status-ok); }
-.sn-sugact__btn[aria-pressed="true"], .sn-sugact__btn[aria-pressed="true"]:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.sn-sugact__btn[data-state="done"] { color: var(--status-ok); }
+.sn-sugact__btn[data-state="done"]:active:not(:disabled):not([aria-disabled="true"]) { color: var(--status-ok); }
+@media (hover: hover) { .sn-sugact__btn[data-state="done"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--status-ok); } }
+.sn-sugact__btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.sn-sugact__btn[aria-pressed="true"]:active:not(:disabled):not([aria-disabled="true"]) { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+@media (hover: hover) { .sn-sugact__btn[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--fg); border-color: var(--fg); color: var(--bg); } }
 .sn-sugact__btn[data-state="queued"]::after { content: ""; position: absolute; top: var(--space-1); right: var(--space-1); width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--fg-3); box-shadow: 0 0 0 var(--stroke-mark) var(--surface-1); }
 .sn-sugact__tip { top: calc(100% + var(--space-1)); right: 0; width: max-content; max-width: 16rem; }
 .sn-sugact__tip--static { position: relative; top: auto; right: auto; display: block; width: auto; }

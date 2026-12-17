@@ -601,6 +601,11 @@
   --fs-data-s: 0.6875rem;
   --lh-data-s: 1.35;
   --fw-data-s: 400;
+  --mo-expand: 240ms;
+  --mo-collapse: 200ms;
+  --mo-settle: 180ms;
+  --scale-popover: 0.96;
+  --scroll-restore-behavior: auto;
   --font-display: "Sora", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "JetBrains Mono", ui-monospace, Consolas, monospace;

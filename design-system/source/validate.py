@@ -11,6 +11,17 @@ CHECK_TYPES = {'lint', 'ast', 'dom', 'visual', 'judgement'}
 ID = re.compile(r'^[A-Z][A-Z0-9]{1,7}-\d{3,4}$')
 HISTORY = re.compile(r'\bDR-\d|\bADR-\d|\bv\d+\.\d+\.\d+\b|\bdesign system \d+\.\d+|\b(previously|formerly|was added|added in \d|changed in \d|until \d)', re.I)
 
+man = json.load(open('manifest.json', encoding='utf-8'))
+missing = [p for p in man.get('files', []) if not os.path.exists(p)]
+if missing:
+    fail.append('manifest paths missing: ' + ', '.join(missing[:12]))
+ver = json.load(open('tokens.json', encoding='utf-8')).get('version')
+if man.get('version') != ver:
+    fail.append(f'manifest version {man.get("version")} != tokens.json {ver}')
+ds = json.load(open('design-system.json', encoding='utf-8'))
+if ds.get('version') != ver:
+    fail.append(f'design-system.json version {ds.get("version")} != tokens.json {ver}')
+
 rules = yaml.safe_load(open('rules/rules.yaml', encoding='utf-8'))
 pages = {p['path'] for p in yaml.safe_load(open('rules/pages.yaml', encoding='utf-8'))}
 seen = collections.Counter()
@@ -33,6 +44,8 @@ for k, n in seen.items():
     if n > 1: fail.append(f'{k}: used {n} times as an id or alias')
 
 for cmd, ok in [([sys.executable, 'source/build_docs.py', '--check'], None),
+                ([sys.executable, 'source/check_hover.py'], None),
+                ([sys.executable, 'linters/check_control_borders.py'], None),
                 ([sys.executable, 'tests/coverage.py'], None)]:
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode: fail.append(' '.join(cmd[1:]) + ': ' + (p.stdout + p.stderr).strip()[-600:])

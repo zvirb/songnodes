@@ -7,7 +7,7 @@
 /* Handle: grip-vertical, 24px (44px on touch); only the handle starts a drag. */
 .sn-drag-handle { display: inline-grid; place-items: center; flex: none; width: var(--space-6); height: var(--space-6); padding: 0; margin: 0; border: 0; border-radius: var(--radius-chip); background: transparent; color: var(--fg-2); font: inherit; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .sn-drag-handle .sn-icon { width: 16px; height: 16px; }
-@media (hover: hover) { .sn-drag-handle:hover { color: var(--fg); background: var(--hover-bg); } }
+@media (hover: hover) { .sn-drag-handle:hover:not(:disabled):not([aria-disabled="true"]){ color: var(--fg); background: var(--hover-bg); } }
 .sn-drag-handle[aria-pressed="true"] { color: var(--fg); background: var(--brand-soft); cursor: grabbing; }
 @media (pointer: coarse) { .sn-drag-handle { width: var(--touch-min); height: var(--touch-min); } }
 
@@ -40,3 +40,4 @@
 .sn-set-slot-list--drag .sn-set-slot__n { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); }
 .sn-set-slot[data-locked] .sn-drag-handle { visibility: hidden; }
 @media (max-width: 767px) { .sn-set-slot-list--drag .sn-set-slot__n { padding-top: var(--space-1); } }
+.sn-drag-handle:active:not(:disabled):not([aria-disabled="true"]) { color: var(--fg); background: var(--hover-bg); }

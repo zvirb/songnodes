@@ -949,6 +949,7 @@
   - LiveChange
   - Scroll position
   - Preserving scroll position
+  - Spatial continuity
   - Programmatic scrolling
   - Animated progress
   - LiveChange motion
@@ -958,7 +959,8 @@
       | What moves | Max duration | Easing | Animates |
       |---|---|---|---|
       | Hover, press, focus, chip toggle, switch | `duration-fast` 120 ms | `ease-standard` | colour, opacity |
-      | Drawer, side sheet, dialog, disclosure, tab indicator, toast | `duration-base` 200 ms | `ease-standard` in, `ease-exit` out | transform, opacity |
+      | Disclosure, tab indicator, toast | `duration-base` 200 ms | `ease-standard` in, `ease-exit` out | transform, opacity |
+      | Side sheet, dialog, detail from the control that opened them | `mo-expand` 240 ms, `mo-collapse` 200 ms, then `mo-settle` 180 ms | `ease-standard` | transform and opacity; opacity only under reduced motion |
       | Chart transitions, graph camera moves | `duration-slow` 320 ms | `ease-standard` | data marks |
       | Graph physics | until settled, separate budget | – | – |
   - heading: LiveChange motion
@@ -970,6 +972,19 @@
       | Not saved after `live-tries` | glide back; `status-warn` outline "Not saved: put back" | jump |
       | Being generated | placeholder bars (`.sn-lc-shape`), `aria-busy`; fill with `live-fade-in`; failed after `live-stall` | no fade |
       | Removed | grey, inert, then fade; neighbours glide | jump |
+  - heading: Spatial continuity
+    md: |-
+      Side sheets, dialogs and detail views open from the control that triggered them (`SongNodes.spatial`). Popovers and menus set `transform-origin` from that anchor. Graph canvas motion stays on the graph.
+
+      | Token | Value | Use |
+      |---|---|---|
+      | `--mo-expand` | 240 ms | Expand from the origin |
+      | `--mo-collapse` | 200 ms | Collapse back toward the origin |
+      | `--mo-settle` | 180 ms | Settle after the transform lands |
+      | `--scale-popover` | 0.96 | First scale at the origin |
+      | `--scroll-restore-behavior` | auto | Back, Forward and per-tab restore |
+
+      Under reduced motion the same layers fade with `--duration-fast` (120 ms) and do not transform. Scroll memory, `inert` locking and focus return (`preventScroll: true`) stay on.
 - path: 09-cognitive-load.md
   title: Cognitive load
   summary: Limits on decisions, disclosure, placement, cues, paths and columns that keep screens simple.
@@ -3481,7 +3496,7 @@
     md: |-
       | State | Treatment | Markup |
       |---|---|---|
-      | Hover | `hover-bg` on rows, menu items, quiet buttons; `surface-2` on secondary; `brand-strong` on primary; link underline 2px; `duration-fast` | `:hover` inside `@media (hover: hover)` |
+      | Hover | `hover-bg` on rows, menu items, quiet buttons; `surface-2` on secondary; `brand-strong` on primary; link underline 2px; `duration-fast`. Never on a disabled control. | `:hover` inside `@media (hover: hover)` with `:not(:disabled):not([aria-disabled="true"])`, and an `:active` pair outside that query |
       | Focus | 2px solid `focus` ring, 2px offset (3px booth) | `:focus-visible` |
       | Pressed | `surface-3` on secondary; `brand-strong` on primary | `:active`, `aria-pressed="true"` |
       | Selected | `brand-soft` fill, `fg` text; chips invert to `fg` fill with ✓ | `aria-selected`, `aria-pressed` (chips), `aria-checked` (segments) |
@@ -4010,6 +4025,7 @@
         <div class="sn-empty-state__icon"><svg class="sn-icon">…list-music…</svg></div>
         <h3 class="sn-empty-state__title">No sets yet</h3>
         <p class="sn-empty-state__text">Sets you build from the crate land here with their energy wave and running order.</p>
+        <p class="sn-empty-state__why">This crate has no tracks yet. Import a tracklist or add one from the library.</p>
         <div class="sn-empty-state__meta">…active filters…</div>
         <div class="sn-empty-state__actions"><button class="sn-btn sn-btn--primary sn-btn--lg">Build set</button></div>
       </div>
@@ -5765,3 +5781,79 @@
       | Vocal lane (18px) | rounded rect `surface-2`, 1px `line-strong`, dots r 1 every 5px `fg-3`, "Vocal" chip on `--chart-surface` |
       | Time axis | m:ss, data font 11px `chart-axis`; 0:30 at 1×, 0:15 at 2×, 0:10 at 4×+ |
       | Playhead | 2px `--now` line + time tag |
+
+- path: 23-choosing-components.md
+  title: Choosing components
+  summary: Look-alike groups for a desktop music library, when to use each, and the pairs that shall not be used together.
+  order:
+  - Messages
+  - Overlays
+  - Switching view
+  - Empty, loading and failed
+  - Actions
+  blocks:
+  - heading: Messages
+    md: |-
+      | Job | Use | Do not use |
+      |---|---|---|
+      | A page-level problem that stays until the cause is gone | `Banner` | `Toast` |
+      | One control failed | `InlineMessage` next to that control | `Banner` or `Toast` |
+      | A save landed | `Toast`, then it leaves | `Banner` |
+      | Ongoing state in the header | One `StatusPill` | A second pill for connection or services |
+  - heading: Overlays
+    md: |-
+      | Job | Use |
+      |---|---|
+      | A short decision that must be answered | `Dialog` |
+      | Detail beside the work (a track, filters) | `SideSheet` |
+      | A small panel anchored to a control | `Popover` |
+      | Extra actions of one row | `OverflowMenu` |
+      | Pointer actions on a graph or a row | `ContextMenu` |
+
+      A dialog and a side sheet shall not show the same detail at once. A menu shall not cover the docked mini preview.
+  - heading: Switching view
+    md: |-
+      | Job | Use |
+      |---|---|
+      | Different subjects on one page | `Tabs` |
+      | A mode, such as play or plan | `SegmentedControl` |
+      | Which parts a decision shows | `DecisionViews` |
+      | Table, grid or graph of the same records | `.sn-view-switch`, remembered with `DecisionViews` |
+  - heading: Empty, loading and failed
+    md: |-
+      | Job | Use |
+      |---|---|
+      | Nothing to show, and why | `EmptyState` with `.sn-empty-state__why` |
+      | The read failed | `ErrorState` |
+      | First load, with a sentence | `LoadingState` |
+      | The slot’s shape while data arrives | `Skeleton` that holds the slot’s height |
+  - heading: Actions
+    md: |-
+      One primary button per view. A destructive action uses `sn-btn--danger-quiet` until the confirm step. Multi-select of tracks uses `ActionBar` (“3 selected”, Add to set, Tag, Clear) and only while the selection exists.
+- path: components/ActionBar/README.md
+  title: ActionBar
+  summary: The bar for a multi-select of tracks. It says how many are selected and offers Add to set, Tag and Clear.
+  order:
+  - When to use
+  - Markup
+  - Anatomy
+  - States
+  - Content
+  - Accessibility
+  blocks:
+  - heading: Markup
+    md: |-
+      ```html
+      <div class="sn-action-bar" role="toolbar" aria-label="Selected tracks">
+        <span class="sn-action-bar__count">3 selected</span>
+        <div class="sn-action-bar__actions">
+          <button class="sn-btn sn-btn--sm" type="button">Add to set</button>
+          <button class="sn-btn sn-btn--sm" type="button">Tag</button>
+          <button class="sn-btn sn-btn--quiet sn-btn--sm" type="button">Clear</button>
+        </div>
+      </div>
+      ```
+      Hide the bar when nothing is selected (`hidden`). It is not a second primary action.
+  - heading: Content
+    md: |-
+      The count is “1 selected” or “N selected”, with a tabular numeral. The three actions are Add to set, Tag and Clear, in that order. Clear is quiet.

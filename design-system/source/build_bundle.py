@@ -22,6 +22,9 @@ js += "\n" + open(os.path.join(here, "livechange.src.js"), encoding="utf-8").rea
 
 for p in sorted(glob.glob(os.path.join(here, "js", "*.src.js"))):
     js += "\n" + open(p, encoding="utf-8").read()
+spatial = os.path.join(proj, "components", "lib", "spatial_motion.js")
+if os.path.isfile(spatial):
+    js += "\n" + open(spatial, encoding="utf-8").read()
 assert "</script" not in js.lower() and "<!--" not in js
 open(os.path.join(proj, "components", "bundle.js"), "w", encoding="utf-8").write(js)
 print("bundle.css", len(css), "bundle.js", len(js), "icons", len(icons))

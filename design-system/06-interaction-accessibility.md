@@ -6,7 +6,7 @@ How controls look in each state and work by keyboard, pointer, touch and screen 
 
 | State | Treatment | Markup |
 |---|---|---|
-| Hover | `hover-bg` on rows, menu items, quiet buttons; `surface-2` on secondary; `brand-strong` on primary; link underline 2px; `duration-fast` | `:hover` inside `@media (hover: hover)` |
+| Hover | `hover-bg` on rows, menu items, quiet buttons; `surface-2` on secondary; `brand-strong` on primary; link underline 2px; `duration-fast`. Never on a disabled control. | `:hover` inside `@media (hover: hover)` with `:not(:disabled):not([aria-disabled="true"])`, and an `:active` pair outside that query |
 | Focus | 2px solid `focus` ring, 2px offset (3px booth) | `:focus-visible` |
 | Pressed | `surface-3` on secondary; `brand-strong` on primary | `:active`, `aria-pressed="true"` |
 | Selected | `brand-soft` fill, `fg` text; chips invert to `fg` fill with ✓ | `aria-selected`, `aria-pressed` (chips), `aria-checked` (segments) |
@@ -32,6 +32,7 @@ How controls look in each state and work by keyboard, pointer, touch and screen 
 - **A11Y-019** An invalid field shall set aria-invalid="true" and aria-describedby pointing to the error element id.
 - **A11Y-020** Selected and current states shall not share the same visual treatment.
 - **A11Y-021** State shall never be signalled by colour alone; every state shall also change a glyph, weight, outline or text.
+- **A11Y-279** Hover styles shall sit inside @media (hover: hover), shall not match a disabled or aria-disabled control, and every hovered control shall have an :active rule outside that query.
 
 ## Focus ring
 

@@ -19549,9 +19549,10 @@
   section: Motion allowance
 - id: MOT-002
   statement: Hover, press, focus, chip toggle, switch and other state transitions shall last at most duration-fast (120 ms)
-    with ease-standard, animating colour and opacity only; drawer, side sheet, dialog, disclosure, tab indicator and toast
-    transitions at most duration-base (200 ms), ease-standard in and ease-exit out, animating transform and opacity only;
-    and chart transitions and graph camera moves at most duration-slow (320 ms) with ease-standard, animating data marks only.
+    with ease-standard, animating colour and opacity only; disclosure, tab indicator and toast transitions at most duration-base
+    (200 ms), ease-standard in and ease-exit out, animating transform and opacity only; a side sheet, dialog or detail view
+    shall use mo-expand, mo-collapse and mo-settle instead; and chart transitions and graph camera moves at most duration-slow
+    (320 ms) with ease-standard, animating data marks only.
   scope:
   - css
   check_type: lint
@@ -19636,8 +19637,7 @@
   owner: 08-motion.md
   section: Motion allowance
 - id: MOT-012
-  statement: 'Under prefers-reduced-motion: reduce or "Reduce motion" in PreferencesPanel, all UI durations shall become duration-instant
-    (0 ms); real progress shall still show its value.'
+  statement: 'Under prefers-reduced-motion: reduce or "Reduce motion" in PreferencesPanel, CSS durations shall become duration-instant (0 ms), except a spatial open or close which shall fade at duration-fast; real progress shall still show its value.'
   scope:
   - css
   check_type: lint
@@ -19649,7 +19649,7 @@
   - MOT-020
   - PLT-016
 - id: MOT-013
-  statement: Under reduced motion, drawers, sheets and dialogs shall appear in place without sliding.
+  statement: Under reduced motion, drawers, sheets and dialogs shall appear in place without a slide, using only the duration-fast opacity fade.
   scope:
   - css
   - component
@@ -30960,3 +30960,256 @@
   test: Render without edges; assert text.
   owner: components/TrackDetailPage/README.md
   section: States
+
+- id: A11Y-279
+  statement: "Hover styles shall sit inside @media (hover: hover), shall not match a disabled or aria-disabled control, and every hovered control shall have an :active rule outside that query."
+  scope:
+  - css
+  check_type: lint
+  test: "source/check_hover.py reports no hover outside the hover query, no hover on a disabled control, and an :active pair for each hover."
+  owner: 06-interaction-accessibility.md
+  section: States
+- id: MOT-090
+  statement: A side sheet, dialog or detail view shall expand and collapse with an origin-traceable FLIP from the control
+    that opened it, using mo-expand, mo-collapse and mo-settle, and graph canvas motion shall stay on the graph.
+  scope:
+  - component
+  check_type: dom
+  test: Opening a side sheet from a named control sets `data-spatial-origin` to that control and animates from it.
+  owner: 08-motion.md
+  section: Spatial continuity
+- id: MOT-091
+  statement: A popover or menu shall set its transform-origin from the anchor that opened it and shall scale from scale-popover.
+  scope:
+  - component
+  check_type: dom
+  test: '`SongNodes.spatial.place` sets `transform-origin` and `data-spatial-origin` from the anchor.'
+  owner: 08-motion.md
+  section: Spatial continuity
+- id: MOT-092
+  statement: Back, Forward and each tab shall restore the exact scroll position, and focus returned after a layer closes
+    shall use preventScroll so that restore is not moved.
+  scope:
+  - page
+  check_type: dom
+  test: Scroll, open and close a layer, and switch tabs. The stored scroll returns and the page does not jump to the focused control.
+  owner: 08-motion.md
+  section: Spatial continuity
+- id: MOT-093
+  statement: Under reduced motion a spatial open or close shall be a duration-fast opacity fade with no transform, and shall
+    still store and restore every scroll position, lock the page with inert, and return focus.
+  scope:
+  - component
+  check_type: dom
+  test: With reduced motion, expand uses opacity only at duration-fast. Scroll memory, inert and focus return still run.
+  owner: 08-motion.md
+  section: Spatial continuity
+- id: QSV-041
+  statement: A change this page has just written shall not be marked or announced as a change from elsewhere.
+  scope:
+  - component
+  check_type: dom
+  test: Note a key with `noteOwn`, then apply a remote change for that key. No remote tag or announcement is added.
+  owner: components/QuickSave/README.md
+  section: States
+- id: QSV-042
+  statement: A library edit shall show Waiting on its SaveMark while the write has not landed and Saved once it has, and
+    the pressed control shall take the saved pulse.
+  scope:
+  - component
+  check_type: dom
+  test: The SaveMark waiting and saved states and the `.is-saved` pulse are the only saved moment.
+  owner: components/SaveMark/README.md
+  section: States
+- id: PAT-205
+  statement: A multi-select of tracks shall show one ActionBar reading “N selected”, with Add to set, Tag and Clear, and
+    shall show that bar only while a selection exists.
+  scope:
+  - component
+  check_type: dom
+  test: With three tracks selected the bar reads “3 selected” and offers Add to set, Tag and Clear. With none selected the bar is hidden.
+  owner: components/ActionBar/README.md
+  section: When to use
+- id: LAY-204
+  statement: A graph overlay or a docked MiniAudioPreview shall float only when data-float is on, and a docked preview shall
+    keep clear space so it does not cover the last row or the graph selection.
+  scope:
+  - css
+  check_type: dom
+  test: An overlay without data-float stays in flow. A docked preview reserves space below the page.
+  owner: components/MiniAudioPreview/README.md
+  section: Anatomy
+- id: DATA-428
+  statement: The page header shall show one StatusPill. Connection and service detail shall sit in that pill’s panel and
+    shall not add a second or third pill.
+  scope:
+  - component
+  check_type: dom
+  test: The header status slot contains one `.sn-status-pill`. Connection and service copy is in `.sn-header-status__detail`.
+  owner: components/StatusPill/README.md
+  section: When to use
+- id: SKL-035
+  statement: A skeleton shall hold the height of the slot it stands in, including a row of figure tiles, until the content
+    is drawn.
+  scope:
+  - css
+  check_type: dom
+  test: A figure-row skeleton keeps a non-zero height before its figures arrive.
+  owner: components/Skeleton/README.md
+  section: Anatomy
+- id: NAV-238
+  statement: Table, grid and graph of the same records shall be one view switch, remembered with DecisionViews, and shall
+    not also be tabs or a segmented control for that choice.
+  scope:
+  - component
+  check_type: dom
+  test: The view switch is one radiogroup whose value is table, grid or graph.
+  owner: components/DecisionViews/README.md
+  section: When to use
+- id: CFL-033
+  statement: A track row shall flag a missing key, a missing BPM and a duplicate with the card-flag kinds no-key, no-bpm
+    and duplicate, and a destructive row action shall stay quiet until its confirm step.
+  scope:
+  - component
+  check_type: lint
+  test: The flag table defines no-key, no-bpm and duplicate. Destructive confirm uses the quiet button until the ask step.
+  owner: components/CardFlag/README.md
+  section: Kinds
+- id: RSP-062
+  statement: Table cells, tags and empty-state text shall use overflow-wrap anywhere so a long word cannot widen the page,
+    including on a narrow screen.
+  scope:
+  - css
+  check_type: lint
+  test: "overflow-wrap: anywhere is set on table cells, tags at a narrow width, and empty-state text."
+  owner: 20-responsive-pages.md
+  section: Narrow screens
+- id: FIG-056
+  statement: A figure tile shall put the figure, its unit and its label where they can be read at a glance, with the figure
+    in the display face and tabular numerals.
+  scope:
+  - component
+  check_type: dom
+  test: The glance row shows the figure before its label, in the display face, with tabular numerals.
+  owner: components/FigureTile/README.md
+  section: Anatomy
+- id: FBK-230
+  statement: An empty crate, set or day shall say why it is empty in the empty state’s why line, not only that it is empty.
+  scope:
+  - copy
+  check_type: dom
+  test: An empty crate, set or day includes `.sn-empty-state__why` with the reason.
+  owner: components/EmptyState/README.md
+  section: Content
+- id: WKQ-026
+  statement: A suggestion queue or a work queue shall review one focus item at a time and shall say that item’s place,
+    such as “1 of 4”.
+  scope:
+  - component
+  check_type: dom
+  test: Only the current focus item is shown, and the place line names its position.
+  owner: components/WorkQueue/README.md
+  section: Anatomy
+- id: SUG-030
+  statement: Suggestion actions inside a review queue shall act on the one current focus item and shall not offer the same
+    actions on a hidden item.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer checks the queue shows one item and its suggestion actions, then the next item only after this one is decided.
+  owner: components/SuggestionActions/README.md
+  section: When to use
+- id: COL-167
+  statement: Control borders shall meet 3:1 non-text contrast. line-strong against bg, surface-1 and surface-2 shall do so
+    in Dark, Light and Booth.
+  scope:
+  - token
+  check_type: lint
+  test: '`linters/check_control_borders.py` reports line-strong at 3:1 or better on those surfaces in all three themes.'
+  owner: 03-colour.md
+  section: Contrast
+- id: GOV-049
+  statement: Every path listed in the design-system manifest shall be a file that exists in the design system.
+  scope:
+  - repo
+  check_type: lint
+  test: Each manifest path resolves to a file. A listed preview that is not on disk fails the check.
+  owner: 17-governance.md
+  section: Conformance checking
+- id: CHC-001
+  statement: A page-level failure that stays until its cause is gone shall be a Banner, a failure of one control shall be
+    an InlineMessage, a save that landed shall be a Toast, and ongoing header state shall be one StatusPill.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer matches each message to that group and finds no second header pill.
+  owner: 23-choosing-components.md
+  section: Messages
+- id: CHC-002
+  statement: A Banner and a Toast shall not carry the same sentence, and a Toast shall not carry a failure.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer finds no failure told only by a toast, and no sentence repeated in a banner and a toast.
+  owner: 23-choosing-components.md
+  section: Messages
+- id: CHC-003
+  statement: A short decision that must be answered shall be a Dialog, detail beside the work shall be a SideSheet, a small
+    anchored panel shall be a Popover, extra actions of one row shall be an OverflowMenu, and pointer actions on a graph
+    or row shall be a ContextMenu.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer checks each overlay is the one this group names for that job.
+  owner: 23-choosing-components.md
+  section: Overlays
+- id: CHC-004
+  statement: A Dialog and a SideSheet shall not show the same detail at the same time.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer finds track detail in the side sheet or a dialog, not both.
+  owner: 23-choosing-components.md
+  section: Overlays
+- id: CHC-005
+  statement: Tabs shall switch subjects, a segmented control shall switch a mode, DecisionViews shall choose which parts
+    a decision shows, and table, grid and graph of the same records shall be the one view switch.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer finds one control for each of those jobs.
+  owner: 23-choosing-components.md
+  section: Switching view
+- id: CHC-006
+  statement: Tabs, a segmented control and the view switch shall not be used together for the same choice.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer finds a single switch where the page offers table, grid and graph.
+  owner: 23-choosing-components.md
+  section: Switching view
+- id: CHC-007
+  statement: An empty crate, set or day shall be an EmptyState that says why, a failed read shall be an ErrorState, a first
+    load with a sentence shall be a LoadingState, and a slot waiting on data shall be a Skeleton of that slot.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer sees a reason on an empty crate, set or day, and a skeleton that holds the slot while data is due.
+  owner: 23-choosing-components.md
+  section: Empty, loading and failed
+- id: CHC-008
+  statement: A Skeleton and an EmptyState shall not fill the same slot at once, and an error shall not be a Toast.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer finds one state in the slot, and the error beside the work rather than in a toast.
+  owner: 23-choosing-components.md
+  section: Empty, loading and failed
+- id: CHC-009
+  statement: A view shall have one primary button, and a destructive action shall stay quiet until its confirm step.
+  scope:
+  - component
+  check_type: judgement
+  test: Reviewer counts one primary button and finds Remove quiet until the person confirms.
+  owner: 23-choosing-components.md
+  section: Actions

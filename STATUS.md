@@ -3908,3 +3908,12 @@ Nothing for Markus. Twelve tasks are Ready in the agent queue: WQ00230 to WQ0024
 - Unresolved issues: None for the interface review test failures; concurrent unstaged workspace files (`plan/agent-queue/CURRENT-RULES.md`, `GOVERNANCE.md`, `_archive/GOVERNANCE.pre-vmhygiene-061226.md.txt`, `imports/2026-12-06-ds-coverage/`, `scripts/capture_stack_fixtures.py`) left untouched.
 - Next task: Continue remaining Ready items in `plan/agent-queue/qdb/queue.db` (44 open).
 <!-- SLOT:IR-FIXES-20261206 END -->
+
+<!-- SLOT:DS21 BEGIN -->
+### DS21 — Design system 2.1.0 (2026-12-17)
+- Scope: Release the SongNodes design system as 2.1.0. Touch-safe hover, manifest paths that exist, origin-traceable motion for side sheets, dialogs and detail, the approved library patterns (save truth, ActionBar, one header pill, floating layers, skeletons, one-at-a-time review, one view switch, row flags, long-word wrap, figures, empty why), a choosing-components guide, and a 3:1 control-border check. Desktop music library only.
+- Owned paths: `design-system/**`, the synced copy `frontend/src/styles/design-system/**`, and this slot.
+- Checks passed: `python3 source/build_tokens.py`, `python3 source/build_bundle.py`, `python3 source/build_docs.py`, `python3 source/check_hover.py`, `python3 linters/check_control_borders.py` (all from `design-system/`). Playwright (`PW_CHROMIUM=/opt/google/chrome/chrome`, workers 1): `release-210`, `tokens`, `save-resp` 54/54; `previews`, `contrast`, `a11y`, `helpers`, `motion-live`, `settled-rules`, `rule-checks` 848/848. `bash scripts/sync-design-system.sh --check` in sync at 2.1.0.
+- Unresolved: `python3 design-system/source/validate.py` exits 1 because `tests/coverage.py` reports 2,823 pre-existing automatable rules with no check (the same 2,823 on `main` before this release). None of the rules added in 2.1.0 are in that list. Frontend `npm` type-check was not run (no `frontend/node_modules` in this environment). App E2E was not run.
+- Next task: Review the 2.1.0 pull request. Wiring the new patterns into React pages is a follow-up.
+<!-- SLOT:DS21 END -->

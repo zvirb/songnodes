@@ -242,7 +242,8 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-graph-controls__dock { position: absolute; right: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); z-index: var(--z-sticky); }
 .sn-graph-controls__group { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); overflow: hidden; }
 .sn-graph-controls__group .sn-btn { border: 0; border-radius: 0; background: transparent; color: var(--fg-2); }
-.sn-graph-controls__group .sn-btn:hover { background: var(--hover-bg); color: var(--fg); }
+.sn-graph-controls__group .sn-btn:active:not(:disabled):not([aria-disabled="true"]) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-graph-controls__group .sn-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--hover-bg); color: var(--fg); } }
 .sn-graph-controls__group .sn-btn[aria-pressed="true"], .sn-graph-controls__group .sn-btn[aria-expanded="true"] { color: var(--fg); background: var(--surface-3); }
 .sn-graph-controls__group .sn-btn + .sn-btn { border-top: 1px solid var(--line); }
 .sn-graph-controls__zoom { font-family: var(--font-data); font-size: 0.6875rem; color: var(--fg-3); text-align: center; padding: 2px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -299,10 +300,14 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-sparkline__line { fill: none; stroke: var(--fg-3); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .sn-sparkline__end { fill: var(--fg); stroke: var(--chart-surface, var(--surface-1)); stroke-width: 1.5; }
 .sn-sparkline__ext { fill: var(--chart-surface, var(--surface-1)); stroke: var(--fg-2); stroke-width: 1.5; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
-.sn-sparkline:hover .sn-sparkline__ext, .sn-sparkline:focus-visible .sn-sparkline__ext, .sn-sparkline[data-show-ext] .sn-sparkline__ext { opacity: 1; }
+.sn-sparkline:focus-visible .sn-sparkline__ext, .sn-sparkline[data-show-ext] .sn-sparkline__ext { opacity: 1; }
+.sn-sparkline:active:not(:disabled):not([aria-disabled="true"]) .sn-sparkline__ext { opacity: 1; }
+@media (hover: hover) { .sn-sparkline:hover:not(:disabled):not([aria-disabled="true"]) .sn-sparkline__ext { opacity: 1; } }
 .sn-sparkline__val { font-family: var(--font-data); font-size: 0.8125rem; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2ch; }
 .sn-sparkline__tip { position: absolute; left: 0; bottom: calc(100% + 6px); white-space: nowrap; padding: 3px var(--space-2); background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-chip); box-shadow: var(--shadow-2); font-family: var(--font-data); font-size: 0.6875rem; color: var(--fg-2); pointer-events: none; opacity: 0; z-index: var(--z-tooltip); transition: opacity var(--duration-fast) var(--ease-standard); }
-.sn-sparkline:hover .sn-sparkline__tip, .sn-sparkline:focus-visible .sn-sparkline__tip { opacity: 1; }
+.sn-sparkline:focus-visible .sn-sparkline__tip { opacity: 1; }
+.sn-sparkline:active:not(:disabled):not([aria-disabled="true"]) .sn-sparkline__tip { opacity: 1; }
+@media (hover: hover) { .sn-sparkline:hover:not(:disabled):not([aria-disabled="true"]) .sn-sparkline__tip { opacity: 1; } }
 .sn-sparkline__tip b { color: var(--fg); font-weight: 600; }
 .sn-sparkline:focus { outline: none; }
 .sn-sparkline:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--radius-chip); }

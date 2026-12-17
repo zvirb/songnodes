@@ -21,6 +21,7 @@ WorkQueue tracks work packages by state, and the queue monitor shows a whole que
 ## Anatomy
 
 - **WKQ-012** WorkQueue shall be composed from existing parts with no new classes: a SectionHeading per wave, a Checklist summary for counts, then a DataTable of code, package, state as StatusPill, depends on and next step.
+- **WKQ-026** A suggestion queue or a work queue shall review one focus item at a time and shall say that item’s place, such as “1 of 4”.
 
 ## States
 
