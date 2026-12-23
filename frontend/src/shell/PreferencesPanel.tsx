@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { SN, SnIcon } from '../lib/songnodes';
-import { SegmentedControl, Checkbox, Radio } from '../components/ds';
+import { SN, SnIcon, MOTION_CHOICES } from '../lib/songnodes';
+import { SegmentedControl, Radio } from '../components/ds';
 
 type Theme = 'system' | 'dark' | 'light' | 'booth';
 const THEMES: [Theme, string, string][] = [
@@ -15,6 +15,11 @@ export const PreferencesPanel: React.FC<{ embedded?: boolean }> = ({ embedded = 
   const [announce, setAnnounce] = useState('');
 
   const refresh = (msg: string) => { setP(SN.prefs.get()); setAnnounce(msg); };
+  const toggleSingleKey = () => {
+    const on = p.singleKey !== 'on';
+    SN.prefs.setSingleKey(on);
+    refresh(on ? 'Single-key shortcuts on' : 'Single-key shortcuts off');
+  };
 
   return (
     <section className={`sn-preferences-panel${embedded ? ' sn-preferences-panel--embedded' : ''}`} aria-labelledby="pp-title">
@@ -54,27 +59,40 @@ export const PreferencesPanel: React.FC<{ embedded?: boolean }> = ({ embedded = 
           <p className="sn-preferences-panel__help">Comfortable rows are 40px; compact rows are 32px.</p>
         </div>
         <fieldset className="sn-preferences-panel__set">
-          <legend className="sn-field__label">Reduce motion</legend>
-          <div className="sn-preferences-panel__radios" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <Radio
-              name="motion"
-              label="Follow this device’s setting"
-              checked={p.motion !== 'reduce'}
-              onChange={() => { SN.prefs.setMotion('system'); refresh('Motion follows this device'); }}
-            />
-            <Radio
-              name="motion"
-              label="Always reduce motion"
-              checked={p.motion === 'reduce'}
-              onChange={() => { SN.prefs.setMotion('reduce'); refresh('Motion reduced'); }}
-            />
+          <legend className="sn-field__label">Motion</legend>
+          <div className="sn-preferences-panel__radios">
+            {MOTION_CHOICES.map((m) => (
+              <Radio
+                key={m.value}
+                name="motion"
+                value={m.value}
+                label={m.label}
+                checked={p.motion === m.value}
+                onChange={() => { SN.prefs.setMotion(m.value); refresh(m.announce); }}
+              />
+            ))}
           </div>
         </fieldset>
+        <div className="sn-preferences-panel__set">
+          <ul className="sn-switch-list">
+            <li className="sn-switch">
+              <div className="sn-switch__text">
+                <span className="sn-switch__label" id="pp-singlekey" onClick={() => toggleSingleKey()}>Single-key shortcuts</span>
+                <span className="sn-switch__desc" id="pp-singlekey-d">/ opens search without Ctrl or ⌘. Turn off if speech input or a stray key press sets it off.</span>
+              </div>
+              <button type="button" role="switch" className="sn-switch__control" aria-checked={p.singleKey === 'on'}
+                aria-labelledby="pp-singlekey" aria-describedby="pp-singlekey-d" onClick={() => toggleSingleKey()}>
+                <span className="sn-switch__state" aria-hidden="true">{p.singleKey === 'on' ? 'On' : 'Off'}</span>
+                <span className="sn-switch__track" aria-hidden="true"><span className="sn-switch__thumb" /></span>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
       <div className="sn-preferences-panel__foot">
         <span>Saved on this device only</span>
         <button className="sn-btn sn-btn--quiet sn-btn--sm" type="button" onClick={() => {
-          SN.prefs.setTheme('system'); SN.prefs.setTextSize('m'); SN.prefs.setDensity('comfortable'); SN.prefs.setMotion('system');
+          SN.prefs.setTheme('system'); SN.prefs.setTextSize('m'); SN.prefs.setDensity('comfortable'); SN.prefs.setMotion('system'); SN.prefs.setSingleKey(true);
           refresh('Preferences reset to defaults');
         }}>Reset to defaults</button>
       </div>

@@ -38,9 +38,20 @@ test('arrow keys move through a segmented control', async ({ page }) => {
   await expect(size.getByRole('radio', { name: 'Large', exact: true })).toBeFocused();
 });
 
-test('reduce motion can be forced on', async ({ page }) => {
-  await page.getByRole('radio', { name: 'Always reduce motion' }).check();
+test('motion offers three choices: reduce, full and follow this device', async ({ page }) => {
+  await page.getByRole('radio', { name: 'Reduce motion' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+  await page.getByRole('radio', { name: 'Full motion' }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+  await page.getByRole('radio', { name: 'Follow this device’s setting' }).check();
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', /.+/);
+});
+
+test('single-key shortcuts can be turned off', async ({ page }) => {
+  const sw = page.getByRole('switch', { name: 'Single-key shortcuts' });
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-single-key', 'off');
 });
 
 test('reset restores the defaults', async ({ page }) => {

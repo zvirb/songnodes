@@ -89,7 +89,8 @@ test.describe('ST1: settings cards by kind', () => {
     await expect(card(page, 'Anthropic (Claude) API key')).toHaveClass(/sn-m-paths/);
     await expect(card(page, 'Discogs API keys')).toHaveClass(/sn-m-paths/);
     await expect(card(page, 'Theme')).toHaveClass(/sn-m-harmony/);
-    await expect(card(page, 'Reduce motion')).toHaveClass(/sn-m-harmony/);
+    await expect(card(page, 'Motion')).toHaveClass(/sn-m-harmony/);
+    await expect(card(page, 'Single-key shortcuts')).toHaveClass(/sn-m-harmony/);
     await expect(card(page, '1001Tracklists API keys')).toHaveClass(/sn-m-library/);
     await expect(card(page, 'TIDAL connection')).toHaveClass(/sn-m-library/);
     await expect(card(page, 'Saved data and credentials')).toHaveClass(/sn-m-library/);

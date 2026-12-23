@@ -2,12 +2,26 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { LoginPage } from './LoginPage';
 import { AuthProvider, AuthContext, type AuthContextValue } from './AuthContext';
 import { route as loginRoute } from './route';
+import { AppShell } from '../../shell/AppShell';
+
+vi.mock('../../hooks/useFailedRuns', () => ({ useFailedRuns: () => ({ state: 'known', count: 0 }) }));
+vi.mock('../../shell/connection', () => ({ ensureNetworkListeners: () => {}, installFetchObserver: () => () => {}, useConnectionState: () => 'partial' }));
+
+const mountShell = (path: string) => render(
+  <MemoryRouter initialEntries={[path]}>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route path="*" element={<main className="sn-page__main" id="main"><p>page</p></main>} />
+      </Route>
+    </Routes>
+  </MemoryRouter>,
+);
 
 describe('LoginPage', () => {
   beforeEach(() => {
@@ -54,10 +68,33 @@ describe('LoginPage', () => {
 
     const submitBtn = screen.getByRole('button', { name: /sign in with duo mfa/i });
     expect(submitBtn).toBeDefined();
-    expect(submitBtn.hasAttribute('disabled')).toBe(true);
+    expect(submitBtn.hasAttribute('disabled')).toBe(false);
+    expect(submitBtn.getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('updates input fields and enables submit button when filled', () => {
+  it('shows empty sign in fields with no example account and no password dots (INP-054, FP9)', () => {
+    const mockContext: AuthContextValue = {
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn<(username: string, password?: string) => Promise<void>>().mockResolvedValue(),
+      logout: vi.fn<() => Promise<void>>().mockResolvedValue(),
+      checkAuth: vi.fn<() => Promise<void>>().mockResolvedValue(),
+    };
+
+    render(
+      <AuthContext.Provider value={mockContext}>
+        <LoginPage />
+      </AuthContext.Provider>
+    );
+
+    const usernameInput = screen.getByLabelText(/username or email/i);
+    const passwordInput = screen.getByLabelText(/password/i);
+    expect(usernameInput.hasAttribute('placeholder')).toBe(false);
+    expect(passwordInput.hasAttribute('placeholder')).toBe(false);
+  });
+
+  it('keeps Sign in enabled and shows field errors on press, focusing the first empty field (FP13, INP-058)', () => {
     const mockContext: AuthContextValue = {
       user: null,
       isAuthenticated: false,
@@ -80,11 +117,25 @@ describe('LoginPage', () => {
     }
 
     const submitBtn = screen.getByRole('button', { name: /sign in with duo mfa/i });
-    expect(submitBtn.hasAttribute('disabled')).toBe(true);
+    expect(submitBtn.hasAttribute('disabled')).toBe(false);
+    expect(screen.queryByText('Enter your username or email.')).toBeNull();
+
+    fireEvent.click(submitBtn);
+    expect(screen.getByText('Enter your username or email.')).toBeDefined();
+    expect(screen.getByText('Enter your password.')).toBeDefined();
+    expect(usernameInput.getAttribute('aria-invalid')).toBe('true');
+    expect(passwordInput.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(usernameInput);
+    expect(mockContext.login).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
 
     fireEvent.change(usernameInput, { target: { value: 'markus@songnodes.local' } });
-    expect(usernameInput.value).toBe('markus@songnodes.local');
-    expect(submitBtn.hasAttribute('disabled')).toBe(true);
+    fireEvent.blur(usernameInput);
+    expect(screen.queryByText('Enter your username or email.')).toBeNull();
+    expect(screen.getByText('Enter your password.')).toBeDefined();
+
+    fireEvent.click(submitBtn);
+    expect(document.activeElement).toBe(passwordInput);
 
     fireEvent.change(passwordInput, { target: { value: 'super-secret-password' } });
     expect(passwordInput.value).toBe('super-secret-password');
@@ -276,5 +327,37 @@ describe('AuthProvider & useAuth Integration', () => {
         value: originalLocation,
       });
     }
+  });
+});
+
+const headerOf = (c: HTMLElement): HTMLElement => {
+  const h = c.querySelector<HTMLElement>('header.sn-app-header');
+  if (!h) throw new Error('AppHeader not rendered');
+  return h;
+};
+
+describe('AppShell on the signed-out sign-in page (IR9, PAT-081)', () => {
+  afterEach(() => { cleanup(); });
+
+  it('on /login the AppHeader holds the wordmark only and the NavDrawer cannot be opened', () => {
+    const { container } = mountShell('/login');
+    const header = headerOf(container);
+    expect(within(header).getByText('SongNodes')).toBeDefined();
+    expect(within(header).queryAllByRole('button')).toHaveLength(0);
+    expect(header.querySelector('.sn-app-header__title')).toBeNull();
+    expect(header.querySelector('.sn-connection-status')).toBeNull();
+    expect(header.querySelector('.sn-app-header__search')).toBeNull();
+    expect(container.ownerDocument.getElementById('sn-nav')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
+  });
+
+  it('signed-in routes keep the full AppHeader and the NavDrawer', () => {
+    const { container } = mountShell('/library');
+    const header = headerOf(container);
+    expect(within(header).getByRole('button', { name: 'Open navigation' })).toBeDefined();
+    expect(within(header).getByRole('button', { name: 'More actions' })).toBeDefined();
+    expect(header.querySelector('.sn-app-header__title')).not.toBeNull();
+    expect(header.querySelector('.sn-connection-status')).not.toBeNull();
+    expect(container.ownerDocument.getElementById('sn-nav')).not.toBeNull();
   });
 });

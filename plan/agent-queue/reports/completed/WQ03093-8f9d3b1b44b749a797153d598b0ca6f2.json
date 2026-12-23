@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/pages/SettingsPage.test.tsx",
+      "proposed": "d4750cd132af81aaf30c89b73c7a295e75f4071680f61a0217b82117371d35c4",
+      "baseline": "a684f1d434ae8e40d17d5de66aabcf52d481eea7f0f0d973dddb5f8345c77e66"
+    },
+    {
+      "path": "frontend/src/pages/SettingsPage.tsx",
+      "proposed": "4375fea3bc5301b7799e48642fd15bdf622cf01e8a199b8d07e4756d16dc25cf",
+      "baseline": "e555269ea94f8981b4fd7c5f078bd3536a636b9537a98e826355ece2e4d82dcc"
+    }
+  ],
+  "review": "WQ03093 Done; nothing for Markus. 1. Done (NAV-138, NAV-055, PAT-064, PAT-065, PAT-190): frontend/src/pages/SettingsPage.tsx (4375fea3bc5301b7799e48642fd15bdf622cf01e8a199b8d07e4756d16dc25cf) removes all 'All settings' and 'Back to all settings' buttons and links on /settings/:settingId detail and not-found sub-pages so every sub-page begins with the PageHeader mod='services' module band ('Services \u203a <setting>' linking back to /settings per PAT-190 and NAV-055/NAV-138) as the single way back, while preserving the WQ00252 overview grid untouched under the current design system. 2. Done (unit tests): SettingsPage.test.tsx (d4750cd132af81aaf30c89b73c7a295e75f4071680f61a0217b82117371d35c4) passed 20/20 tests asserting the module band link to /settings and zero back buttons/links. 3. Done (Q031 & verify): isolated Vite render of /settings/theme passed with 0 pageerror and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq03093-20261210/shots/settings-subpage-390.png) and 1440x900 (plan/agent-queue/reports/agy-b-wq03093-20261210/shots/settings-subpage-1440.png), visually inspected by integrator; oxlint --type-aware 0 warnings and 0 errors; check_comments.py 0 violations; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0).",
+  "reviewer": "agy-i-wq03093-20261210",
+  "verification": {
+    "proposal": "87151b5bc0814db5a30923129b5cbaa1",
+    "agent": "agy-i-wq03093-20261210",
+    "claim": "334928fb4e3447f1ad3ee27ccf8573d1",
+    "tested": "2026-12-10T00:08:01.485108+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\3cd8eb5f7c",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/pages/SettingsPage.test.tsx",
+        "proposed": "d4750cd132af81aaf30c89b73c7a295e75f4071680f61a0217b82117371d35c4",
+        "baseline": "a684f1d434ae8e40d17d5de66aabcf52d481eea7f0f0d973dddb5f8345c77e66"
+      },
+      {
+        "path": "frontend/src/pages/SettingsPage.tsx",
+        "proposed": "4375fea3bc5301b7799e48642fd15bdf622cf01e8a199b8d07e4756d16dc25cf",
+        "baseline": "e555269ea94f8981b4fd7c5f078bd3536a636b9537a98e826355ece2e4d82dcc"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-10T00:08:47.263467+00:00",
+  "deployed": false
+}

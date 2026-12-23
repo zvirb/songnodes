@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/auth/LoginPage.test.tsx",
+      "proposed": "ad7efe664c802c3ee8b711a46520a2749fe761673e46a89d77cedc1e35e95797",
+      "baseline": "35b5656b64fd27464c519bdc8a0314ea88e8a7cc93cad0258bcf5364bd983b56"
+    },
+    {
+      "path": "frontend/src/features/auth/LoginPage.tsx",
+      "proposed": "997ecf9d464911bbe27bbb2881010c2f161a44e60f1893724bebd5f746813a36",
+      "baseline": "2f4d2e998ae9c37ca74c2a3a324ec434f6ed4597d5a09223460146bcab52322a"
+    }
+  ],
+  "review": "Done: /login Sign in no longer looks disabled before typing. Nothing for Markus. Review (integrator Opus-49-int-20261212-1515, builder Opus-49-20261212-1350): 1. Criterion 1 (design system): passed, read Button card states, A11Y rule 'a disabled control shall show a reason nearby', INP-058 (validate on submit and blur, not keystrokes), FBK-114 (error under the field, focus first invalid); diff uses ds TextField error and Button only, no hex/px/emoji. 2. Enabled at full strength with field errors on press: passed, diff read (disabled prop removed; empty-field press sets TextField errors and focuses the first aria-invalid input; double press guarded by submitting) + unit test + browser harness at 390/1440 (disabled false, opacity 1, both errors shown, focus on the username field). 3. LoginPage.test.tsx: passed 11/11 (2 updated); vitest src 93 files / 843 tests. 4. Q031: shots plan/agent-queue/reports/Opus-49-20261212-1350/shots/fp13-login-{390,1440}-after.png and fp13-login-pressed-*; oxlint --type-aware 0 errors; tsc exit 0; verify passed (design-system strict, tsc). CRLF kept (38 changed lines either way). Not run: live stack with Duo, Codex review. Rollback: apply journal of proposal 31bbf71a.",
+  "reviewer": "Opus-49-int-20261212-1515",
+  "verification": {
+    "proposal": "31bbf71af3164daab70ec92cc2a5c615",
+    "agent": "Opus-49-int-20261212-1515",
+    "claim": "909a3c03d85a48d99e5b5f3b0b56ebb8",
+    "tested": "2026-12-12T03:52:11.280103+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftodjvz2c8bjkugpsb/snq-tmp/snq/9bfbdfba07",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/auth/LoginPage.test.tsx",
+        "proposed": "ad7efe664c802c3ee8b711a46520a2749fe761673e46a89d77cedc1e35e95797",
+        "baseline": "35b5656b64fd27464c519bdc8a0314ea88e8a7cc93cad0258bcf5364bd983b56"
+      },
+      {
+        "path": "frontend/src/features/auth/LoginPage.tsx",
+        "proposed": "997ecf9d464911bbe27bbb2881010c2f161a44e60f1893724bebd5f746813a36",
+        "baseline": "2f4d2e998ae9c37ca74c2a3a324ec434f6ed4597d5a09223460146bcab52322a"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T03:52:56.329939+00:00",
+  "deployed": false
+}

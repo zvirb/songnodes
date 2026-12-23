@@ -1,0 +1,128 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/lib/songnodes.tsx",
+      "proposed": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "baseline": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e"
+    },
+    {
+      "path": "frontend/src/pages/SettingsPage.tsx",
+      "proposed": "e5afe2a02ac92bb67c4d19f1f6ebe987365c50cc1df13c25d23f28183db2f6ae",
+      "baseline": "4375fea3bc5301b7799e48642fd15bdf622cf01e8a199b8d07e4756d16dc25cf"
+    },
+    {
+      "path": "frontend/src/shell/AppShell.test.tsx",
+      "proposed": "c7e541a12af395d00677c7ad2daa677fa419a6023804807418031812004ebdc8",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/shell/AppShell.tsx",
+      "proposed": "e2130924c7e08f3b3f983e32ba9083cf59ee72a43e8db9025e3b9e29c7146620",
+      "baseline": "818b8ed0789ab33666ede61c1fbcb0372d98719b05db8ad6a97c43a477581f3b"
+    },
+    {
+      "path": "frontend/src/shell/PreferencesPanel.test.tsx",
+      "proposed": "990c8a2e08a816e168b81f61f5e3923fbe23a708c99b0b8a22338994d445fecd",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/shell/PreferencesPanel.tsx",
+      "proposed": "562b42d90aec2987984b191bb97c1639f2d14660e4d375a575faafef263db2a9",
+      "baseline": "a20341afb05378cc918256e1626fde466d01bef8cd50112e185bf32d3e2e891e"
+    },
+    {
+      "path": "frontend/tests/e2e/settings.spec.ts",
+      "proposed": "f19be90944bfae7e75ce02c39833f847b3dba0349d5cfb30d490db0678323297",
+      "baseline": "e51a571c48a212974d14a44bbe94e67a658275cb6ae258a5631e4570e0b28f1b"
+    },
+    {
+      "path": "frontend/tests/e2e/features/settings-auth.spec.ts",
+      "proposed": "26a1df9f658e234901f79b6454a8d88f9990678814f16be505582f87d1034b5c",
+      "baseline": "f5c72b9bcb49159f009d9bc5529ce9b5821595c175d6ee801d481ceb54022662"
+    }
+  ],
+  "review": "WQ03094 applied (SR4: three Motion choices and a Single-key shortcuts switch). Nothing for Markus. Builder Opus-19-20261212-0720; integrator Opus-04-int-20261212-0806. Criteria review: 1 stripped design system on main and synced: passed (D052, sync in place). 2 tokens and sn-* classes only, design-system/ untouched: passed (proposal greps: no hex or rgb; the only px are pre-existing row-height copy; check_design_system --strict exit 0). 3 PreferencesPanel five sets, footer and Reset: passed (PreferencesPanel.test.tsx 4 passed, re-run by this integrator in the verify sandbox). 4 More menu Motion choices call SN.prefs.setMotion: passed (AppShell.tsx line 157; AppShell.test.tsx 5 passed, re-run by this integrator). 5 single-key shortcuts off blocks keys: passed for / (SN.prefs.singleKeyBlocked, AppShell.tsx 237; browser check by builder); ?, [ ], G and DataTable row keys have no handler in frontend/src yet, so nothing else to gate. 6 unit tests for each Motion choice and the switch: passed (9 tests across the two files). 7 Q031: screenshots at 390 and 1440 px from the builder's isolated copy in reports/Opus-19-20261212-0720/shots (settings-motion-*, settings-singlekey-off-*, more-menu-*); oxlint 0 errors (reports/Opus-19-20261212-0720/oxlint.log). Verify: check_design_system --check --strict 0, tsc --noEmit 0. Not run: e2e specs settings.spec.ts and settings-auth.spec.ts (need the stack; WQ03109 rebuild), Codex review.",
+  "reviewer": "Opus-04-int-20261212-0806",
+  "verification": {
+    "proposal": "7906a22d0aa348d3b07b080deb159bf5",
+    "agent": "Opus-04-int-20261212-0806",
+    "claim": "65ab6b4967f74e588de3fdf0102c4986",
+    "tested": "2026-12-11T21:07:13.925490+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfus1jeuzascejduibc/tmp/snq/06d9e83684",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/lib/songnodes.tsx",
+        "proposed": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+        "baseline": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e"
+      },
+      {
+        "path": "frontend/src/pages/SettingsPage.tsx",
+        "proposed": "e5afe2a02ac92bb67c4d19f1f6ebe987365c50cc1df13c25d23f28183db2f6ae",
+        "baseline": "4375fea3bc5301b7799e48642fd15bdf622cf01e8a199b8d07e4756d16dc25cf"
+      },
+      {
+        "path": "frontend/src/shell/AppShell.test.tsx",
+        "proposed": "c7e541a12af395d00677c7ad2daa677fa419a6023804807418031812004ebdc8",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/shell/AppShell.tsx",
+        "proposed": "e2130924c7e08f3b3f983e32ba9083cf59ee72a43e8db9025e3b9e29c7146620",
+        "baseline": "818b8ed0789ab33666ede61c1fbcb0372d98719b05db8ad6a97c43a477581f3b"
+      },
+      {
+        "path": "frontend/src/shell/PreferencesPanel.test.tsx",
+        "proposed": "990c8a2e08a816e168b81f61f5e3923fbe23a708c99b0b8a22338994d445fecd",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/shell/PreferencesPanel.tsx",
+        "proposed": "562b42d90aec2987984b191bb97c1639f2d14660e4d375a575faafef263db2a9",
+        "baseline": "a20341afb05378cc918256e1626fde466d01bef8cd50112e185bf32d3e2e891e"
+      },
+      {
+        "path": "frontend/tests/e2e/settings.spec.ts",
+        "proposed": "f19be90944bfae7e75ce02c39833f847b3dba0349d5cfb30d490db0678323297",
+        "baseline": "e51a571c48a212974d14a44bbe94e67a658275cb6ae258a5631e4570e0b28f1b"
+      },
+      {
+        "path": "frontend/tests/e2e/features/settings-auth.spec.ts",
+        "proposed": "26a1df9f658e234901f79b6454a8d88f9990678814f16be505582f87d1034b5c",
+        "baseline": "f5c72b9bcb49159f009d9bc5529ce9b5821595c175d6ee801d481ceb54022662"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T21:10:54.717621+00:00",
+  "deployed": false
+}

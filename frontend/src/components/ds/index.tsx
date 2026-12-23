@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { MoreHorizontal, CircleCheck, X, Trash2, AlertTriangle, Search, Lock } from 'lucide-react';
+import { MoreHorizontal, Check, CircleCheck, X, Trash2, AlertTriangle, Search, Lock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { EnergyBar, SN } from '../../lib/songnodes';
 import { displayEnergy } from '../../utils/trackMetadata';
@@ -1029,6 +1029,8 @@ export interface OverflowItem {
   group?: string;
   destructive?: boolean;
   disabledReason?: string;
+  /** Set (true or false) on each choice of a one-of group: the item renders as role menuitemradio with aria-checked and the check icon, shown only on the checked one (AppHeader card, NAV-237). */
+  checked?: boolean;
 }
 
 export interface OverflowMenuProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
@@ -1060,7 +1062,7 @@ export const OverflowMenu = React.forwardRef<HTMLDivElement, OverflowMenuProps>(
   const menuRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, '');
 
-  const itemEls = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+  const itemEls = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"],[role="menuitemradio"]') ?? []);
   const focusAt = (i: number) => {
     const els = itemEls();
     if (!els.length) return;
@@ -1118,13 +1120,15 @@ export const OverflowMenu = React.forwardRef<HTMLDivElement, OverflowMenuProps>(
 
   const renderItem = (it: OverflowItem) => {
     const Icon = it.icon;
+    const radio = it.checked !== undefined;
     const reasonId = it.disabledReason ? `${uid}-r-${it.id}` : undefined;
     return (
       <button
         key={it.id}
         type="button"
         className={`sn-overflow-menu__item${it.destructive ? ' sn-overflow-menu__item--danger' : ''}`}
-        role="menuitem"
+        role={radio ? 'menuitemradio' : 'menuitem'}
+        aria-checked={radio ? it.checked : undefined}
         tabIndex={-1}
         aria-disabled={it.disabledReason ? true : undefined}
         aria-describedby={reasonId}
@@ -1134,7 +1138,7 @@ export const OverflowMenu = React.forwardRef<HTMLDivElement, OverflowMenuProps>(
           onSelect(it.id);
         }}
       >
-        {Icon ? <Icon {...ICON} /> : null}
+        {radio ? <Check {...ICON} className="sn-icon" /> : Icon ? <Icon {...ICON} /> : null}
         <span className="sn-overflow-menu__label">
           <span className="sn-overflow-menu__text">{it.label}</span>
           {it.disabledReason ? <span className="sn-overflow-menu__reason" id={reasonId}>{it.disabledReason}</span> : null}

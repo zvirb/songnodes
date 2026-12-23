@@ -4,7 +4,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
+import { SN, SnIcon, MODULE_ROUTES, MOTION_CHOICES, moduleOf, type ModuleKey, type MotionChoice } from '../lib/songnodes';
 import { SlidersHorizontal } from 'lucide-react';
 import { LoadingPanel, OverflowMenu, ToastRegion, type OverflowItem } from '../components/ds';
 import { CreditsFooter } from './CreditsFooter';
@@ -40,6 +40,12 @@ const GROUPS: [string, ModuleKey[]][] = [
 
 const HEADER_ACTIONS: OverflowItem[] = [
   { id: 'display', label: 'Display preferences', icon: SlidersHorizontal, group: 'View' },
+];
+
+/** More menu items: Display preferences, then the three Motion choices as menuitemradio, the current one checked (AppHeader card, NAV-237). */
+export const headerMenuItems = (motion: MotionChoice): OverflowItem[] => [
+  ...HEADER_ACTIONS,
+  ...MOTION_CHOICES.map((m) => ({ id: `motion-${m.value}`, label: m.label, checked: motion === m.value, group: 'Motion' })),
 ];
 
 const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -137,8 +143,37 @@ const CONNECTION_LABEL: Record<Exclude<ConnectionState, 'live'>, string> = {
   offline: 'Offline',
 };
 
+const SIGNED_OUT_PATHS = new Set(['/login']);
+
+const SignedOutHeader: React.FC = () => (
+  <header className="sn-app-header">
+    <div className="sn-app-header__bar">
+      <div className="sn-app-header__start">
+        <span className="sn-app-header__wordmark">SongNodes</span>
+      </div>
+    </div>
+  </header>
+);
+
 const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; drawerOpen: boolean; onOpenDrawer: () => void; menuRef: React.RefObject<HTMLButtonElement | null> }> = ({ state, connection, drawerOpen, onOpenDrawer, menuRef }) => {
   const navigate = useNavigate();
+  const [motion, setMotion] = useState<MotionChoice>(() => SN.prefs.get().motion);
+  const [announce, setAnnounce] = useState('');
+  const onMenu = (id: string) => {
+    if (id === 'display') { navigate('/settings#display'); return; }
+    const choice = MOTION_CHOICES.find((m) => `motion-${m.value}` === id);
+    if (!choice) return;
+    SN.prefs.setMotion(choice.value);
+    setMotion(choice.value);
+    setAnnounce(choice.announce);
+  };
+  // Settings and PreferencesPanel change motion too: follow html[data-motion] so the check stays on the current choice.
+  useEffect(() => {
+    const sync = () => setMotion(SN.prefs.get().motion);
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    return () => mo.disconnect();
+  }, []);
   const stamp = state.updatedAt ? new Date(state.updatedAt) : null;
   return (
     <header className="sn-app-header">
@@ -174,7 +209,8 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
             <span className="sn-app-header__search-label">Search</span>
             <kbd aria-hidden="true">{isApple ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
-          <OverflowMenu small items={HEADER_ACTIONS} onSelect={(id) => { if (id === 'display') navigate('/settings#display'); }} />
+          <OverflowMenu small items={headerMenuItems(motion)} onSelect={onMenu} />
+          <p className="sn-sr" role="status">{announce}</p>
         </div>
       </div>
     </header>
@@ -190,6 +226,7 @@ export const AppShell: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const failedRuns = useFailedRuns();
+  const signedOut = SIGNED_OUT_PATHS.has(location.pathname);
 
   const set = useCallback((s: HeaderState) => setState(s), []);
   const closeDrawer = useCallback(() => {
@@ -204,19 +241,18 @@ export const AppShell: React.FC = () => {
     return installFetchObserver();
   }, []);
 
-  // Ctrl/⌘ K and / (outside text fields) jump to search (AppHeader contract).
+  // Ctrl/⌘ K, and / outside text fields while Single-key shortcuts is on, jump to search (AppHeader contract, A11Y-079).
   useEffect(() => {
+    if (signedOut) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      const typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable;
-      if (((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
+      if (((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !SN.prefs.singleKeyBlocked(e))) {
         e.preventDefault();
         navigate('/library?focus=search');
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, signedOut]);
 
   const ctx = useMemo(() => set, [set]);
 
@@ -224,7 +260,11 @@ export const AppShell: React.FC = () => {
     <HeaderCtx.Provider value={ctx}>
       <a className="sn-skip" href="#main">Skip to content</a>
       <div className="sn-shell" inert={drawerOpen ? true : undefined}>
-        <AppHeader state={state} connection={connection} drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} menuRef={menuRef} />
+        {signedOut ? (
+          <SignedOutHeader />
+        ) : (
+          <AppHeader state={state} connection={connection} drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} menuRef={menuRef} />
+        )}
         <React.Suspense
           fallback={(
             <main className="sn-page__main" id="main" tabIndex={-1} aria-busy="true">
@@ -236,7 +276,7 @@ export const AppShell: React.FC = () => {
         </React.Suspense>
         <CreditsFooter />
       </div>
-      <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} failedRuns={failedRuns} />
+      {signedOut ? null : <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} failedRuns={failedRuns} />}
       {/* One toast region for the whole app, mounted at start (design-system Toast). */}
       <ToastRegion />
     </HeaderCtx.Provider>

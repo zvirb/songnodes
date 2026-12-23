@@ -1,15 +1,9 @@
-/**
- * Services: Settings (/settings and /settings/:settingId).
- * Rebuilt to follow the design system requirements:
- * - Each setting gets its own card and its own page at /settings/:settingId
- * - Main overview at /settings features a text box search that filters all cards live by searching all terms in each card
- * - Uses en-AU copy, sentence case, Australia/Melbourne 24-hour time, and Lucide icons (no emojis).
- */
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { usePageHeader } from '../shell/AppShell';
 import { PageHeader } from '../shell/PageParts';
-import { SN, SnIcon } from '../lib/songnodes';
+import { SN, SnIcon, MOTION_CHOICES } from '../lib/songnodes';
 import {
   Button,
   Card,
@@ -25,7 +19,7 @@ import {
 import { SecretField } from '../components/APIKeyManager';
 import { ServiceStatus } from '../components/ServiceStatus';
 import { readOAuthSessionTokens, clearOAuthSessionTokens } from '../components/OAuthCallback';
-import useStore from '../store/useStore';
+import { useStore } from '../store/useStore';
 import { API_BASE_URL, oauthRedirectUri } from '../lib/apiBase';
 import {
   getAIKeyConfig,
@@ -44,6 +38,20 @@ export interface SettingMeta {
   description: string;
   keywords: string[];
   kind: 'api' | 'display' | 'login' | 'about';
+  weight?: number;
+}
+
+interface ServiceSetupField {
+  label: string;
+  value: string;
+  mono?: boolean;
+  copy?: boolean;
+}
+
+interface ServiceSetupInfo {
+  intro: string;
+  fields: ServiceSetupField[];
+  note?: string;
 }
 
 export const SETTINGS_LIST: SettingMeta[] = [
@@ -74,9 +82,17 @@ export const SETTINGS_LIST: SettingMeta[] = [
   {
     id: 'reduce-motion',
     lead: 'Accessibility',
-    title: 'Reduce motion',
-    description: 'Control user interface animation and motion transition effects.',
-    keywords: ['motion', 'reduce motion', 'accessibility', 'animation', 'transition', 'system', 'smooth'],
+    title: 'Motion',
+    description: 'Follow this device’s setting, reduce motion, or keep full motion whatever the device says.',
+    keywords: ['motion', 'reduce motion', 'full motion', 'accessibility', 'animation', 'transition', 'system', 'smooth'],
+    kind: 'display',
+  },
+  {
+    id: 'single-key-shortcuts',
+    lead: 'Accessibility',
+    title: 'Single-key shortcuts',
+    description: '/ opens search without Ctrl or ⌘. Turn off if speech input or a stray key press sets it off.',
+    keywords: ['keyboard', 'shortcuts', 'single-key', 'single key', 'hotkeys', 'speech', 'accessibility', 'slash'],
     kind: 'display',
   },
   {
@@ -102,6 +118,7 @@ export const SETTINGS_LIST: SettingMeta[] = [
     description: 'Select the default AI assistant provider used for set structure analysis and track recommendations.',
     keywords: ['ai', 'provider', 'preferred', 'assistant', 'claude', 'openai', 'gemini', 'model', 'llm'],
     kind: 'api',
+    weight: 0,
   },
   {
     id: 'anthropic-api-key',
@@ -110,6 +127,7 @@ export const SETTINGS_LIST: SettingMeta[] = [
     description: 'API key for Anthropic Claude models, used for deep harmonic structure analysis and setlist planning.',
     keywords: ['anthropic', 'claude', 'api key', 'secret', 'sk-ant', 'assistant', 'model', 'ai'],
     kind: 'api',
+    weight: 0,
   },
   {
     id: 'openai-api-key',
@@ -118,6 +136,7 @@ export const SETTINGS_LIST: SettingMeta[] = [
     description: 'API key for OpenAI GPT models, used for metadata generation and audio feature extraction.',
     keywords: ['openai', 'gpt', 'api key', 'secret', 'sk-', 'assistant', 'model', 'ai'],
     kind: 'api',
+    weight: 0,
   },
   {
     id: 'gemini-api-key',
@@ -126,6 +145,7 @@ export const SETTINGS_LIST: SettingMeta[] = [
     description: 'API key for Google Gemini models, used for multimodal music reasoning and set flow optimization.',
     keywords: ['google', 'gemini', 'api key', 'secret', 'aiza', 'assistant', 'model', 'ai'],
     kind: 'api',
+    weight: 0,
   },
   {
     id: 'data-storage',
@@ -145,20 +165,24 @@ export const SETTINGS_LIST: SettingMeta[] = [
   },
 ];
 
+interface CardGridCssVars extends React.CSSProperties {
+  '--sn-card-min'?: string;
+}
+
+const CARD_GRID_STYLE: CardGridCssVars = {
+  '--sn-card-min': 'var(--card-grid-min)',
+};
 
 const HIDDEN_SERVICES = new Set(['beatport']);
-/**
- * What a service's sign-up form asks for, shown above that service's key fields.
- * Includes sign-up fields, redirect/callback URIs, and provider terms.
- */
-const SERVICE_SETUP: Record<string, { intro: string; fields: { label: string; value: string; mono?: boolean }[]; note?: string }> = {
+
+const SERVICE_SETUP: Record<string, ServiceSetupInfo> = {
   spotify: {
     intro: 'The Spotify Developer Dashboard app registration asks for:',
     fields: [
-      { label: 'App name', value: 'SongNodes' },
-      { label: 'App description', value: 'Personal DJ library and harmonic mixing assistant' },
-      { label: 'Website', value: 'https://github.com/zvirb/songnodes' },
-      { label: 'Redirect URI', value: 'http://127.0.0.1:3006/callback/spotify' },
+      { label: 'App name', value: 'SongNodes', copy: true },
+      { label: 'App description', value: 'Personal DJ library and harmonic mixing assistant', copy: true },
+      { label: 'Website', value: 'https://github.com/zvirb/songnodes', copy: true },
+      { label: 'Redirect URI', value: 'http://127.0.0.1:3006/callback/spotify', mono: true, copy: true },
       { label: 'APIs used', value: 'Web API' },
     ],
     note: 'Redirect URI is mandatory for OAuth. Spotify requires loopback redirects as 127.0.0.1 (not localhost). Copy the Client ID, and click "View client secret" to copy the Client Secret.',
@@ -167,7 +191,7 @@ const SERVICE_SETUP: Record<string, { intro: string; fields: { label: string; va
     intro: 'Generating a Personal Access Token on Discogs requires:',
     fields: [
       { label: 'Action', value: 'Log in and click "Generate new token"' },
-      { label: 'Token description', value: 'SongNodes' },
+      { label: 'Token description', value: 'SongNodes', copy: true },
     ],
     note: 'No application registration or redirect URI is required for Personal Access Tokens. Authenticated requests allow up to 60 queries per minute.',
   },
@@ -175,18 +199,18 @@ const SERVICE_SETUP: Record<string, { intro: string; fields: { label: string; va
     intro: 'The Last.fm API account creation form asks for:',
     fields: [
       { label: 'Email', value: 'Your email address' },
-      { label: 'Application name', value: 'SongNodes' },
-      { label: 'Description', value: 'Personal music library and DJ setlist assistant' },
-      { label: 'Application homepage', value: 'https://github.com/zvirb/songnodes' },
-      { label: 'Callback URL', value: 'http://127.0.0.1:3006/callback/lastfm' },
+      { label: 'Application name', value: 'SongNodes', copy: true },
+      { label: 'Description', value: 'Personal music library and DJ setlist assistant', copy: true },
+      { label: 'Application homepage', value: 'https://github.com/zvirb/songnodes', copy: true },
+      { label: 'Callback URL', value: 'http://127.0.0.1:3006/callback/lastfm', mono: true, copy: true },
     ],
     note: 'Submitting the form generates both an API Key and a 32-character Shared Secret. Copy both values into the fields below.',
   },
   musicbrainz: {
     intro: 'MusicBrainz does not use API keys; it requires an identifying User-Agent header:',
     fields: [
-      { label: 'Required format', value: 'AppName/Version ( contact-url-or-email )', mono: true },
-      { label: 'Recommended value', value: 'SongNodes/1.0 ( https://github.com/zvirb/songnodes )', mono: true },
+      { label: 'Required format', value: 'AppName/Version ( contact-url-or-email )', mono: true, copy: true },
+      { label: 'Recommended value', value: 'SongNodes/1.0 ( https://github.com/zvirb/songnodes )', mono: true, copy: true },
     ],
     note: 'Parentheses and valid contact info are mandatory under MusicBrainz terms. Generic User-Agents are blocked or throttled to 1 request per second.',
   },
@@ -203,19 +227,19 @@ const SERVICE_SETUP: Record<string, { intro: string; fields: { label: string; va
     intro: 'The Setlist.fm API key application form asks for:',
     fields: [
       { label: 'Account', value: 'Free account on setlist.fm' },
-      { label: 'Application name', value: 'SongNodes' },
-      { label: 'Application website', value: 'https://github.com/zvirb/songnodes' },
-      { label: 'Description', value: 'Tracklist and setlist matching for DJ library management' },
+      { label: 'Application name', value: 'SongNodes', copy: true },
+      { label: 'Application website', value: 'https://github.com/zvirb/songnodes', copy: true },
+      { label: 'Description', value: 'Tracklist and setlist matching for DJ library management', copy: true },
     ],
     note: 'Free for non-commercial personal use. The key is provided immediately in your user profile under API settings.',
   },
   reddit: {
     intro: 'The Reddit app registration form asks for:',
     fields: [
-      { label: 'App name', value: 'SongNodes' },
+      { label: 'App name', value: 'SongNodes', copy: true },
       { label: 'App type', value: 'Select "script" (for personal script / background scraper)' },
-      { label: 'About URL', value: 'https://github.com/zvirb/songnodes' },
-      { label: 'Redirect URI', value: 'http://127.0.0.1:3006/callback/reddit' },
+      { label: 'About URL', value: 'https://github.com/zvirb/songnodes', copy: true },
+      { label: 'Redirect URI', value: 'http://127.0.0.1:3006/callback/reddit', mono: true, copy: true },
     ],
     note: 'The redirect URI is mandatory on the Reddit form even for script apps. Copy the Client ID (shown under the app name) and the Client Secret (labeled "secret").',
   },
@@ -231,8 +255,8 @@ const SERVICE_SETUP: Record<string, { intro: string; fields: { label: string; va
   getsongbpm: {
     intro: 'The sign-up form behind Get key asks for three things:',
     fields: [
-      { label: 'Website URL', value: 'https://github.com/zvirb/songnodes' },
-      { label: 'Backlink URL', value: 'https://github.com/zvirb/songnodes#9-data-sources-and-attribution' },
+      { label: 'Website URL', value: 'https://github.com/zvirb/songnodes', copy: true },
+      { label: 'Backlink URL', value: 'https://github.com/zvirb/songnodes#9-data-sources-and-attribution', copy: true },
       { label: 'Email', value: 'Your email address (the activation link is sent there)' },
     ],
     note: 'The backlink is mandatory: GetSongBPM suspends keys whose page no longer links to getsongbpm.com, so keep the credits line in the README.',
@@ -263,42 +287,287 @@ const isTokenExpired = (expiresAt?: number): boolean => {
   return Date.now() >= (expiresAt - 5 * 60 * 1000);
 };
 
+const resolveTheme = (val: string): 'system' | 'dark' | 'light' | 'booth' => {
+  if (val === 'dark' || val === 'light' || val === 'booth') return val;
+  return 'system';
+};
+
+const resolveTextSize = (val: string): 's' | 'm' | 'l' | 'xl' => {
+  if (val === 's' || val === 'l' || val === 'xl') return val;
+  return 'm';
+};
+
+const resolveDensity = (val: string): 'comfortable' | 'compact' => {
+  return val === 'compact' ? 'compact' : 'comfortable';
+};
+
+function insertSorted<T>(items: readonly T[], compare: (a: T, b: T) => number): T[] {
+  const out: T[] = [];
+  for (const item of items) {
+    let idx = out.length;
+    while (idx > 0 && compare(out[idx - 1], item) > 0) {
+      idx -= 1;
+    }
+    out.splice(idx, 0, item);
+  }
+  return out;
+}
+
+const readDisclosureOpen = (rememberKey: string, fallback: boolean): boolean => {
+  try {
+    const saved = localStorage.getItem(`sn-disclosure:${rememberKey}`);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch {
+    return fallback;
+  }
+  return fallback;
+};
+
+interface SetupDisclosureProps {
+  rememberKey: string;
+  summary: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}
+
+const SetupDisclosure: React.FC<SetupDisclosureProps> = ({
+  rememberKey,
+  summary,
+  defaultOpen = false,
+  children,
+}) => {
+  const [open, setOpen] = useState<boolean>(() => readDisclosureOpen(rememberKey, defaultOpen));
+
+  return (
+    <details
+      className="sn-disclosure"
+      data-remember={rememberKey}
+      open={open}
+      onToggle={(e) => {
+        const nextOpen = e.currentTarget.open;
+        setOpen(nextOpen);
+        try {
+          localStorage.setItem(`sn-disclosure:${rememberKey}`, nextOpen ? '1' : '0');
+        } catch {
+          return;
+        }
+      }}
+    >
+      <summary>
+        <span className="sn-disclosure__chev">
+          <SnIcon name="chevron-right" size={16} />
+        </span>
+        {summary}
+      </summary>
+      <div className="sn-disclosure__body">
+        {children}
+      </div>
+    </details>
+  );
+};
+
+interface SetupFieldRowProps {
+  field: ServiceSetupField;
+}
+
+const SetupFieldRow: React.FC<SetupFieldRowProps> = ({ field }) => {
+  const [copied, setCopied] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const fallbackRef = useRef<HTMLTextAreaElement>(null);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== undefined) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (refused && fallbackRef.current) {
+      fallbackRef.current.focus();
+      fallbackRef.current.select();
+    }
+  }, [refused]);
+
+  const markCopied = () => {
+    setRefused(false);
+    setCopied(true);
+    setAnnouncement(`${field.label} copied`);
+    btnRef.current?.focus();
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => {
+      setCopied(false);
+    }, 2000);
+  };
+
+  const tryLegacyCopy = (): boolean => {
+    if (typeof document.execCommand !== 'function') return false;
+    const ta = document.createElement('textarea');
+    ta.value = field.value;
+    ta.setAttribute('readonly', '');
+    ta.className = 'sn-sr';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  };
+
+  const handleCopy = async () => {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        markCopied();
+        return;
+      } catch {
+        if (tryLegacyCopy()) {
+          markCopied();
+          return;
+        }
+      }
+    } else if (tryLegacyCopy()) {
+      markCopied();
+      return;
+    }
+    setCopied(false);
+    setRefused(true);
+    setAnnouncement(`Copy isn’t allowed in this browser. The ${field.label.toLowerCase()} is selected for manual copy.`);
+  };
+
+  const isExternalLink = field.value.startsWith('https://');
+
+  return (
+    <>
+      <dt>{field.label}</dt>
+      <dd style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            minWidth: 0,
+            maxWidth: '100%',
+          }}
+        >
+          {isExternalLink ? (
+            <TextLink
+              href={field.value}
+              external
+              path
+              breakAnywhere
+              style={{ minWidth: 0, overflowWrap: 'anywhere' }}
+            >
+              {field.value}
+            </TextLink>
+          ) : field.mono ? (
+            <code className="data" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              {field.value}
+            </code>
+          ) : (
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{field.value}</span>
+          )}
+          {field.copy ? (
+            <>
+              <button
+                ref={btnRef}
+                type="button"
+                className="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon sn-copy-button sn-key-value-grid__copy"
+                style={{ flexShrink: 0 }}
+                aria-label={`Copy ${field.label}`}
+                title={`Copy ${field.label}`}
+                data-copy={field.value}
+                data-state={copied ? 'copied' : undefined}
+                onClick={() => {
+                  void handleCopy();
+                }}
+              >
+                <span className="sn-copy-button__idle">
+                  <SnIcon name="copy" size={15} />
+                </span>
+                <span className="sn-copy-button__done">
+                  <SnIcon name="check" size={15} />
+                </span>
+              </button>
+              {copied ? (
+                <span className="sn-key-value-grid__copied" style={{ flexShrink: 0 }} aria-hidden="true">
+                  Copied
+                </span>
+              ) : null}
+              <span className="sn-sr" aria-live="polite">
+                {announcement}
+              </span>
+            </>
+          ) : null}
+        </div>
+        {refused ? (
+          <div className="sn-copy-button__fallback">
+            <p>
+              Copy isn’t allowed in this browser. The {field.label.toLowerCase()} is selected below: press <kbd>Ctrl</kbd> + <kbd>C</kbd> (<kbd>⌘</kbd> + <kbd>C</kbd> on Mac) to copy it.
+            </p>
+            <textarea
+              ref={fallbackRef}
+              readOnly
+              value={field.value}
+              aria-label={`${field.label} to copy`}
+            />
+            <div className="sn-row">
+              <button
+                type="button"
+                className="sn-btn sn-btn--sm sn-copy-button"
+                onClick={() => {
+                  void handleCopy();
+                }}
+              >
+                <span className="sn-copy-button__idle">
+                  <SnIcon name="copy" size={15} />
+                </span>
+                <span className="sn-copy-button__done">
+                  <SnIcon name="check" size={15} />
+                </span>
+                <span>Try copy again</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </dd>
+    </>
+  );
+};
+
 export const SettingsPage: React.FC = () => {
   const { settingId } = useParams<{ settingId?: string }>();
-  const navigate = useNavigate();
+  const searchFieldRef = useRef<HTMLDivElement>(null);
 
-  // App-level preferences state
   const [prefs, setPrefs] = useState(() => SN.prefs.get());
-
-  // Store credentials & state
   const { musicCredentials, credentials, general } = useStore();
-
-  // AI keys config
   const [aiConfig, setAiConfig] = useState<AIKeyConfig>(() => getAIKeyConfig());
-
-  // Search query state for main list
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Service connection errors / state
   const [connectError, setConnectError] = useState<string | null>(null);
   const [confirmClearCredentials, setConfirmClearCredentials] = useState(false);
   const [confirmResetPrefs, setConfirmResetPrefs] = useState(false);
 
-  // Scraper API keys state
   const [scraperReqs, setScraperReqs] = useState<APIKeyRequirement[]>([]);
   const [scraperKeys, setScraperKeys] = useState<APIKey[]>([]);
   const [loadingScrapers, setLoadingScrapers] = useState(false);
 
-
-
-
-  // Refresh preferences from SN.prefs
   const refreshPrefs = (msg?: string) => {
     setPrefs(SN.prefs.get());
     if (msg) showToast(msg);
   };
 
-  // Fetch scraper key requirements and existing keys
   useEffect(() => {
     let isMounted = true;
     const fetchScrapers = async () => {
@@ -322,13 +591,12 @@ export const SettingsPage: React.FC = () => {
         if (isMounted) setLoadingScrapers(false);
       }
     };
-    fetchScrapers();
+    void fetchScrapers();
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Hydrate OAuth tokens from sessionStorage (or migrate legacy localStorage) on mount
   useEffect(() => {
     const store = useStore.getState();
     for (const service of ['tidal', 'spotify'] as const) {
@@ -345,7 +613,6 @@ export const SettingsPage: React.FC = () => {
     }
   }, []);
 
-  // Listen for OAuth postMessage callbacks
   useEffect(() => {
     const handleOAuthMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
@@ -372,7 +639,6 @@ export const SettingsPage: React.FC = () => {
     return () => window.removeEventListener('message', handleOAuthMessage);
   }, [credentials]);
 
-  // TIDAL Connect action
   const connectTidal = async () => {
     try {
       general.setLoading(true);
@@ -396,7 +662,6 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  // Spotify Connect action
   const connectSpotify = () => {
     setConnectError(null);
     const state = Array.from(crypto.getRandomValues(new Uint8Array(32)))
@@ -412,7 +677,6 @@ export const SettingsPage: React.FC = () => {
     window.location.href = authorizeUrl;
   };
 
-  // Scraper API key actions
   const handleSaveScraperKey = async (serviceName: string, keyName: string, keyValue: string) => {
     const response = await fetch(`${API_BASE_URL}/api/v1/api-keys`, {
       method: 'POST',
@@ -462,20 +726,16 @@ export const SettingsPage: React.FC = () => {
     if (updated.ok) setScraperKeys(await updated.json());
   };
 
-  // Connection status checks
-  const isSpotifyConnected = !!(
-    musicCredentials.spotify?.accessToken &&
-    musicCredentials.spotify?.isConnected &&
-    !isTokenExpired(musicCredentials.spotify?.expiresAt)
-  );
+  const isSpotifyConnected =
+    Boolean(musicCredentials.spotify?.accessToken) &&
+    musicCredentials.spotify?.isConnected === true &&
+    !isTokenExpired(musicCredentials.spotify?.expiresAt);
 
-  const isTidalConnected = !!(
-    musicCredentials.tidal?.accessToken &&
-    musicCredentials.tidal?.isConnected &&
-    !isTokenExpired(musicCredentials.tidal?.expiresAt)
-  );
+  const isTidalConnected =
+    Boolean(musicCredentials.tidal?.accessToken) &&
+    musicCredentials.tidal?.isConnected === true &&
+    !isTokenExpired(musicCredentials.tidal?.expiresAt);
 
-  // Saved-key fields for every visible service, or for one service when `service` is given
   const renderServiceKeys = (service?: string) => {
     const visibleReqs = scraperReqs.filter(
       (req) => !HIDDEN_SERVICES.has(req.service_name) && (!service || req.service_name === service)
@@ -488,32 +748,25 @@ export const SettingsPage: React.FC = () => {
     }
     const shownSetup = new Set<string>();
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      <div className="sn-page-settings__keys">
         {visibleReqs.map((req) => {
           const setup = SERVICE_SETUP[req.service_name];
+          const serviceLabel = SERVICE_LABEL_MAP[req.service_name] || req.service_name;
           const setupBlock = setup && !shownSetup.has(req.service_name) ? (
-            <div className="body-s">
-              <p style={{ margin: 0 }}>
-                {setup.intro}
-              </p>
-              <dl className="sn-key-value-grid">
-                {setup.fields.map((f) => (
-                  <React.Fragment key={f.label}>
-                    <dt>{f.label}</dt>
-                    <dd>
-                      {f.value.startsWith('https://') || f.value.startsWith('http://') ? (
-                        <TextLink href={f.value} external path breakAnywhere>{f.value}</TextLink>
-                      ) : f.mono ? (
-                        <span className="sn-key-value-grid__id" title={f.value}>{f.value}</span>
-                      ) : (
-                        f.value
-                      )}
-                    </dd>
-                  </React.Fragment>
-                ))}
-              </dl>
-              {setup.note ? <p className="sn-muted" style={{ margin: 0 }}>{setup.note}</p> : null}
-            </div>
+            <SetupDisclosure
+              rememberKey={`settings.setup.${req.service_name}`}
+              summary={`${serviceLabel} setup instructions`}
+            >
+              <div className="sn-stack body-s">
+                <p style={{ margin: 0 }}>{setup.intro}</p>
+                <dl className="sn-key-value-grid">
+                  {setup.fields.map((f) => (
+                    <SetupFieldRow key={f.label} field={f} />
+                  ))}
+                </dl>
+                {setup.note ? <p className="sn-muted" style={{ margin: 0 }}>{setup.note}</p> : null}
+              </div>
+            </SetupDisclosure>
           ) : null;
           if (setup) shownSetup.add(req.service_name);
           const existing = scraperKeys.find(
@@ -528,388 +781,406 @@ export const SettingsPage: React.FC = () => {
 
           return (
             <React.Fragment key={`${req.service_name}:${req.key_name}`}>
-            {setupBlock}
-            <SecretField
-              label={req.display_name}
-              savedMask={existing ? existing.masked_value : null}
-              status={status}
-              description={req.description}
-              getKeyUrl={req.documentation_url}
-              getKeyLabel="Get key"
-              placeholder={`Paste ${req.display_name}`}
-              onSave={async (keyVal) => {
-                await handleSaveScraperKey(req.service_name, req.key_name, keyVal);
-              }}
-              onTest={async () => {
-                return await handleTestScraperKey(req.service_name, req.key_name);
-              }}
-              onClear={async () => {
-                await handleClearScraperKey(req.service_name, req.key_name);
-              }}
-              lastTest={
-                existing?.last_tested_at
-                  ? {
-                      ok: existing.is_valid === true,
-                      message: existing.test_error || (existing.is_valid ? 'Valid key' : 'Invalid key'),
-                      testedAt: existing.last_tested_at,
-                    }
-                  : undefined
-              }
-            />
+              {setupBlock}
+              <SecretField
+                label={req.display_name}
+                savedMask={existing ? existing.masked_value : null}
+                status={status}
+                description={req.description}
+                getKeyUrl={req.documentation_url}
+                getKeyLabel="Get key"
+                placeholder={`Paste ${req.display_name}`}
+                onSave={async (keyVal) => {
+                  await handleSaveScraperKey(req.service_name, req.key_name, keyVal);
+                }}
+                onTest={async () => {
+                  return await handleTestScraperKey(req.service_name, req.key_name);
+                }}
+                onClear={async () => {
+                  await handleClearScraperKey(req.service_name, req.key_name);
+                }}
+                lastTest={
+                  existing?.last_tested_at
+                    ? {
+                        ok: existing.is_valid === true,
+                        message: existing.test_error || (existing.is_valid ? 'Valid key' : 'Invalid key'),
+                        testedAt: existing.last_tested_at,
+                      }
+                    : undefined
+                }
+              />
             </React.Fragment>
           );
         })}
       </div>
     );
-    };
-
-  // Helper to render control content for a specific setting ID
-  const renderSettingControl = (id: string, isSinglePage = false) => {
-switch (id) {
-  case 'theme': {
-    return (
-      <div>
-        <SegmentedControl
-          label="Theme"
-          value={prefs.theme as 'system' | 'dark' | 'light' | 'booth'}
-          options={[
-            { value: 'system', label: 'System' },
-            { value: 'dark', label: 'Dark' },
-            { value: 'light', label: 'Light' },
-            { value: 'booth', label: 'Booth' },
-          ]}
-          onChange={(v) => {
-            SN.prefs.setTheme(v);
-            refreshPrefs(`Theme set to ${v.charAt(0).toUpperCase() + v.slice(1)}`);
-          }}
-          block={isSinglePage}
-        />
-      </div>
-    );
-  }
-
-  case 'text-size': {
-    return (
-      <div>
-        <SegmentedControl
-          label="Text size"
-          value={prefs.textSize as 's' | 'm' | 'l' | 'xl'}
-          options={[
-            { value: 's', label: 'S', ariaLabel: 'Small' },
-            { value: 'm', label: 'M', ariaLabel: 'Medium' },
-            { value: 'l', label: 'L', ariaLabel: 'Large' },
-            { value: 'xl', label: 'XL', ariaLabel: 'Extra large' },
-          ]}
-          onChange={(v) => {
-            SN.prefs.setTextSize(v);
-            refreshPrefs(`Text size set to ${v.toUpperCase()}`);
-          }}
-          block={isSinglePage}
-        />
-      </div>
-    );
-  }
-
-  case 'row-density': {
-    return (
-      <div>
-        <SegmentedControl
-          label="Row density"
-          value={prefs.density as 'comfortable' | 'compact'}
-          options={[
-            { value: 'comfortable', label: 'Comfortable', ariaLabel: 'Comfortable (40px)' },
-            { value: 'compact', label: 'Compact', ariaLabel: 'Compact (32px)' },
-          ]}
-          onChange={(v) => {
-            SN.prefs.setDensity(v);
-            refreshPrefs(`Row density set to ${v}`);
-          }}
-          block={isSinglePage}
-        />
-      </div>
-    );
-  }
-
-  case 'reduce-motion': {
-    return (
-      <div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-          <Radio
-            name="motion"
-            label="Follow this device’s setting"
-            checked={prefs.motion !== 'reduce'}
-            onChange={() => {
-              SN.prefs.setMotion('system');
-              refreshPrefs('Motion follows device setting');
-            }}
-          />
-          <Radio
-            name="motion"
-            label="Always reduce motion"
-            checked={prefs.motion === 'reduce'}
-            onChange={() => {
-              SN.prefs.setMotion('reduce');
-              refreshPrefs('Motion reduced');
-            }}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  case 'tidal-connection': {
-    const creds = musicCredentials.tidal;
-    const isExpired = Boolean(creds?.accessToken && isTokenExpired(creds.expiresAt));
-    const isConn = isTidalConnected;
-    const statusState: 'connected' | 'expired' | 'not-connected' | 'error' = (connectError && id === 'tidal-connection')
-      ? 'error'
-      : isConn
-      ? 'connected'
-      : isExpired
-      ? 'expired'
-      : 'not-connected';
-
-    return (
-      <ServiceStatus
-        service="TIDAL"
-        state={statusState}
-        expiresAt={creds?.expiresAt}
-        detail={connectError && id === 'tidal-connection' ? connectError : undefined}
-        onConnect={connectTidal}
-        onDisconnect={() => {
-          clearOAuthSessionTokens('tidal');
-          credentials.updateCredentials('tidal', {
-            isConnected: false,
-            accessToken: undefined,
-            refreshToken: undefined,
-            expiresAt: undefined,
-          });
-          showToast('TIDAL disconnected');
-        }}
-      />
-    );
-  }
-
-  case 'spotify-connection': {
-    const creds = musicCredentials.spotify;
-    const isExpired = Boolean(creds?.accessToken && isTokenExpired(creds.expiresAt));
-    const isConn = isSpotifyConnected;
-    const statusState: 'connected' | 'expired' | 'not-connected' | 'error' = (connectError && id === 'spotify-connection')
-      ? 'error'
-      : isConn
-      ? 'connected'
-      : isExpired
-      ? 'expired'
-      : 'not-connected';
-
-    return (
-      <ServiceStatus
-        service="Spotify"
-        state={statusState}
-        expiresAt={creds?.expiresAt}
-        detail={connectError && id === 'spotify-connection' ? connectError : undefined}
-        onConnect={connectSpotify}
-        onDisconnect={() => {
-          clearOAuthSessionTokens('spotify');
-          credentials.updateCredentials('spotify', {
-            isConnected: false,
-            accessToken: undefined,
-            refreshToken: undefined,
-            expiresAt: undefined,
-          });
-          showToast('Spotify disconnected');
-        }}
-      />
-    );
-  }
-
-  case 'preferred-ai-provider': {
-    return (
-      <div>
-        <SegmentedControl
-          label="Preferred AI Provider"
-          options={[
-            { value: 'claude', label: 'Claude' },
-            { value: 'openai', label: 'OpenAI' },
-            { value: 'gemini', label: 'Gemini' },
-          ]}
-          value={aiConfig.preferredProvider || 'claude'}
-          onChange={(val) => {
-            const updated = setPreferredAIProvider(val as AIProvider);
-            setAiConfig(updated);
-            showToast(`Preferred AI provider set to ${val.toUpperCase()}`);
-          }}
-          block={isSinglePage}
-        />
-      </div>
-    );
-  }
-
-  case 'anthropic-api-key': {
-    return (
-      <div>
-        <SecretField
-          label="Anthropic (Claude) API key"
-          savedMask={getMaskedKey(aiConfig.claudeApiKey)}
-          status={aiConfig.claudeStatus || 'unconfigured'}
-          onSave={async (key) => {
-            const updated = await saveAIKey('claude', key);
-            setAiConfig(updated);
-            showToast('Anthropic API key saved');
-          }}
-          onTest={async () => {
-            const res = await validateAIKey('claude');
-            setAiConfig(getAIKeyConfig());
-            if (res.ok) showToast('Anthropic API key is valid');
-            return res;
-          }}
-          onClear={async () => {
-            const updated = await clearAIKey('claude');
-            setAiConfig(updated);
-            showToast('Anthropic API key removed');
-          }}
-          lastTest={
-            aiConfig.lastTestedAt?.claude
-              ? { ok: aiConfig.claudeStatus === 'valid', testedAt: aiConfig.lastTestedAt.claude }
-              : undefined
-          }
-          getKeyUrl="https://console.anthropic.com/settings/keys"
-          getKeyLabel="Get Anthropic key"
-          placeholder="sk-ant-..."
-        />
-      </div>
-    );
-  }
-
-  case 'openai-api-key': {
-    return (
-      <div>
-        <SecretField
-          label="OpenAI API key"
-          savedMask={getMaskedKey(aiConfig.openaiApiKey)}
-          status={aiConfig.openaiStatus || 'unconfigured'}
-          onSave={async (key) => {
-            const updated = await saveAIKey('openai', key);
-            setAiConfig(updated);
-            showToast('OpenAI API key saved');
-          }}
-          onTest={async () => {
-            const res = await validateAIKey('openai');
-            setAiConfig(getAIKeyConfig());
-            if (res.ok) showToast('OpenAI API key is valid');
-            return res;
-          }}
-          onClear={async () => {
-            const updated = await clearAIKey('openai');
-            setAiConfig(updated);
-            showToast('OpenAI API key removed');
-          }}
-          lastTest={
-            aiConfig.lastTestedAt?.openai
-              ? { ok: aiConfig.openaiStatus === 'valid', testedAt: aiConfig.lastTestedAt.openai }
-              : undefined
-          }
-          getKeyUrl="https://platform.openai.com/api-keys"
-          getKeyLabel="Get OpenAI key"
-          placeholder="sk-..."
-        />
-      </div>
-    );
-  }
-
-  case 'gemini-api-key': {
-    return (
-      <div>
-        <SecretField
-          label="Google (Gemini) API key"
-          savedMask={getMaskedKey(aiConfig.geminiApiKey)}
-          status={aiConfig.geminiStatus || 'unconfigured'}
-          onSave={async (key) => {
-            const updated = await saveAIKey('gemini', key);
-            setAiConfig(updated);
-            showToast('Gemini API key saved');
-          }}
-          onTest={async () => {
-            const res = await validateAIKey('gemini');
-            setAiConfig(getAIKeyConfig());
-            if (res.ok) showToast('Gemini API key is valid');
-            return res;
-          }}
-          onClear={async () => {
-            const updated = await clearAIKey('gemini');
-            setAiConfig(updated);
-            showToast('Gemini API key removed');
-          }}
-          lastTest={
-            aiConfig.lastTestedAt?.gemini
-              ? { ok: aiConfig.geminiStatus === 'valid', testedAt: aiConfig.lastTestedAt.gemini }
-              : undefined
-          }
-          getKeyUrl="https://aistudio.google.com/app/apikey"
-          getKeyLabel="Get Gemini key"
-          placeholder="AIza..."
-        />
-      </div>
-    );
-  }
-
-  case 'scraper-keys':
-    return renderServiceKeys();
-
-  case 'data-storage': {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-          <Button
-            kind="danger-quiet"
-            onClick={() => setConfirmClearCredentials(true)}
-          >
-            Clear saved credentials…
-          </Button>
-          <Button
-            kind="quiet"
-            onClick={() => setConfirmResetPrefs(true)}
-          >
-            Reset preferences to defaults
-          </Button>
-        </div>
-        <p className="sn-muted body-s">
-          Clearing credentials removes stored TIDAL and Spotify OAuth tokens in this browser.
-        </p>
-      </div>
-    );
-  }
-
-  case 'about-system': {
-    return (
-      <div>
-        <dl className="sn-key-value-grid">
-          <dt>Design system</dt>
-          <dd className="sn-mono">{SN.version || '2.0'}</dd>
-          <dt>Locale</dt>
-          <dd className="sn-mono">{SN.locale || 'en-AU'} · {SN.timeZone || 'Australia/Melbourne'}</dd>
-          <dt>API endpoint</dt>
-          <dd className="sn-mono">{API_BASE_URL || '/api'}</dd>
-        </dl>
-      </div>
-    );
-  }
-
-  default:
-    if (id.startsWith('service-')) return renderServiceKeys(id.slice('service-'.length));
-    return null;
-}
   };
 
+  const renderSettingControl = (id: string, isSinglePage = false) => {
+    switch (id) {
+      case 'theme': {
+        return (
+          <div>
+            <SegmentedControl
+              label="Theme"
+              value={resolveTheme(prefs.theme)}
+              options={[
+                { value: 'system', label: 'System' },
+                { value: 'dark', label: 'Dark' },
+                { value: 'light', label: 'Light' },
+                { value: 'booth', label: 'Booth' },
+              ]}
+              onChange={(v) => {
+                SN.prefs.setTheme(v);
+                refreshPrefs(`Theme set to ${v.charAt(0).toUpperCase() + v.slice(1)}`);
+              }}
+              block={isSinglePage}
+            />
+          </div>
+        );
+      }
 
-  // Filter cards for the overview page
+      case 'text-size': {
+        return (
+          <div>
+            <SegmentedControl
+              label="Text size"
+              value={resolveTextSize(prefs.textSize)}
+              options={[
+                { value: 's', label: 'S', ariaLabel: 'Small' },
+                { value: 'm', label: 'M', ariaLabel: 'Medium' },
+                { value: 'l', label: 'L', ariaLabel: 'Large' },
+                { value: 'xl', label: 'XL', ariaLabel: 'Extra large' },
+              ]}
+              onChange={(v) => {
+                SN.prefs.setTextSize(v);
+                refreshPrefs(`Text size set to ${v.toUpperCase()}`);
+              }}
+              block={isSinglePage}
+            />
+          </div>
+        );
+      }
+
+      case 'row-density': {
+        return (
+          <div>
+            <SegmentedControl
+              label="Row density"
+              value={resolveDensity(prefs.density)}
+              options={[
+                { value: 'comfortable', label: 'Comfortable', ariaLabel: 'Comfortable (40px)' },
+                { value: 'compact', label: 'Compact', ariaLabel: 'Compact (32px)' },
+              ]}
+              onChange={(v) => {
+                SN.prefs.setDensity(v);
+                refreshPrefs(`Row density set to ${v}`);
+              }}
+              block={isSinglePage}
+            />
+          </div>
+        );
+      }
+
+      case 'reduce-motion': {
+        return (
+          <fieldset className="sn-preferences-panel__set">
+            <legend className="sn-sr">Motion</legend>
+            <div className="sn-preferences-panel__radios">
+              {MOTION_CHOICES.map((m) => (
+                <Radio
+                  key={m.value}
+                  name="motion"
+                  value={m.value}
+                  label={m.label}
+                  checked={prefs.motion === m.value}
+                  onChange={() => {
+                    SN.prefs.setMotion(m.value);
+                    refreshPrefs(m.announce);
+                  }}
+                />
+              ))}
+            </div>
+          </fieldset>
+        );
+      }
+
+      case 'single-key-shortcuts': {
+        const on = prefs.singleKey === 'on';
+        return (
+          <ul className="sn-switch-list">
+            <li className="sn-switch">
+              <div className="sn-switch__text">
+                <span className="sn-switch__label" id="set-singlekey">Single-key shortcuts</span>
+              </div>
+              <button type="button" role="switch" className="sn-switch__control" aria-checked={on} aria-labelledby="set-singlekey"
+                onClick={() => {
+                  SN.prefs.setSingleKey(!on);
+                  refreshPrefs(on ? 'Single-key shortcuts off' : 'Single-key shortcuts on');
+                }}>
+                <span className="sn-switch__state" aria-hidden="true">{on ? 'On' : 'Off'}</span>
+                <span className="sn-switch__track" aria-hidden="true"><span className="sn-switch__thumb" /></span>
+              </button>
+            </li>
+          </ul>
+        );
+      }
+
+      case 'tidal-connection': {
+        const creds = musicCredentials.tidal;
+        const isExpired = Boolean(creds?.accessToken) && isTokenExpired(creds?.expiresAt);
+        const isConn = isTidalConnected;
+        const statusState: 'connected' | 'expired' | 'not-connected' | 'error' = connectError
+          ? 'error'
+          : isConn
+          ? 'connected'
+          : isExpired
+          ? 'expired'
+          : 'not-connected';
+
+        return (
+          <ServiceStatus
+            service="TIDAL"
+            state={statusState}
+            expiresAt={creds?.expiresAt}
+            detail={connectError || undefined}
+            onConnect={connectTidal}
+            onDisconnect={() => {
+              clearOAuthSessionTokens('tidal');
+              credentials.updateCredentials('tidal', {
+                isConnected: false,
+                accessToken: undefined,
+                refreshToken: undefined,
+                expiresAt: undefined,
+              });
+              showToast('TIDAL disconnected');
+            }}
+          />
+        );
+      }
+
+      case 'spotify-connection': {
+        const creds = musicCredentials.spotify;
+        const isExpired = Boolean(creds?.accessToken) && isTokenExpired(creds?.expiresAt);
+        const isConn = isSpotifyConnected;
+        const statusState: 'connected' | 'expired' | 'not-connected' | 'error' = connectError
+          ? 'error'
+          : isConn
+          ? 'connected'
+          : isExpired
+          ? 'expired'
+          : 'not-connected';
+
+        return (
+          <ServiceStatus
+            service="Spotify"
+            state={statusState}
+            expiresAt={creds?.expiresAt}
+            detail={connectError || undefined}
+            onConnect={connectSpotify}
+            onDisconnect={() => {
+              clearOAuthSessionTokens('spotify');
+              credentials.updateCredentials('spotify', {
+                isConnected: false,
+                accessToken: undefined,
+                refreshToken: undefined,
+                expiresAt: undefined,
+              });
+              showToast('Spotify disconnected');
+            }}
+          />
+        );
+      }
+
+      case 'preferred-ai-provider': {
+        return (
+          <div>
+            <SegmentedControl<AIProvider>
+              label="Preferred AI Provider"
+              options={[
+                { value: 'claude', label: 'Claude' },
+                { value: 'openai', label: 'OpenAI' },
+                { value: 'gemini', label: 'Gemini' },
+              ]}
+              value={aiConfig.preferredProvider || 'claude'}
+              onChange={(val) => {
+                const updated = setPreferredAIProvider(val);
+                setAiConfig(updated);
+                showToast(`Preferred AI provider set to ${val.toUpperCase()}`);
+              }}
+              block={isSinglePage}
+            />
+          </div>
+        );
+      }
+
+      case 'anthropic-api-key': {
+        return (
+          <div>
+            <SecretField
+              label="Anthropic (Claude) API key"
+              savedMask={getMaskedKey(aiConfig.claudeApiKey)}
+              status={aiConfig.claudeStatus || 'unconfigured'}
+              onSave={async (key) => {
+                const updated = await saveAIKey('claude', key);
+                setAiConfig(updated);
+                showToast('Anthropic API key saved');
+              }}
+              onTest={async () => {
+                const res = await validateAIKey('claude');
+                setAiConfig(getAIKeyConfig());
+                if (res.ok) showToast('Anthropic API key is valid');
+                return res;
+              }}
+              onClear={async () => {
+                const updated = await clearAIKey('claude');
+                setAiConfig(updated);
+                showToast('Anthropic API key removed');
+              }}
+              lastTest={
+                aiConfig.lastTestedAt?.claude
+                  ? { ok: aiConfig.claudeStatus === 'valid', testedAt: aiConfig.lastTestedAt.claude }
+                  : undefined
+              }
+              getKeyUrl="https://console.anthropic.com/settings/keys"
+              getKeyLabel="Get Anthropic key"
+              placeholder="sk-ant-..."
+            />
+          </div>
+        );
+      }
+
+      case 'openai-api-key': {
+        return (
+          <div>
+            <SecretField
+              label="OpenAI API key"
+              savedMask={getMaskedKey(aiConfig.openaiApiKey)}
+              status={aiConfig.openaiStatus || 'unconfigured'}
+              onSave={async (key) => {
+                const updated = await saveAIKey('openai', key);
+                setAiConfig(updated);
+                showToast('OpenAI API key saved');
+              }}
+              onTest={async () => {
+                const res = await validateAIKey('openai');
+                setAiConfig(getAIKeyConfig());
+                if (res.ok) showToast('OpenAI API key is valid');
+                return res;
+              }}
+              onClear={async () => {
+                const updated = await clearAIKey('openai');
+                setAiConfig(updated);
+                showToast('OpenAI API key removed');
+              }}
+              lastTest={
+                aiConfig.lastTestedAt?.openai
+                  ? { ok: aiConfig.openaiStatus === 'valid', testedAt: aiConfig.lastTestedAt.openai }
+                  : undefined
+              }
+              getKeyUrl="https://platform.openai.com/api-keys"
+              getKeyLabel="Get OpenAI key"
+              placeholder="sk-..."
+            />
+          </div>
+        );
+      }
+
+      case 'gemini-api-key': {
+        return (
+          <div>
+            <SecretField
+              label="Google (Gemini) API key"
+              savedMask={getMaskedKey(aiConfig.geminiApiKey)}
+              status={aiConfig.geminiStatus || 'unconfigured'}
+              onSave={async (key) => {
+                const updated = await saveAIKey('gemini', key);
+                setAiConfig(updated);
+                showToast('Gemini API key saved');
+              }}
+              onTest={async () => {
+                const res = await validateAIKey('gemini');
+                setAiConfig(getAIKeyConfig());
+                if (res.ok) showToast('Gemini API key is valid');
+                return res;
+              }}
+              onClear={async () => {
+                const updated = await clearAIKey('gemini');
+                setAiConfig(updated);
+                showToast('Gemini API key removed');
+              }}
+              lastTest={
+                aiConfig.lastTestedAt?.gemini
+                  ? { ok: aiConfig.geminiStatus === 'valid', testedAt: aiConfig.lastTestedAt.gemini }
+                  : undefined
+              }
+              getKeyUrl="https://aistudio.google.com/app/apikey"
+              getKeyLabel="Get Gemini key"
+              placeholder="AIza..."
+            />
+          </div>
+        );
+      }
+
+      case 'scraper-keys':
+        return renderServiceKeys();
+
+      case 'data-storage': {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+              <Button
+                kind="danger-quiet"
+                onClick={() => setConfirmClearCredentials(true)}
+              >
+                Clear saved credentials…
+              </Button>
+              <Button
+                kind="quiet"
+                onClick={() => setConfirmResetPrefs(true)}
+              >
+                Reset preferences to defaults
+              </Button>
+            </div>
+            <p className="sn-muted body-s" style={{ margin: 0 }}>
+              Clearing credentials removes stored TIDAL and Spotify OAuth tokens in this browser.
+            </p>
+          </div>
+        );
+      }
+
+      case 'about-system': {
+        return (
+          <div>
+            <dl className="sn-key-value-grid">
+              <dt>Design system</dt>
+              <dd className="sn-mono">{SN.version || '2.0'}</dd>
+              <dt>Locale</dt>
+              <dd className="sn-mono">{SN.locale || 'en-AU'} · {SN.timeZone || 'Australia/Melbourne'}</dd>
+              <dt>API endpoint</dt>
+              <dd className="sn-mono" style={{ overflowWrap: 'anywhere' }}>{API_BASE_URL || '/api'}</dd>
+            </dl>
+          </div>
+        );
+      }
+
+      default:
+        if (id.startsWith('service-')) return renderServiceKeys(id.slice('service-'.length));
+        return null;
+    }
+  };
+
   const filteredSettings = useMemo(() => {
-    // Generate dynamic service cards
     const serviceCards: SettingMeta[] = [];
     const seenServices = new Set<string>();
+    const keyCounts = new Map<string, number>();
 
-    // Sort reqs by display_order to respect it
-    const sortedReqs = [...scraperReqs].sort((a, b) => a.display_order - b.display_order);
+    for (const req of scraperReqs) {
+      if (HIDDEN_SERVICES.has(req.service_name)) continue;
+      keyCounts.set(req.service_name, (keyCounts.get(req.service_name) ?? 0) + 1);
+    }
+
+    const sortedReqs = insertSorted(scraperReqs, (a, b) => a.display_order - b.display_order);
 
     for (const req of sortedReqs) {
       if (HIDDEN_SERVICES.has(req.service_name)) continue;
@@ -923,19 +1194,17 @@ switch (id) {
           description: `Manage API keys required by the ${name} background enrichment scraper.`,
           keywords: ['scraper', 'api keys', req.service_name, name.toLowerCase(), 'enrichment', 'data', 'pipeline'],
           kind: req.service_name === '1001tracklists' ? 'login' : 'api',
+          weight: keyCounts.get(req.service_name) ?? 1,
         });
       }
     }
 
-    const allSettings = [...SETTINGS_LIST, ...serviceCards];
-
-    // Sort by group: API keys, colour and size, logins and connections, About
     const kindOrder: Record<SettingMeta['kind'], number> = { api: 1, display: 2, login: 3, about: 4 };
-    allSettings.sort((a, b) => {
+    const allSettings = insertSorted([...SETTINGS_LIST, ...serviceCards], (a, b) => {
       if (kindOrder[a.kind] !== kindOrder[b.kind]) {
         return kindOrder[a.kind] - kindOrder[b.kind];
       }
-      return 0; // maintain relative order otherwise
+      return (a.weight ?? 0) - (b.weight ?? 0);
     });
 
     if (!searchQuery.trim()) return allSettings;
@@ -947,20 +1216,16 @@ switch (id) {
         item.description,
         ...item.keywords,
       ].join(' ').toLowerCase();
-      // search match service names as well, included in keywords above
       return matchText.includes(q);
     });
   }, [searchQuery, scraperReqs]);
 
-  // SINGLE SETTING PAGE VIEW (/settings/:settingId)
-  const currentSetting = useMemo(() => {
+  const currentSetting = useMemo<SettingMeta | null>(() => {
     if (!settingId) return null;
 
-    // Check static list
     const foundStatic = SETTINGS_LIST.find((s) => s.id === settingId);
     if (foundStatic) return foundStatic;
 
-    // All service keys on one page (the old combined card's address)
     if (settingId === 'scraper-keys') {
       return {
         id: 'scraper-keys',
@@ -969,10 +1234,9 @@ switch (id) {
         description: 'API keys used by the background enrichment and scrapers, one section per service.',
         keywords: ['scraper', 'api keys', 'enrichment', 'pipeline'],
         kind: 'api',
-      } as SettingMeta;
+      };
     }
 
-    // Check dynamic
     if (settingId.startsWith('service-')) {
       const serviceName = settingId.replace('service-', '');
       if (HIDDEN_SERVICES.has(serviceName)) return null;
@@ -987,7 +1251,7 @@ switch (id) {
           description: `Manage API keys required by the ${name} background enrichment scraper.`,
           keywords: ['scraper', 'api keys', serviceName, name.toLowerCase(), 'enrichment', 'data', 'pipeline'],
           kind: serviceName === '1001tracklists' ? 'login' : 'api',
-        } as SettingMeta;
+        };
       }
     }
 
@@ -996,177 +1260,20 @@ switch (id) {
 
   usePageHeader({
     lead: 'Services',
-    title: currentSetting ? currentSetting.title : 'Settings',
+    title: currentSetting ? currentSetting.title : settingId ? 'Setting not found' : 'Settings',
     current: 'services',
   });
 
-
-
-  // SINGLE SETTING PAGE VIEW (/settings/:settingId)
-  if (settingId) {
-    if (!currentSetting) {
-      return (
-        <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
-          <PageHeader
-            mod="services"
-            lead="Services"
-            title="Setting not found"
-            desc="The requested setting page does not exist."
-          />
-          <div style={{ marginTop: 'var(--space-6)' }}>
-            <Button onClick={() => navigate('/settings')}>
-              <SnIcon name="arrow-left" /> Back to all settings
-            </Button>
-          </div>
-        </main>
-      );
-    }
-
-    return (
-      <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
-        <PageHeader
-          mod="services"
-          here={currentSetting.title}
-          lead="Services"
-          title={currentSetting.title}
-          desc={currentSetting.description}
-          actions={
-            <Button kind="quiet" onClick={() => navigate('/settings')}>
-              <SnIcon name="undo-2" /> All settings
-            </Button>
-          }
-        />
-
-        <div style={{ marginTop: 'var(--space-6)', maxWidth: '720px' }}>
-          <Card variant={currentSetting.kind === 'about' ? 'neutral' : 'tonal'} module={getModuleForKind(currentSetting.kind)} eyebrow={currentSetting.lead} title={currentSetting.title}>
-            <div className="sn-card__body" style={{ padding: 'var(--space-4) 0' }}>
-              <p className="body-s sn-muted" style={{ marginBottom: 'var(--space-4)' }}>
-                {currentSetting.description}
-              </p>
-              {renderSettingControl(currentSetting.id, true)}
-            </div>
-            <div className="sn-card__foot" style={{ marginTop: 'var(--space-6)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--line)' }}>
-              <Link className="sn-link sn-m-services" to="/settings">
-                ← Back to all settings
-              </Link>
-            </div>
-          </Card>
-        </div>
-
-        {/* Dialogs */}
-        <ConfirmDialog
-          open={confirmClearCredentials}
-          title="Clear saved credentials?"
-          confirmLabel="Clear credentials"
-          typedValue="clear"
-          onConfirm={() => {
-            clearOAuthSessionTokens('tidal');
-            clearOAuthSessionTokens('spotify');
-            credentials.clearCredentials();
-            setConfirmClearCredentials(false);
-            showToast('Saved credentials cleared');
-          }}
-          onCancel={() => setConfirmClearCredentials(false)}
-          facts={['TIDAL and Spotify disconnect in this browser.', 'Server-side secrets are unaffected.']}
-        >
-          This removes saved music service tokens in this browser. You will need to connect services again.
-        </ConfirmDialog>
-
-        <ConfirmDialog
-          open={confirmResetPrefs}
-          title="Reset preferences to defaults?"
-          confirmLabel="Reset preferences"
-          onConfirm={() => {
-            SN.prefs.setTheme('system');
-            SN.prefs.setTextSize('m');
-            SN.prefs.setDensity('comfortable');
-            SN.prefs.setMotion('system');
-            refreshPrefs('Preferences reset to defaults');
-            setConfirmResetPrefs(false);
-          }}
-          onCancel={() => setConfirmResetPrefs(false)}
-        >
-          This will restore theme, text size, density, and motion settings to default values.
-        </ConfirmDialog>
-      </main>
-    );
-  }
-
-  // ALL SETTINGS OVERVIEW PAGE VIEW (/settings)
-  return (
-    <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
-      <PageHeader
-        mod="services"
-        lead="Services"
-        title="Settings"
-        desc="Manage streaming connections, API keys, appearance, display preferences, and local data."
-      />
-
-      <div style={{ marginTop: 'var(--space-6)', marginBottom: 'var(--space-6)', maxWidth: '560px' }}>
-        <SearchField
-          value={searchQuery}
-          onChange={setSearchQuery}
-          label="Search settings and preferences"
-          placeholder="Search settings, API keys, appearance…"
-          shortcut
-        />
-      </div>
-
-      {filteredSettings.length === 0 ? (
-        <EmptyPanel
-          icon={SnIcon as any}
-          title="No settings found"
-          actions={
-            <Button onClick={() => setSearchQuery('')}>
-              Clear search filter
-            </Button>
-          }
-        >
-          No setting cards match “{searchQuery}”. Try searching for “theme”, “key”, “spotify”, or “density”.
-        </EmptyPanel>
-      ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-            gap: 'var(--space-6)',
-            alignItems: 'start',
-          }}
-        >
-          {filteredSettings.map((item) => (
-            <Card key={item.id} variant={item.kind === 'about' ? 'neutral' : 'tonal'} module={getModuleForKind(item.kind)} eyebrow={item.lead} title={item.title}>
-              <div className="sn-card__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', padding: 'var(--space-2) 0' }}>
-                <p className="body-s sn-muted" style={{ margin: 0 }}>
-                  {item.description}
-                </p>
-                {renderSettingControl(item.id, false)}
-              </div>
-              <div
-                className="sn-card__foot"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  marginTop: 'var(--space-4)',
-                  paddingTop: 'var(--space-3)',
-                  borderTop: '1px solid var(--line)',
-                }}
-              >
-                <Link className="sn-link sn-m-services" to={`/settings/${item.id}`}>
-                  Open setting page →
-                </Link>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {/* Dialogs */}
+  const renderDialogs = () => (
+    <>
       <ConfirmDialog
         open={confirmClearCredentials}
         title="Clear saved credentials?"
         confirmLabel="Clear credentials"
         typedValue="clear"
         onConfirm={() => {
+          clearOAuthSessionTokens('tidal');
+          clearOAuthSessionTokens('spotify');
           credentials.clearCredentials();
           setConfirmClearCredentials(false);
           showToast('Saved credentials cleared');
@@ -1186,13 +1293,134 @@ switch (id) {
           SN.prefs.setTextSize('m');
           SN.prefs.setDensity('comfortable');
           SN.prefs.setMotion('system');
+          SN.prefs.setSingleKey(true);
           refreshPrefs('Preferences reset to defaults');
           setConfirmResetPrefs(false);
         }}
         onCancel={() => setConfirmResetPrefs(false)}
       >
-        This will restore theme, text size, density, and motion settings to default values.
+        This will restore theme, text size, density, motion and single-key shortcut settings to default values.
       </ConfirmDialog>
+    </>
+  );
+
+  if (settingId) {
+    if (!currentSetting) {
+      return (
+        <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
+          <PageHeader
+            mod="services"
+            here="Setting not found"
+            lead="Services"
+            title="Setting not found"
+            desc="The requested setting page does not exist."
+          />
+        </main>
+      );
+    }
+
+    return (
+      <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
+        <PageHeader
+          mod="services"
+          here={currentSetting.title}
+          lead="Services"
+          title={currentSetting.title}
+          desc={currentSetting.description}
+        />
+
+        <Card
+          className="sn-page-settings__detail"
+          variant={currentSetting.kind === 'about' ? 'neutral' : 'tonal'}
+          module={getModuleForKind(currentSetting.kind)}
+          eyebrow={currentSetting.lead}
+          title={currentSetting.title}
+        >
+          <p className="body-s sn-muted" style={{ margin: 0 }}>
+            {currentSetting.description}
+          </p>
+          {renderSettingControl(currentSetting.id, true)}
+        </Card>
+
+        {renderDialogs()}
+      </main>
+    );
+  }
+
+  return (
+    <main className="sn-page__main sn-page-settings" id="main" tabIndex={-1}>
+      <PageHeader
+        mod="services"
+        lead="Services"
+        title="Settings"
+        desc="Manage streaming connections, API keys, appearance, display preferences, and local data."
+      />
+
+      <div className="sn-page-settings__overview">
+        <SearchField
+          ref={searchFieldRef}
+          className="sn-page-settings__search"
+          value={searchQuery}
+          onChange={setSearchQuery}
+          label="Search settings and preferences"
+          placeholder="Search settings, API keys, appearance…"
+          shortcut
+        />
+
+        {filteredSettings.length === 0 ? (
+          <EmptyPanel
+            icon={Search}
+            title="No settings found"
+            actions={
+              <Button
+                onClick={() => {
+                  setSearchQuery('');
+                  requestAnimationFrame(() => {
+                    searchFieldRef.current?.querySelector('input')?.focus();
+                  });
+                }}
+              >
+                Clear search filter
+              </Button>
+            }
+          >
+            No setting cards match “{searchQuery}”. Try searching for “theme”, “key”, “spotify”, or “density”.
+          </EmptyPanel>
+        ) : (
+          <div
+            className="sn-card-grid sn-page-settings__grid"
+            style={CARD_GRID_STYLE}
+          >
+            {filteredSettings.map((item) => (
+              <Card
+                key={item.id}
+                className="sn-page-settings__card"
+                variant={item.kind === 'about' ? 'neutral' : 'tonal'}
+                module={getModuleForKind(item.kind)}
+                eyebrow={item.lead}
+                title={item.title}
+              >
+                <p className="body-s sn-muted" style={{ margin: 0 }}>
+                  {item.description}
+                </p>
+                {renderSettingControl(item.id, false)}
+                <div
+                  className="sn-card__foot"
+                  style={{
+                    justifyContent: 'flex-end',
+                  }}
+                >
+                  <Link className="sn-link sn-m-services" to={`/settings/${item.id}`}>
+                    Open setting page →
+                  </Link>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {renderDialogs()}
     </main>
   );
 };

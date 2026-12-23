@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/pages/SettingsPage.test.tsx",
+      "proposed": "a684f1d434ae8e40d17d5de66aabcf52d481eea7f0f0d973dddb5f8345c77e66",
+      "baseline": "5407e0dad08276ce4ed5ac40d9cbf7ae776054ff475f4f6ea37203707cebc79d"
+    },
+    {
+      "path": "frontend/src/pages/SettingsPage.tsx",
+      "proposed": "e555269ea94f8981b4fd7c5f078bd3536a636b9537a98e826355ece2e4d82dcc",
+      "baseline": "25848c6eb6652bb2c7ee1e4248e2e7244d0600d02bdbdf10fdfbf277ccef93f9"
+    }
+  ],
+  "review": "WQ00252 Done; nothing for Markus. 1. Done (LAY-096, 13-page-patterns SettingsPage, KeyValueGrid & CopyButton cards): frontend/src/pages/SettingsPage.tsx (e555269ea94f8981b4fd7c5f078bd3536a636b9537a98e826355ece2e4d82dcc) places overview cards in .sn-card-grid.sn-page-settings__grid with equal stretched card height per row (1440x900 height 4606 px -> 2872 px), collapses provider setup instructions behind details.sn-disclosure on initial load so 390x844 measures 8081 px (<= 8440 px, 9.57 screens), and renders MusicBrainz Required format / Recommended value and callback copy-me values untruncated with CopyButton controls under the current design system. 2. Done (unit tests): SettingsPage.test.tsx (a684f1d434ae8e40d17d5de66aabcf52d481eea7f0f0d973dddb5f8345c77e66) passed 20/20 tests (full vitest 81/81 files, 761/761 tests). 3. Done (Q031 & verify): isolated Vite render of /settings passed with 0 pageerror, 0 axe violations, and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00252-20261210/shots/settings-390.png, scrollHeight 8081 px) and 1440x900 (plan/agent-queue/reports/agy-b-wq00252-20261210/shots/settings-1440.png, scrollHeight 2872 px), visually inspected by integrator; oxlint --type-aware dropped 19 -> 0 warnings (0 errors); check_comments.py 0 violations; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0).",
+  "reviewer": "agy-i-wq00252-20261210",
+  "verification": {
+    "proposal": "5f8782d40a3c473db0619637998eb565",
+    "agent": "agy-i-wq00252-20261210",
+    "claim": "42f71df6c30d43128ee765f9f40a28ad",
+    "tested": "2026-12-09T23:52:53.998304+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\f39f6bc0ff",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/pages/SettingsPage.test.tsx",
+        "proposed": "a684f1d434ae8e40d17d5de66aabcf52d481eea7f0f0d973dddb5f8345c77e66",
+        "baseline": "5407e0dad08276ce4ed5ac40d9cbf7ae776054ff475f4f6ea37203707cebc79d"
+      },
+      {
+        "path": "frontend/src/pages/SettingsPage.tsx",
+        "proposed": "e555269ea94f8981b4fd7c5f078bd3536a636b9537a98e826355ece2e4d82dcc",
+        "baseline": "25848c6eb6652bb2c7ee1e4248e2e7244d0600d02bdbdf10fdfbf277ccef93f9"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:53:50.491709+00:00",
+  "deployed": false
+}
