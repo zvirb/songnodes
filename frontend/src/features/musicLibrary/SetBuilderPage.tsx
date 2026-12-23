@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
 import { PageHeader, EmptyState } from '../../shell/PageParts';
 import { SN, SnIcon, KeyBadge, Bpm, CompatPill, StatusPill, type CompatLevel } from '../../lib/songnodes';
@@ -13,14 +13,25 @@ import {
 } from './setBuilder';
 import { bannerKey, downloadJson, lsGet, lsSet, melbourneStamp, normaliseTracks, readDraft, writeDraft } from './storage';
 import { InlineMessage } from '../aiSetlists/components/ui';
-import { Banner, ConfirmDialog, CopyButton, NumberField, OverflowMenu, Switch, TrackCell, useAnnouncer, useToaster } from './components/ui';
+import { Banner, ConfirmDialog, CopyButton, NumberField, OverflowMenu, Switch, TrackCell, copyText, useAnnouncer, useToaster } from './components/ui';
 import { EnergyWave, type WaveSlot } from './components/EnergyWave';
 import { EnergyWaveTarget } from '../setBuilder/EnergyWaveTarget';
 import { findCompatibleTracks } from '../setBuilder/transitions';
 import { ExportDialog } from '../setBuilder/ExportDialog';
+import { KeyClashPanel } from '../setBuilder/KeyClashPanel';
+import { clashSwaps, slotClash } from '../setBuilder/keyClash';
 import { SendToTidalDialog } from '../setBuilder/SendToTidalDialog';
 import { reorderTracks } from '../setBuilder/reorder';
+import type { SongNodesFlagsApi, SongNodesHelpers } from '../../styles/design-system/index';
 import './musicLibrary.css';
+
+// SongNodes.rowActions and rowMenus are in the design-system bundle but not in its SongNodesHelpers type.
+interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
+type RowApi = SongNodesHelpers & SongNodesFlagsApi & {
+  rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
+  rowMenus(onAct: (act: string | null, item: Element, kebab: Element | null) => void): void;
+};
+const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
 
 type Verdict = { level: CompatLevel; label: string };
 const RANK: Record<string, number> = { perfect: 0, compatible: 1, possible: 2, clash: 3 };
@@ -43,6 +54,7 @@ const SlotEnergy: React.FC<{ e: number | null; tgt: number }> = ({ e, tgt }) => 
 
 const SetBuilderPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const [lib, setLib] = useState<LibraryFile | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -61,6 +73,8 @@ const SetBuilderPage: React.FC = () => {
   const { toast, region } = useToaster();
   const { say, node: liveNode } = useAnnouncer();
   const focusAfter = useRef<string | null>(null);
+  const [similarOpen, setSimilarOpen] = useState<number | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
 
   const setDraft = useCallback((u: Draft | ((d: Draft) => Draft)) => {
     setDraftState((d) => { const next = typeof u === 'function' ? (u as (d: Draft) => Draft)(d) : u; writeDraft(next); return next; });
@@ -211,7 +225,7 @@ const SetBuilderPage: React.FC = () => {
 
   const exportSets = () => {
     downloadJson('artifact_sets.json', saved);
-    toast(<>Exported {SN.format.count(saved.length)} {saved.length === 1 ? 'set' : 'sets'} as <span className="sn-mono">artifact_sets.json</span></>);
+    toast(<>Downloaded {SN.format.count(saved.length)} saved {saved.length === 1 ? 'set' : 'sets'} for the weekly run.</>);
   };
 
   useEffect(() => { if (!armedNew) return; const t = window.setTimeout(() => setArmedNew(false), 3000); return () => window.clearTimeout(t); }, [armedNew]);
@@ -246,12 +260,14 @@ const SetBuilderPage: React.FC = () => {
     setDraft((d) => ({ ...d, slots: removeSlot(d, i) }));
     setOpenSpares(new Set());
     setSuggestOpen(null);
+    setSimilarOpen(null);
     toast(<>Removed <q>{nm}</q> from slot {i + 1}</>, { label: 'Undo', run: () => setDraft(before) });
   };
   const swapIn = (i: number, t: LibraryTrack) => {
     setDraft((d) => ({ ...d, slots: d.slots.map((s, k) => (k === i ? { ...s, id: t.id, lock: true } : s)) }));
     setOpenSpares((o) => { const n = new Set(o); n.delete(i); return n; });
     setSuggestOpen(null);
+    setSimilarOpen(null);
     focusAfter.current = `[data-slot="${i}"] [data-act="lock"]`;
     say(`${t.a} – ${t.t} swapped into slot ${i + 1} and locked`);
   };
@@ -267,6 +283,55 @@ const SetBuilderPage: React.FC = () => {
     focusAfter.current = null;
     if (el && !(el as HTMLButtonElement).disabled) el.focus();
   });
+
+  // RAC-050, RAC-071, SUG-001: a filled slot's row actions are drawn by SongNodes.rowActions: Remove from the set as an
+  // icon action with a Tooltip (it acts at once with Undo), then Replace…, Find similar tracks and Copy artist and title in
+  // the kebab. Lock and move stay the slot's own controls (RAC-051). One delegated listener runs them (RAC-069 layout is CSS).
+  const slotActionsHtml = (i: number, t: LibraryTrack, locked: boolean) => ROW_API().rowActions([
+    locked
+      ? { id: 'rm', name: 'Remove from the set', icon: 'x', state: 'unavailable', tip: `Slot ${i + 1} is locked. Unlock it to remove the track.` }
+      : { id: 'rm', name: 'Remove from the set', icon: 'x', tip: `Takes it out of slot ${i + 1} at once; Undo puts it back.` },
+    { id: 'replace', name: 'Replace…', icon: 'shuffle', menu: true },
+    { id: 'similar', name: 'Find similar tracks', icon: 'scan-search', menu: true },
+    { id: 'copy', name: 'Copy artist and title', icon: 'copy', menu: true },
+  ], { row: `${t.a} – ${t.t}`, id: `ra-slot-${i}` });
+  const runSlotAction = (act: string | null, i: number) => {
+    const t = items[i]?.t;
+    if (!t || !act) return;
+    if (act === 'rm') { if (!draft.slots[i]?.lock) remove(i); }
+    else if (act === 'replace') {
+      setOpenSpares((o) => new Set(o).add(i));
+      setSimilarOpen(null);
+      say(`Spares for slot ${i + 1} are open below it`);
+    } else if (act === 'similar') {
+      setSimilarOpen(i);
+      setOpenSpares((o) => { const n = new Set(o); n.delete(i); return n; });
+      say(`Tracks similar to ${t.a} – ${t.t} are open below slot ${i + 1}`);
+    } else if (act === 'copy') {
+      const nm = `${t.a} – ${t.t}`;
+      void copyText(nm).then((ok) => { if (ok) say(`${nm} copied`); else toast(<>The browser refused to copy. Select the name in the slot to copy it.</>); });
+    }
+  };
+  const runSlotActionRef = useRef(runSlotAction);
+  useEffect(() => { runSlotActionRef.current = runSlotAction; });
+  const slotOf = (el: Element | null | undefined) => {
+    const li = el?.closest('li[data-slot]');
+    return li && listRef.current?.contains(li) ? Number(li.getAttribute('data-slot')) : null;
+  };
+  const onSlotListClick = (e: React.MouseEvent<HTMLOListElement>) => {
+    const b = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act]') : null;
+    if (!b || b.getAttribute('aria-disabled') === 'true') return;
+    const i = slotOf(b);
+    if (i !== null) runSlotActionRef.current(b.getAttribute('data-act'), i);
+  };
+  useEffect(() => {
+    const api = ROW_API();
+    api.suggestionTips();
+    api.rowMenus((act, _item, kebab) => {
+      const i = slotOf(kebab);
+      if (i !== null) runSlotActionRef.current(act, i);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const btn = (icon: string, label: string, onClick: () => void, opts: { pressed?: boolean; disabled?: boolean; act?: string; expanded?: boolean } = {}) => (
     <button
@@ -361,11 +426,17 @@ const SetBuilderPage: React.FC = () => {
           {btn(s.lock ? 'lock' : 'lock-open', `Lock slot ${n}`, () => toggleLock(i), { pressed: s.lock, act: 'lock' })}
           {btn('arrow-up', `Move slot ${n} up`, () => move(i, -1), { disabled: s.lock || i === 0 || prevLocked, act: 'up' })}
           {btn('arrow-down', `Move slot ${n} down`, () => move(i, 1), { disabled: s.lock || i === items.length - 1 || nextLocked, act: 'down' })}
-          {btn('x', `Remove ${nm} from slot ${n}`, () => remove(i), { disabled: s.lock, act: 'remove' })}
+          <span data-slot-actions="" dangerouslySetInnerHTML={{ __html: slotActionsHtml(i, t, s.lock) }} />
         </span>
       </li>,
     );
-    if (sparesOpen) {
+    const clash = sparesOpen ? slotClash(items.map((x) => x.t), i, { compat: SN.compat, bpmStep: SN.bpmStep }) : null;
+    if (clash) {
+      const ck = { compat: SN.compat, bpmStep: SN.bpmStep };
+      const pool = draft.crate ? filterTracks(tracks, draft.crate) : poolTracks(tracks, draft);
+      const fix = clashSwaps(pool, items.map((x) => x.t), i, new Set(draft.slots.map((x) => x.id ?? '')), t.e ?? s.tgt, ck);
+      order.push(<KeyClashPanel key={`p${i}`} n={n} count={items.length} clash={clash} swaps={fix} onSwap={(x) => swapIn(i, x)} />);
+    } else if (sparesOpen) {
       const sp = spares(tracks, draft, i, byId);
       order.push(
         <li key={`p${i}`}>
@@ -376,6 +447,24 @@ const SetBuilderPage: React.FC = () => {
                 <span>{x.a} – {x.t}</span>
                 <span className="sn-mono sn-dim">{x.e ?? '–'}</span>
                 <KeyBadge value={x.k} />
+              </button>
+            ))}
+          </div>
+        </li>,
+      );
+    }
+
+    if (similarOpen === i) {
+      const sim = findCompatibleTracks(t, { pool: draft.crate ? filterTracks(tracks, draft.crate) : poolTracks(tracks, draft) });
+      order.push(
+        <li key={`m${i}`}>
+          <div className="sn-set-slot__spares">
+            <span className="sn-set-slot__spares-label">{sim.length ? `Tracks similar to ${nm}:` : `No tracks in this pool mix well with ${nm}.`}</span>
+            {sim.map((m) => (
+              <button className="sn-set-slot__spare" type="button" key={m.track.id} aria-label={`Swap in ${m.track.a} – ${m.track.t}`} onClick={() => swapIn(i, m.track)}>
+                <span>{m.track.a} – {m.track.t}</span>
+                <span className="sn-mono sn-dim">{m.track.e ?? '–'}</span>
+                <KeyBadge value={m.track.k} />
               </button>
             ))}
           </div>
@@ -414,7 +503,10 @@ const SetBuilderPage: React.FC = () => {
 
   const menuItems = [
     { id: 'save', icon: 'save', label: 'Save set', cls: 'sn-page-header__narrow-only' },
+    { id: 'export-draft', icon: 'download', label: 'Export', cls: 'sn-page-header__narrow-only', reason: filled.length ? undefined : 'Add tracks to the set first' },
+    { id: 'send-tidal', icon: 'list-music', label: 'Send to TIDAL', cls: 'sn-page-header__narrow-only', reason: savedDoc ? undefined : 'Save the set first' },
     ...(savedDoc ? [{ id: 'export-single', icon: 'download', label: 'Export this set…' }] : []),
+    { id: 'print', icon: 'printer', label: 'Print set', reason: savedDoc ? undefined : 'Save the set first' },
     { id: 'export', icon: 'download', label: 'Export sets for the weekly run' },
     ...(savedDoc ? [{ id: 'delete', icon: 'trash-2', label: 'Delete set…', danger: true }] : []),
   ];
@@ -435,7 +527,7 @@ const SetBuilderPage: React.FC = () => {
             <button className="sn-btn sn-page-header__secondary" type="button" onClick={save}><SnIcon name="save" />Save set</button>
             <button className="sn-btn sn-page-header__secondary" type="button" onClick={() => setExportingSet(savedSetFromDraft(draft, byId, saved))} disabled={!filled.length}><SnIcon name="download" />Export</button>
             <button className="sn-btn sn-page-header__secondary" type="button" onClick={() => setSendingTidal(true)} disabled={!savedDoc}><SnIcon name="list-music" />Send to TIDAL</button>
-            <OverflowMenu label="More actions" heading="Set" items={menuItems} onSelect={(id) => { if (id === 'save') save(); if (id === 'export') exportSets(); if (id === 'export-single' && savedDoc) setExportingSet(savedDoc); if (id === 'delete' && savedDoc) setToDelete(savedDoc); }} />
+            <OverflowMenu label="More actions" heading="Set" items={menuItems} onSelect={(id) => { if (id === 'save') save(); if (id === 'export-draft' && filled.length) setExportingSet(savedSetFromDraft(draft, byId, saved)); if (id === 'send-tidal' && savedDoc) setSendingTidal(true); if (id === 'print' && savedDoc) navigate(`/sets/${encodeURIComponent(savedDoc.id)}/print`); if (id === 'export') exportSets(); if (id === 'export-single' && savedDoc) setExportingSet(savedDoc); if (id === 'delete' && savedDoc) setToDelete(savedDoc); }} />
             {draft.slots.length > 0 && <button className="sn-btn sn-btn--primary" type="button" onClick={() => build()} disabled={!lib}><SnIcon name="wand-sparkles" />Build set</button>}
           </>
         }
@@ -539,9 +631,9 @@ const SetBuilderPage: React.FC = () => {
               desc={waveDesc}
               empty={
                 <>
-                  <p className="sn-chart-frame__state-title">No tracks in this set yet</p>
+                  <p className="sn-chart-frame__state-title">No tracks yet</p>
                   <p className="sn-chart-frame__state-help">Build set fills {SN.format.count(slotCount(draft.minutes))} slots on the {shape.short.toLowerCase()} wave, or add tracks from the library with +.</p>
-                  <button className="sn-btn sn-btn--lg" type="button" onClick={() => build()} disabled={!lib}><SnIcon name="wand-sparkles" />Build set</button>
+                  <button className="sn-btn sn-btn--primary sn-btn--lg" type="button" onClick={() => build()} disabled={!lib}><SnIcon name="wand-sparkles" />Build set</button>
                 </>
               }
             />
@@ -567,19 +659,15 @@ const SetBuilderPage: React.FC = () => {
               <h2 className="sn-title title-m" id="ro-t"><span className="sn-lead">Running order:</span> {SN.format.count(draft.slots.length)} {draft.slots.length === 1 ? 'slot' : 'slots'}</h2>
               <div className="sn-section-heading__end sn-ml-actions">
                 <button className="sn-btn sn-btn--sm" type="button" onClick={() => build((draft.seed || 1) + 1)} disabled={!lib}><SnIcon name="shuffle" />Try another take</button>
-                {draft.slots.length ? <CopyButton size="sm" label="Copy tracklist" what="Tracklist" getText={() => tracklistText(draft, byId)} /> : null}
+                {draft.slots.length ? <CopyButton size="sm" label="Copy tracklist" what="Tracklist" getText={() => tracklistText(draft, byId, (n, ts) => SN.tracklistText(n, ts))} /> : null}
               </div>
               <p className="sn-section-heading__caveat">Energy climbs one point at a time and holds; after a peak it drops two or three at once. Locked slots stay put when you rebuild.</p>
             </div>
             {draft.slots.length ? (
-              <ol className="sn-set-slot-list" aria-label={`Running order, ${name}`}>{order}</ol>
+              <ol ref={listRef} className="sn-set-slot-list" onClick={onSlotListClick} aria-label={`Running order, ${name}`}>{order}</ol>
             ) : (
-              <EmptyState
-                icon="list-music"
-                title="No tracks yet"
-                actions={<button className="sn-btn sn-btn--primary" type="button" onClick={() => build()} disabled={!lib}><SnIcon name="wand-sparkles" />Build set</button>}
-              >
-                Build set fills the running order from the pool. Tracks you add from the library with + land here too.
+              <EmptyState icon="list-music" title="No running order yet">
+                Each slot appears here with its track, energy, BPM and key, and the transition into the next slot. Tracks you add from the library with + land here too.
               </EmptyState>
             )}
           </section>
@@ -629,16 +717,12 @@ const SetBuilderPage: React.FC = () => {
               })}
             </div>
           ) : (
-            <EmptyState
-              icon="list-music"
-              title="No saved sets yet"
-              actions={<button className="sn-btn" type="button" onClick={() => { if (!filled.length) { build(); } else { save(); } }} disabled={!lib}><SnIcon name={filled.length ? 'save' : 'wand-sparkles'} />{filled.length ? 'Save set' : 'Build a set'}</button>}
-            >
-              Build a set from the crate and save it here.
+            <EmptyState icon="list-music" title="No saved sets yet">
+              Sets you save appear here with their length, track count and energy wave.
             </EmptyState>
           )}
           <div className="sn-card sn-card--flat sn-ml-export">
-            <p className="sn-page-sets__note">Saved sets live on this device. Export them as <span className="sn-mono">artifact_sets.json</span> into <span className="sn-mono">musicLibrary/inbox/</span> and the weekly run adds them to the library database.</p>
+            <p className="sn-page-sets__note">Saved sets live on this device. This button downloads them as one file; put that file in the music library’s inbox folder and the weekly run adds them to the library database.</p>
             <div><button className="sn-btn sn-btn--sm" type="button" onClick={exportSets} disabled={!saved.length}><SnIcon name="download" />Export sets for the weekly run</button></div>
           </div>
         </aside>

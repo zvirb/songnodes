@@ -1,0 +1,128 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+      "proposed": "6fc2db0e252eb1a39a9ddde236a89ffe9266c20e0dae93a866de29c77abe8a70",
+      "baseline": "85d5f3b1063707f3bfd2aca30213b146ca061cc87c8cc3fb96d653b2fda04f86"
+    },
+    {
+      "path": "frontend/src/features/setBuilder/cueSheet.test.ts",
+      "proposed": "22724c682a2c136fe5d0ef7f3de673dd34e6c0d92213527993f2e795b133b55a",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/cueSheet.ts",
+      "proposed": "1f61f402d0855a19ec33ca4595b63cf09e4409f5fe27c75704ea5665aded238b",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/CueSheet.tsx",
+      "proposed": "c1578d3b010c3dc741928d8466aa6ccdf668c032ebce3d111db4920c20e84434",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/keyClash.test.ts",
+      "proposed": "3f2ee6ab43b0acbab50595f671e0dcf907a0a57df9569d1878ae3ae2e33acb89",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/keyClash.ts",
+      "proposed": "83df1c4d93ca73209c3b39ec3f3dcffb3441255574724285a6e405e88625d394",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/KeyClashPanel.tsx",
+      "proposed": "cd7ac1bf409bf9d4eaa4eee4f663118def78a9f6a84fba0d3199c2b44bf3a4c3",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/setBuilder/route.tsx",
+      "proposed": "9a3f9dbe2c1a3f321f92b48a43be82d80746e0cedacb19ffcd270d1dcfcc7f9f",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. /sets train Done: WQ00260 one primary Build set on an empty set; WQ00164 Print set opens /sets/:id/print (A4 cue sheet); WQ00169 Spares on a clashing slot names the clash and offers up to three clash-free swaps. Review by Opus-49-int-20261212-1248 (builder Opus-19-20261212-1219). WQ00260: 1 design system: passed, verify design-system --strict, grep of the 8 files finds no hex, rgb or px; 2 one Build set, other empty states say what appears and carry no action: passed, diff read and shots/sets-empty-1440.png (only the wave area's primary Build set; running order and saved sets carry text only); 3 SetBuilderPage tests: passed per builder vitest 90 files 821 tests, not re-run here; 4 Q031: shots sets-empty, sets-clash, sets-menu, print at 390 and 1440 in reports/Opus-19-20261212-1219/shots, oxlint 8 files 0 errors, tsc passed (verify). WQ00164 and WQ00169: 1 one job each, 642 lines across 8 files for the three tasks (new logic modules with tests; SetBuilderPage 36 changed lines, mount only): passed; 2 tokens and sn-* only: passed as above; 3 real data or honest states: passed, print disabled with 'Save the set first' until saved, clash panel uses the design system's compat and bpmStep verdicts; 4 unit tests: cueSheet.test.ts 7 and keyClash.test.ts 8 passed per builder, not re-run; 5 follow-ups listed in the builder report; 6 precheck and verify passed; 7 no version number: passed. Shot sets-clash-390.png read: panel text wraps inside the card. Not run: live stack with the real library, a 25+ track two-page print, Codex review.",
+  "reviewer": "Opus-49-int-20261212-1248",
+  "verification": {
+    "proposal": "8b40f97bed674d089df2ca159eb5bc02",
+    "agent": "Opus-49-int-20261212-1248",
+    "claim": "a4ef8504c005411d8de51f64c1a06e26",
+    "tested": "2026-12-12T01:54:24.486643+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfumhhl7skjh9ra9qww/tmp/snq/dfab3e452d",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+        "proposed": "6fc2db0e252eb1a39a9ddde236a89ffe9266c20e0dae93a866de29c77abe8a70",
+        "baseline": "85d5f3b1063707f3bfd2aca30213b146ca061cc87c8cc3fb96d653b2fda04f86"
+      },
+      {
+        "path": "frontend/src/features/setBuilder/cueSheet.test.ts",
+        "proposed": "22724c682a2c136fe5d0ef7f3de673dd34e6c0d92213527993f2e795b133b55a",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/cueSheet.ts",
+        "proposed": "1f61f402d0855a19ec33ca4595b63cf09e4409f5fe27c75704ea5665aded238b",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/CueSheet.tsx",
+        "proposed": "c1578d3b010c3dc741928d8466aa6ccdf668c032ebce3d111db4920c20e84434",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/keyClash.test.ts",
+        "proposed": "3f2ee6ab43b0acbab50595f671e0dcf907a0a57df9569d1878ae3ae2e33acb89",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/keyClash.ts",
+        "proposed": "83df1c4d93ca73209c3b39ec3f3dcffb3441255574724285a6e405e88625d394",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/KeyClashPanel.tsx",
+        "proposed": "cd7ac1bf409bf9d4eaa4eee4f663118def78a9f6a84fba0d3199c2b44bf3a4c3",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/setBuilder/route.tsx",
+        "proposed": "9a3f9dbe2c1a3f321f92b48a43be82d80746e0cedacb19ffcd270d1dcfcc7f9f",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T01:55:19.166937+00:00",
+  "deployed": false
+}

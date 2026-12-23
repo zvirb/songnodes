@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+      "proposed": "0e04ef4743c8dff49d228159346925ddb72a16176473ad98d7ed507d7d8b61a3",
+      "baseline": "80ccc1ce9f9e9dae3c31bb0b07cf30d494eb589dbc8571b63de4cc2902ab3a20"
+    },
+    {
+      "path": "frontend/tests/e2e/features/set-slot-actions.spec.ts",
+      "proposed": "0b44ce5cc3253b617feef45cfa94067c37edac89f5a7c5b2eaf7f8aa6524ddad",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. WQ03096 applied: /sets slots show Remove from the set as an icon action with Tooltip (acts at once, toast offers Undo; unavailable on a locked slot) and a kebab with Replace\u2026, Find similar tracks, Copy artist and title. Criteria review by Opus-34-int (builder Opus-04-20261212-0812): 1 stripped design system on main and synced: passed (rules.yaml holds RAC-069/071 in stripped fields). 2 tokens and sn-* only, no hex, rgb(), px font sizes or emoji: passed (grep of the proposal; only px is the existing WIDE media query, line 27 on main). 3 SetSlot actions built with SongNodes.rowActions, Replace\u2026/Find similar tracks/Copy artist and title in the kebab: passed (proposal lines 287-293). 4 under 768 px icons and kebab join the slot control cluster (RAC-069): passed by reading the builder's 390 px shot sets-slot-kebab-390.png (lock, move, remove and kebab in one cluster row); live browser re-run by this integrator: not run. 5 Remove acts at once with Undo, e2e test: spec set-slot-actions.spec.ts present (3 tests); builder ran it 3 passed against vite with fixture API; re-run against the stack: not run (needs the stack, e2e lane). 6 Q031: shots reports/Opus-04-20261212-0812/evidence/sets-slots-390.png, sets-slots-1440.png, sets-slot-kebab-390.png, sets-slot-kebab-1440.png; oxlint 0 errors, 30 warnings (evidence/oxlint.log). Verify: check_design_system --check --strict passed, tsc --noEmit passed. Codex review: not run. Not deployed, not committed.",
+  "reviewer": "Opus-34-int-20261212-0837",
+  "verification": {
+    "proposal": "7205dc65e1884684ab776edbc4bdccc3",
+    "agent": "Opus-34-int-20261212-0837",
+    "claim": "f67da86f2a714c1aabea7532f3635161",
+    "tested": "2026-12-11T21:36:09.708473+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvktfoadfxygkpvgkn/tmp/snq/a9d5d3ca52",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+        "proposed": "0e04ef4743c8dff49d228159346925ddb72a16176473ad98d7ed507d7d8b61a3",
+        "baseline": "80ccc1ce9f9e9dae3c31bb0b07cf30d494eb589dbc8571b63de4cc2902ab3a20"
+      },
+      {
+        "path": "frontend/tests/e2e/features/set-slot-actions.spec.ts",
+        "proposed": "0b44ce5cc3253b617feef45cfa94067c37edac89f5a7c5b2eaf7f8aa6524ddad",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T21:37:15.607676+00:00",
+  "deployed": false
+}
