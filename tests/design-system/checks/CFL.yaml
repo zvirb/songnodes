@@ -1,0 +1,523 @@
+# Executable checks for CFL rules (CardFlag; coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts. Most run on the CardFlag preview, which
+# draws flags in a crate table (Flags cell), in set slots (TrackCell) and on a set card, plus four tips shown open
+# (#open, documentation only, skipped where a rule is about the closed or live state). Every negative check carries a
+# positive anchor (coverage method 4.3). Token colours resolve through a probe element, so themes need no literals.
+
+# CFL-001: each span.sn-infotip.sn-cflag holds one button.sn-infotip__btn.sn-cflag__btn and one .sn-cflag__tip; the
+# button is icon-only (one svg icon; visible text only a count or, on a words flag, the meaning), drawn in its tone's
+# colour, with no visible border at rest; each flag stands for its own line(s) (one head per flag).
+CFL-001:
+  layer: ds
+  preview: CardFlag
+  themes: all
+  expect:
+    - count: { selector: '.sn-cflag', min: 8 }
+    - js: |
+        (() => {
+          const o = [], probe = (v) => { const p = document.createElement('span'); p.style.color = 'var(--' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+          for (const f of Array.from(document.querySelectorAll('.sn-cflag'))) {
+            const k = f.dataset.flag || '(no data-flag)';
+            if (f.tagName !== 'SPAN' || !f.classList.contains('sn-infotip')) o.push(k + ': wrapper is not span.sn-infotip.sn-cflag');
+            const b = f.querySelectorAll(':scope > button.sn-infotip__btn.sn-cflag__btn'), t = f.querySelectorAll(':scope > .sn-cflag__tip');
+            if (b.length !== 1) o.push(k + ': ' + b.length + ' flag buttons'); if (t.length !== 1) o.push(k + ': ' + t.length + ' tips');
+            if (f.querySelectorAll('button').length !== 1) o.push(k + ': more than one button');
+            if (!b.length) continue; const btn = b[0];
+            if (btn.querySelectorAll('svg.sn-icon').length !== 1) o.push(k + ': button holds ' + btn.querySelectorAll('svg.sn-icon').length + ' icons');
+            const c = btn.cloneNode(true); c.querySelectorAll('svg, .sn-cflag__n, .sn-cflag__w').forEach((x) => x.remove());
+            if (c.textContent.trim()) o.push(k + ': button shows text ' + JSON.stringify(c.textContent.trim()));
+            if (btn.querySelector('.sn-cflag__w') && !f.classList.contains('sn-cflag--words')) o.push(k + ': words without sn-cflag--words');
+            if (f.closest('#open')) continue;
+            const s = getComputedStyle(btn), want = probe('status-' + f.dataset.tone);
+            if (s.color !== want) o.push(k + ': colour ' + s.color + ', tone ' + f.dataset.tone + ' is ' + want);
+            const edge = ['Top', 'Right', 'Bottom', 'Left'].some((d) => parseFloat(s['border' + d + 'Width']) > 0 && !/rgba\([^)]*,\s*0\)|transparent/.test(s['border' + d + 'Color']));
+            if (edge) o.push(k + ': visible border at rest ' + s.borderColor + ' ' + s.borderWidth);
+            if (btn.getAttribute('aria-expanded') !== 'false') o.push(k + ': not at rest (aria-expanded ' + btn.getAttribute('aria-expanded') + ')');
+          }
+          return o;
+        })()
+
+# CFL-004: data-tone is info, warn or bad and the button is drawn in status-info, status-warn or status-bad in every
+# theme; colour is not the only cue: each distinct data-flag has its own meaning (button name) and an icon, and no two
+# flag kinds share both icon and name.
+CFL-004:
+  layer: ds
+  preview: CardFlag
+  themes: all
+  expect:
+    - count: { selector: '.sn-cflag[data-tone]', min: 8 }
+    - js: |
+        (() => {
+          const o = [], seen = {}, probe = (v) => { const p = document.createElement('span'); p.style.color = 'var(--' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+          const tones = new Set();
+          for (const f of Array.from(document.querySelectorAll('.sn-cflag'))) {
+            const k = f.dataset.flag, tone = f.dataset.tone, btn = f.querySelector(':scope > .sn-cflag__btn');
+            if (!['info', 'warn', 'bad'].includes(tone)) { o.push(k + ': data-tone ' + tone); continue; }
+            tones.add(tone);
+            if (!f.closest('#open') && getComputedStyle(btn).color !== probe('status-' + tone)) o.push(k + ': colour ' + getComputedStyle(btn).color + ' is not --status-' + tone + ' ' + probe('status-' + tone));
+            const svg = btn.querySelector('svg.sn-icon'), name = (f.querySelector('.sn-cflag__head') || {}).textContent || '';
+            if (!svg) o.push(k + ': no icon'); if (!name.trim()) o.push(k + ': no meaning');
+            const sig = (svg ? svg.innerHTML.replace(/\s+/g, '') : '') + '|' + name.trim().replace(/\s+\d+$/, '');
+            if (seen[k] === undefined) seen[k] = sig;
+          }
+          const byKind = Object.entries(seen), sigs = byKind.map((e) => e[1]);
+          byKind.forEach(([k, s], i) => { if (sigs.indexOf(s) !== i) o.push(k + ' has the same icon and name as ' + byKind[sigs.indexOf(s)][0]); });
+          const names = byKind.map(([k, s]) => s.split('|')[1]);
+          byKind.forEach(([k], i) => { if (names.indexOf(names[i]) !== i) o.push(k + ' shares its meaning with ' + byKind[names.indexOf(names[i])][0]); });
+          if (tones.size < 3) o.push('only tones ' + Array.from(tones).join(',') + ' drawn');
+          return o;
+        })()
+
+# CFL-005: a flag that stands for several lines shows a count after its icon (.sn-cflag__n) equal to the number of
+# li in an ordered list in its tip, the lines in the order given; a flag with one line has no count and no list.
+CFL-005:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflag__n', min: 2 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const f of Array.from(document.querySelectorAll('.sn-cflag'))) {
+            const k = f.dataset.flag, btn = f.querySelector(':scope > .sn-cflag__btn'), tip = f.querySelector(':scope > .sn-cflag__tip');
+            const n = btn.querySelector('.sn-cflag__n'), lis = tip.querySelectorAll('ol > li'), uls = tip.querySelectorAll('ul');
+            if (uls.length) o.push(k + ': lines in an unordered list');
+            if (lis.length > 1 || n) {
+              if (!n) { o.push(k + ': ' + lis.length + ' lines but no count'); continue; }
+              if (+n.textContent.trim() !== lis.length) o.push(k + ': count ' + n.textContent.trim() + ' but ' + lis.length + ' li');
+              const svg = btn.querySelector('svg.sn-icon');
+              if (!svg || !(svg.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) o.push(k + ': count does not follow the icon');
+              if (!tip.querySelector('ol') || tip.querySelector('ol').closest('.sn-cflag__tip') !== tip) o.push(k + ': lines not in an ol');
+            }
+          }
+          const card = document.querySelector('#card .sn-cflag[data-flag="key-clash"]');
+          const want = ['8A to 3B after slot 4', '11B to 5A after slot 12', '2A to 9B after slot 19'];
+          const got = card ? Array.from(card.querySelectorAll('ol > li')).map((li) => li.textContent.trim()) : [];
+          if (!card || want.some((w, i) => !(got[i] || '').startsWith(w))) o.push('set card key clash lines out of order: ' + JSON.stringify(got));
+          return o;
+        })()
+
+# CFL-006: every flag row is one .sn-cflags in group order Set, Transition, Track, Service (SongNodes.CARD_FLAG_GROUPS);
+# nothing caps or hides a flag (every flag shown, no "more" or "+n" control in the row); in a Flags cell the row wraps
+# by whole flags; in a TrackCell it does not wrap and the mix name is the part that shortens.
+CFL-006:
+  layer: ds
+  preview: CardFlag
+  widths: [960, 390]
+  expect:
+    - count: { selector: '.sn-cflags-cell .sn-cflags, .sn-track-cell__meta .sn-cflags', min: 4 }
+    - js: |
+        (() => {
+          const o = [], S = window.SongNodes, G = (S.CARD_FLAG_GROUPS || []).map(String), T = S.CARD_FLAGS || {};
+          const order = ['set', 'transition', 'track', 'service'];
+          if (JSON.stringify(G) !== JSON.stringify(order)) o.push('CARD_FLAG_GROUPS ' + JSON.stringify(G));
+          for (const row of Array.from(document.querySelectorAll('.sn-cflags'))) {
+            if (row.closest('#open')) continue;
+            const kids = Array.from(row.children);
+            kids.forEach((c) => { if (!c.classList.contains('sn-cflag')) o.push('row holds a non-flag ' + c.tagName + '.' + c.className); });
+            const face = row.cloneNode(true); face.querySelectorAll('.sn-cflag__tip').forEach((t) => t.remove());
+            if (/\bmore\b|\+\s*\d/i.test(face.textContent) || face.querySelector('[aria-haspopup], details, .sn-more')) o.push('row has a more control: ' + face.textContent.trim().slice(0, 40));
+            const g = kids.map((c) => order.indexOf((T[c.dataset.flag] || {}).group));
+            if (g.some((x) => x < 0)) o.push('flag outside the table in row ' + row.getAttribute('aria-label'));
+            for (let i = 1; i < g.length; i++) if (g[i] < g[i - 1]) o.push('out of group order in ' + row.getAttribute('aria-label') + ': ' + kids.map((c) => c.dataset.flag).join(','));
+            for (const c of kids) { const r = c.getBoundingClientRect(), s = getComputedStyle(c); if (!(r.width > 0 && r.height > 0) || s.visibility === 'hidden' || s.display === 'none') o.push(c.dataset.flag + ' hidden in ' + row.getAttribute('aria-label')); }
+            const rs = getComputedStyle(row);
+            if (row.parentElement.classList.contains('sn-track-cell__meta')) {
+              if (rs.flexWrap !== 'nowrap') o.push('TrackCell flag row wraps (' + rs.flexWrap + ')');
+              if (parseFloat(rs.flexShrink) !== 0) o.push('TrackCell flag row shrinks (flex-shrink ' + rs.flexShrink + ')');
+              const tops = new Set(kids.map((c) => Math.round(c.getBoundingClientRect().top))); if (tops.size > 1) o.push('TrackCell flags on ' + tops.size + ' lines');
+              const mix = row.parentElement.querySelector('.sn-track-cell__mix');
+              if (mix) { const ms = getComputedStyle(mix); if (parseFloat(ms.flexShrink) < 1 || ms.overflow !== 'hidden' || ms.textOverflow !== 'ellipsis') o.push('mix name does not shorten first: shrink ' + ms.flexShrink + ', overflow ' + ms.overflow + ', ' + ms.textOverflow); }
+            } else if (row.parentElement.classList.contains('sn-cflags-cell')) {
+              if (rs.flexWrap !== 'wrap') o.push('Flags cell row does not wrap (' + rs.flexWrap + ')');
+              for (const c of kids) { if (c.getClientRects().length !== 1) o.push(c.dataset.flag + ' splits across lines'); }
+            }
+          }
+          return o;
+        })()
+
+# CFL-009: flags do not print: every flag on the page is hidden by a print-only style rule (display: none in an
+# @media print block whose selector matches the flag or its row), read from the loaded style sheets.
+CFL-009:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflag', min: 8 }
+    - js: |
+        (() => {
+          const o = [], rules = [];
+          const walk = (list, print) => { for (const r of Array.from(list)) {
+            if (r.media && r.cssRules) walk(r.cssRules, print || /\bprint\b/.test(r.media.mediaText) && !/not\s+print/.test(r.media.mediaText));
+            else if (r.cssRules && !r.selectorText) walk(r.cssRules, print);
+            else if (print && r.selectorText && r.style && r.style.getPropertyValue('display').trim() === 'none') rules.push(r.selectorText); } };
+          for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules, /\bprint\b/.test((sh.media && sh.media.mediaText) || '')); } catch (e) {} }
+          if (!rules.length) return ['no @media print display:none rule'];
+          const hit = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) for (const s of rules) { try { if (e.matches(s)) return s; } catch (x) {} } return null; };
+          for (const f of Array.from(document.querySelectorAll('.sn-cflag'))) if (!hit(f)) o.push((f.dataset.flag || '?') + ' prints: no print rule hides it');
+          for (const row of Array.from(document.querySelectorAll('.sn-cflags'))) if (!hit(row) && Array.from(row.children).some((c) => !hit(c))) o.push('a flag row prints');
+          return o;
+        })()
+
+# CFL-010: a warn or bad flag's tip ends with its source link (.sn-cflag__src holding one a.sn-link--src, the tip's last
+# element, after the words); the source link is the only link in any tip and no tip holds a button.
+CFL-010:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflag[data-tone=warn]', min: 3 }
+    - count: { selector: '.sn-cflag[data-tone=bad]', min: 2 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const f of Array.from(document.querySelectorAll('.sn-cflag'))) {
+            const k = f.dataset.flag, tip = f.querySelector(':scope > .sn-cflag__tip'); if (!tip) { o.push(k + ': no tip'); continue; }
+            const links = tip.querySelectorAll('a'), srcs = tip.querySelectorAll('.sn-cflag__src');
+            if (tip.querySelector('button, [role=button]')) o.push(k + ': tip holds a button');
+            if (links.length > 1) o.push(k + ': ' + links.length + ' links in the tip');
+            if (links.length === 1 && !links[0].matches('.sn-cflag__src > a.sn-link.sn-link--src')) o.push(k + ': tip link is not the source link');
+            if (f.dataset.tone === 'warn' || f.dataset.tone === 'bad') {
+              if (srcs.length !== 1 || srcs[0].querySelectorAll('a.sn-link--src').length !== 1) { o.push(k + ' (' + f.dataset.tone + '): no single source link'); continue; }
+              if (tip.lastElementChild !== srcs[0]) o.push(k + ': source link is not last in the tip');
+              const words = tip.querySelector('.sn-cflag__line, ol');
+              if (!words || !(words.compareDocumentPosition(srcs[0]) & Node.DOCUMENT_POSITION_FOLLOWING)) o.push(k + ': source link is not after the words');
+            }
+          }
+          return o;
+        })()
+
+# CFL-011: a flag button's aria-label is the flag's meaning (its tip head), followed by ", <count>" when it has a count;
+# never "Flag", "Info" or "Warning" alone; no title attribute on the button.
+CFL-011:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflag__btn[aria-label]', min: 8 }
+    - attr: { selector: '.sn-cflag__btn', name: title, absent: true }
+    - js: |
+        (() => {
+          const o = [];
+          for (const f of Array.from(document.querySelectorAll('.sn-cflag'))) {
+            const b = f.querySelector(':scope > .sn-cflag__btn'), l = (b.getAttribute('aria-label') || '').trim();
+            const head = ((f.querySelector('.sn-cflag__head') || {}).textContent || '').trim(), n = b.querySelector('.sn-cflag__n');
+            if (/^(flag|info|warning)$/i.test(l) || !l) o.push(f.dataset.flag + ': aria-label ' + JSON.stringify(l));
+            const want = head + (n ? ', ' + n.textContent.trim() : '');
+            if (l !== want) o.push(f.dataset.flag + ': aria-label ' + JSON.stringify(l) + ', want ' + JSON.stringify(want));
+            if (b.hasAttribute('title')) o.push(f.dataset.flag + ': title attribute');
+          }
+          return o;
+        })()
+
+# CFL-012: each flag button's aria-describedby and aria-controls both name the id of the .sn-cflag__tip with
+# role="tooltip" in the same .sn-cflag; the id is unique on the page.
+CFL-012:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflag__btn[aria-describedby]', min: 8 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const b of Array.from(document.querySelectorAll('.sn-cflag__btn'))) {
+            const f = b.closest('.sn-cflag'), d = b.getAttribute('aria-describedby'), c = b.getAttribute('aria-controls'), k = f ? f.dataset.flag : '?';
+            if (!d || !c) { o.push(k + ': describedby ' + d + ', controls ' + c); continue; }
+            if (d !== c) o.push(k + ': describedby ' + d + ' and controls ' + c + ' differ');
+            if (document.querySelectorAll('[id="' + d + '"]').length !== 1) o.push(k + ': id ' + d + ' is on ' + document.querySelectorAll('[id="' + d + '"]').length + ' elements');
+            const t = document.getElementById(d);
+            if (!t || !t.classList.contains('sn-cflag__tip') || t.getAttribute('role') !== 'tooltip' || t.parentElement !== f) o.push(k + ': ' + d + ' is not the role=tooltip .sn-cflag__tip in the same flag');
+          }
+          return o;
+        })()
+
+# CFL-014: in a DataTable, an empty flag row adds no height and a flag row does not move RowActions. A Flags cell is
+# added before the actions cell of every DataTable preview row (two flags on odd rows, SongNodes.cardFlags([]) on even
+# rows); each row's height and its .sn-ract-zone box are compared with the same row before the cells were added.
+CFL-014:
+  layer: ds
+  preview: DataTable
+  widths: [1440]
+  do:
+    - js: |
+        (() => { const S = window.SongNodes, rows = Array.from(document.querySelectorAll('.sn-table tbody tr'));
+          window.__cfl14 = rows.map((tr) => { const z = tr.querySelector('.sn-ract-zone'); const r = z ? z.getBoundingClientRect() : null, t = tr.getBoundingClientRect();
+            return { h: t.height, z: r && { right: t.right - r.right, top: r.top - t.top, h: r.height } }; });
+          const head = document.querySelector('.sn-table thead tr'); if (head) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = 'Flags'; head.insertBefore(th, head.lastElementChild); }
+          rows.forEach((tr, i) => { const td = document.createElement('td'); td.className = 'sn-cflags-cell';
+            td.innerHTML = i % 2 ? '' + S.cardFlags([{ flag: 'no-key', id: 'cfl14-k' + i, href: '#k' }, { flag: 'no-bpm', id: 'cfl14-b' + i, href: '#b' }], { label: 'Flags for row ' + i }) : S.cardFlags([], { label: 'Flags for row ' + i });
+            tr.insertBefore(td, tr.lastElementChild); }); })()
+    - wait: 100
+  expect:
+    - count: { selector: '.sn-table td.sn-cflags-cell .sn-cflag', min: 4 }
+    - js: |
+        (() => {
+          const o = [], rows = Array.from(document.querySelectorAll('.sn-table tbody tr')), was = window.__cfl14 || [];
+          if (!was.length || !was.some((w) => w.z)) return ['no rows with RowActions measured'];
+          for (const e of Array.from(document.querySelectorAll('.sn-cflags:empty'))) { const r = e.getBoundingClientRect(); if (r.height > 0 || r.width > 0) o.push('empty flag row is ' + r.width + 'x' + r.height); }
+          rows.forEach((tr, i) => { const t = tr.getBoundingClientRect(), z = tr.querySelector('.sn-ract-zone'), w = was[i]; if (!w || tr.hidden) return;
+            if (Math.abs(t.height - w.h) > 1) o.push('row ' + i + (i % 2 ? ' (flags)' : ' (empty flag row)') + ' height ' + w.h + ' -> ' + t.height);
+            if (z && w.z) { const r = z.getBoundingClientRect(); if (Math.abs((t.right - r.right) - w.z.right) > 1 || Math.abs((r.top - t.top) - w.z.top) > 1 || Math.abs(r.height - w.z.h) > 1) o.push('row ' + i + ' RowActions moved'); } });
+          return o;
+        })()
+
+# CFL-015: in a table with a Flags column the row's flags sit in one td.sn-cflags-cell; its TrackCell carries no
+# flags; no other cell repeats a flag's meaning or words.
+CFL-015:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: 'table td.sn-cflags-cell .sn-cflag', min: 4 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const tb of Array.from(document.querySelectorAll('table'))) {
+            if (!tb.querySelector('td.sn-cflags-cell')) continue;
+            for (const tr of Array.from(tb.querySelectorAll('tbody tr'))) {
+              const cells = tr.querySelectorAll('td.sn-cflags-cell'); if (cells.length !== 1) o.push('row has ' + cells.length + ' Flags cells');
+              if (tr.querySelector('.sn-track-cell .sn-cflags, .sn-track-cell .sn-cflag')) o.push('TrackCell holds flags in ' + tr.textContent.slice(0, 30));
+              const flags = Array.from(tr.querySelectorAll('.sn-cflag')); if (flags.some((f) => !f.closest('td.sn-cflags-cell'))) o.push('flag outside the Flags cell');
+              const said = flags.flatMap((f) => [f.querySelector('.sn-cflag__head'), f.querySelector('.sn-cflag__line')]).filter(Boolean).map((x) => x.textContent.trim()).filter((x) => x.length > 3);
+              for (const td of Array.from(tr.children)) { if (td.classList.contains('sn-cflags-cell')) continue;
+                for (const s of said) if (td.textContent.includes(s)) o.push('cell repeats flag words ' + JSON.stringify(s)); }
+            }
+          }
+          if (document.querySelector('.sn-track-cell__flag')) o.push('a text flag line .sn-track-cell__flag is drawn');
+          return o;
+        })()
+
+# CFL-018: an open tip is not clipped: at 768px and wider it is drawn fixed (data-fixed) beside its button and follows
+# it on scroll; under 768px it is fixed at the bottom of the screen, full width inside the space-4 gutter. Checked for a
+# flag in the crate table (inside .sn-tablebox) and one in a set slot: the element at the tip's centre is in the tip.
+CFL-018:
+  layer: ds
+  preview: CardFlag
+  widths: [1440, 390]
+  do:
+    - js: |
+        window.__cfl18m = (where) => {
+          const o = [], tip = document.querySelector(where + ' .sn-cflag__tip:not([hidden])'); if (!tip) return [where + ': no open tip'];
+          const btn = tip.parentElement.querySelector(':scope > .sn-cflag__btn'), r = tip.getBoundingClientRect(), b = btn.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+          const pr = document.createElement('div'); pr.style.width = 'var(--space-4)'; pr.style.position = 'absolute'; document.body.appendChild(pr); const gut = pr.getBoundingClientRect().width; pr.remove();
+          if (getComputedStyle(tip).position !== 'fixed') o.push(where + ': tip position ' + getComputedStyle(tip).position);
+          const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!el || !tip.contains(el)) o.push(where + ': element at the tip centre is ' + (el ? el.tagName + '.' + el.className : 'none'));
+          if (r.left < -0.5 || r.right > W + 0.5 || r.top < -0.5 || r.bottom > H + 0.5) o.push(where + ': tip outside the viewport ' + JSON.stringify([r.left, r.top, r.right, r.bottom].map(Math.round)));
+          if (W >= 768) {
+            if (!tip.hasAttribute('data-fixed')) o.push(where + ': no data-fixed');
+            const below = Math.abs(r.top - (b.bottom + 4)) < 1.5, above = Math.abs(r.bottom - (b.top - 4)) < 1.5;
+            if (!below && !above) o.push(where + ': tip not beside its button (tip top ' + Math.round(r.top) + ', button ' + Math.round(b.top) + '-' + Math.round(b.bottom) + ')');
+          } else {
+            if (Math.abs(r.left - gut) > 1.5 || Math.abs(W - r.right - gut) > 1.5) o.push(where + ': not full width inside the gutter (' + Math.round(r.left) + ' to ' + Math.round(r.right) + ' of ' + W + ')');
+            if (H - r.bottom > gut * 2 + 1.5 || r.top < H / 2) o.push(where + ': not at the bottom of the screen (bottom ' + Math.round(r.bottom) + ' of ' + H + ')');
+          }
+          return o; };
+    - click: '#rows .sn-cflag__btn'
+    - wait: 150
+    - js: window.__cfl18a = window.__cfl18m('#rows')
+    - click: '#slots .sn-cflag__btn'
+    - wait: 150
+    - js: window.scrollBy(0, 40)
+    - wait: 150
+  expect:
+    - js: (window.__cfl18a || ['first tip not measured']).concat(window.__cfl18m('#slots'))
+
+# CFL-020: with a flag's tip open (focus opens it), Tab reaches its source link; Escape then closes the tip and puts
+# focus back on the flag button.
+CFL-020:
+  layer: ds
+  preview: CardFlag
+  do:
+    - focus: '#rows .sn-cflag[data-tone=warn] .sn-cflag__btn'
+    - wait: 100
+    - js: window.__cfl20o = !document.querySelector('#rows .sn-cflag[data-tone=warn] .sn-cflag__tip').hidden
+    - press: Tab
+    - js: |
+        window.__cfl20t = (() => { const a = document.activeElement, w = document.querySelector('#rows .sn-cflag[data-tone=warn]');
+          return a && a.matches('a.sn-link--src') && w.querySelector('.sn-cflag__src').contains(a) ? 'ok' : (a ? a.tagName + '.' + a.className + ' ' + (a.textContent || '').trim().slice(0, 30) : 'none'); })()
+    - press: Escape
+    - wait: 100
+  expect:
+    - js: |
+        (() => {
+          const o = [], w = document.querySelector('#rows .sn-cflag[data-tone=warn]'), b = w.querySelector('.sn-cflag__btn'), t = w.querySelector('.sn-cflag__tip');
+          if (window.__cfl20o !== true) o.push('focus did not open the tip');
+          if (window.__cfl20t !== 'ok') o.push('Tab went to ' + window.__cfl20t + ', not the source link');
+          if (!t.hidden) o.push('Escape left the tip open');
+          if (document.activeElement !== b) o.push('after Escape focus is on ' + (document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : 'none'));
+          if (b.getAttribute('aria-expanded') !== 'false') o.push('aria-expanded ' + b.getAttribute('aria-expanded') + ' after Escape');
+          return o;
+        })()
+
+# CFL-022: a flag goes when its cause is fixed: flags are drawn only from the lines passed to SongNodes.cardFlags and
+# SongNodes.cardFlag, so re-drawing a row after the cause is fixed (no line) leaves no flag and no stale state; the
+# library's row builder (trackFlagsHtml) derives its line from the track's current data only.
+CFL-022:
+  layer: ds
+  html: '<div id="row"></div>'
+  expect:
+    - js: |
+        (() => {
+          const o = [], S = window.SongNodes, row = document.getElementById('row');
+          const line = [{ flag: 'no-key', id: 'cfl22-k', href: '#k' }, { flag: 'check-energy', id: 'cfl22-e', data: { energy: 6 }, href: '#e' }];
+          row.innerHTML = S.cardFlags(line, { label: 'Flags for a track' });
+          if (row.querySelectorAll('.sn-cflag').length !== 2) o.push('row with two lines drew ' + row.querySelectorAll('.sn-cflag').length + ' flags');
+          row.innerHTML = S.cardFlags(line.slice(1), { label: 'Flags for a track' });
+          if (row.querySelector('[data-flag="no-key"]')) o.push('No key still drawn after the key was added');
+          if (row.querySelectorAll('.sn-cflag').length !== 1) o.push('after one fix ' + row.querySelectorAll('.sn-cflag').length + ' flags');
+          row.innerHTML = S.cardFlags([], { label: 'Flags for a track' });
+          if (row.querySelector('.sn-cflag')) o.push('a flag is drawn with no line');
+          const r = row.querySelector('.sn-cflags'); if (r && (r.getBoundingClientRect().height > 0 || r.hasAttribute('role'))) o.push('empty row keeps height or its group role');
+          if (S.cardFlags(line, { label: 'x' }) !== S.cardFlags(line, { label: 'x' })) o.push('cardFlags output depends on earlier calls');
+          return o;
+        })()
+
+# CFL-023: pages build flags only with SongNodes.cardFlags or SongNodes.cardFlag (no hand-written sn-cflag markup in
+# the app source) and call SongNodes.infoTips() at most once in a file.
+CFL-023:
+  layer: src
+  root: app
+  files: ['frontend/src/**/*.tsx', 'frontend/src/**/*.ts']
+  mustNot: '(?:class(?:Name)?\s*=\s*[{"''`][^"''`}]*\bsn-cflags?(?:__btn|__tip)?(?![\w-])|\binfoTips\(\)[\s\S]*\binfoTips\(\))'
+
+# CFL-024: on a TrackCell the flag row is the last child of the second line (.sn-track-cell__meta), after the duration.
+CFL-024:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-track-cell .sn-cflags', min: 3 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const row of Array.from(document.querySelectorAll('.sn-track-cell .sn-cflags'))) {
+            const meta = row.parentElement, k = row.getAttribute('aria-label');
+            if (!meta.classList.contains('sn-track-cell__meta')) { o.push(k + ': flag row is in ' + meta.className); continue; }
+            if (meta.lastElementChild !== row) o.push(k + ': flag row is not the last child of __meta');
+            const dur = meta.querySelector('.sn-track-cell__dur');
+            if (!dur) o.push(k + ': no duration on the line'); else if (!(dur.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING)) o.push(k + ': flag row before the duration');
+            if (dur && row.getBoundingClientRect().left < dur.getBoundingClientRect().right - 0.5) o.push(k + ': flag row not drawn after the duration');
+          }
+          return o;
+        })()
+
+# CFL-025: on a SetCard the flag row is its own .sn-set-card__meta line under the stats (the line holds only the flag
+# row and starts below the stats) and comes before any TIDAL pill on the card.
+CFL-025:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-set-card .sn-cflags', min: 1 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const card of Array.from(document.querySelectorAll('.sn-set-card'))) {
+            const row = card.querySelector('.sn-cflags'); if (!row) continue;
+            const meta = row.parentElement, stats = card.querySelector('.sn-set-card__stats');
+            if (!meta.classList.contains('sn-set-card__meta')) { o.push('flag row is in ' + meta.className); continue; }
+            if (meta.children.length !== 1 || meta.textContent.trim() !== row.textContent.trim()) o.push('__meta line holds more than the flag row');
+            if (!stats || !(stats.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING)) o.push('flag line is not after the stats');
+            else if (meta.getBoundingClientRect().top < stats.getBoundingClientRect().bottom - 0.5) o.push('flag line is not under the stats');
+            for (const p of Array.from(card.querySelectorAll('.sn-pill, .sn-status-pill'))) if (/TIDAL/.test(p.textContent) && !(meta.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)) o.push('TIDAL pill before the flag line');
+          }
+          return o;
+        })()
+
+# CFL-026: on hover, and on focus (which opens the tip), a flag button takes the InfoTip button look, surface-1 fill and
+# line-strong edge, and keeps its tone colour.
+CFL-026:
+  layer: ds
+  preview: CardFlag
+  themes: all
+  do:
+    - js: |
+        window.__cfl26 = { probe: (prop, v) => { const p = document.createElement('span'); p.style.border = '1px solid'; p.style[prop] = 'var(--' + v + ')'; document.body.appendChild(p); const c = getComputedStyle(p)[prop]; p.remove(); return c; },
+          look: (b) => { const s = getComputedStyle(b); return { bg: s.backgroundColor, edge: s.borderTopColor, color: s.color }; } };
+        window.__cfl26.rest = Array.from(document.querySelectorAll('#rows .sn-cflag__btn, #slots .sn-cflag__btn')).map((b) => window.__cfl26.look(b));
+    - hover: '#rows .sn-cflag[data-tone=warn] .sn-cflag__btn'
+    - wait: 250
+    - js: window.__cfl26.hover = window.__cfl26.look(document.querySelector('#rows .sn-cflag[data-tone=warn] .sn-cflag__btn'))
+    - hover: 'h1, .sn-preview__label'
+    - focus: '#slots .sn-cflag[data-tone=bad] .sn-cflag__btn'
+    - wait: 250
+  expect:
+    - js: |
+        (() => {
+          const o = [], X = window.__cfl26; if (!X || !X.hover) return ['states not recorded'];
+          const fill = X.probe('backgroundColor', 'surface-1'), edge = X.probe('borderTopColor', 'line-strong');
+          const all = Array.from(document.querySelectorAll('#rows .sn-cflag__btn, #slots .sn-cflag__btn'));
+          const hb = document.querySelector('#rows .sn-cflag[data-tone=warn] .sn-cflag__btn'), fb = document.querySelector('#slots .sn-cflag[data-tone=bad] .sn-cflag__btn');
+          const chk = (name, got, rest) => { if (got.bg !== fill) o.push(name + ' fill ' + got.bg + ', want surface-1 ' + fill);
+            if (got.edge !== edge) o.push(name + ' edge ' + got.edge + ', want line-strong ' + edge);
+            if (got.color !== rest.color) o.push(name + ' colour ' + got.color + ', at rest ' + rest.color); };
+          chk('hover', X.hover, X.rest[all.indexOf(hb)]);
+          if (fb.getAttribute('aria-expanded') !== 'true') o.push('focus did not open the tip');
+          chk('focus/open', X.look(fb), X.rest[all.indexOf(fb)]);
+          if (X.rest.some((r) => r.bg === fill)) o.push('a flag already has the surface-1 fill at rest');
+          return o;
+        })()
+
+# CFL-028: every flag row that holds flags is role="group" with an aria-label "Flags for <track, slot or set>".
+CFL-028:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflags[role=group]', min: 6 }
+    - js: |
+        (() => {
+          const o = [];
+          for (const r of Array.from(document.querySelectorAll('.sn-cflags'))) {
+            if (!r.querySelector('.sn-cflag')) continue;
+            const l = r.getAttribute('aria-label') || '';
+            if (r.getAttribute('role') !== 'group') o.push('row ' + JSON.stringify(l) + ' role ' + r.getAttribute('role'));
+            if (!/^Flags for \S/.test(l) || l.trim().length < 12) o.push('row label ' + JSON.stringify(l));
+          }
+          return o;
+        })()
+
+# CFL-029: at phone width no flag is lost with the Flags column: for every table row with flags, either its Flags cell
+# is shown with every flag visible, or (where the layout drops the column) the same flags are on the TrackCell's
+# second line.
+CFL-029:
+  layer: ds
+  preview: CardFlag
+  widths: [390, 1440]
+  expect:
+    - count: { selector: 'tr .sn-cflag', min: 4 }
+    - js: |
+        (() => {
+          const o = [], shown = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+          for (const tr of Array.from(document.querySelectorAll('tr'))) {
+            const cell = tr.querySelector('td.sn-cflags-cell'); if (!cell || !cell.querySelector('.sn-cflag')) continue;
+            const want = Array.from(cell.querySelectorAll('.sn-cflag')).map((f) => f.dataset.flag).sort().join(',');
+            if (shown(cell)) { if (Array.from(cell.querySelectorAll('.sn-cflag')).some((f) => !shown(f))) o.push('a flag is hidden in a shown Flags cell: ' + want); continue; }
+            const meta = tr.querySelector('.sn-track-cell__meta .sn-cflags');
+            const got = meta ? Array.from(meta.querySelectorAll('.sn-cflag')).filter(shown).map((f) => f.dataset.flag).sort().join(',') : '';
+            if (got !== want) o.push('Flags column dropped at ' + innerWidth + 'px and the TrackCell line shows ' + JSON.stringify(got) + ', want ' + want);
+          }
+          return o;
+        })()
+
+# CFL-030: flag tip strings use the house formats: dates as "Sat 14 Nov 2026", keys as Camelot codes (1A-12B), and
+# "TIDAL" in capitals. Read from every tip on the page and from the words of SongNodes.CARD_FLAGS.
+CFL-030:
+  layer: ds
+  preview: CardFlag
+  expect:
+    - count: { selector: '.sn-cflag', min: 8 }
+    - js: |
+        (() => {
+          const o = [], T = window.SongNodes.CARD_FLAGS || {};
+          const texts = Array.from(document.querySelectorAll('.sn-cflag__tip')).map((t) => t.textContent.replace(/\s+/g, ' ').trim());
+          Object.values(T).forEach((f) => texts.push([f.label, f.words, f.src && f.src.text].filter(Boolean).join(' ')));
+          const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec', DAY = 'Mon|Tue|Wed|Thu|Fri|Sat|Sun';
+          let dates = 0, keys = 0, tidal = 0;
+          for (const s of texts) {
+            const bad = [];
+            if (/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(s)) bad.push('numeric date');
+            if (/\b(January|February|March|April|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s)) bad.push('long date name');
+            for (const m of s.matchAll(new RegExp('\\b(?:(?:' + DAY + '),? )?\\d{1,2} (?:' + MON + ')(?: \\d{4})?\\b|\\b(?:' + MON + ') \\d{1,2}\\b', 'g'))) { if (new RegExp('^(?:' + DAY + ') \\d{1,2} (?:' + MON + ') \\d{4}$').test(m[0])) dates++; else bad.push('date ' + JSON.stringify(m[0])); }
+            if (/\b[A-G](?:#|b|♯|♭)?\s?(?:m|min|maj|minor|major)\b/.test(s) || /\b[A-G](?:#|♯|♭)?m\b/.test(s)) bad.push('musical key name');
+            for (const m of s.matchAll(/\b(\d{1,2})([AB])\b/g)) { if (+m[1] >= 1 && +m[1] <= 12) keys++; else bad.push('key ' + m[0]); }
+            for (const m of s.matchAll(/\btidal\b/gi)) { if (m[0] === 'TIDAL') tidal++; else bad.push(JSON.stringify(m[0])); }
+            if (bad.length) o.push(JSON.stringify(s.slice(0, 60)) + ': ' + bad.join(', '));
+          }
+          if (!dates) o.push('no tip date found to check'); if (!keys) o.push('no tip key found to check'); if (!tidal) o.push('no tip TIDAL found to check');
+          return o;
+        })()

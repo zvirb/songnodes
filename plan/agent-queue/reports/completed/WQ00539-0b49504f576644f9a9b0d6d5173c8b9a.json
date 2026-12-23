@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/CFL.yaml",
+      "proposed": "daa330daf511c6fa06dcfd0e03b8c4ae70dc22aadd07bfa56928811309b70b09",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. 20 CardFlag rules (CFL-001, 004, 005, 006, 009, 010, 011, 012, 014, 015, 018, 020, 022, 023, 024, 025, 026, 028, 029, 030) now have executable checks in tests/design-system/checks/CFL.yaml. Review by criterion: (1) each rule's statement, test and the CardFlag card read; method of docs/design-system/coverage-method.md section 4 followed (layer ds on the CardFlag and DataTable previews and a blank host; CFL-023 layer src root app): passed. (2) one check per rule keyed by id, every negative paired with a positive count anchor: passed. (3) current system: CHECKS=CFL npx playwright test rule-checks.spec.ts in an isolated copy, 28 of 28 variants passed; rule_lint --app CFL-023 0 failed. Mutation copy (reports/Opus-19-20261212-1922/work/mut.py.txt, 23 targeted mutants): all 20 rules failed naming their mutation; CFL-023 failed on a hand-written sn-cflag span and a second infoTips() call: passed. Method 2 (work/m2.py.txt, Python reading bundle.css, bundle.js and previews): same 20 pass, agrees. (4) CFL-031 and CFL-032 fail on the current system: not applied, WQ00541 and WQ00542 wait on new fix tasks WQ03140 and WQ03139 with the failing output. (5) coverage.py lists CFL 2 (was 22); rule_lint full 44 checked 0 failed; verify check_design_system --strict and tsc passed. Not run: full design-system Playwright suite (only CHECKS=CFL); Codex review (not in this VM); Q031 screenshots n/a (no route change). Decision D064.",
+  "reviewer": "Opus-19-int-20261212-2003",
+  "verification": {
+    "proposal": "e97954ad3cd349bd873f9b7d0e3a279f",
+    "agent": "Opus-19-int-20261212-2003",
+    "claim": "5f470ba0055342ba89d1a2515e73ce78",
+    "tested": "2026-12-12T09:04:52.770078+00:00",
+    "sandbox": "/tmp/snq/36f3660dcc",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/CFL.yaml",
+        "proposed": "daa330daf511c6fa06dcfd0e03b8c4ae70dc22aadd07bfa56928811309b70b09",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T09:06:32.522438+00:00",
+  "deployed": false
+}
