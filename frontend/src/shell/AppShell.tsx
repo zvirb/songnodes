@@ -138,9 +138,10 @@ const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderS
   );
 };
 
-const CONNECTION_LABEL: Record<Exclude<ConnectionState, 'live'>, string> = {
-  partial: 'SongNodes API unreachable',
-  offline: 'Offline',
+const CONNECTION: Record<ConnectionState, { status: string; label: string }> = {
+  live: { status: 'ok', label: 'Live' },
+  partial: { status: 'warn', label: 'SongNodes API unreachable' },
+  offline: { status: 'bad', label: 'Offline' },
 };
 
 const SIGNED_OUT_PATHS = new Set(['/login']);
@@ -193,16 +194,9 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
               <time dateTime={stamp.toISOString()} title={`Updated ${SN.format.stamp(stamp)}`}>{SN.format.relative(stamp)}</time>
             </span>
           ) : null}
-          {connection !== 'live' ? (
-            <span
-              className="sn-connection-status sn-app-header__conn"
-              data-state={connection}
-              role="status"
-              title={CONNECTION_LABEL[connection]}
-            >
-              <span className="sn-app-header__conn-text">{CONNECTION_LABEL[connection]}</span>
-            </span>
-          ) : null}
+          <span className="sn-pill sn-app-header__conn" data-status={CONNECTION[connection].status} role="status" title={CONNECTION[connection].label}>
+            <span className="sn-app-header__conn-text">{CONNECTION[connection].label}</span>
+          </span>
           <button className="sn-btn sn-btn--sm sn-app-header__search" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => navigate('/library?focus=search')}>
             <SnIcon name="search" size={16} />
             <span className="sn-app-header__search-label">Search</span>

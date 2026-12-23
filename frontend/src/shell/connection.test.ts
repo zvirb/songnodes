@@ -127,20 +127,20 @@ describe('connection status tracker', () => {
     expect(getConnectionState()).toBe('live');
   });
 
-  it('renders ConnectionStatus in AppShell only when partial or offline, and nothing when live', async () => {
+  it('the AppShell header pill says the API is unreachable while requests fail, and Live once they succeed (FBK-072, FBK-226)', async () => {
     const fetchMock = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => new Response('[]', { status: 502 }));
     vi.stubGlobal('fetch', fetchMock);
 
     renderShell();
 
     await waitFor(() => {
-      const status = document.querySelector('.sn-connection-status');
+      const status = document.querySelector('.sn-pill.sn-app-header__conn');
       expect(status).not.toBeNull();
       expect(status?.getAttribute('role')).toBe('status');
-      expect(status?.getAttribute('data-state')).toBe('partial');
+      expect(status?.getAttribute('data-status')).toBe('warn');
       expect(status?.textContent).toContain('SongNodes API unreachable');
     });
-    expect(document.querySelector('[data-status="ok"]')).toBeNull();
+    expect(document.querySelector('.sn-app-header__conn[data-status="ok"]')).toBeNull();
     expect(screen.queryByText('Live')).toBeNull();
 
     cleanup();
@@ -154,8 +154,8 @@ describe('connection status tracker', () => {
     await waitFor(() => {
       expect(okFetch).toHaveBeenCalled();
     });
-    expect(document.querySelector('.sn-connection-status')).toBeNull();
-    expect(document.querySelector('.sn-app-header__conn')).toBeNull();
-    expect(screen.queryByText('Live')).toBeNull();
+    const live = document.querySelector('.sn-pill.sn-app-header__conn');
+    expect(live?.getAttribute('data-status')).toBe('ok');
+    expect(live?.textContent).toBe('Live');
   });
 });
