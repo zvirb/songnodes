@@ -170,7 +170,7 @@ export const AutocompleteSearchField = React.forwardRef<HTMLFormElement, Autocom
           {list.map((row) => {
             const i = rows.indexOf(row);
             return (
-              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- keyboard choice is on the combobox input (aria-activedescendant, Enter); options are never focused
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
               <div
                 key={row.key}
                 id={optionId(i)}

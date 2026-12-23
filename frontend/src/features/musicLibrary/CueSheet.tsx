@@ -1,3 +1,4 @@
+// See ADR-093: the print route and when it prints
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GLYPH, SN, SnIcon, TIER_LABEL } from '../../lib/songnodes';
@@ -6,10 +7,6 @@ import { loadLibrary, readSavedSets, readSavedSetsAsync, type LibraryFile, type 
 import { readDraft } from './storage';
 import { cueHead, cueRows, pageCount, type CueHelpers } from './cueSheet';
 
-/**
- * PrintSheet for a saved set (WQ00164): the print-ready route /sets/:id/print, opened from "Print set" in the
- * Set builder's More actions (PRT-006, the PrintSheet card). It prints itself once after the fonts are ready.
- */
 
 const WORD: Record<string, string> = { perfect: 'Perfect', compatible: 'Compatible', possible: 'Possible', clash: 'Clash' };
 type Tier = 'low' | 'building' | 'high';

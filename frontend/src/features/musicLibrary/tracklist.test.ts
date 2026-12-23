@@ -6,7 +6,6 @@ import { blankDraft, byIdOf, playSecs, tracklistText, tracklistTracks, type Draf
 
 const write: TracklistWriter = (name, tracks) => SN.tracklistText(name, tracks);
 
-// See PRT-067, PRT-069: Copy tracklist copies SongNodes.tracklistText output for the running order.
 const track = (id: string, a: string, t: string, d: number, k: string | null, bpm: number | null, m: string | null = null): LibraryTrack => ({
   id, a, t, m, d, bpm, k, e: 6, p: null, rot: null, tags: [], src: [], first: null, last: null, g: null, lbl: null, sync: null,
   tidal: null, dz: null, bp: null, chart: null, rev: false, ovr: false, local: false,
@@ -25,7 +24,6 @@ const draftOf = (ids: (string | null)[], name = 'Peak time Friday'): Draft => ({
 describe('tracklistText (Copy tracklist)', () => {
   it('writes a three-track set with slot, cumulative mixed time, artist – title and [key · BPM]', () => {
     const text = tracklistText(draftOf(['t1', 't2', 't3']), byIdOf(TRACKS), write);
-    // play times: 400 s -> 240 s, 300 s -> 180 s, 450 s -> 270 s (playSecs); starts 0:00, 4:00, 7:00; total 690 s
     expect([playSecs(TRACKS[0]), playSecs(TRACKS[1]), playSecs(TRACKS[2])]).toEqual([240, 180, 270]);
     expect(text).toBe(
       `Peak time Friday · ${SN.format.span(690)} · 3 tracks\n`

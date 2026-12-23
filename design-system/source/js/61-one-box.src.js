@@ -1,8 +1,4 @@
-/* SongNodes 2.3.0 (19 Dec 2026), ported from Bean Alliance InfoTip v1.5 (ITP-091): SongNodes.oneBox, one hover shows one box (FBK-230, FBK-231).
-   The browser draws its own small box from a title attribute, on top of a tip, also from a title further up the page. When the pointer or
-   keyboard focus reaches a control with its own tip (an InfoTip or CardFlag button, an icon action), its title goes: words the tip does not
-   have move into the tip, the name stays in (or moves to) aria-label, and an empty title on the control's wrapper stops one further up.
-   No styles, no network, no storage. SongNodes.oneBox.quiet(control) does the same at once; linters/check_hover.js finds the rest. */
+// See ADR-093: one hover shows one box
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.oneBox || typeof document === 'undefined') return;

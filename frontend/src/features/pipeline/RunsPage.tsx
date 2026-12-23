@@ -1,3 +1,4 @@
+// See ADR-093: row actions and stale slot
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { RefreshCw, Server } from 'lucide-react';
 import { SN } from '../../lib/songnodes';
@@ -22,7 +23,6 @@ const STATE_CONFIG: Record<ScrapeRunState, { label: string; raw: string }> = {
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
 
-// SongNodes.rowActions and suggestionTips are in the design-system bundle but not in its SongNodesHelpers type (ADR-064 cast).
 interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
 interface RowApi {
   rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
@@ -30,7 +30,6 @@ interface RowApi {
 }
 const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
 
-// RAC-050, SUG-001: a run row's one action is an icon action with a Tooltip, drawn by SongNodes.rowActions.
 function runRowActionsHtml(r: ScrapeRun, open: boolean): string {
   const name = r.query || r.id;
   return ROW_API().rowActions([
@@ -88,7 +87,6 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
   const [filter, setFilter] = useState<string>('all');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [slowLoadReady, setSlowLoadReady] = useState(false);
-  // RSP-060: a person's Refresh keeps the runs on screen as a stale slot until the answer lands.
   const [reloading, setReloading] = useState(false);
   const tableSlotRef = useRef<HTMLDivElement>(null);
 
@@ -154,7 +152,6 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
   const mainRef = useRef<HTMLElement>(null);
   const toggleRef = useRef((id: string) => { setSelectedJobId((cur) => (cur === id ? null : id)); });
   useEffect(() => {
-    // Icon actions: one delegated listener (the buttons are drawn by SongNodes.rowActions); it stops the row's own open handler.
     const host = mainRef.current;
     const onClick = (e: MouseEvent) => {
       const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act="stages"]') : null;

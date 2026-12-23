@@ -115,13 +115,13 @@
     var icon = b.classList.contains('sn-btn--icon');
     if (state) {
       if (b._snTick) unsaved(b);
-      if (b._snLabel == null) { b._snLabel = b.innerHTML; b._snN = 0; b.style.minWidth = b.offsetWidth + 'px'; }
+      if (b._snLabel == null) { b._snLabel = b.innerHTML; b._snN = 0; b.style.minWidth = b.offsetWidth + 'px'; b.style.paddingInline = 'var(--space-1)'; }
       if (state === true) b._snN += 1;
       b.setAttribute('aria-busy', 'true');
       b.innerHTML = '<span class="sn-spinner" aria-hidden="true"></span>' + (icon ? '' : state === 'waiting' ? 'Still saving' : 'Saving');
     } else if (b._snLabel != null) {
       b._snN -= 1;
-      if (b._snN <= 0) { b.innerHTML = b._snLabel; b._snLabel = null; b.removeAttribute('aria-busy'); b.style.minWidth = ''; }
+      if (b._snN <= 0) { b.innerHTML = b._snLabel; b._snLabel = null; b.removeAttribute('aria-busy'); b.style.minWidth = ''; b.style.paddingInline = ''; }
     }
   }
 

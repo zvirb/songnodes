@@ -17,8 +17,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Sign in stays enabled at full strength; a press with an empty field shows the error under that field and moves
-  // focus to the first one (Button card states, INP-058 validation on submit and blur, FBK-114).
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const [invalidPress, setInvalidPress] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);

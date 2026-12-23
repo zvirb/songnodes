@@ -1,7 +1,5 @@
 import { test, expect, openPreview, openBlank, readDs, THEMES } from './fixtures';
 
-/* 2.6.0, ported from Bean Alliance 1797715794-53ee and 1797722090-c524: a short InfoTip kept inside its Card (SongNodes.tipHold 1.1.0,
-   check_fit FBK-233), a long SegmentedControl taking a second row on a phone (NAV-248), and a ListEditor field's column priority (INP-521). */
 
 test.describe('InfoTip: a short tip stays inside its card', () => {
   for (const theme of THEMES) {

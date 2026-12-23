@@ -1,3 +1,4 @@
+// See ADR-093: row actions
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Check, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -57,7 +58,6 @@ function readTrackStore(track: LibraryTrack): string | null {
   return track.bp ? 'Beatport' : null;
 }
 
-// SongNodes.rowActions and rowMenus are in the design-system bundle but not in its SongNodesHelpers type (ADR-064 cast).
 interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
 interface RowApi {
   rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
@@ -70,8 +70,6 @@ function beatportSearchUrl(r: Pick<BuyTrackItem, 'artist' | 'title'>): string {
   return `https://www.beatport.com/search?q=${encodeURIComponent(`${r.artist} ${r.title}`)}`;
 }
 
-// RAC-050, SUG-001, SUG-009: a buy-list row shows Mark bought and Search on Beatport as icon actions with Tooltips,
-// drawn by SongNodes.rowActions (at most four icons, any further action in its kebab).
 function buyRowActionsHtml(r: BuyTrackItem): string {
   return ROW_API().rowActions([
     { id: 'buy', name: 'Mark bought', icon: 'check', tip: 'Records the local file path so the next Rekordbox XML export links it.' },
@@ -194,7 +192,6 @@ export const BuyListPage: React.FC = () => {
   useEffect(() => { runRowActionRef.current = runRowAction; });
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    // Icon actions: one delegated listener on the page (the buttons are drawn by SongNodes.rowActions).
     const host = mainRef.current;
     const onClick = (e: MouseEvent) => {
       const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act]') : null;

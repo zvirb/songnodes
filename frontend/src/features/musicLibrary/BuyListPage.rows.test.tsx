@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// WQ03117 (SR5a for /library/buy): buy-list rows show Mark bought and Search on Beatport as icon actions with Tooltips
-// (SongNodes.rowActions; RAC-050, SUG-001, SUG-009).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

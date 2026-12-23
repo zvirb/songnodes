@@ -9,7 +9,7 @@
 .sn-skeleton__say { grid-column: 1 / -1; flex: 1 0 100%; min-height: 1.35em; margin: 0 0 var(--space-2); font-size: 0.8125rem; line-height: 1.35; color: var(--fg-2); text-align: left; visibility: hidden; }
 .sn-skeleton[data-slow] .sn-skeleton__say { visibility: visible; }
 .sn-table tr.sn-skeleton__sayrow:active:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:active:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; }
-@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:hover:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; } }
+@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:hover:where(:not(:disabled):not([aria-disabled="true"])) > td { background-color: transparent; } }
 tr.sn-skeleton__sayrow .sn-skeleton__say { margin: 0; }
 tr.sn-skeleton__row > td { height: var(--row-h); box-sizing: border-box; }
 .sn-skeleton__bar { width: 100%; height: 0.8em; }

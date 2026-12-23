@@ -1,7 +1,4 @@
-/* SongNodes 2.2.0 (19 Dec 2026), ported from Bean Alliance LS_TABLE 1.0.1, LS_FIT 1.0.0 and LS_ARRIVE 1.0.0;
-   2.3.0 (19 Dec 2026, from Bean Alliance LS_TABLE 1.1.0): SongNodes.tableFit 1.1.0, whose row opener reads More in a TreeTable.
-   SongNodes.tableFit (DataTable --fit), SongNodes.fit (popovers kept in their frame), SongNodes.arrive (ArrivalHighlight)
-   and the in-step start of the CardFlag --ask fade. No styles of their own (bundle.css, 68-fit-arrive.css), no network, no storage. */
+// See ADR-093: tableFit, fit and arrive contracts
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.tableFit || typeof document === 'undefined') return;
@@ -16,13 +13,6 @@
   }
   function say(t) { if (S.say) S.say(t); }
 
-  /* ---- SongNodes.tableFit: DataTable --fit (DATA-428 to DATA-435) ------------------------------------------------------
-     table.sn-table.sn-table--fit is found by itself, also when the page draws it later.
-       thead th[data-p]     1 (or none) never steps out; a higher number steps out sooner; on a tie the rightmost goes first
-       a select, track, flags or actions cell, a column holding a control, and a column the person hid never step out
-       table[data-detail="page"]  the page shows the stepped-out columns itself (a SideSheet); no row opener is added
-     A --stack DataTable under 600px is drawn as cards by bundle.css and shows every field: nothing steps out there.
-     A table with a cell across part of the columns, or down several rows, is never changed (skipped: true). */
   var T_SEL = 'table.sn-table.sn-table--fit', PHONE = '(max-width: 599px)', SLACK = 1;
   var KEEP_CELL = '.sn-data-table__sel, .sn-data-table__track, .sn-data-table__actions, .sn-cflags-cell';
   var KEEP_CTL = 'input:not([type=hidden]), select, textarea, button, [role="button"]';
@@ -58,7 +48,7 @@
       });
     });
     return Array.prototype.map.call(ths, function (th, i) {
-      if (i === 0 || keep[i] || th.matches(KEEP_CELL) || !width(th)) return 1;   /* width 0: the person hid it with Choose columns */
+      if (i === 0 || keep[i] || th.matches(KEEP_CELL) || !width(th)) return 1;
       return Math.max(1, parseInt(th.getAttribute('data-p'), 10) || 1);
     });
   }
@@ -84,7 +74,7 @@
     });
   }
   function rowName(tr) {
-    if (tr.closest('.sn-table--tree') && tr.getAttribute('data-name')) return tr.getAttribute('data-name');   /* 2.3.0: a TreeTable row (DATA-454) */
+    if (tr.closest('.sn-table--tree') && tr.getAttribute('data-name')) return tr.getAttribute('data-name');
     var c = tr.querySelector('.sn-data-table__track') || tr.cells[1] || tr.cells[0];
     var x = c.cloneNode(true); each(x.querySelectorAll('.sn-sr, .sn-tooltip, .sn-cflags, button'), function (e) { e.remove(); });
     return words(x) || 'this row';
@@ -97,7 +87,6 @@
       if (!want || page || !host || tr.cells.length === 1) { if (b) { dropDetail(tr); b.remove(); } return; }
       if (b) { if (open) drawDetail(t, tr); return; }
       var tree = t.classList.contains('sn-table--tree'), nm = tree && tr.cells[0].querySelector('.sn-tree__name');
-      /* 2.3.0 (DATA-454): in a TreeTable the opener reads More and sits after the row's name, so a row never shows two chevrons */
       if (tree) host = tr.cells[0];
       b = document.createElement('button'); b.type = 'button'; b.className = tree ? 'sn-btn sn-btn--sm sn-btn--quiet sn-data-table__more' : 'sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-data-table__more';
       b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about ' + rowName(tr));
@@ -139,7 +128,7 @@
     return fit(t);
   }
   function fit(t, resized) {
-    var y = window.scrollY, r = fitNow(t, resized);   /* measuring changes the page height for a moment: keep the reader's place */
+    var y = window.scrollY, r = fitNow(t, resized);
     if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
     return r;
   }
@@ -149,7 +138,7 @@
     ths = h.cells; n = ths.length;
     if (ro && s.box !== t.parentElement) { if (s.box) ro.unobserve(s.box); s.box = t.parentElement; ro.observe(s.box); }
     if (!plain(t, n)) { quiet(); return result(t, true); }
-    box = room(t); if (box <= 0) return { out: s.out.slice(), stacked: false, fits: true, skipped: true };   /* not shown yet: fitted when it is */
+    box = room(t); if (box <= 0) return { out: s.out.slice(), stacked: false, fits: true, skipped: true };
     if (resized === true && s.w && !s.all && !stackedNow(t) && choose(s, box).sort(function (a, b) { return a - b; }).join() === s.out.join() && width(t) <= box + SLACK) return result(t);
     s.w = null; setOut(t, n, []); t.classList.toggle('sn-table--all', s.all);
     if (!s.all && !stackedNow(t)) {
@@ -197,11 +186,10 @@
     each(document.querySelectorAll(T_SEL), function (t) { fit(t); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
     if (window.matchMedia) { var mq = window.matchMedia(PHONE); if (mq.addEventListener) mq.addEventListener('change', again); }
-    var size = look();   /* Text size and Density change every column's width */
+    var size = look();
     new MutationObserver(function () { var x = look(); if (x !== size) { size = x; again(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-text-size', 'data-density'] });
   }
 
-  /* ---- SongNodes.fit: an open popover stays inside the screen and inside the dialog or side sheet that holds it (LAY-204) */
   var F_SEL = ['.sn-popover', '.sn-overflow-menu__menu', '.sn-context-menu', '.sn-data-table__chooser-pop'];
   var fpend = 0, fmo = null;
   function gutter() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-4')); return isFinite(v) ? v : 16; }
@@ -219,7 +207,7 @@
   function place(el) {
     if (!shown(el)) return 0;
     var pos = getComputedStyle(el).position;
-    if (pos === 'fixed' && el.closest('.sn-date-range')) return 0;   /* a bottom sheet on a phone: placed by its own rules */
+    if (pos === 'fixed' && el.closest('.sn-date-range')) return 0;
     el.style.translate = ''; el.style.maxHeight = '';
     var f = frame(el), r = el.getBoundingClientRect(), dx = 0;
     if (r.right > f.right) dx = f.right - r.right;
@@ -242,7 +230,6 @@
     window.addEventListener('resize', soon); soon();
   }
 
-  /* ---- SongNodes.arrive: ArrivalHighlight (NAV-238 to NAV-247) ---------------------------------------------------------- */
   var PARAM = 'item', HOLD = 1000, FADE = 3000, PAD = 60;
   var STUCK = '[data-focus-stuck], .sn-app-header, .sn-table thead';
   var stats = { arrivals: 0, found: 0, missing: 0, interrupted: 0, activeId: null }, active = { el: null, holdT: 0, fadeT: 0, addedTab: false }, seq = 0;
@@ -415,7 +402,6 @@
     };
   }
 
-  /* ---- CardFlag --ask: every decision flag fades in step, whenever it was drawn or shown again (CFL-035) ---------------- */
   function startAsk() {
     document.addEventListener('animationstart', function (e) {
       if (e.animationName !== 'sn-ask' || !e.target.getAnimations) return;

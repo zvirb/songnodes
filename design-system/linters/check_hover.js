@@ -1,10 +1,4 @@
-/* SongNodes one-hover check (2.3.0, ported from Bean Alliance check_hover, 19 Dec 2026): FBK-230. Run in the rendered page (console, or
-   Playwright page.evaluate after add_script_tag) at 1440 x 900, dark and light, with each dialog, side sheet and popover the page has open
-   in turn: window.__snHover(). Returns [] when no control with its own tip (an InfoTip or CardFlag button, an icon action, a Tooltip trigger
-   named by aria-describedby, a chart or key read-out) would also show the browser's own box: no title on it or further up (an empty title
-   ends the search), no SVG <title> inside it, and it sits inside no other tip. Else one line per control. The browser's box is in no
-   screenshot and not in the DOM, so it is worked out from the attribute the browser would use. SongNodes.oneBox takes a trigger's title off
-   on its first hover or focus, so run this before moving the pointer. Reads only. */
+// See ADR-093: how the one-hover check works out the browser box
 window.__snHover = function () {
   var out = [];
   function vis(e) { if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; var r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; }
@@ -12,7 +6,6 @@ window.__snHover = function () {
   function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   function name(e) { return clean(e.getAttribute('aria-label') || e.innerText || e.textContent).slice(0, 40); }
   function say(e, what) { out.push(nm(e) + (name(e) ? ' "' + name(e) + '"' : '') + ': ' + what + ' (FBK-230)'); }
-  /* what the browser would draw for a pointer on e: the nearest title up the tree, or an SVG <title> */
   function native(e) {
     for (var p = e; p && p.nodeType === 1; p = p.parentElement) {
       if (p.tagName.toLowerCase() === 'svg' || p.ownerSVGElement) { var t = Array.prototype.find.call(p.children, function (c) { return c.tagName.toLowerCase() === 'title'; }); if (t && clean(t.textContent)) return { on: p, text: clean(t.textContent), kind: 'SVG <title>' }; }
@@ -26,7 +19,6 @@ window.__snHover = function () {
   document.querySelectorAll(TIP).forEach(function (e) {
     if (seen.has(e) || !vis(e)) return; seen.add(e);
     if (e.matches('[aria-describedby]') && !e.matches('.sn-infotip__btn, .sn-sugact__btn')) {
-      /* a Tooltip trigger or read-out: its describedby must name a tip that is not shown yet, else it is a field's help line */
       var ids = clean(e.getAttribute('aria-describedby')).split(' '), tip = ids.map(function (i) { return document.getElementById(i); }).filter(Boolean)[0];
       if (!tip || !tip.matches(TIPS)) return;
     }

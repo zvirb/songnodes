@@ -1,6 +1,5 @@
 import { test, expect, openPreview, openBlank, readDs, THEMES } from './fixtures';
 
-/* ListEditor (SongNodes.listEditor) and the InfoTip held in a scrolling box (SongNodes.tipHold), 2.4.0. */
 
 test.describe('ListEditor', () => {
   test('[INP-495] each editor is a div.sn-list-editor holding a fitted table and nothing of the page', async ({ page }) => {

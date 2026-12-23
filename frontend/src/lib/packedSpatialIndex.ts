@@ -1,16 +1,7 @@
-/**
- * Packed static spatial index for the graph (GX8).
- *
- * A static Hilbert-packed R-tree held in ONE ArrayBuffer, so a Web Worker can build it and hand it to the
- * main thread with postMessage(buffer, [buffer]) at no copy cost. The layout and query API follow Flatbush
- * (8-byte header, Float64 boxes, Uint32 indices; add / finish / search / neighbors / from), so an index
- * built here reads the same way as a Flatbush index and the library can replace it later without callers
- * changing. Items are the graph's tracks; boxes are their positions (a point is a zero-size box).
- */
+// See ADR-093: buffer layout and transfer rules
 
 const MAGIC = 0xfb;
 const VERSION = 3;
-/** Flatbush array-type code for Float64Array, kept so the header matches Flatbush's. */
 const FLOAT64_TYPE = 8;
 const HEADER_BYTES = 8;
 const DEFAULT_NODE_SIZE = 16;
@@ -21,7 +12,6 @@ export type IndexFilter = (index: number) => boolean;
 export class PackedSpatialIndex {
   readonly numItems: number;
   readonly nodeSize: number;
-  /** The whole index; transfer it with postMessage(data, [data]). */
   readonly data: ArrayBuffer;
   minX = Infinity;
   minY = Infinity;
@@ -33,7 +23,6 @@ export class PackedSpatialIndex {
   private readonly levelBounds: number[];
   private pos = 0;
 
-  /** Reads an index that was built elsewhere (for example in the worker) from its buffer. */
   static from(data: ArrayBuffer): PackedSpatialIndex {
     if (!data || typeof data.byteLength !== 'number' || data.byteLength < HEADER_BYTES) {
       throw new Error('This is not a packed spatial index: the buffer is missing or too short');
@@ -89,7 +78,6 @@ export class PackedSpatialIndex {
     }
   }
 
-  /** Adds one item's box and returns its index (0, 1, 2 ... in the order added). */
   add(minX: number, minY: number, maxX: number = minX, maxY: number = minY): number {
     const index = this.pos >> 2;
     if (index >= this.numItems) throw new Error(`This index was made for ${this.numItems} items; no more can be added`);
@@ -105,7 +93,6 @@ export class PackedSpatialIndex {
     return index;
   }
 
-  /** Sorts the items along a Hilbert curve and builds the tree levels above them. */
   finish(): void {
     if (this.pos >> 2 !== this.numItems) {
       throw new Error(`${this.pos >> 2} items were added; this index was made for ${this.numItems}`);
@@ -157,7 +144,6 @@ export class PackedSpatialIndex {
     }
   }
 
-  /** Indices of every item whose box meets the query box (for example the visible viewport). */
   search(minX: number, minY: number, maxX: number, maxY: number, filter?: IndexFilter): number[] {
     this.assertFinished();
     const boxes = this.boxes;
@@ -178,7 +164,6 @@ export class PackedSpatialIndex {
     return results;
   }
 
-  /** Indices of the items nearest to (x, y), closest first, up to maxResults and within maxDistance. */
   neighbors(
     x: number,
     y: number,
@@ -220,7 +205,6 @@ export class PackedSpatialIndex {
   }
 }
 
-/** Packs track positions as [x0, y0, x1, y1, ...]; tracks without a finite position are left out. */
 export function packPositions(nodes: ReadonlyArray<{ id: string; x?: number; y?: number }>): {
   ids: string[];
   points: Float64Array;
@@ -235,7 +219,6 @@ export function packPositions(nodes: ReadonlyArray<{ id: string; x?: number; y?:
   return { ids, points: Float64Array.from(coords) };
 }
 
-/** Builds an index of points given as [x0, y0, x1, y1, ...]; item i is the i-th point. */
 export function indexPoints(points: ArrayLike<number>, nodeSize: number = DEFAULT_NODE_SIZE): PackedSpatialIndex {
   if (points.length % 2 !== 0) throw new Error('Points come in x, y pairs; the list has an odd length');
   const index = new PackedSpatialIndex(points.length / 2, nodeSize);
@@ -252,7 +235,6 @@ export interface BuildIndexRequest {
 
 export type BuildIndexReply = { id: number; buffer: ArrayBuffer } | { id: number; error: string };
 
-/** The worker's job, kept here so it can be tested without a Worker: build, then name the buffer to transfer. */
 export function handleBuildRequest(request: BuildIndexRequest): { reply: BuildIndexReply; transfer: ArrayBuffer[] } {
   try {
     const index = indexPoints(request.points, request.nodeSize);
@@ -267,11 +249,6 @@ export function handleBuildRequest(request: BuildIndexRequest): { reply: BuildIn
 
 let nextRequestId = 1;
 
-/**
- * Builds the index in graphIndex.worker.ts and receives it back as a transferred buffer.
- * The points buffer is transferred to the worker too, so the caller must not read it afterwards.
- * Without Worker support (tests, old browsers) it builds on this thread instead.
- */
 export function buildIndexOffThread(points: Float64Array, nodeSize: number = DEFAULT_NODE_SIZE): Promise<PackedSpatialIndex> {
   if (typeof Worker === 'undefined') return Promise.resolve(indexPoints(points, nodeSize));
   return new Promise((resolve, reject) => {
@@ -347,7 +324,6 @@ function swap(values: Uint32Array, boxes: Float64Array, indices: Uint32Array, i:
   indices[j] = index;
 }
 
-/** Position of (x, y) along a 16-bit Hilbert curve (the same curve Flatbush uses). */
 function hilbert(x: number, y: number): number {
   let a = x ^ y;
   let b = 0xffff ^ a;
@@ -394,7 +370,6 @@ function hilbert(x: number, y: number): number {
   return ((i1 << 1) | i0) >>> 0;
 }
 
-/** Binary min-heap of (id, value) pairs, smallest value first. */
 class MinQueue {
   private ids: number[] = [];
   private values: number[] = [];

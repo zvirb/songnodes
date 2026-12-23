@@ -202,7 +202,6 @@ describe('ringGuides (DATA-169, DATA-338)', () => {
     seats.filter((s) => s.ring > 0).forEach((s) => {
       const g = rings.find((r) => r.ring === s.ring) ?? rings[0];
       expect(g.ring).toBe(s.ring);
-      // Method 1: the seat lies on the guide's ellipse. Method 2: its measured vertical radius equals the ring's.
       expect(((s.x - centre.x) / g.rx) ** 2 + ((s.y - centre.y) / g.ry) ** 2).toBeCloseTo(1, 2);
       expect(Math.hypot((s.x - centre.x) / spacing.aspect, s.y - centre.y)).toBeCloseTo(g.ry, 0);
     });
@@ -216,7 +215,6 @@ describe('ellipseDashes', () => {
     const dashes = ellipseDashes(c, 170, 100, RING_GUIDE_DASH.on, RING_GUIDE_DASH.off);
     expect(dashes[0][0].x).toBeCloseTo(5, 6);
     expect(dashes[0][0].y).toBeCloseTo(-103, 6);
-    // Every dash but the one closing the loop at 12 o'clock is a full 2 long.
     dashes.slice(0, -1).forEach(([a, b]) => expect(dist(a, b)).toBeGreaterThan(1.9));
     dashes.forEach(([a, b]) => {
       expect(dist(a, b)).toBeLessThanOrEqual(2.0001);

@@ -1,3 +1,4 @@
+// See ADR-093: neighbourhood first, then the whole library
 import { useEffect, useSyncExternalStore } from 'react';
 import { useStore } from '../store/useStore';
 import { GraphNode, GraphEdge } from '../types';
@@ -10,17 +11,10 @@ export interface DataLoaderOptions {
   onlyIfEmpty?: boolean;
 }
 
-/**
- * How much of the library is in the graph store (GX8, Markus WQ03111 option a):
- * - partial: the Neighbourhood payload has painted; the whole library is still loading in the background
- * - complete: the whole library is in the store
- * - failed: the Neighbourhood painted but the whole library did not load (error names the cause)
- */
 export type LibraryLoadState = 'idle' | 'partial' | 'complete' | 'failed';
 
 export interface LibraryLoad {
   state: LibraryLoadState;
-  /** Tracks in the graph store now. */
   loaded: number;
   error: string | null;
 }
@@ -42,10 +36,8 @@ export function subscribeLibraryLoad(listener: () => void): () => void {
   };
 }
 
-/** The DJ track list, QuickSearch and Pathfinder read this to say honestly that the library is still loading. */
 export const useLibraryLoad = (): LibraryLoad => useSyncExternalStore(subscribeLibraryLoad, getLibraryLoad, getLibraryLoad);
 
-/** Spatial index of the whole library's positions, built in graphIndex.worker.ts; item i is ids[i]. */
 export interface GraphIndex {
   index: PackedSpatialIndex;
   ids: string[];
@@ -55,7 +47,6 @@ let graphIndex: GraphIndex | null = null;
 
 export const getGraphIndex = (): GraphIndex | null => graphIndex;
 
-/** Tracks with a valid artist and at least one link (ADR-062), with links between kept tracks only. */
 export function graphFromPayload(
   data: any,
   edgeOverride: Partial<Pick<GraphEdge, 'type' | 'distance'>> = {},
@@ -115,8 +106,6 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
     const { signal } = controller;
 
     const show = (graph: { nodes: GraphNode[]; edges: GraphEdge[] }, replacesNeighbourhood = false) => {
-      // The store keeps its first payload as the filter base (originalGraphData) and applyFilters rebuilds
-      // graphData from it, so the whole library has to replace the neighbourhood there as well.
       if (replacesNeighbourhood) useStore.setState({ originalGraphData: null });
       setGraphData(graph);
       applyFilters({});
@@ -140,8 +129,6 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
       setLoading(true);
       setError(null);
 
-      // 1. Neighbourhood first paint: a bounded payload around the anchor (the most-linked track),
-      //    sized by the current design system (graph-hood-steps, graph-hood-max).
       let painted = false;
       try {
         const hood = graphFromPayload(await fetchJson(neighbourhoodUrl(), signal, 'The neighbourhood API'));
@@ -152,11 +139,9 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
         }
       } catch (error) {
         if (signal.aborted) return;
-        // The neighbourhood only speeds up the first paint; the whole-library load below decides the error.
         console.warn('Neighbourhood first paint skipped:', error);
       }
 
-      // 2. The whole library, into the same store, so the DJ list, QuickSearch and Pathfinder see every track.
       try {
         // See ADR-062: fetch via same-origin API Gateway proxy instead of direct port 8084
         const library = graphFromPayload(await fetchJson('/api/graph/data?limit=10000&offset=0', signal, 'The graph API'));
@@ -172,7 +157,7 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
       }
 
       try {
-        const fallback = graphFromPayload(await fetchJson('/api/graph', signal, 'The graph fallback'), { type: 'mix' as GraphEdge['type'], distance: 1 }); // fallback edges were always typed 'mix'
+        const fallback = graphFromPayload(await fetchJson('/api/graph', signal, 'The graph fallback'), { type: 'mix' as GraphEdge['type'], distance: 1 });
         if (signal.aborted) return;
         setError(null);
         show(fallback, painted);

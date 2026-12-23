@@ -127,7 +127,7 @@ html[data-motion="reduce"] .sn-loading-state__bar::after { animation-name: none;
 .sn-toast__action { margin-left: var(--space-1); }
 .sn-toast__close { color: var(--fg); }
 .sn-toast .sn-btn--quiet { color: var(--fg); }
-.sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); }
+.sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--surface-3); }
 @media (hover: hover) { .sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); } }
 .sn-toast[data-leaving] { opacity: 0; transform: translateY(4px); transition: opacity var(--duration-fast) var(--ease-exit), transform var(--duration-fast) var(--ease-exit); }
 .sn-toast__queue { font: 400 0.6875rem/1 var(--font-data); color: var(--fg-2); white-space: nowrap; }

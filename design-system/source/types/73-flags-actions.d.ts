@@ -40,7 +40,6 @@ export interface CardFlagProps {
 
   words?: boolean;
 
-  /** 2.2.0: a choice only a person can make is waiting on this page (CFL-033) */
   ask?: boolean;
 }
 

@@ -1029,7 +1029,6 @@ export interface OverflowItem {
   group?: string;
   destructive?: boolean;
   disabledReason?: string;
-  /** Set (true or false) on each choice of a one-of group: the item renders as role menuitemradio with aria-checked and the check icon, shown only on the checked one (AppHeader card, NAV-237). */
   checked?: boolean;
 }
 

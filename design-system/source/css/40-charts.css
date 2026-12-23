@@ -240,7 +240,7 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-graph-controls__dock { position: absolute; right: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); z-index: var(--z-sticky); }
 .sn-graph-controls__group { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); overflow: hidden; }
 .sn-graph-controls__group .sn-btn { border: 0; border-radius: 0; background: transparent; color: var(--fg-2); }
-.sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); color: var(--fg); }
+.sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--surface-3); color: var(--fg); }
 @media (hover: hover) { .sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); color: var(--fg); } }
 .sn-graph-controls__group .sn-btn[aria-pressed="true"], .sn-graph-controls__group .sn-btn[aria-expanded="true"] { color: var(--fg); background: var(--surface-3); }
 .sn-graph-controls__group .sn-btn + .sn-btn { border-top: 1px solid var(--line); }

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// WQ03102 (SR6): Decision views on /library (COG-117, COG-118).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -66,7 +65,6 @@ describe('LibraryPage decision views', () => {
     expect(cell('k').hidden).toBe(true);
     expect(cell('last').hidden).toBe(false);
     expect(cell('sources').hidden).toBe(false);
-    // The sorted column (Energy) stays shown even when the view would hide it.
     expect(cell('e').hidden).toBe(false);
     expect(document.querySelectorAll('tr[data-id="1"] td[data-part]').length).toBe(12);
     expect(JSON.parse(localStorage.getItem('sn-view:library') ?? 'null')).toEqual({ view: 'dig' });

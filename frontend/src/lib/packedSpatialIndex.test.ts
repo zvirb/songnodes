@@ -7,7 +7,6 @@ import {
   packPositions,
 } from './packedSpatialIndex';
 
-/** Small seeded generator so every run checks the same layout. */
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -26,7 +25,6 @@ function randomPoints(count: number, seed: number): Float64Array {
   return points;
 }
 
-/** Second method for every query: check every point directly. */
 function bruteBox(points: Float64Array, minX: number, minY: number, maxX: number, maxY: number): number[] {
   const found: number[] = [];
   for (let i = 0; i < points.length / 2; i++) {

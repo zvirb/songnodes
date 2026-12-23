@@ -13,7 +13,6 @@ import os, re, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 CSS = os.path.join(ROOT, 'source', 'css')
 HOVER_Q = '@media (hover: hover)'
-# The guard sits in :where() so that skipping disabled controls never outranks a pressed, selected or checked state.
 GUARD = ':where(:not(:disabled):not([aria-disabled="true"]))'
 WHERE = re.compile(r':where\(:not\((?::disabled|\[disabled\])\):not\(\[aria-disabled="true"\]\)\)')
 

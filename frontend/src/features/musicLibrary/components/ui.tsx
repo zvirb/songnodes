@@ -3,10 +3,8 @@ import { SN, SnIcon } from '../../../lib/songnodes';
 import type { SongNodesFlagsApi } from '../../../styles/design-system/index';
 import type { LibraryTrack } from '../data';
 
-// CardFlag helpers live on window.SongNodes but are typed apart from SongNodesHelpers (CFL-023).
 const FLAGS = (): SongNodesFlagsApi => window.SongNodes as unknown as SongNodesFlagsApi;
 
-/** CardFlag row for a library track (CFL-013, CFL-023): '' when the track has no generated line. */
 export function trackFlagsHtml(t: LibraryTrack, scope: string): string {
   if (!t.rev) return '';
   const id = `cf-${scope}-${t.id.replace(/[^\w-]/g, '_')}-energy`;
@@ -16,9 +14,8 @@ export function trackFlagsHtml(t: LibraryTrack, scope: string): string {
   );
 }
 
-/** Copy text to the clipboard, with the textarea fallback for pages outside a secure context. */
 export async function copyText(text: string): Promise<boolean> {
-  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch { /* fall through */ }
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch { }
   try {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -405,7 +402,6 @@ export const TrackCell: React.FC<{ t: LibraryTrack; extra?: React.ReactNode; lin
         {meta.map((m, i) => (
           <React.Fragment key={i}>{i ? <span className="sn-track-cell__sep" aria-hidden="true">·</span> : null}{m}</React.Fragment>
         ))}
-        {/* CFL-013, CFL-024: the energy check is a CardFlag at the end of the second line; a DataTable passes flag={false} and draws it in its Flags cell (CFL-015) */}
         {flag && t.rev ? <span dangerouslySetInnerHTML={{ __html: trackFlagsHtml(t, 'tc') }} /> : null}
         {/* See ADR-080: keep info flag in meta row so service links preserve 24px WCAG target spacing */}
         {t.mbid ? (

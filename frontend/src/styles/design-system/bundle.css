@@ -74,10 +74,10 @@ a:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-th
 @media (hover: hover) { .sn-btn--primary:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--brand-strong); border-color: var(--brand-strong); } }
 .sn-btn--primary:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--brand-strong); border-color: var(--brand-strong); }
 .sn-btn--mod { background: var(--m); border-color: var(--m); color: var(--m-on); }
-.sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):active { filter: brightness(1.08); background: var(--m); }
+.sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--surface-3); color: var(--fg); }
 @media (hover: hover) { .sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):hover { filter: brightness(1.08); background: var(--m); } }
 .sn-btn--quiet { background: transparent; border-color: transparent; color: var(--fg-2); }
-.sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); color: var(--fg); }
+.sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--surface-3); color: var(--fg); }
 @media (hover: hover) { .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); color: var(--fg); } }
 .sn-btn--danger { background: var(--status-bad); border-color: var(--status-bad); color: var(--on-status-bad); }
 .sn-btn--danger-quiet { background: transparent; border-color: var(--status-bad); color: var(--status-bad); }
@@ -116,7 +116,6 @@ a.sn-card:active:where(:not(:disabled):not([aria-disabled="true"])), button.sn-c
 @media (hover: hover) { .sn-chip:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .sn-chip[aria-pressed="true"]::before { content: "✓"; font-size: 0.75em; }
-.sn-chip--mod[aria-pressed="true"] { background: var(--m); border-color: var(--m); color: var(--m-on); }
 @media (pointer: coarse) { .sn-chip { min-height: var(--touch-min); } }
 .sn-tag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-chip); background: var(--surface-2); color: var(--fg-2); font: 500 0.75rem/1.3 var(--font-body); white-space: nowrap; }
 .sn-card--tonal .sn-tag { background: var(--m-raised); color: var(--m-ink); }
@@ -2152,7 +2151,7 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-graph-controls__dock { position: absolute; right: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); z-index: var(--z-sticky); }
 .sn-graph-controls__group { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); overflow: hidden; }
 .sn-graph-controls__group .sn-btn { border: 0; border-radius: 0; background: transparent; color: var(--fg-2); }
-.sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); color: var(--fg); }
+.sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--surface-3); color: var(--fg); }
 @media (hover: hover) { .sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); color: var(--fg); } }
 .sn-graph-controls__group .sn-btn[aria-pressed="true"], .sn-graph-controls__group .sn-btn[aria-expanded="true"] { color: var(--fg); background: var(--surface-3); }
 .sn-graph-controls__group .sn-btn + .sn-btn { border-top: 1px solid var(--line); }
@@ -2377,7 +2376,7 @@ html[data-motion="reduce"] .sn-loading-state__bar::after { animation-name: none;
 .sn-toast__action { margin-left: var(--space-1); }
 .sn-toast__close { color: var(--fg); }
 .sn-toast .sn-btn--quiet { color: var(--fg); }
-.sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); }
+.sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--surface-3); }
 @media (hover: hover) { .sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); } }
 .sn-toast[data-leaving] { opacity: 0; transform: translateY(4px); transition: opacity var(--duration-fast) var(--ease-exit), transform var(--duration-fast) var(--ease-exit); }
 .sn-toast__queue { font: 400 0.6875rem/1 var(--font-data); color: var(--fg-2); white-space: nowrap; }
@@ -2746,7 +2745,7 @@ html[data-motion="reduce"] .sn-btn.is-saved { animation: none; }
 .sn-skeleton__say { grid-column: 1 / -1; flex: 1 0 100%; min-height: 1.35em; margin: 0 0 var(--space-2); font-size: 0.8125rem; line-height: 1.35; color: var(--fg-2); text-align: left; visibility: hidden; }
 .sn-skeleton[data-slow] .sn-skeleton__say { visibility: visible; }
 .sn-table tr.sn-skeleton__sayrow:active:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:active:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; }
-@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:hover:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; } }
+@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:hover:where(:not(:disabled):not([aria-disabled="true"])) > td { background-color: transparent; } }
 tr.sn-skeleton__sayrow .sn-skeleton__say { margin: 0; }
 tr.sn-skeleton__row > td { height: var(--row-h); box-sizing: border-box; }
 .sn-skeleton__bar { width: 100%; height: 0.8em; }
@@ -3573,8 +3572,8 @@ tr[data-now].sn-arrived > td:first-child { box-shadow: inset 3px 0 0 var(--now),
 .sn-table--tree :where(tbody) th .sn-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--fg-2); font: 600 0.8125rem/1 var(--font-body); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; }
 .sn-table--tree :where(tbody) th .sn-btn.sn-tree__toggle { width: var(--control-sm); height: var(--control-sm); padding: 0; }
 .sn-table--tree :where(tbody) th .sn-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.sn-table--tree :where(tbody) th .sn-btn:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
-@media (hover: hover) { .sn-table--tree :where(tbody) th .sn-btn:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
+.sn-table--tree :where(tbody) th .sn-btn:active:where(:not([disabled]):not([aria-disabled="true"])) { background: var(--surface-3); color: var(--fg); }
+@media (hover: hover) { .sn-table--tree :where(tbody) th .sn-btn:hover:where(:not([disabled]):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-table--tree .sn-tree__name > .sn-data-table__more { min-height: 1.5rem; padding: 0 var(--space-2); vertical-align: baseline; }
 .sn-table--tree :where(tbody) th { vertical-align: top; padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .sn-table--tree tr:is([data-level="1"], [data-level="2"]) > th { font-weight: 400; }
@@ -3695,7 +3694,7 @@ html[data-spatial-lock] { overflow: hidden; }
 .sn-view-switch__label { font: 600 0.75rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 
 /* A destructive row action stays quiet until its confirm step (see .sn-rask). */
-.sn-ract .sn-btn--danger-quiet:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--status-bad-bg); }
+.sn-ract .sn-btn--danger-quiet:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); }
 
 /* A word that cannot fit a line by itself breaks, so one value cannot widen the page. An ordinary word never splits:
    break-word, not anywhere, which would let a table column shrink to one letter. */

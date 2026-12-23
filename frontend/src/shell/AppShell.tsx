@@ -2,6 +2,7 @@
  * App shell: AppHeader + NavDrawer + page outlet (design-system AppHeader, NavDrawer).
  * Markup and classes follow design-system/components/AppHeader and NavDrawer exactly.
  */
+// See ADR-093: Motion choices and the search shortcut
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SN, SnIcon, MODULE_ROUTES, MOTION_CHOICES, moduleOf, type ModuleKey, type MotionChoice } from '../lib/songnodes';
@@ -42,7 +43,6 @@ const HEADER_ACTIONS: OverflowItem[] = [
   { id: 'display', label: 'Display preferences', icon: SlidersHorizontal, group: 'View' },
 ];
 
-/** More menu items: Display preferences, then the three Motion choices as menuitemradio, the current one checked (AppHeader card, NAV-237). */
 export const headerMenuItems = (motion: MotionChoice): OverflowItem[] => [
   ...HEADER_ACTIONS,
   ...MOTION_CHOICES.map((m) => ({ id: `motion-${m.value}`, label: m.label, checked: motion === m.value, group: 'Motion' })),
@@ -167,7 +167,6 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
     setMotion(choice.value);
     setAnnounce(choice.announce);
   };
-  // Settings and PreferencesPanel change motion too: follow html[data-motion] so the check stays on the current choice.
   useEffect(() => {
     const sync = () => setMotion(SN.prefs.get().motion);
     const mo = new MutationObserver(sync);
@@ -241,7 +240,6 @@ export const AppShell: React.FC = () => {
     return installFetchObserver();
   }, []);
 
-  // Ctrl/⌘ K, and / outside text fields while Single-key shortcuts is on, jump to search (AppHeader contract, A11Y-079).
   useEffect(() => {
     if (signedOut) return undefined;
     const onKey = (e: KeyboardEvent) => {
