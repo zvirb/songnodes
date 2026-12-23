@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/pages/ScraperProgressPage.test.tsx",
+      "proposed": "3c6ad718a0ab831ebb04c70da4fb610d9a7875b0e56c54d3096d6308c0fcda22",
+      "baseline": "dee46de982c070292bbd3ded79ca41c3a91b1a3076bfba1369404b4120385e8f"
+    },
+    {
+      "path": "frontend/src/pages/ScraperProgressPage.tsx",
+      "proposed": "532a474669a47173e9b9a20bcd19e07e111591c6d917ee28e6bfc3fc07a41344",
+      "baseline": "66b2a12b7148ddaeb0da2f4914fc5a0269ae3ae53f250791652cf3604d812959"
+    }
+  ],
+  "review": "WQ00242 Done; nothing for Markus. 1. Done (FBK-003, FBK-007, FBK-072, FBK-091): frontend/src/pages/ScraperProgressPage.tsx (532a474669a47173e9b9a20bcd19e07e111591c6d917ee28e6bfc3fc07a41344) renders 4 .sn-figure-tile--skeleton tiles and LoadingPanel skeletons until first telemetry response settles (no Offline or Live telemetry unavailable before a request actually fails), routes every StatusPill through SN.status via resolvePipelineStatus (found_nothing -> Found nothing, not_configured -> Not set up, empty -> Idle, no '--' pill), and removes the duplicate page-level Live ConnectionStatus pill under PageHeader; tokens and sn-* classes only under the current design system. 2. Done (unit tests): ScraperProgressPage.test.tsx (3c6ad718a0ab831ebb04c70da4fb610d9a7875b0e56c54d3096d6308c0fcda22) passed 14/14 tests covering initial loading skeletons with 0 failure words, found_nothing -> Found nothing, and header-only ConnectionStatus (full vitest 81/81 files, 745/745 tests). 3. Done (Q031 & verify): isolated Vite render of /pipeline passed with 0 pageerror and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00242-20261210/shots/pipeline-390.png) and 1440x900 (plan/agent-queue/reports/agy-b-wq00242-20261210/shots/pipeline-1440.png), visually inspected by integrator; oxlint --type-aware dropped 28 -> 12 warnings (0 errors); queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0).",
+  "reviewer": "agy-i-wq00242-20261210",
+  "verification": {
+    "proposal": "d1f6300527034ee890ab900812360d6f",
+    "agent": "agy-i-wq00242-20261210",
+    "claim": "7db90a9e941943ecb7c4334f63bc77db",
+    "tested": "2026-12-09T23:19:09.908571+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\68adc62a41",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/pages/ScraperProgressPage.test.tsx",
+        "proposed": "3c6ad718a0ab831ebb04c70da4fb610d9a7875b0e56c54d3096d6308c0fcda22",
+        "baseline": "dee46de982c070292bbd3ded79ca41c3a91b1a3076bfba1369404b4120385e8f"
+      },
+      {
+        "path": "frontend/src/pages/ScraperProgressPage.tsx",
+        "proposed": "532a474669a47173e9b9a20bcd19e07e111591c6d917ee28e6bfc3fc07a41344",
+        "baseline": "66b2a12b7148ddaeb0da2f4914fc5a0269ae3ae53f250791652cf3604d812959"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:19:39.835177+00:00",
+  "deployed": false
+}
