@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/GOV.yaml",
+      "proposed": "49846b48bf3272d9ca4dc2575bf84987b43b7a594558ccf5711c307589421ff0",
+      "baseline": null
+    }
+  ],
+  "review": "Done: GOV-001, 010, 024, 030, 041, 042 now have executable checks in tests/design-system/checks/GOV.yaml. Nothing for Markus. Review by criterion (independent re-run on a fresh copy of the live tree with the staged bytes, sha 49846b48): (1) executable check per rule: rule_lint --only GOV-001 010 024 041 042 5 of 5 passed; CHECKS=GOV rule-checks.spec.ts 3 of 3 passed (GOV-030 dark, light, booth): passed. (2) can fail: builder mutants (tokens.json version 2.0; VERSION v2; CDN bundle.css link in reference.html; sn-tooltip--static in a component; DR records missing Options and status; chart-3 at 1.04:1) each failed naming the rule: passed. (3) method 2 agrees: python version compare and sync-design-system.sh --check in sync; build_tokens contrast report all pairs pass; URL parse of the 5 artifact pages finds no remote design-system or font load: passed. (4) precheck and verify (check_design_system --strict, tsc): passed. (5) no version number in notes: passed. coverage.py GOV 19 -> 13 without a check. Q031 screenshots and lint: n/a (no route change). Codex review: not run (not available).",
+  "reviewer": "Opus-19-int-20261213-0642",
+  "verification": {
+    "proposal": "61bcecc6625a4e228a68315d5c38c7cf",
+    "agent": "Opus-19-int-20261213-0642",
+    "claim": "89f8dff6802345fabaa4d1589f443636",
+    "tested": "2026-12-12T19:44:39.137742+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvcpsig3xmuigzsb6w/tmp/snq/111bcf7416",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/GOV.yaml",
+        "proposed": "49846b48bf3272d9ca4dc2575bf84987b43b7a594558ccf5711c307589421ff0",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T19:46:29.115856+00:00",
+  "deployed": false
+}
