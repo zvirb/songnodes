@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "docs/DATA_LAYER.md",
+      "proposed": "5a615ac65dc0df9876f07cff6ae2b727ccc8cccabe1e0aa8c49c097f3097ae8e",
+      "baseline": "8ce67e8fc19d0a178f29ef85578a0effff043b4baf553afb8b57bced4c31dff4"
+    }
+  ],
+  "review": "WQ00177 Done; nothing for Markus. 1. Done: docs/DATA_LAYER.md (5a615ac65dc0df9876f07cff6ae2b727ccc8cccabe1e0aa8c49c097f3097ae8e, +139/-79=218 lines, owned path only) documents the live post-SN-T05 layer model (unified-scraper writes Bronze only; worker ingest_pending is the sole scheduled Bronze-to-Silver ETL; projection_tracks and direct Silver/library.* reads serve REST and graph APIs; services/data-transformer is retired from runtime and gold_* tables/views do not run) and matches all 10 services in compose.dev.yaml and all 16 worker job kinds; CLAUDE.md left untouched with 5 follow-up edits listed in reports/agy-b-wq00177-20261210/NOTES.md (~15 min). 2. Done (Q016 pytest): builder ran scrapers/tests (49 passed), services/common/tests (226 passed, 3 skipped), tests/graph_projection (2 passed); integrator independently re-ran scrapers/tests/test_scraper_bronze_only.py (2 passed), test_persistence_bronze_every_track.py + test_persistence_pipeline.py + tests/graph_projection (5 passed), and queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0). 3. Done (Q024/Q030): built by agy-b-wq00177-20261210, independently verified/applied by agy-i-wq00177-20261210; Codex CLI review not run; no container, DB, or .env action.",
+  "reviewer": "agy-i-wq00177-20261210",
+  "verification": {
+    "proposal": "a8dc3d65280e4f45b54f3f2c2b22896d",
+    "agent": "agy-i-wq00177-20261210",
+    "claim": "d925dc33ddae4b19935c972dfa8bcaa8",
+    "tested": "2026-12-09T23:17:10.907063+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\20cbdc3a64",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "docs/DATA_LAYER.md",
+        "proposed": "5a615ac65dc0df9876f07cff6ae2b727ccc8cccabe1e0aa8c49c097f3097ae8e",
+        "baseline": "8ce67e8fc19d0a178f29ef85578a0effff043b4baf553afb8b57bced4c31dff4"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:17:46.690234+00:00",
+  "deployed": false
+}
