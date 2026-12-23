@@ -101,15 +101,23 @@ test.describe('UX-04: Buy list page', () => {
     await expect(rowOf(page, 'First Light')).toContainText('Beatport');
   });
 
-  test('rows link to the track page and to a Beatport search in a new tab', async ({ page }) => {
+  test('rows link to the track page and show Mark bought and Search on Beatport as icon actions (RAC-050, SUG-001)', async ({ page }) => {
     await routeApi(page);
     await openBuyList(page);
     const row = rowOf(page, 'Night Bus');
     await expect(row.getByRole('link', { name: /Night Bus/ }).first()).toHaveAttribute('href', '/tracks/h:fx0002');
-    const bp = row.getByRole('link', { name: 'Search Bravo Artist – Night Bus on Beatport' });
-    await expect(bp).toHaveAttribute('href', 'https://www.beatport.com/search?q=Bravo%20Artist%20Night%20Bus');
-    await expect(bp).toHaveAttribute('target', '_blank');
-    await expect(bp).toHaveAttribute('rel', /noopener/);
+    await expect(row.getByRole('button', { name: 'Mark bought: Bravo Artist – Night Bus' })).toBeVisible();
+    const bp = row.getByRole('button', { name: 'Search on Beatport: Bravo Artist – Night Bus' });
+    await expect(bp).toBeVisible();
+    await page.evaluate(() => {
+      const w = window as unknown as { snOpened: string[][]; open: (...a: string[]) => null };
+      w.snOpened = [];
+      w.open = (...a: string[]) => { w.snOpened.push(a); return null; };
+    });
+    await bp.click();
+    expect(await page.evaluate(() => (window as unknown as { snOpened: string[][] }).snOpened)).toEqual([
+      ['https://www.beatport.com/search?q=Bravo%20Artist%20Night%20Bus', '_blank', 'noopener,noreferrer'],
+    ]);
     await expect(page.getByRole('link', { name: 'Back to library' })).toHaveAttribute('href', '/library');
   });
 
