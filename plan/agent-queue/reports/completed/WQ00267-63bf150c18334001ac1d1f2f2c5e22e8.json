@@ -1,0 +1,118 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/app-rule-checks.spec.ts",
+      "proposed": "1bdce5cea038b5870203ba97a547e7bd150f82ca4f422e19e1aa42d7a1877666",
+      "baseline": null
+    },
+    {
+      "path": "tests/design-system/emit_regroup_commands.py",
+      "proposed": "5aa04e4cbfbb3c5ea19e168ce519e3ec84c675bea0336275a512e77d27189d16",
+      "baseline": null
+    },
+    {
+      "path": "tests/design-system/linter_checks.py",
+      "proposed": "d0100baeaf9a3a49fd6fe262d18fa8ce9a18f6f84b90f0b82515811bf549ab1d",
+      "baseline": null
+    },
+    {
+      "path": "tests/design-system/playwright.app.config.ts",
+      "proposed": "4e77bf2f43c4cca99458c2c13fb33ea4422fa1da5dff2d2082307c65be933236",
+      "baseline": null
+    },
+    {
+      "path": "tests/design-system/README.md",
+      "proposed": "ac4f4fce1ee273e83edd8393b3819353905173a745164f4dbeb57e62f40529a4",
+      "baseline": null
+    },
+    {
+      "path": "tests/design-system/checks/worked-examples.yaml",
+      "proposed": "a61baecfa3864df2bdf100ea81c06cdd726248c4ebba37ce47d9667b42b0f615",
+      "baseline": null
+    },
+    {
+      "path": "docs/design-system/coverage-method.md",
+      "proposed": "d7cb0478172e3d897f201460b4ae3f4d6e64dca6ee275399f1aff273990f16d4",
+      "baseline": null
+    }
+  ],
+  "review": "WQ00267 Done; next for Markus: answer the 5 multiple-choice questions under 'For Markus' in docs/design-system/coverage-method.md before regrouping commands run (~5 min). 1. Done (prerequisites & research): verified stripped rules.yaml (3333 active rules) and runners on main; cited W3C ACT Rules Format 1.0/1.1, Go TableDrivenTests, Deque axe-core, Storybook interaction testing, ESLint RuleTester, Stryker Mutator + Jia & Harman (IEEE TSE 2011), and Playwright sharding. 2. Done (classification): grouped all 2823 uncovered rules across 37 families (ds 1998, src 536, linter 172, app 69, [ID] spec 38, judgement 10) with exact per-family table. 3. Done (method & regrouping): documented repo-root tests/design-system/checks/ discovery, proposed rule-engine.ts templates, tiered runtime/sharding budgets, SN_APP_MODE=fixture|live, and 93-batch regrouping schedule via tests/design-system/emit_regroup_commands.py (using Split --children per Q040, not executed). 4. Done (worked examples & verify): tests/design-system/checks/worked-examples.yaml + app-rule-checks.spec.ts + linter_checks.py pass on current system and fail on mutated copies across all 4 layers (ds FIG-002 6/6 pass & mutant fail, app IA-001 4/4 fixture pass & mutant fail, src TYP-008 pass & mutant fail, linter WRT-006 0 findings & mutant fail; live Docker SN_APP_MODE=live not run); check_comments.py 0 errors; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0).",
+  "reviewer": "agy-i-wq00267-20261210",
+  "verification": {
+    "proposal": "94b04071e6ff444c9201a024cdf8c256",
+    "agent": "agy-i-wq00267-20261210",
+    "claim": "17ec1f82011d410e92bc96a5ff3b833b",
+    "tested": "2026-12-09T23:47:17.890249+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\1004d597c5",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/app-rule-checks.spec.ts",
+        "proposed": "1bdce5cea038b5870203ba97a547e7bd150f82ca4f422e19e1aa42d7a1877666",
+        "baseline": null
+      },
+      {
+        "path": "tests/design-system/emit_regroup_commands.py",
+        "proposed": "5aa04e4cbfbb3c5ea19e168ce519e3ec84c675bea0336275a512e77d27189d16",
+        "baseline": null
+      },
+      {
+        "path": "tests/design-system/linter_checks.py",
+        "proposed": "d0100baeaf9a3a49fd6fe262d18fa8ce9a18f6f84b90f0b82515811bf549ab1d",
+        "baseline": null
+      },
+      {
+        "path": "tests/design-system/playwright.app.config.ts",
+        "proposed": "4e77bf2f43c4cca99458c2c13fb33ea4422fa1da5dff2d2082307c65be933236",
+        "baseline": null
+      },
+      {
+        "path": "tests/design-system/README.md",
+        "proposed": "ac4f4fce1ee273e83edd8393b3819353905173a745164f4dbeb57e62f40529a4",
+        "baseline": null
+      },
+      {
+        "path": "tests/design-system/checks/worked-examples.yaml",
+        "proposed": "a61baecfa3864df2bdf100ea81c06cdd726248c4ebba37ce47d9667b42b0f615",
+        "baseline": null
+      },
+      {
+        "path": "docs/design-system/coverage-method.md",
+        "proposed": "d7cb0478172e3d897f201460b4ae3f4d6e64dca6ee275399f1aff273990f16d4",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:48:31.553213+00:00",
+  "deployed": false
+}
