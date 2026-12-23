@@ -1,6 +1,6 @@
 import React from 'react';
 import { KeyBadge } from '../../lib/songnodes';
-import type { LibraryTrack } from '../musicLibrary/data';
+import type { LibraryTrack } from './data';
 import type { SlotClash } from './keyClash';
 
 /**

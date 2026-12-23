@@ -15,11 +15,11 @@ import { bannerKey, downloadJson, lsGet, lsSet, melbourneStamp, normaliseTracks,
 import { InlineMessage } from '../aiSetlists/components/ui';
 import { Banner, ConfirmDialog, CopyButton, NumberField, OverflowMenu, Switch, TrackCell, copyText, useAnnouncer, useToaster } from './components/ui';
 import { EnergyWave, type WaveSlot } from './components/EnergyWave';
-import { EnergyWaveTarget } from '../setBuilder/EnergyWaveTarget';
+import { EnergyWaveTarget } from './EnergyWaveTarget';
 import { findCompatibleTracks } from '../setBuilder/transitions';
 import { ExportDialog } from '../setBuilder/ExportDialog';
-import { KeyClashPanel } from '../setBuilder/KeyClashPanel';
-import { clashSwaps, slotClash } from '../setBuilder/keyClash';
+import { KeyClashPanel } from './KeyClashPanel';
+import { clashSwaps, slotClash } from './keyClash';
 import { SendToTidalDialog } from '../setBuilder/SendToTidalDialog';
 import { reorderTracks } from '../setBuilder/reorder';
 import type { SongNodesFlagsApi, SongNodesHelpers } from '../../styles/design-system/index';

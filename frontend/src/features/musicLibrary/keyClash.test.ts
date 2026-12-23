@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { keyMove } from '../musicLibrary/setBuilder';
+import { keyMove } from './setBuilder';
 import { clashSwaps, clashingPairs, fitCost, pairClash, slotClash, type ClashCheckers } from './keyClash';
 
 let ck: ClashCheckers;

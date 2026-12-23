@@ -1,4 +1,4 @@
-import type { LibraryTrack } from '../musicLibrary/data';
+import type { LibraryTrack } from './data';
 
 /**
  * Key-clash checker for the set builder running order (WQ00169).

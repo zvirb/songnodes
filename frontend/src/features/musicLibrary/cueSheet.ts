@@ -1,5 +1,5 @@
-import type { LibraryTrack, SavedSet } from '../musicLibrary/data';
-import { playSecs, shapeOf } from '../musicLibrary/setBuilder';
+import type { LibraryTrack, SavedSet } from './data';
+import { playSecs, shapeOf } from './setBuilder';
 
 /**
  * Rows of the printable set (PrintSheet, /sets/:id/print, WQ00164).

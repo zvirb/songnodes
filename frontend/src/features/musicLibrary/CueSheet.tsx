@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { GLYPH, SN, SnIcon, TIER_LABEL } from '../../lib/songnodes';
 import { usePageHeader } from '../../shell/AppShell';
-import { loadLibrary, readSavedSets, readSavedSetsAsync, type LibraryFile, type SavedSet } from '../musicLibrary/data';
-import { readDraft } from '../musicLibrary/storage';
+import { loadLibrary, readSavedSets, readSavedSetsAsync, type LibraryFile, type SavedSet } from './data';
+import { readDraft } from './storage';
 import { cueHead, cueRows, pageCount, type CueHelpers } from './cueSheet';
 
 /**
