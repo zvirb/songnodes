@@ -1,0 +1,112 @@
+# Executable checks for MOT rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts (layer src, run by design-system/tests/rule_lint.py).
+# Readings (DECISIONS.md, Opus-19-20261213-1319 MOT lint train): component motion rules are checked on design-system/components/bundle.css,
+# the built CSS every page loads (as for COL and TYP); app rules on frontend/src; the statement wins over the test text.
+
+# MOT-007: EnergyWave bars and target line never animate (no animation or transition on any .sn-energy-wave rule).
+MOT-007:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-energy-wave__bar\s*\{'
+  mustNot: '\.sn-energy-wave[^{}]*\{[^}]*(?<![\w-])(?:animation|transition)(?:-[a-z]+)?\s*:\s*(?!none)'
+
+
+# MOT-008: only busy indicators, the skeleton pulse and the now-playing ring loop, and every loop stops under both reduced-motion triggers.
+MOT-008:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?html\[data-motion="reduce"\] \*[^{]*\{[^}]*animation-iteration-count:\s*1 !important)(?=.*?@media \(prefers-reduced-motion: reduce\) \{\s*html:not\(\[data-motion="full"\]\) \*[^{]*\{[^}]*animation-iteration-count:\s*1 !important)'
+  mustNot: '^(?!\s*(?:\.sn-spinner|\.sn-skel|\.sn-graph-styles__pulse|\.sn-progress-bar--indeterminate \.sn-progress-bar__fill|\.sn-loading-state__bar::after)\s*\{)[^{}\n]*\{[^}]*\binfinite\b'
+
+
+# MOT-009: the running StatusPill glyph is static: no .sn-pill rule animates.
+MOT-009:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-pill\[data-status="running"\]\s*\{[^}]*--s-glyph:\s*"↻"'
+  mustNot: '\.sn-pill[^{}]*\{[^}]*(?<![\w-])animation(?:-name)?\s*:\s*(?!none)'
+
+
+# MOT-010: no overshoot easing (cubic-bezier y outside 0..1), no animated gradient or background position, no animated badge, no parallax scroll handler.
+MOT-010:
+  layer: src
+  root: app
+  files: [design-system/tokens.css, design-system/components/bundle.css, frontend/src/**/*.tsx, frontend/src/**/*.ts, frontend/src/**/*.css]
+  mustNot: 'cubic-bezier\(\s*[\d.]+\s*,\s*(?:-|1\.\d*[1-9]|[2-9])|cubic-bezier\(\s*[\d.]+\s*,\s*-?[\d.]+\s*,\s*[\d.]+\s*,\s*(?:-|1\.\d*[1-9]|[2-9])|@keyframes\s+[\w-]+\s*\{(?:\s*[\w%,. ]+\{[^}]*\})*?\s*[\w%,. ]+\{[^}]*(?:gradient|background-position)|\.sn-(?:badge|pill|count|key-badge|card-flag|tag)[^{}]*\{[^}]*(?<![\w-])animation(?:-name)?\s*:\s*(?!none)|addEventListener\(\s*[''"]scroll[''"][^;]{0,300}?(?:translate|parallax)'
+
+
+# MOT-019: under both reduced-motion triggers the spinner stops and stays a visible ring.
+MOT-019:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?@media \(prefers-reduced-motion: reduce\) \{[^\n]*html:not\(\[data-motion="full"\]\) \.sn-spinner \{ animation: none !important; border-top-color: var\(--fg-3\); \})(?=.*?^html\[data-motion="reduce"\] \.sn-spinner \{ animation: none !important; border-top-color: var\(--fg-3\); \})(?=.*?^\.sn-spinner \{[^}]*border: [^;]*solid var\(--surface-3\))'
+
+
+# MOT-026: no entrance animation on data elements and no count-up package.
+MOT-026:
+  layer: src
+  root: app
+  files: [design-system/components/bundle.css, frontend/package.json]
+  mustNot: '(?:\.sn-(?:data-table|table|row|card|set-slot|figure|stat|chart|sparkline|energy|track|launcher-card|camelot)[\w-]*|(?<![\w-])(?:tr|td|li))(?:[^{}\n,]*)\{[^}]*(?<![\w-])animation(?:-name)?\s*:\s*(?!none)|"(?:react-countup|countup\.js|countup|odometer|react-odometerjs|react-animated-numbers|animated-number[\w-]*)"\s*:'
+
+
+# MOT-028: Dialog opens with a fade and an 8px rise over duration-base.
+MOT-028:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?^dialog\.sn-dialog\[open\] \{ animation: sn-dialog-in var\(--duration-base\) var\(--ease-standard\); \})(?=.*?@keyframes sn-dialog-in \{ from \{ opacity: 0; transform: translateY\(8px\); \} to \{ opacity: 1; transform: none; \} \})'
+
+
+# MOT-051: scroll anchoring is never turned off.
+MOT-051:
+  layer: src
+  root: app
+  files: [design-system/components/bundle.css, frontend/src/**/*.css, frontend/src/**/*.tsx]
+  mustNot: 'overflow-anchor\s*:\s*none|overflowAnchor\s*:\s*[''"]none'
+
+
+# MOT-054: no scroll call inside a timer, socket message or data-refresh callback.
+MOT-054:
+  layer: src
+  root: app
+  files: [frontend/src/**/*.tsx, frontend/src/**/*.ts, design-system/components/bundle.js]
+  mustNot: '(?:setInterval|setTimeout)\(\s*(?:\([^)]*\)\s*=>|function\b)[^}]{0,300}?\.(?:scrollIntoView|scrollTo|scrollBy)\??\.?\(|\.onmessage\s*=[^}]{0,300}?\.(?:scrollIntoView|scrollTo|scrollBy)\??\.?\(|addEventListener\(\s*[''"]message[''"][^}]{0,300}?\.(?:scrollIntoView|scrollTo|scrollBy)\??\.?\(|(?:\.then|onSuccess|onSettled|refetch\w*)\(?\s*:?\s*\(?(?:\([^)]*\)|\w+)\s*=>[^}]{0,300}?\.(?:scrollIntoView|scrollTo|scrollBy)\??\.?\('
+
+
+# MOT-060: ProgressBar eases width from the markup value over at most duration-base.
+MOT-060:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '^\.sn-progress-bar__fill \{[^}]*width: var\(--p, 0%\);[^}]*transition: width var\(--duration-(?:fast|base)\) var\(--ease-standard\); \}'
+  mustNot: '\.sn-progress-bar[^{}]*\{[^}]*transition[^;}]*(?:--duration-slow|\b\d*\.?\d+m?s\b)'
+
+
+# MOT-068: under both reduced-motion triggers every transition collapses (no easing) and no drag rule overrides that.
+MOT-068:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?^html\[data-motion="reduce"\] \*[^{]*\{[^}]*transition-duration: 0\.01ms !important)(?=.*?^\s*html:not\(\[data-motion="full"\]\) \*[^{]*\{[^}]*transition-duration: 0\.01ms !important)(?=.*?^\.sn-drag-ghost \{)'
+  mustNot: '(?:\.sn-drag-ghost|\.sn-set-slot)[^{}]*\{[^}]*transition[^;}]*!important'
+
+
+# MOT-069: under both reduced-motion triggers the LoadingState top line is a static half-tone bar.
+MOT-069:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?@media \(prefers-reduced-motion: reduce\) \{ html:not\(\[data-motion="full"\]\) \.sn-loading-state__bar::after \{ animation-name: none; width: 100%; opacity: 0\.5; \} \})(?=.*?^html\[data-motion="reduce"\] \.sn-loading-state__bar::after \{ animation-name: none; width: 100%; opacity: 0\.5; \})'
+
+
+# MOT-075: the save spinner stands still under prefers-reduced-motion and under data-motion=reduce.
+MOT-075:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?@media \(prefers-reduced-motion: reduce\) \{[^\n]*html:not\(\[data-motion="full"\]\) \.sn-spinner \{ animation: none !important;)(?=.*?^html\[data-motion="reduce"\] \.sn-spinner \{ animation: none !important;)(?=.*?^\.sn-spinner \{[^}]*animation: sn-spin )'

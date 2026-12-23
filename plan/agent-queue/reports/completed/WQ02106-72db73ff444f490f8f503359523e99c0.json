@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/MOT.yaml",
+      "proposed": "c9db5798ecfabc1e388ac63351de79e5c7b613880f5a0a3bde54021d8c707e6f",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. MOT lint coverage train: 13 executable checks added in tests/design-system/checks/MOT.yaml (MOT-007, 008, 009, 010, 019, 026, 028, 051, 054, 060, 068, 069, 075), all layer src, run by design-system/tests/rule_lint.py. Independent review against each task's criteria: (1) Read each rule in design-system/rules/rules.yaml and the coverage method (docs/design-system/coverage-method.md 4.1-4.3): checked, readings in DECISIONS.md (Opus-19-20261213-1319 entry). (2) One check per rule in MOT.yaml in the rule-engine Check format, testing the statement: checked by reading every pattern against its statement. (3) Current system: rule_lint --only the 13 ids on a VM copy of the live tree: 13 checked, 0 failed; independent parser work/method2.py agrees on all 22 MOT lint rules (13 pass, 9 fail). Broken copies: 18 of 18 mutants caught by rule_lint and by method2 (work/mutants.log). (4) The 9 failing drafts were not weakened: they wait on WQ03279 and WQ03280 (work/pending-checks.yaml). (5) coverage.py --app: MOT without a check 62 to 49 (work/coverage-before.txt, coverage-after.txt); precheck and verify gates (check_design_system --strict, tsc): passed. Not run: design-system Playwright suite (src checks only), Codex review, Q031 screenshots and lint (test data file only, no route change). Rollback: remove tests/design-system/checks/MOT.yaml (new file).",
+  "reviewer": "Opus-19-int-20261213-1407",
+  "verification": {
+    "proposal": "52f2e3f122cd4b38bd5b32206153b276",
+    "agent": "Opus-19-int-20261213-1407",
+    "claim": "8a414deccb1d443894ff900c218f2d21",
+    "tested": "2026-12-13T03:09:49.719264+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvssksrtpuhafa6y38/snq-tmp/snq/d6eab31402",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/MOT.yaml",
+        "proposed": "c9db5798ecfabc1e388ac63351de79e5c7b613880f5a0a3bde54021d8c707e6f",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-13T03:11:13.079231+00:00",
+  "deployed": false
+}
