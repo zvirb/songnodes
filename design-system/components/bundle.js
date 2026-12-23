@@ -1545,7 +1545,9 @@ window.SN_LIVE = (function () {
 
   function uid() {
     try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch (e) {  }
-    return 'sn-' + Date.now().toString(36) + '-' + (seq + 1).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var tail = '';
+    try { tail = '-' + window.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch (e) {  }
+    return 'sn-' + Date.now().toString(36) + '-' + (seq + 1).toString(36) + tail;
   }
   function laneOf(o) { return o && o.lane != null && o.lane !== '' ? String(o.lane) : 'api'; }
   function backoff(n) { var d = Math.min(BACKOFF_CAP, BACKOFF * Math.pow(2, n - 1)); return d / 2 + Math.random() * d / 2; }
@@ -2567,7 +2569,7 @@ window.SN_LIVE = (function () {
       var c = chain[i];
       if (c.tagName === 'DETAILS' && !c.open) c.open = true;
       if (c.hidden && (c.getAttribute('role') === 'tabpanel' || c.hasAttribute('data-arrive-reveal'))) {
-        var tab = c.id ? document.querySelector('[aria-controls="' + c.id.replace(/"/g, '\\"') + '"]') : null;
+        var tab = c.id ? document.querySelector('[aria-controls="' + CSS.escape(c.id) + '"]') : null;
         if (tab && tab.getAttribute('aria-selected') !== 'true' && tab.getAttribute('aria-pressed') !== 'true') { try { tab.click(); } catch (e) {} }
         if (c.hidden) c.hidden = false;
       }

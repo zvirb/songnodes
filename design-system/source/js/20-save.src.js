@@ -148,7 +148,9 @@
 
   function uid() {
     try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch (e) {  }
-    return 'sn-' + Date.now().toString(36) + '-' + (seq + 1).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var tail = '';
+    try { tail = '-' + window.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch (e) {  }
+    return 'sn-' + Date.now().toString(36) + '-' + (seq + 1).toString(36) + tail;
   }
   function laneOf(o) { return o && o.lane != null && o.lane !== '' ? String(o.lane) : 'api'; }
   function backoff(n) { var d = Math.min(BACKOFF_CAP, BACKOFF * Math.pow(2, n - 1)); return d / 2 + Math.random() * d / 2; }

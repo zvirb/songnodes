@@ -274,7 +274,7 @@
       var c = chain[i];
       if (c.tagName === 'DETAILS' && !c.open) c.open = true;
       if (c.hidden && (c.getAttribute('role') === 'tabpanel' || c.hasAttribute('data-arrive-reveal'))) {
-        var tab = c.id ? document.querySelector('[aria-controls="' + c.id.replace(/"/g, '\\"') + '"]') : null;
+        var tab = c.id ? document.querySelector('[aria-controls="' + CSS.escape(c.id) + '"]') : null;
         if (tab && tab.getAttribute('aria-selected') !== 'true' && tab.getAttribute('aria-pressed') !== 'true') { try { tab.click(); } catch (e) {} }
         if (c.hidden) c.hidden = false;
       }
