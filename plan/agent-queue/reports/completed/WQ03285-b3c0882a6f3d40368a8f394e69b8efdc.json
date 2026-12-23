@@ -1,0 +1,12 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "agy-tufboi-sn-build-20261216",
+  "builder_session": "agy-sn-builder-sess-20261216",
+  "reviewer": "agy-tufboi-sn-verify-20261216",
+  "reviewer_session": "agy-sn-verifier-sess-20261216",
+  "reviewer_host": "Tuf-Boi",
+  "review": "Nothing for Markus. Evidence: live queue.py preflight --browser ok (playwright-node 156.0.8078.4), pytest tests/test_agent_queue.py 176 passed 6 skipped, validate/rule --check/git-check clean, report plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03285-REPORT.md. Rollback: plan/agent-queue/_archive/20261216-1009-WQ03285/. Review: (1) tools/queue.py preflight prints JSON and exits 1 when disk or browser check fails; (2) tools/queue.py claim runs preflight before creating any claim/lock or touching state.json/queue.db; (3) Q044 added via queue.py rule and RUN-GUIDE.md updated; (4) test_agent_queue.py passes with pass, low-disk refusal and missing-Chromium refusal tests and validate is clean.",
+  "applied": "2026-12-15T23:17:36.014645+00:00",
+  "deployed": false
+}

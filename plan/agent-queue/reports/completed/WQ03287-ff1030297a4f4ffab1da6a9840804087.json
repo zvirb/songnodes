@@ -1,0 +1,12 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "agy-tufboi-sn-build-20261216",
+  "builder_session": "agy-sn-builder-sess-20261216",
+  "reviewer": "agy-tufboi-sn-verify-20261216",
+  "reviewer_session": "agy-sn-verifier-sess-20261216",
+  "reviewer_host": "Tuf-Boi",
+  "review": "Nothing for Markus. Evidence: pytest tests/test_agent_queue.py 174 passed 6 skipped, validate/rule --check/git-check clean, report plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03287-REPORT.md. Rollback: plan/agent-queue/_archive/20261216-0959-WQ03287/. Review: (1) tools/queue.py precheck fails cleanly on CRLF in staged .sh/.py, POSIX-only shell commands (cp -r, rm -rf, ln -s), and hard-coded /tmp/ paths without tempfile or TMPDIR; (2) manifest and verify path comparisons normalise backslash to / so a\\b and a/b compare identically; (3) test_agent_queue.py passes with CRLF, /tmp/ and separator-equivalence tests and validate is clean.",
+  "applied": "2026-12-15T23:06:47.006864+00:00",
+  "deployed": false
+}

@@ -15,7 +15,10 @@ spec.loader.exec_module(module)
 
 
 @pytest.fixture(params=['shadow', 'authoritative'])
-def queue(tmp_path, request):
+def queue(tmp_path, request, monkeypatch):
+    home_dir = tmp_path / 'non-rcw-home'
+    home_dir.mkdir(exist_ok=True)
+    monkeypatch.setenv('HOME', str(home_dir))
     root = tmp_path / 'project'
     home = root / 'queue'
     home.mkdir(parents=True)
@@ -565,7 +568,7 @@ def test_state_json_written_outside_the_tool_is_refused_then_adopted(queue):
     path = queue.runtime / 'state.json'
     state = json.loads(path.read_text(encoding='utf8'))
     state['tasks'][0]['notes'].append('written by another tool')
-    path.write_text(json.dumps(state, indent=2), encoding='utf8')
+    path.write_text(json.dumps(state, indent=2), encoding='utf8', newline='\n')
     with pytest.raises(ValueError, match='outside the queue database'):
         queue.load()
     assert cli(queue, 'status', '--json').returncode == 1
@@ -801,7 +804,7 @@ def rule(queue, *args, **kwargs):
 
 
 def seeded(queue):
-    (queue.home / 'GOVERNANCE.md').write_text(RULES, encoding='utf8')
+    (queue.home / 'GOVERNANCE.md').write_text(RULES, encoding='utf8', newline='\n')
     change(queue, 'add', [task('a')])
     return (queue.home / 'GOVERNANCE.md').read_bytes()
 
@@ -943,3 +946,472 @@ def test_whitespace_only_edit_to_a_rule_is_rerendered(queue, edit):
     change(queue, 'add', [task('b', 'file:src/b')])
     assert queue.rendered_rules() == edit(RULES)
     assert [e['outcome'] for e in queue.load()['events']].count('rules-rerendered') == 2
+
+
+# WQ03118: a proposal retires a file into _to_delete (rule Q027) through precheck, stage, verify, apply and rollback
+RETIRE_GATE = 'from pathlib import Path; assert Path("src/a").read_text()=="proposal"; assert not Path("src/b").exists()'
+
+
+def retiring(queue, outputs=True, resources=('file:src/a', 'file:src/b'), retire=('src/b',)):
+    queue.config['verification_commands'] = [['{python}', '-c', RETIRE_GATE if outputs else 'from pathlib import Path; assert not Path("src/b").exists()']]
+    ids = change(queue, 'add', [dict(task('retire'), resources=list(resources))])
+    worker = change(queue, 'claim', 'builder', ids, 'frontend')
+    run = queue.home / 'reports/run'
+    (run / 'proposal').mkdir(parents=True)
+    if outputs:
+        (run / 'proposal/src').mkdir()
+        (run / 'proposal/src/a').write_text('proposal', encoding='utf8')
+    (run / 'retire.json').write_text(json.dumps(list(retire)), encoding='utf8')
+    return ids, worker, run / 'proposal'
+
+
+def test_retirement_is_staged_verified_applied_and_rolled_back(queue):
+    ids, worker, proposal = retiring(queue)
+    result = queue.precheck(worker['token'], 'builder', str(proposal))
+    assert result['passed'] and list(result['retired']) == ['src/b']
+    report = change(queue, 'stage', worker['token'], 'builder', str(proposal))
+    assert [o for o in report['outputs'] if o.get('retire')] == [dict(path='src/b', proposed=None, baseline=module.digest(queue.root / 'src/b'), retire=True)]
+    assert (queue.root / 'src/b').read_text() == 'original'
+    integrator = change(queue, 'claim', 'reviewer', ids, 'integrator')
+    assert queue.verify(integrator['token'], 'reviewer', worker['token'])['passed']
+    queue.config['mode'] = 'apply-verified'
+    record = change(queue, 'apply', integrator['token'], 'reviewer', worker['token'], 'Reviewed all criteria')
+    assert record['retired'] == {'src/b': '_to_delete/src/b'}
+    assert not (queue.root / 'src/b').exists()
+    assert (queue.root / '_to_delete/src/b').read_text() == 'original'
+    assert (queue.root / 'src/a').read_text() == 'proposal'
+    assert queue.load()['tasks'][0]['state'] == 'Done'
+    followup = change(queue, 'add', [dict(task('retire-rollback'), resources=['file:src/a', 'file:src/b'])])
+    owner = change(queue, 'claim', 'reviewer-rollback', followup, 'integrator')
+    change(queue, 'rollback', owner['token'], 'reviewer-rollback', integrator['token'])
+    assert (queue.root / 'src/b').read_text() == 'original'
+    assert not (queue.root / '_to_delete/src/b').exists()
+    assert (queue.root / 'src/a').read_text() == 'original'
+    assert queue.load()['tasks'][0]['state'] == 'Done'
+
+
+def test_retirement_only_proposal_adds_a_number_on_a_name_clash(queue):
+    ids, worker, proposal = retiring(queue, outputs=False, resources=('file:src/b',))
+    (queue.root / '_to_delete/src').mkdir(parents=True)
+    (queue.root / '_to_delete/src/b').write_text('older', encoding='utf8')
+    checked_stage(queue, worker['token'], 'builder', str(proposal))
+    integrator = change(queue, 'claim', 'reviewer', ids, 'integrator')
+    assert queue.verify(integrator['token'], 'reviewer', worker['token'])['passed']
+    queue.config['mode'] = 'apply-verified'
+    record = change(queue, 'apply', integrator['token'], 'reviewer', worker['token'], 'Reviewed')
+    assert record['retired'] == {'src/b': '_to_delete/src/b-2'}
+    assert (queue.root / '_to_delete/src/b').read_text() == 'older'
+    assert (queue.root / '_to_delete/src/b-2').read_text() == 'original'
+    assert recovered_state(queue) == 'Already finalized'
+
+
+def recovered_state(queue):
+    state = queue.load()
+    claim = next(c for c in state['claims'] if c['agent'] == 'reviewer')
+    return change(queue, 'recover_apply', claim['token'], 'reviewer')['state']
+
+
+def test_retirement_refusals(queue):
+    ids, worker, proposal = retiring(queue, resources=('file:src/a',))
+    assert queue.precheck(worker['token'], 'builder', str(proposal))['passed']
+    with pytest.raises(ValueError, match='Undeclared retirement'):
+        change(queue, 'stage', worker['token'], 'builder', str(proposal))
+    run = proposal.parent
+    for listing, message in [('{"src/b": 1}', 'JSON list'), ('["src/missing"]', 'does not exist'), ('["src/b", "src/b"]', 'twice'),
+                             ('["reference/x"]', 'Protected boundary'), ('["src/a"]', 'Both a proposal output')]:
+        (run / 'retire.json').write_text(listing, encoding='utf8')
+        with pytest.raises(ValueError, match=message):
+            queue.precheck(worker['token'], 'builder', str(proposal))
+
+
+def test_retired_file_changed_after_precheck_or_present_in_checks_is_refused(queue):
+    ids, worker, proposal = retiring(queue)
+    assert queue.precheck(worker['token'], 'builder', str(proposal))['passed']
+    (queue.root / 'src/b').write_text('edited', encoding='utf8')
+    with pytest.raises(ValueError, match='missing, changed or not snapshotted'):
+        change(queue, 'stage', worker['token'], 'builder', str(proposal))
+    (queue.root / 'src/b').write_text('original', encoding='utf8')
+    (proposal.parent / 'retire.json').write_text('[]', encoding='utf8')
+    queue.config['verification_commands'] = [['{python}', '-c', 'pass']]
+    assert queue.precheck(worker['token'], 'builder', str(proposal))['passed']
+    (proposal.parent / 'retire.json').write_text('["src/b"]', encoding='utf8')
+    with pytest.raises(ValueError, match='changed since precheck'):
+        change(queue, 'stage', worker['token'], 'builder', str(proposal))
+    queue.config['verification_commands'] = [['{python}', '-c', RETIRE_GATE]]
+    result = queue.precheck(worker['token'], 'builder', str(proposal))
+    assert result['passed'], result['failed']
+
+
+def test_session_id_resolution_and_unfenced_logging(queue, monkeypatch):
+    # See ADR-074: WQ03289 session id uses rcw- basename of $HOME or explicit --session, never hostname or parent PID
+    monkeypatch.setenv('HOME', '/Users/localdev')
+    assert module.resolve_session() == 'unfenced'
+    assert module.resolve_session('sess-explicit-1') == 'sess-explicit-1'
+    monkeypatch.setenv('HOME', '/sessions/rcw-01abc999xyz')
+    assert module.resolve_session() == 'rcw-01abc999xyz'
+    assert module.resolve_session('ignored-override') == 'rcw-01abc999xyz'
+    monkeypatch.setenv('HOME', str(queue.home.parent / 'plain-home'))
+    ids = change(queue, 'add', [task('unfenced-stage')])
+    claim = change(queue, 'claim', 'builder-unf', ids, 'frontend')
+    assert claim['session'] == 'unfenced' and claim['host']
+    assert 'unfenced' in queue.load()['events'][-1]['changed']
+    proposal = queue.home / 'reports/unf/proposal/src'
+    proposal.mkdir(parents=True)
+    (proposal / 'a').write_text('proposal', encoding='utf8')
+    assert queue.precheck(claim['token'], 'builder-unf', str(proposal.parent))['passed']
+    report = change(queue, 'stage', claim['token'], 'builder-unf', str(proposal.parent))
+    assert report['session'] == 'unfenced' and report['host'] == claim['host']
+    assert 'unfenced' in queue.load()['events'][-1]['changed']
+
+
+def test_session_token_integrator_fencing_blocks_same_session_and_allows_different(queue, monkeypatch):
+    # See ADR-074: WQ03289 inject distinct/identical session ids across claim, verify, apply and complete
+    queue.config['mode'] = 'apply-verified'
+    ids = change(queue, 'add', [task('fenced-prop')])
+    worker = change(queue, 'claim', 'Opus-49-20261216-0900', ids, 'frontend', 'rcw-same-session-01')
+    assert worker['session'] == 'rcw-same-session-01' and worker['host']
+    proposal = queue.home / 'reports/fenced/proposal/src'
+    proposal.mkdir(parents=True)
+    (proposal / 'a').write_text('proposal', encoding='utf8')
+    assert queue.precheck(worker['token'], 'Opus-49-20261216-0900', str(proposal.parent))['passed']
+    report = change(queue, 'stage', worker['token'], 'Opus-49-20261216-0900', str(proposal.parent), 'rcw-same-session-01')
+    assert report['session'] == 'rcw-same-session-01' and report['host'] == worker['host']
+    with pytest.raises(ValueError, match='Same-session integrator claim refused'):
+        change(queue, 'claim', 'Opus-49-int-20261216-0905', ids, 'integrator', 'rcw-same-session-01')
+    monkeypatch.setenv('HOME', '/sessions/rcw-same-session-01')
+    res_cli = cli(queue, 'claim', '--agent', 'Opus-49-int-alias', '--role', 'integrator', '--tasks', ids[0])
+    assert res_cli.returncode == 1 and 'Same-session integrator claim refused' in res_cli.stderr
+    monkeypatch.setenv('HOME', str(queue.home.parent / 'plain-home'))
+    unf_int = change(queue, 'claim', 'Opus-49-int-20261216-0906', ids, 'integrator')
+    with pytest.raises(ValueError, match='Independent verification required: session rcw-same-session-01'):
+        queue.verify(unf_int['token'], 'Opus-49-int-20261216-0906', worker['token'], session='rcw-same-session-01')
+    ver = queue.verify(unf_int['token'], 'Opus-49-int-20261216-0906', worker['token'], session='rcw-other-session-02')
+    assert ver['passed'] and ver['session'] == 'rcw-other-session-02'
+    with pytest.raises(ValueError, match='Independent integrator required: session rcw-same-session-01'):
+        change(queue, 'apply', unf_int['token'], 'Opus-49-int-20261216-0906', worker['token'], 'Reviewed all criteria', 'rcw-same-session-01')
+    applied = change(queue, 'apply', unf_int['token'], 'Opus-49-int-20261216-0906', worker['token'], 'Reviewed all criteria', 'rcw-other-session-02')
+    assert applied['state'] == 'Applied' and applied['session'] == 'rcw-other-session-02'
+    assert (queue.root / 'src/a').read_text(encoding='utf8') == 'proposal'
+
+
+def test_complete_tooling_fenced_by_session_id(queue):
+    # See ADR-074: WQ03289 complete refuses same session under different run name and accepts distinct session
+    queue.config['roles']['planner'] = ['import', 'recover', 'validate']
+    ids = change(queue, 'add', [tooling('tool-fenced')])
+    change(queue, 'claim', 'planner-build', ids, 'planner', 'rcw-tool-sess-1')
+    with pytest.raises(ValueError, match='Independent review required: session rcw-tool-sess-1'):
+        change(queue, 'complete_tooling', ids, 'planner-int-alias', NOTE, 'rcw-tool-sess-1')
+    assert queue.load()['tasks'][0]['state'] == 'In progress'
+    change(queue, 'complete_tooling', ids, 'planner-reviewer', NOTE, 'rcw-tool-sess-2')
+    done = queue.load()['tasks'][0]
+    assert done['state'] == 'Done'
+    assert done['completion']['builder_session'] == 'rcw-tool-sess-1'
+    assert done['completion']['reviewer_session'] == 'rcw-tool-sess-2'
+    assert queue.validate(queue.load())['valid']
+
+
+def test_subset_stage_only_and_drop_partitions_and_integrates(queue):
+    # See ADR-074: WQ03288 stage --only/--drop partitions claim, keeps only passing tasks on report/claim, and applies
+    queue.config['mode'] = 'apply-verified'
+    id_a, id_b = change(queue, 'add', [task('sub-a', 'file:src/a'), task('sub-b', 'file:src/b')])
+    worker = change(queue, 'claim', 'train-builder', [id_a, id_b], 'frontend', 'rcw-sub-build-1')
+    proposal = queue.home / 'reports/sub/proposal/src'
+    proposal.mkdir(parents=True)
+    (proposal / 'a').write_text('proposal', encoding='utf8')
+    (proposal / 'b').write_text('proposal-b', encoding='utf8')
+    assert queue.precheck(worker['token'], 'train-builder', str(proposal.parent))['passed']
+    for bad_only, bad_drop, msg in [
+        ([id_a], [], 'requires both --only and --drop'),
+        ([id_a], [id_a, id_b], 'disjoint and exactly partition'),
+        ([id_a], ['WQ99999'], 'disjoint and exactly partition'),
+    ]:
+        with pytest.raises(ValueError, match=msg):
+            change(queue, 'stage', worker['token'], 'train-builder', str(proposal.parent), 'rcw-sub-build-1', bad_only, bad_drop, 'drop note')
+    with pytest.raises(ValueError, match='Undeclared proposal output'):
+        change(queue, 'stage', worker['token'], 'train-builder', str(proposal.parent), 'rcw-sub-build-1', [id_a], [id_b], 'drop b')
+    assert all(t['state'] == 'In progress' for t in queue.load()['tasks'])
+    proposal_a = queue.home / 'reports/sub_a/proposal/src'
+    proposal_a.mkdir(parents=True)
+    (proposal_a / 'a').write_text('proposal', encoding='utf8')
+    assert queue.precheck(worker['token'], 'train-builder', str(proposal_a.parent))['passed']
+    res = cli(
+        queue, 'stage', str(proposal_a.parent), '--agent', 'train-builder', '--claim', worker['token'],
+        '--session', 'rcw-sub-build-1', '--only', id_a, '--drop', id_b, '--note', 'Blocked on upstream fix for b',
+    )
+    assert res.returncode == 0, res.stderr
+    report = json.loads(res.stdout)
+    stored_report = json.loads((queue.runtime / 'reports' / (worker['token'] + '.json')).read_text(encoding='utf8'))
+    state = queue.load()
+    stored_claim = next(c for c in state['claims'] if c['token'] == worker['token'])
+    assert report['tasks'] == [id_a]
+    assert stored_report['tasks'] == [id_a]
+    assert stored_claim['tasks'] == [id_a]
+    ta = next(t for t in state['tasks'] if t['id'] == id_a)
+    tb = next(t for t in state['tasks'] if t['id'] == id_b)
+    assert ta['state'] == 'Waiting' and ta['evidence']
+    assert tb['state'] == 'Ready' and tb['owner'] is None and tb['claim'] is None
+    assert tb['evidence'] == [] and tb['notes'][-1] == 'Blocked on upstream fix for b'
+    integrator = change(queue, 'claim', 'train-integrator', [id_a], 'integrator', 'rcw-sub-verify-2')
+    ver = queue.verify(integrator['token'], 'train-integrator', worker['token'], session='rcw-sub-verify-2')
+    assert ver['passed']
+    applied = change(queue, 'apply', integrator['token'], 'train-integrator', worker['token'], 'Reviewed subset criteria', 'rcw-sub-verify-2')
+    assert applied['state'] == 'Applied' and applied['tasks'] == [id_a]
+    assert (queue.root / 'src/a').read_text(encoding='utf8') == 'proposal'
+    final_state = queue.load()
+    assert next(t for t in final_state['tasks'] if t['id'] == id_a)['state'] == 'Done'
+    assert next(t for t in final_state['tasks'] if t['id'] == id_b)['state'] == 'Ready'
+    assert queue.validate(final_state)['valid']
+
+
+def test_claim_add_paths_widens_in_place_and_refuses_atomically(queue):
+    # See ADR-074: WQ03288 claim --add-paths widens open claim under same token, updates task resources, and is all-or-none
+    scoped(queue)
+    (queue.home / 'config.json').write_text(json.dumps(queue.config), encoding='utf8', newline='\n')
+    (queue.root / 'src/c').write_text('original-c', encoding='utf8')
+    (queue.root / 'src/d').write_text('original-d', encoding='utf8')
+    id_main, id_busy, id_ret = change(queue, 'add', [
+        task('widen-main', 'file:src/a'),
+        task('widen-busy', 'file:src/c'),
+        task('widen-ret', 'file:src/d'),
+    ])
+    change(queue, 'transition', [id_ret], 'Retired', 'retired d', (), 'planner-test')
+    claim_main = change(queue, 'claim', 'worker-main', [id_main], 'frontend', 'rcw-widen-1')
+    change(queue, 'claim', 'worker-other', [id_busy], 'frontend', 'rcw-widen-2')
+    snap_before = queue.load()
+    for bad_paths, expected_err in [
+        (['file:src/b', 'file:src/c'], 'BUSY'),
+        (['file:src/b', 'file:src/d'], 'Retired resource'),
+        (['file:src/b', 'file:svc/api.py'], 'limited to role backend'),
+        (['file:src/b', 'file:reference/book'], 'Protected boundary'),
+    ]:
+        res_bad = cli(
+            queue, 'claim', '--agent', 'worker-main', '--claim', claim_main['token'],
+            '--session', 'rcw-widen-1', '--add-paths', *bad_paths,
+        )
+        assert res_bad.returncode == 1 and expected_err in res_bad.stderr
+        assert queue.load() == snap_before
+        assert not (queue.runtime / 'reports' / claim_main['token'] / 'baseline/src/b').exists()
+    res_ok = cli(
+        queue, 'claim', '--agent', 'worker-main', '--claim', claim_main['token'],
+        '--session', 'rcw-widen-1', '--add-paths', 'file:src/b', 'file:src/shared',
+    )
+    assert res_ok.returncode == 0, res_ok.stderr
+    widened = json.loads(res_ok.stdout)
+    assert widened['token'] == claim_main['token']
+    assert widened['resources'] == ['_shared', 'file:src/a', 'file:src/b', 'file:src/shared']
+    assert widened['baseline']['src/b'] == module.digest(queue.root / 'src/b')
+    assert widened['baseline']['src/shared'] == module.digest(queue.root / 'src/shared')
+    assert (queue.runtime / 'reports' / claim_main['token'] / 'baseline/src/b').read_text(encoding='utf8') == 'original'
+    after = queue.load()
+    t_main = next(t for t in after['tasks'] if t['id'] == id_main)
+    assert t_main['resources'] == ['file:src/a', 'file:src/b', 'file:src/shared']
+    proposal = queue.home / 'reports/widened/proposal/src'
+    proposal.mkdir(parents=True)
+    (proposal / 'a').write_text('proposal', encoding='utf8')
+    (proposal / 'b').write_text('widened-b', encoding='utf8')
+    assert queue.precheck(claim_main['token'], 'worker-main', str(proposal.parent))['passed']
+    staged_rep = change(queue, 'stage', claim_main['token'], 'worker-main', str(proposal.parent), 'rcw-widen-1')
+    assert sorted(o['path'] for o in staged_rep['outputs']) == ['src/a', 'src/b']
+    assert queue.validate(queue.load())['valid']
+
+
+def test_precheck_rejects_crlf_posix_commands_and_hardcoded_tmp(queue):
+    # See ADR-074: WQ03287 precheck rejects CRLF in .sh/.py, POSIX-only shell commands, and /tmp/ without tempfile/TMPDIR
+    queue.config['verification_commands'] = [['{python}', '-c', 'pass']]
+    (queue.home / 'config.json').write_text(json.dumps(queue.config), encoding='utf8', newline='\n')
+    ids = change(queue, 'add', [task('win-precheck', 'folder:src')])
+    claim = change(queue, 'claim', 'worker-win', ids, 'frontend', 'rcw-win-1')
+    p_crlf_py = queue.home / 'reports/win_crlf_py/proposal/src'
+    p_crlf_py.mkdir(parents=True)
+    (p_crlf_py / 'helper.py').write_bytes(b'x = 1\r\ny = 2\r\n')
+    res_crlf = cli(queue, 'precheck', str(p_crlf_py.parent), '--agent', 'worker-win', '--claim', claim['token'])
+    assert res_crlf.returncode == 1
+    body_crlf = json.loads(res_crlf.stdout)
+    assert body_crlf['passed'] is False and 'CRLF' in body_crlf['failed'][0]['output']
+    p_crlf_sh = queue.home / 'reports/win_crlf_sh/proposal/src'
+    p_crlf_sh.mkdir(parents=True)
+    (p_crlf_sh / 'run.sh').write_bytes(b'#!/bin/sh\r\necho ok\r\n')
+    assert queue.precheck(claim['token'], 'worker-win', str(p_crlf_sh.parent))['passed'] is False
+    for idx, (fname, content, expected) in enumerate([
+        ('posix.sh', b'#!/bin/sh\ncp -r a b\nrm -rf c\nln -s d e\n', 'cp -r'),
+        ('posix.py', b'import subprocess\nsubprocess.run(["rm", "-rf", "dist"])\n', 'rm -rf'),
+        ('bad_tmp.py', b'from pathlib import Path\nPath("/tmp/output.json").write_text("x")\n', '/tmp/'),
+        ('bad_tmp.ts', b'const outPath = "/tmp/snapshot.png";\nexport default outPath;\n', '/tmp/'),
+    ]):
+        pdir = queue.home / f'reports/win_bad_{idx}/proposal/src'
+        pdir.mkdir(parents=True)
+        (pdir / fname).write_bytes(content)
+        out = queue.precheck(claim['token'], 'worker-win', str(pdir.parent))
+        assert out['passed'] is False and expected in out['failed'][0]['output']
+    p_ok = queue.home / 'reports/win_ok/proposal/src'
+    p_ok.mkdir(parents=True)
+    (p_ok / 'good_tmp.py').write_bytes(b'import os, tempfile\np = os.environ.get("TMPDIR") or tempfile.gettempdir()\n')
+    (p_ok / 'good_tmp.ts').write_bytes(b'const base = process.env.TMPDIR ?? "/tmp/fallback";\nexport default base;\n')
+    res_ok = queue.precheck(claim['token'], 'worker-win', str(p_ok.parent))
+    assert res_ok['passed'] is True
+
+
+def test_manifest_and_verify_path_separator_equivalence(queue):
+    # See ADR-074: WQ03287 resource, retirements, manifest, verify and apply treat a\b and a/b identically
+    queue.config['mode'] = 'apply-verified'
+    (queue.home / 'config.json').write_text(json.dumps(queue.config), encoding='utf8', newline='\n')
+    assert queue.resource('file:src\\a') == queue.resource('file:src/a') == 'file:src/a'
+    ids = change(queue, 'add', [dict(task('sep-eq'), resources=['file:src\\a', 'file:src\\b'])])
+    worker = change(queue, 'claim', 'builder-sep', ids, 'frontend', 'rcw-sep-1')
+    run_dir = queue.home / 'reports/sep'
+    (run_dir / 'proposal/src').mkdir(parents=True)
+    (run_dir / 'proposal/src/a').write_text('proposal', encoding='utf8', newline='\n')
+    (run_dir / 'retire.json').write_text(json.dumps(['src\\b']), encoding='utf8', newline='\n')
+    queue.config['verification_commands'] = [['{python}', '-c', RETIRE_GATE]]
+    pre = queue.precheck(worker['token'], 'builder-sep', str(run_dir / 'proposal'))
+    assert pre['passed'] and list(pre['retired']) == ['src/b']
+    pre_path = queue.home / 'reports/builder-sep/precheck.json'
+    pre_rec = json.loads(pre_path.read_text(encoding='utf8'))
+    pre_rec['outputs'] = {'src\\a': pre_rec['outputs']['src/a']}
+    pre_rec['retired'] = {'src\\b': pre_rec['retired']['src/b']}
+    pre_path.write_text(json.dumps(pre_rec, indent=2), encoding='utf8', newline='\n')
+    staged_rep = change(queue, 'stage', worker['token'], 'builder-sep', str(run_dir / 'proposal'), 'rcw-sep-1')
+    rep_path = queue.runtime / 'reports' / (worker['token'] + '.json')
+    rep_json = json.loads(rep_path.read_text(encoding='utf8'))
+    for item in rep_json['outputs']:
+        item['path'] = item['path'].replace('/', '\\')
+    rep_json['shared'] = {k.replace('/', '\\'): v for k, v in rep_json['shared'].items()}
+    rep_path.write_text(json.dumps(rep_json, indent=2), encoding='utf8', newline='\n')
+    integrator = change(queue, 'claim', 'integrator-sep', ids, 'integrator', 'rcw-sep-2')
+    ver = queue.verify(integrator['token'], 'integrator-sep', worker['token'], session='rcw-sep-2')
+    assert ver['passed']
+    ver_path = queue.runtime / 'reports' / (integrator['token'] + '.verification.json')
+    ver_json = json.loads(ver_path.read_text(encoding='utf8'))
+    for item in ver_json['outputs']:
+        item['path'] = item['path'].replace('/', '\\')
+    ver_path.write_text(json.dumps(ver_json, indent=2), encoding='utf8', newline='\n')
+    applied = change(queue, 'apply', integrator['token'], 'integrator-sep', worker['token'], 'Reviewed separator equivalence', 'rcw-sep-2')
+    assert applied['state'] == 'Applied'
+    assert (queue.root / 'src/a').read_text(encoding='utf8') == 'proposal'
+    assert (queue.root / '_to_delete/src/b').read_text(encoding='utf8') == 'original'
+    assert queue.validate(queue.load())['valid']
+
+
+def test_preflight_pass_low_disk_and_missing_chromium_refusals(queue, monkeypatch):
+    # See ADR-074: WQ03285 preflight command and claim-time enforcement before writing any lock, state.json, or queue.db
+    (queue.root / 'frontend/src/features').mkdir(parents=True)
+    (queue.root / 'frontend/src/features/SetsPage.tsx').write_text('export const x = 1;\n', encoding='utf8')
+    queue.config['writable'].append('frontend')
+    queue.config['roles']['e2e'] = ['stage', 'verify']
+    (queue.home / 'config.json').write_text(json.dumps(queue.config), encoding='utf8', newline='\n')
+    route_id, plain_id = change(queue, 'add', [
+        dict(task('route-fe', 'file:frontend/src/features/SetsPage.tsx'), description='Fix /sets route layout'),
+        task('plain-nonroute', 'file:src/a'),
+    ])
+    calls = {'n': 0}
+    def fake_browser_ok():
+        calls['n'] += 1
+        return True, 'playwright-node 156.0'
+    monkeypatch.setattr(queue, '_probe_chromium', fake_browser_ok)
+    pf_ok = queue.preflight(state=queue.load(), ids=[route_id], role='frontend')
+    assert pf_ok['ok'] is True and pf_ok['checks']['chromium']['cached'] is False and calls['n'] == 1
+    pf_cached = queue.preflight(state=queue.load(), ids=[route_id], role='frontend')
+    assert pf_cached['ok'] is True and pf_cached['checks']['chromium']['cached'] is True and calls['n'] == 1
+    before_views = views(queue)
+    before_db = (queue.home / 'qdb/queue.db').read_bytes() if queue.authoritative() else None
+    before_locks = sorted(p.name for p in (queue.runtime / 'locks').glob('*'))
+    monkeypatch.setattr(queue, '_disk_free_bytes', lambda p: 100 * 1024 * 1024)
+    pf_low = queue.preflight(check_browser=False)
+    assert pf_low['ok'] is False and set(pf_low['failed']) == {'tmpdir_disk', 'root_disk'}
+    with pytest.raises(ValueError, match='PREFLIGHT FAILED'):
+        change(queue, 'claim', 'worker-lowdisk', [plain_id], 'frontend', 'rcw-pf-1')
+    assert views(queue) == before_views
+    assert sorted(p.name for p in (queue.runtime / 'locks').glob('*')) == before_locks
+    if queue.authoritative():
+        assert (queue.home / 'qdb/queue.db').read_bytes() == before_db
+    monkeypatch.setattr(queue, '_disk_free_bytes', lambda p: 2 * 1024 * 1024 * 1024)
+    cache_file = queue.runtime / 'preflight-cache.json'
+    if cache_file.exists():
+        cache_file.write_text('{}', encoding='utf8', newline='\n')
+    monkeypatch.setattr(queue, '_probe_chromium', lambda: (False, 'Executable does not exist'))
+    pf_no_chr = queue.preflight(state=queue.load(), ids=[route_id], role='frontend')
+    assert pf_no_chr['ok'] is False and pf_no_chr['failed'] == ['chromium']
+    with pytest.raises(ValueError, match='PREFLIGHT FAILED \\(chromium\\)'):
+        change(queue, 'claim', 'worker-nobrowser', [route_id], 'frontend', 'rcw-pf-2')
+    assert views(queue) == before_views
+    assert sorted(p.name for p in (queue.runtime / 'locks').glob('*')) == before_locks
+    if queue.authoritative():
+        assert (queue.home / 'qdb/queue.db').read_bytes() == before_db
+    claimed_plain = change(queue, 'claim', 'worker-plain', [plain_id], 'frontend', 'rcw-pf-3')
+    assert claimed_plain['token']
+    res_cli_ok = cli(queue, 'preflight', '--no-browser')
+    assert res_cli_ok.returncode == 0 and json.loads(res_cli_ok.stdout)['ok'] is True
+    assert queue.validate(queue.load())['valid']
+
+
+def test_housekeep_30min_watchdog_keeps_29min_releases_31min_and_fences_token(queue):
+    # See ADR-074: WQ03286 30-min watchdog keeps 29-min claims, releases 31-min claims to Ready as 'stopped: no heartbeat', and fences tokens
+    real_cfg = json.loads((SCRIPT.parents[1] / 'config.json').read_text(encoding='utf8'))
+    assert real_cfg['stale_seconds'] == 1800
+    queue.config['stale_seconds'] = 1800
+    (queue.home / 'config.json').write_text(json.dumps(queue.config), encoding='utf8', newline='\n')
+    t_live, t_stale, t_shared, t_staged = change(queue, 'add', [
+        task('live-29m', 'file:src/a'),
+        task('stale-31m', 'file:src/b'),
+        task('stale-shared', 'file:src/shared'),
+        task('staged-for-int', 'file:src/c'),
+    ])
+    (queue.root / 'src/a').write_text('proposal', encoding='utf8')
+    (queue.root / 'src/c').write_text('orig-c\n', encoding='utf8')
+    stager = change(queue, 'claim', 'worker-stager', [t_staged], 'frontend', 'rcw-hk-stage')
+    prop_dir = queue.home / 'reports/worker-stager/proposal'
+    (prop_dir / 'src').mkdir(parents=True)
+    (prop_dir / 'src/c').write_text('next-c\n', encoding='utf8')
+    assert queue.precheck(stager['token'], 'worker-stager', prop_dir)['passed']
+    change(queue, 'stage', stager['token'], 'worker-stager', prop_dir, 'rcw-hk-stage')
+
+    c_live = change(queue, 'claim', 'worker-live', [t_live], 'frontend', 'rcw-hk-live')
+    c_stale = change(queue, 'claim', 'worker-silent', [t_stale], 'frontend', 'rcw-hk-silent')
+    c_shared = change(queue, 'claim', 'worker-shared', [t_shared], 'frontend', 'rcw-hk-shared')
+    assert '_shared' in c_shared['resources']
+    c_int = change(queue, 'claim', 'int-silent', [t_staged], 'integrator', 'rcw-hk-int')
+
+    now_ts = time.time()
+    with queue.mutex():
+        st_age = queue.load()
+        for cl in st_age['claims']:
+            if cl['token'] == c_live['token']:
+                cl['heartbeat'] = now_ts - (29 * 60)
+            elif cl['token'] in {c_stale['token'], c_shared['token'], c_int['token']}:
+                cl['heartbeat'] = now_ts - (31 * 60)
+        queue.save(st_age)
+
+    hk_res = cli(queue, 'housekeep', '--agent', 'watchdog-hk')
+    assert hk_res.returncode == 0, hk_res.stderr + hk_res.stdout
+    hk_payload = json.loads(hk_res.stdout)
+    assert hk_payload['stale_seconds'] == 1800
+    assert hk_payload['active_kept'] == 1
+    released_tokens = {r['token'] for r in hk_payload['released']}
+    assert released_tokens == {c_stale['token'], c_shared['token'], c_int['token']}
+    assert all(r['note'] == 'stopped: no heartbeat' for r in hk_payload['released'])
+
+    st_after = queue.load()
+    by_id = {t['id']: t for t in st_after['tasks']}
+    assert by_id[t_live]['state'] == 'In progress' and by_id[t_live]['owner'] == 'worker-live'
+    for tid in (t_stale, t_shared, t_staged):
+        assert by_id[tid]['state'] == 'Ready' and by_id[tid]['owner'] is None and by_id[tid]['claim'] is None
+        assert by_id[tid]['notes'][-1] == 'stopped: no heartbeat'
+
+    stale_prop = queue.home / 'reports/worker-silent/proposal'
+    (stale_prop / 'src').mkdir(parents=True)
+    (stale_prop / 'src/b').write_text('late\n', encoding='utf8')
+    assert cli(queue, 'heartbeat', '--agent', 'worker-silent', '--claim', c_stale['token']).returncode != 0
+    assert cli(queue, 'release', '--agent', 'worker-silent', '--claim', c_stale['token'], '--note', 'late').returncode != 0
+    assert cli(queue, 'precheck', str(stale_prop), '--agent', 'worker-silent', '--claim', c_stale['token']).returncode != 0
+    assert cli(queue, 'stage', str(stale_prop), '--agent', 'worker-silent', '--claim', c_stale['token']).returncode != 0
+    assert cli(queue, 'verify', '--agent', 'int-silent', '--claim', c_int['token'], '--proposal', stager['token'], '--session', 'rcw-hk-int').returncode != 0
+    assert cli(queue, 'apply', '--agent', 'int-silent', '--claim', c_int['token'], '--proposal', stager['token'], '--note', 'late apply', '--session', 'rcw-hk-int').returncode != 0
+
+    reclaimed_shared = change(queue, 'claim', 'worker-fresh-shared', [t_shared], 'frontend', 'rcw-hk-fresh')
+    assert '_shared' in reclaimed_shared['resources']
+    before_noop = views(queue)
+    hk_noop = cli(queue, 'housekeep', '--agent', 'watchdog-hk')
+    assert hk_noop.returncode == 0 and json.loads(hk_noop.stdout)['released'] == []
+    assert views(queue) == before_noop
+    assert queue.validate(queue.load())['valid']
+

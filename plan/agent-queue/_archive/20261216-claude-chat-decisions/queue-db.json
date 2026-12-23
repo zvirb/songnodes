@@ -1,0 +1,12 @@
+{
+  "built_at": "2026-12-15T23:55:00.759599+00:00",
+  "duplicate_ids": "0",
+  "mode": "authoritative",
+  "queue": "songnodes",
+  "tasks": 3289,
+  "ready": 2638,
+  "note": "queue.db is written only by tools/queue.py in authoritative mode. Read with qdb.py (Queue Monitor folder). Never edit queue.db or this file by hand; change mode with queue.py qdb-import --state.",
+  "writer": "tools/queue.py",
+  "generation": 1575,
+  "branch": "main"
+}

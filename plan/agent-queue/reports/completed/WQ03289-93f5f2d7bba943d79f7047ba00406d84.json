@@ -1,0 +1,12 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "agy-tufboi-sn-build-20261216",
+  "builder_session": "unfenced",
+  "reviewer": "agy-tufboi-sn-verify-20261216",
+  "reviewer_session": "agy-sn-verifier-sess-20261216",
+  "reviewer_host": "Tuf-Boi",
+  "review": "Nothing for Markus. Evidence: pytest tests/test_agent_queue.py 166 passed 6 skipped, validate/rule --check/git-check clean, report plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03289-REPORT.md. Rollback: plan/agent-queue/_archive/20261216-0937-WQ03289/. Review: (1) stage records host and session in proposal report; (2) claim --role integrator and apply refuse same-session under -int- alias; (3) Q042 added via queue.py rule and RUN-GUIDE.md updated; (4) test_agent_queue.py passes and validate clean; (5) session id uses rcw- $HOME basename else --session (never hostname/ppid), complete/claim/verify/apply all fenced, missing logged unfenced; (6) tests inject session ids covering same-id refusal under two run names and two-id acceptance.",
+  "applied": "2026-12-15T22:46:34.532683+00:00",
+  "deployed": false
+}
