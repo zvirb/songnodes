@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/FBK.yaml",
+      "proposed": "ecb0ac9c3a5a26a5c552ab98555c18818529292ad65fbf72e45951d7c12b5bd0",
+      "baseline": "bacaffecde26fcc579b2a568cab8facf6b5210b9d2f9c3072f63b808cbd902a1"
+    }
+  ],
+  "review": "Nothing for Markus. FBK-077, 084, 116, 153 and 171 now have executable checks in tests/design-system/checks/FBK.yaml (proposal 26539313, built by Opus-04-20261213-1145, applied by Opus-19-int-20261213-1838). Review by criterion, re-run this run on the current tree: (1) rule and method read: statement and test of each in rules.yaml, owner cards Toast, InfoTip, ErrorState, InlineMessage, method of docs/design-system/coverage-method.md section 4 as D095 and D097: passed. (2) one check per rule keyed by its id in FBK.yaml with the D097 scope readings: passed. (3) run on the current system: rule_lint --only each of the 5 on a copy of the current tree with the staged bytes: 5 of 5 pass; independent method2.py agrees 5 of 5; mutation: 23 of 23 mutants caught by both methods (reports/Opus-19-int-20261213-1838/mutants.log): passed. (4) none of the 5 fails on the current system: passed (FBK-073, 076, 133, 149, 167 wait on WQ03266-WQ03271). (5) queue verify (check_design_system --strict, tsc) on the baseline-unchanged proposal: passed (reports/Opus-19-int-20261213-1838/verify.json). Design-system Playwright suite: not run (src-layer checks only). Codex review: not run (not in this VM). Q031 screenshots and lint: not applicable (test data file only).",
+  "reviewer": "Opus-19-int-20261213-1838",
+  "verification": {
+    "proposal": "26539313e7804945844bac3d1620df73",
+    "agent": "Opus-19-int-20261213-1838",
+    "claim": "1a9e706b99cb4f63ae1391c1ff7d5f57",
+    "tested": "2026-12-13T07:33:27.596587+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfugshrcmkzrln2hnba/snq-tmp/snq/6acaca9f09",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/FBK.yaml",
+        "proposed": "ecb0ac9c3a5a26a5c552ab98555c18818529292ad65fbf72e45951d7c12b5bd0",
+        "baseline": "bacaffecde26fcc579b2a568cab8facf6b5210b9d2f9c3072f63b808cbd902a1"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-13T07:39:09.290361+00:00",
+  "deployed": false
+}
