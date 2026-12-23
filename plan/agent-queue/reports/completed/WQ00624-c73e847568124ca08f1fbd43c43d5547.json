@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COG.yaml",
+      "proposed": "cff4a21cb8ef405b6a08779c8bc851283ee55062336c8cc8178976a7d7d1703b",
+      "baseline": "602b4242955f0d2f1b493842157176dd7b05d442159e505f56da817a6bdec0b9"
+    }
+  ],
+  "review": "Nothing for Markus. Review by Opus-19-int-20261213-0520 against each criterion: (1) rule read: COG-103, 107, 108, 116, 117, 118 statements and tests in rules.yaml and the DecisionViews and CategoryTag cards: passed; (2) one check per rule in COG.yaml in the rule-engine format (COG-103 layer src for rule_lint.py, others layer ds), each testing the statement: passed; (3) run on the current system: CHECKS=COG rule-checks.spec.ts 23 of 23 passed on a fresh copy of the live tree with the staged bytes, rule_lint.py 76 of 76 passed: passed; mutation: each rule's mutant failed naming it (reports/Opus-19-20261213-0419/work/mutants.txt): passed; (4) none fails on the current system: n/a; (5) coverage.py: COG 65 -> 59, the six rules no longer listed: passed. Method 2: COG-107 offsetTop chain agrees with the bounding box within 2 px; COG-103 check.py COG-HOWWORKS 0 findings on the live tree, same as rule_lint: agree. Full design-system suite beyond COG and rule_lint: not run. Codex review: not run (not available). Q031 screenshots: n/a (no route change). Rollback: queue rollback of proposal 72d10ec6b03745298f7effcf8ec1fa70.",
+  "reviewer": "Opus-19-int-20261213-0520",
+  "verification": {
+    "proposal": "72d10ec6b03745298f7effcf8ec1fa70",
+    "agent": "Opus-19-int-20261213-0520",
+    "claim": "a35ad671ffd4438a97f07af69ec5c05b",
+    "tested": "2026-12-12T17:46:07.388609+00:00",
+    "sandbox": "/tmp/snq/5d63ae89c8",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COG.yaml",
+        "proposed": "cff4a21cb8ef405b6a08779c8bc851283ee55062336c8cc8178976a7d7d1703b",
+        "baseline": "602b4242955f0d2f1b493842157176dd7b05d442159e505f56da817a6bdec0b9"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T17:49:05.559528+00:00",
+  "deployed": false
+}

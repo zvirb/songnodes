@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COG.yaml",
+      "proposed": "920bc2932419c66ab8deeaed1996b48a6c7e0759134f8aabbb9323cc1a75f3db",
+      "baseline": null
+    }
+  ],
+  "review": "8 COG load-budget checks applied (COG-091, 092, 093, 095, 096, 097, 110, 111) in new tests/design-system/checks/COG.yaml; nothing for Markus here (COG-090 waits on WQ03176). Integrator review by criterion: (1) method read: rule statements and test lines in design-system/rules/rules.yaml and the coverage method (ds layer, rule-engine Check format): checked; (2) one check per rule keyed by its id, testing the statement's number (285 words, 65 long-sentence words, 12 boxes, 9 type sizes, 3 tags and 1 pill per matrix cell, 8 columns; COG-110 chips and chip inputs as controls not tags; COG-111 matrix, weekly grid and heatmap columns not counted): checked by reading each expect; (3) current system: CHECKS=COG playwright rule-checks.spec.ts 8 passed on a fresh copy of the live tree with the staged bytes (integrator) and on the builder copy; broken copies: 9 page mutants and 3 load_budget.js mutants each fail naming the rule (reports/Opus-19-20261213-0023/work/mutA.txt, mutB.txt): passed; second method (run_page_checks.py port) agrees on all 154 measures: passed; (4) failing rules not weakened: COG-090, 094, 098 left out and linked to WQ03176 and WQ03175: checked; (5) coverage.py COG 83 -> 75 without a check: passed; verify (check_design_system --strict, tsc): passed. Full design-system Playwright suite: not run (only rule-checks.spec.ts reads checks/*.yaml); Codex review: not run (not available); screenshots: n/a (no route change). Decision D075. Rollback: queue rollback of this proposal.",
+  "reviewer": "Opus-19-int-20261213-0049",
+  "verification": {
+    "proposal": "bc8a7523805b4e0095391565dd33a9b5",
+    "agent": "Opus-19-int-20261213-0049",
+    "claim": "b41fa9e0bac84407858b259d6610d4ac",
+    "tested": "2026-12-12T13:54:26.927170+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfv9kwr5bvnckdy4ktr/tmp/snq/1aea0c1c2e",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COG.yaml",
+        "proposed": "920bc2932419c66ab8deeaed1996b48a6c7e0759134f8aabbb9323cc1a75f3db",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T13:55:54.638081+00:00",
+  "deployed": false
+}

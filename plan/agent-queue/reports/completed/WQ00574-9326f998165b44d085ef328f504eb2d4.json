@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COG.yaml",
+      "proposed": "602b4242955f0d2f1b493842157176dd7b05d442159e505f56da817a6bdec0b9",
+      "baseline": "708fe8c0a240a4230275849a54dfe1e58349aa40b4a6fa4a89c3b342a2bc9912"
+    }
+  ],
+  "review": "Applied: COG-056 and COG-061 now have executable checks in tests/design-system/checks/COG.yaml. Nothing for Markus. Review by criterion (both tasks): 1. Read rule, card and coverage method: done (09-cognitive-load.md; PreferencesPanel card; method of WQ00267, loader cogPF as D079). 2. One check per rule keyed by its id in COG.yaml, testing the statement (056: any 900 px screen of each of 14 page previews; 061: all five options saved in SongNodes.prefs, density exactly two, Compact sets data-density=compact): passed. 3. Current system: CHECKS=COG 18 of 18 passed on a fresh copy of the live tree with the staged bytes (sha 602b4242); broken copies fail naming the rule (4 warn pills on HomePage; a third density option; setDensity broken; work/mutants.txt): passed. 4. Not failing, so no hand-back: n/a. 5. coverage.py no longer lists COG-056 or COG-061 (COG 67 -> 65 without a check): passed; full rule-checks suite on the integrator copy: first 158 of 178 tests passed before the call time limit, then INP, TYP and worked examples 28 of 28 passed: passed. Method 2 (scroll walk and localStorage read, work/method2-probe.txt) agrees. verify (check_design_system --strict, tsc): passed. Codex review: not run (not available in the device VM). Q031 screenshots: n/a (no route change). Builder Opus-19-20261213-0352, integrator Opus-19-int-20261213-0357. Decision D080.",
+  "reviewer": "Opus-19-int-20261213-0357",
+  "verification": {
+    "proposal": "b4da84ae643b4132af1d82dbbca1073c",
+    "agent": "Opus-19-int-20261213-0357",
+    "claim": "f6df31d0d1de456493f44a5aa9052f12",
+    "tested": "2026-12-12T17:06:02.071986+00:00",
+    "sandbox": "/tmp/snq/d311f5c9eb",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COG.yaml",
+        "proposed": "602b4242955f0d2f1b493842157176dd7b05d442159e505f56da817a6bdec0b9",
+        "baseline": "708fe8c0a240a4230275849a54dfe1e58349aa40b4a6fa4a89c3b342a2bc9912"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T17:07:17.038811+00:00",
+  "deployed": false
+}
