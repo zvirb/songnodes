@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/INP.yaml",
+      "proposed": "4cc9e6ef1f4768d0b8a5d7eafee1218f5fdcfd00ecfd2274918497d093cc8043",
+      "baseline": "6c137b7e17e36d1e36210f3406bd3ec82868556bde627b1ae76a973cfd3db62d"
+    }
+  ],
+  "review": "Nothing for Markus. INP-048, 050, 051, 052, 053, 060 now have executable checks in tests/design-system/checks/INP.yaml (WQ01485-01489, WQ01494). Review reused from reports/Opus-19-int-20261213-1119b/REPORT.md: 1. verify (check_design_system --strict, tsc --noEmit): passed. 2. Staged bytes in a fresh VM copy of the live design system: CHECKS=INP rule-checks.spec.ts for the six rules, 10 of 10 passed (INP-048 at 390, 768, 1023, 1024, 1440): passed. work/i1-summary.txt. 3. Integrator mutants (work/mut.py: --rail-w 260px; tier segment 3 at 10px; text in the tier bar; a number in a Rotation chip title; uppercase field labels; a ! error glyph): 10 of 10 failed, each naming its rule: passed. work/m1-summary.txt, m2-summary.txt. Builder mutants (reports/Opus-19-20261213-1025b/work/mA.log, mB.log) also caught all six. 4. Method 2, static scan of bundle.css and tokens: --rail-w 248px; tier segments 4px wide, 6, 9, 12px tall, 2px gap; .sn-field__error::before is the \u2715 glyph: agrees with the DOM results. 5. coverage.py: INP without a check 382 to 376, checked 312 to 318; --list no longer names the six: passed. The 21 existing INP keys are identical; the only other change is one comment reference (D076 to D077). - Route screenshots and lint (Q031): not applicable (no route or source change). Full INP suite beyond the six: not run. Codex review: not run.  Integrator Opus-49-int-20261213-1405b (different from builder Opus-19-20261213-1115): re-verified today after Markus had the stale _shared claim broken; check_design_system --strict and tsc exit 0; review re-read against all six tasks' criteria and accepted.",
+  "reviewer": "Opus-49-int-20261213-1405b",
+  "verification": {
+    "proposal": "186744d4734444a782336edce0678575",
+    "agent": "Opus-49-int-20261213-1405b",
+    "claim": "578997610a7743f9b8dd0d401a463e9d",
+    "tested": "2026-12-13T03:15:14.437954+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvansk9nddyhjsgruj/tmp/snq/0f97b74179",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/INP.yaml",
+        "proposed": "4cc9e6ef1f4768d0b8a5d7eafee1218f5fdcfd00ecfd2274918497d093cc8043",
+        "baseline": "6c137b7e17e36d1e36210f3406bd3ec82868556bde627b1ae76a973cfd3db62d"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-13T03:16:53.624823+00:00",
+  "deployed": false
+}

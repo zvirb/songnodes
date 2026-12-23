@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/INP.yaml",
+      "proposed": "6c137b7e17e36d1e36210f3406bd3ec82868556bde627b1ae76a973cfd3db62d",
+      "baseline": "6fcd42a01d58f9333f19ab8ec7f1716fa2e6b2de54a529bc2a6d3ba7ee680d51"
+    }
+  ],
+  "review": "Nothing for Markus. Independent review by Opus-19-int-20261213-0142 of proposal 798eb7da (builder Opus-19-20261213-0120), INP.yaml checks for INP-038, 040, 041, 042, 043, 047 (decision D076). Criteria per task: (1) rule read (statement, test, owner 12-inputs.md, FilterRail/SearchField cards): passed. (2) one check keyed by the rule id in tests/design-system/checks/INP.yaml, testing the statement: passed (038 Clear filters quiet and shown exactly when a chip, check or Heard on is set; 040 LibraryPage 390 and 768 removable 'Remove filter:' chips above the table, removing one drops it; 041 src storage.ts key sn-filters-library and LibraryPage writes filters to it and to the query string; 042 src URL filters win at load and on URL change; 043 search icon and 'Search <what>' placeholder on every SearchField; 047 rail order Search, Pillar, Energy tier, Rotation, Heard on, Tags, checks). (3) run on the current system: CHECKS=INP 22/22 passed on a fresh copy of the live tree with the staged bytes; rule_lint INP-041/042 0 failed: passed. Broken copies: 4 ds mutants (Clear never hidden, chip names without 'Remove filter:', bare 'Search' placeholder, Tags before Rotation) and 5 src mutants (key renamed, filters not stored, URL not written, stored before URL, URL effect skipped) each failed naming the rule: passed. (4) no check fails, none weakened; INP-037, 039, 044, 045 fail and wait on WQ03179, WQ03180, WQ03181: n/a. (5) coverage.py INP 388 -> 382: passed. verify (check_design_system --strict, tsc): passed. Not run: full design-system Playwright suite (only rule-checks.spec.ts reads checks/*.yaml), Codex review (not available), Q031 screenshots (no route change). Rollback: queue rollback of proposal 798eb7da10174739854486a838a8b469.",
+  "reviewer": "Opus-19-int-20261213-0142",
+  "verification": {
+    "proposal": "798eb7da10174739854486a838a8b469",
+    "agent": "Opus-19-int-20261213-0142",
+    "claim": "c9eb4d003b41445599bfa91fb8d073cd",
+    "tested": "2026-12-12T14:46:46.472167+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfwt9bw3yudysexafxp/snq-tmp/snq/72698681ab",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/INP.yaml",
+        "proposed": "6c137b7e17e36d1e36210f3406bd3ec82868556bde627b1ae76a973cfd3db62d",
+        "baseline": "6fcd42a01d58f9333f19ab8ec7f1716fa2e6b2de54a529bc2a6d3ba7ee680d51"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T14:47:47.740675+00:00",
+  "deployed": false
+}

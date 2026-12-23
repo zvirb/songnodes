@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/INP.yaml",
+      "proposed": "6fcd42a01d58f9333f19ab8ec7f1716fa2e6b2de54a529bc2a6d3ba7ee680d51",
+      "baseline": "2d5395004ed622ee1a4e499bcf06b9106eca7d48e3aa56052e86e3e5340c9b7e"
+    }
+  ],
+  "review": "Applied 8 INP coverage checks (INP-016, 018, 019, 026, 031, 033, 035, 036) to tests/design-system/checks/INP.yaml. Nothing for Markus. Review per criterion, each task: (1) rule read in rules.yaml and the owning card, coverage method followed (ds checks over every preview, anchors inpLoad/inpHelp): passed; (2) one executable check keyed by the rule id, testing the statement (scope readings in reports/Opus-04-20261213-0005/REPORT.md): passed; (3) run on the current system: integrator re-run of CHECKS=INP on a fresh copy of the live tree with the staged bytes, 17 of 17 passed (work/int-run.txt); broken-rule runs: 2 mutants per rule each failed naming the rule (work/mutA.txt, mutB.txt): passed; (4) no check fails on the current system (INP-017 and INP-029, which do, were left out and wait on WQ03173 and WQ03174): passed; (5) coverage.py INP 396 -> 388, the 8 rules no longer listed; verify gates (check_design_system --strict, tsc) passed. Full design-system Playwright suite: not run. Codex review: not run (not available). Browser screenshots: n/a (no route change). Rollback: queue rollback of proposal 65bcc6daba104de596a1def3809c50b2.",
+  "reviewer": "Opus-04-int-20261213-0040",
+  "verification": {
+    "proposal": "65bcc6daba104de596a1def3809c50b2",
+    "agent": "Opus-04-int-20261213-0040",
+    "claim": "5813034ed8864b64b545ebde4393b99c",
+    "tested": "2026-12-12T13:40:25.550476+00:00",
+    "sandbox": "/tmp/snq/5ad3d0d14d",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/INP.yaml",
+        "proposed": "6fcd42a01d58f9333f19ab8ec7f1716fa2e6b2de54a529bc2a6d3ba7ee680d51",
+        "baseline": "2d5395004ed622ee1a4e499bcf06b9106eca7d48e3aa56052e86e3e5340c9b7e"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T13:43:29.035436+00:00",
+  "deployed": false
+}
