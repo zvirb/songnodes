@@ -221,7 +221,7 @@ def check_previews_one_primary() -> List[Tuple[str, int, str]]:
             violations.append((
                 f.replace("\\", "/"),
                 1,
-                "Both .sn-page-header and .sn-empty-state contain a primary button (.sn-btn--primary); while EmptyState displays the primary action, PageHeader primary shall not be rendered (design-system/06-interaction-accessibility.md, INT-001)"
+                "Both .sn-page-header and .sn-empty-state contain a primary button (.sn-btn--primary); while EmptyState displays the primary action, PageHeader primary shall not be rendered (INT-001)"
             ))
     return violations
 
@@ -281,7 +281,7 @@ def check_file(filepath: str) -> List[Tuple[int, str]]:
                     val = raw_val.strip("'\"")
                     if val in ("1px", "-1px", "1.0px", "-1.0px"):
                         continue
-                    violations.append((i, f"Raw pixel spacing found ({prop}: {val}); use a --space-* token (design-system/05-layout.md)"))
+                    violations.append((i, f"Raw pixel spacing found ({prop}: {val}); use a --space-* token (LAY-009)"))
                     line_spacing_found = True
                     break
 
@@ -289,7 +289,7 @@ def check_file(filepath: str) -> List[Tuple[int, str]]:
             for m in MAIN_TAG_PATTERN.finditer(code_line):
                 attrs = m.group(1)
                 if not any(c in attrs for c in PAGE_CONTAINERS):
-                    violations.append((i, "<main> without a page container; use className=\"sn-page__main\" (design-system/13-page-patterns.md, Page container)"))
+                    violations.append((i, "<main> without a page container; use className=\"sn-page__main\" (PAT-154)"))
 
     if is_code_file and filepath.endswith(".tsx") and "PageHeader" in raw_content and "EmptyState" in raw_content:
         empty_tags = extract_jsx_elements(raw_content, "EmptyState")
@@ -299,7 +299,7 @@ def check_file(filepath: str) -> List[Tuple[int, str]]:
                 if has_unconditional_header_primary(ph_tag):
                     violations.append((
                         line_no,
-                        "PageHeader renders an unconditional primary action (.sn-btn--primary) while EmptyState also carries a primary action; while EmptyState displays the primary action, the PageHeader primary action shall not be rendered (design-system/06-interaction-accessibility.md, INT-001)"
+                        "PageHeader renders an unconditional primary action (.sn-btn--primary) while EmptyState also carries a primary action; while EmptyState displays the primary action, the PageHeader primary action shall not be rendered (INT-001)"
                     ))
 
     return violations
@@ -358,7 +358,7 @@ def check_undefined_classes(files: List[str], baseline: Set[str]) -> List[Tuple[
             continue
         for line_no, c in used_sn_classes(f):
             if c not in defined and f"class {c}" not in baseline:
-                out.append((f, line_no, f"Class {c} is not defined by the design system or any stylesheet, so it renders no spacing or style; use a real sn-* class or token (design-system/17-governance.md, The sn- namespace)"))
+                out.append((f, line_no, f"Class {c} is not defined by the design system or any stylesheet, so it renders no spacing or style; use a real sn-* class or token (GOV-039, GOV-040)"))
     return out
 
 

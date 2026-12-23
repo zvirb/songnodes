@@ -48,8 +48,8 @@ A conflict the system does not settle is a change to the system, not a local ove
 
 Decide in this order and stop at the first that answers:
 
-1. Markus's own decisions: the decision records in `17-governance.md` (DR-001 to DR-030) and his later corrections.
-2. The design-system files for the thing in hand: the component's `components/<Comp>/README.md` and `api/components/<Comp>.md`, then the guideline section, then the brand book in `design-system/README.md`, then the token's usage note in `tokens.json`.
+1. Markus's own decisions and later corrections, now settled as rules in `design-system/rules/rules.yaml` (this order is rule GOV-015).
+2. The design-system files for the thing in hand: the component's `components/<Comp>/README.md`, then the guideline section, then the brand book in `design-system/README.md`, then the token's usage note in `tokens.json`.
 3. What the existing artifacts already do (the Naarm Set Builder's tiers, set shapes, transition rules and weekly run): fit the rule that reproduces them rather than inventing a value.
 4. SongNodes code where it is correct (for example backend status enums, `utils/harmonic.ts`).
 5. Platform standards: WCAG 2.2 AA, WAI-ARIA Authoring Practices, Lucide conventions.

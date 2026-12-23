@@ -2,6 +2,7 @@
  * Graph route (DJInterface) layout. Tokens only: every colour, size, radius and
  * z-index comes from the SongNodes design system (design-system/tokens.css).
  */
+.gx, .graph-visualization { --gx-pill-max-w: 140; --gx-pill-alpha: 0.88; --gx-pill-key-alpha: 0.94; --gx-lib-edge-w-min: 0.75; --gx-lib-edge-w-max: 1.25; --gx-lib-edge-op-min: 0.1; --gx-lib-edge-op-max: 0.2; --gx-camelot-rim-w: 2; }
 .gx { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
 
 /* Slim page toolbar under the shell header */
@@ -28,7 +29,7 @@
 }
 
 .gx-panel { position: relative; min-height: 0; height: 100%; overflow: hidden; display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
-.gx-panel--canvas { background: var(--bg); }
+.gx-panel--canvas { background: var(--sunk); min-height: 24rem; }
 .gx-panel--scroll { overflow: auto; }
 .gx-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-2); }
 .gx-panel__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-2) var(--space-4) var(--space-4); }

@@ -1,8 +1,10 @@
+/** @vitest-environment jsdom */
 import { describe, expect, it } from 'vitest';
 import {
   debounce, due, EDGE_DIM, focusKey, focusNeighbours, isRadialLink, LINK_BEND, linkCurveControl, NOW_TAG, nowTagCentreY,
-  quadPoint, spotlightAlpha, trimmedEnds,
+  quadPoint, spotlightAlpha, trimmedEnds, ringGuides, ellipseDashes, RING_GUIDE_DASH,
 } from './graphFrame';
+import { SN } from './songnodes';
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -169,5 +171,63 @@ describe('debounce and due', () => {
     expect(due(null, 5, 1000)).toBe(true);
     expect(due(0, 999, 1000)).toBe(false);
     expect(due(0, 1000, 1000)).toBe(true);
+  });
+});
+
+describe('ringGuides (DATA-169, DATA-338)', () => {
+  const spacing = { first: 58, step: 40, aspect: 1.7 };
+
+  it('draws one ring per occupied link step, centred on the anchor seat', () => {
+    const { centre, rings } = ringGuides([
+      { x: 0, y: 0, ring: 0 }, { x: 10, y: -58, ring: 1 }, { x: -10, y: 58, ring: 1 }, { x: 0, y: -138, ring: 3 },
+    ], 'neighbourhood', spacing);
+    expect(centre).toEqual({ x: 0, y: 0 });
+    expect(rings.map((r) => r.ring)).toEqual([1, 3]);
+    expect(rings[1]).toEqual({ ring: 3, rx: 138 * 1.7, ry: 138 });
+  });
+
+  it('draws no rings outside Neighbourhood view, and none for a lone anchor', () => {
+    const seats = [{ x: 0, y: 0, ring: 0 }, { x: 0, y: -58, ring: 1 }];
+    expect(ringGuides(seats, 'library', spacing).rings).toEqual([]);
+    expect(ringGuides([{ x: 0, y: 0, ring: 0 }], 'neighbourhood', spacing).rings).toEqual([]);
+  });
+
+  it('matches the rings SN.ringLayout seats tracks on', () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `t${i}`);
+    const links = ids.slice(1).map((id, i) => ({ source: i < 12 ? 't0' : ids[i - 10], target: id, weight: 0.4 + (i % 5) / 10 }));
+    const { pos } = SN.ringLayout(ids.map((id) => ({ id })), links, { anchor: 't0', ...spacing });
+    const seats = Object.values(pos);
+    const { centre, rings } = ringGuides(seats, 'neighbourhood', spacing);
+    expect(new Set(rings.map((r) => r.ring))).toEqual(new Set(seats.filter((s) => s.ring > 0).map((s) => s.ring)));
+    seats.filter((s) => s.ring > 0).forEach((s) => {
+      const g = rings.find((r) => r.ring === s.ring) ?? rings[0];
+      expect(g.ring).toBe(s.ring);
+      // Method 1: the seat lies on the guide's ellipse. Method 2: its measured vertical radius equals the ring's.
+      expect(((s.x - centre.x) / g.rx) ** 2 + ((s.y - centre.y) / g.ry) ** 2).toBeCloseTo(1, 2);
+      expect(Math.hypot((s.x - centre.x) / spacing.aspect, s.y - centre.y)).toBeCloseTo(g.ry, 0);
+    });
+  });
+});
+
+describe('ellipseDashes', () => {
+  const c = { x: 5, y: -3 };
+
+  it('puts every dash on the ellipse, on long, starting at 12 o\'clock', () => {
+    const dashes = ellipseDashes(c, 170, 100, RING_GUIDE_DASH.on, RING_GUIDE_DASH.off);
+    expect(dashes[0][0].x).toBeCloseTo(5, 6);
+    expect(dashes[0][0].y).toBeCloseTo(-103, 6);
+    // Every dash but the one closing the loop at 12 o'clock is a full 2 long.
+    dashes.slice(0, -1).forEach(([a, b]) => expect(dist(a, b)).toBeGreaterThan(1.9));
+    dashes.forEach(([a, b]) => {
+      expect(dist(a, b)).toBeLessThanOrEqual(2.0001);
+      [a, b].forEach((p) => expect(((p.x - c.x) / 170) ** 2 + ((p.y - c.y) / 100) ** 2).toBeCloseTo(1, 3));
+    });
+    const h = ((170 - 100) / 270) ** 2, perimeter = Math.PI * 270 * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+    expect(Math.abs(dashes.length - perimeter / 6)).toBeLessThanOrEqual(1);
+  });
+
+  it('stretches the pattern past the dash cap and refuses empty ellipses', () => {
+    expect(ellipseDashes(c, 5000, 3000, 0.5, 1, 200).length).toBeLessThanOrEqual(201);
+    expect(ellipseDashes(c, 0, 10, 2, 4)).toEqual([]);
   });
 });

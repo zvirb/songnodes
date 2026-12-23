@@ -83,3 +83,11 @@ export function travelCamera(
   if (k <= fit.k) return fit;
   return { x: 0, y: 0, k: Math.min(range.max, Math.max(range.min, k)) };
 }
+
+/**
+ * Who carries the Previous anchor ring after a re-seat (GraphStyles DATA-170): the former anchor once the anchor
+ * changes, kept until the anchor changes again; a re-seat that keeps the anchor (or the first anchor) changes nothing.
+ */
+export function previousAnchorAfter(prev: string | null, oldAnchor: string | null, anchor: string | null): string | null {
+  return anchor !== oldAnchor && oldAnchor !== null ? oldAnchor : prev;
+}

@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { getRecentSearches, saveRecentSearch } from '../utils/recentSearches';
 
 import { useStore } from '../store/useStore';
+import { useLibraryLoad } from '../hooks/useDataLoader';
+import { SN } from '../lib/songnodes';
 import { Track } from '../types';
 
 interface SearchableRouteItem {
@@ -39,6 +41,7 @@ const ACTION_ICON_SIZE = 16;
 export const QuickSearch: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const libraryLoad = useLibraryLoad();
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -450,6 +453,17 @@ export const QuickSearch: React.FC = () => {
             </kbd>
           </div>
         </div>
+
+        {libraryLoad.state === 'partial' && (
+          <p className="sn-inline-message" role="status">
+            Searching the {SN.format.count(nodes.length)} tracks loaded so far. The rest of the library is still loading.
+          </p>
+        )}
+        {libraryLoad.state === 'failed' && (
+          <p className="sn-inline-message" data-status="bad" role="status">
+            Searching only the {SN.format.count(nodes.length)} tracks that loaded. The rest of the library did not load: {libraryLoad.error}.
+          </p>
+        )}
 
         <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
           {showEmptyState ? (

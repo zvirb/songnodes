@@ -6,7 +6,8 @@ import {
   Library, SearchX, ServerCrash, MousePointerClick,
 } from 'lucide-react';
 import { IntelligentBrowser } from './IntelligentBrowser';
-import GraphVisualization from './GraphVisualization';
+import { GraphVisualization } from './GraphVisualization';
+import { jumpToGraphTrail, pushGraphTrail, type GraphTrailStep } from './GraphBreadcrumbTrail';
 import MobileTrackExplorer from './MobileTrackExplorer';
 import { TrackDetailsModal } from './TrackDetailsModal';
 import { ContextMenu } from './ContextMenu';
@@ -22,7 +23,7 @@ import { TracklistImporter } from './TracklistImporter';
 import { DJMode } from '../types/dj';
 import { Track, GraphNode } from '../types/index';
 import useStore from '../store/useStore';
-import { useDataLoader } from '../hooks/useDataLoader';
+import { useDataLoader, useLibraryLoad } from '../hooks/useDataLoader';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { SN, StatusPill, KeyBadge, Bpm } from '../lib/songnodes';
 import {
@@ -96,6 +97,9 @@ const RIGHT_TABS: { id: RightTab; label: string }[] = [
 ];
 const isRightTab = (v: string | null): v is RightTab => !!v && RIGHT_TABS.some((t) => t.id === v);
 const isMode = (v: string | null): v is DJMode => v === 'play' || v === 'plan';
+const stepFromTrack = (track: Track): GraphTrailStep => ({
+  id: track.id, title: track.name || track.title || '', artist: track.artist || '', camelotKey: track.camelotKey || track.key || null,
+});
 
 interface QueueClearResult {
   total_items_cleared?: number;
@@ -109,6 +113,7 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
   const [searchParams, setSearchParams] = useSearchParams();
   const modeParam = searchParams.get('mode');
   const tabParam = searchParams.get('tab');
+  const trackParam = searchParams.get('track');
   const mode: DJMode = isMode(modeParam) ? modeParam : isRightTab(tabParam) ? 'plan' : initialMode;
   const rightPanelTab: RightTab = isRightTab(tabParam) ? tabParam : 'analysis';
 
@@ -123,6 +128,8 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
   const setRightPanelTab = useCallback((t: RightTab) => updateParams({ mode: 'plan', tab: t }), [updateParams]);
 
   const [nowPlaying, setNowPlaying] = useState<Track | null>(null);
+  const [trail, setTrail] = useState<GraphTrailStep[]>([]);
+  const pendingUrlTrackRef = React.useRef<string | null>(null), appliedUrlTrackRef = React.useRef<string | null>(null);
 
   const [inspectedTrack, setInspectedTrack] = useState<Track | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -156,6 +163,7 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
   const view = useStore(state => state.view);
 
   useDataLoader();
+  const libraryLoad = useLibraryLoad();
 
   useEffect(() => {
     const handleOpenSettings = () => {
@@ -276,21 +284,44 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
     return scoredTracks;
   }, [tracks, librarySearchQuery]);
 
+  useEffect(() => {
+    if (!trackParam || tracks.length === 0) return;
+    if (pendingUrlTrackRef.current) {
+      if (trackParam === pendingUrlTrackRef.current) { appliedUrlTrackRef.current = trackParam; pendingUrlTrackRef.current = null; }
+      return;
+    }
+    if (appliedUrlTrackRef.current === trackParam) return;
+    const found = tracks.find((t) => t.id === trackParam);
+    if (!found) return;
+    appliedUrlTrackRef.current = trackParam; setNowPlaying(found);
+    setTrail((prev) => prev.some((s) => s.id === found.id) ? jumpToGraphTrail(prev, found.id) : pushGraphTrail(prev, stepFromTrack(found)));
+  }, [trackParam, tracks]);
+
   const handleTrackInspect = useCallback((track: Track) => {
     const nodeId = track.id || `track-${track.artist}-${track.title}`;
+    setNowPlaying(track);
+    if (track.id) { pendingUrlTrackRef.current = track.id; appliedUrlTrackRef.current = track.id; updateParams({ track: track.id }); setTrail((prev) => pushGraphTrail(prev, stepFromTrack(track))); }
     view.navigateToNode(nodeId, {
       highlight: true,
       openModal: false, // See ADR-090: track selection zooms graph without opening modal in either mode
       selectNode: true
     });
+  }, [updateParams, view]);
 
-    setNowPlaying(track);
-  }, [view]);
+  const handleAnchorTrailStep = useCallback((step: GraphTrailStep) => setTrail((prev) => pushGraphTrail(prev, step)), []);
+  const handleBreadcrumbSelect = useCallback((step: GraphTrailStep, index: number) => {
+    pendingUrlTrackRef.current = step.id; appliedUrlTrackRef.current = step.id; setTrail((prev) => jumpToGraphTrail(prev, index));
+    const found = tracks.find((t) => t.id === step.id);
+    if (found) setNowPlaying(found);
+    updateParams({ track: step.id });
+    view.navigateToNode(step.id, { highlight: true, openModal: false, selectNode: true });
+  }, [tracks, updateParams, view]);
 
   const handleSetAsCurrentlyPlaying = useCallback((track: Track) => {
     setNowPlaying(track);
+    if (track.id) { pendingUrlTrackRef.current = track.id; appliedUrlTrackRef.current = track.id; updateParams({ track: track.id }); setTrail((prev) => pushGraphTrail(prev, stepFromTrack(track))); }
     setIsModalOpen(false);
-  }, []);
+  }, [updateParams]);
 
   const handleModalClose = useCallback(() => {
     setIsModalOpen(false);
@@ -453,6 +484,9 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
       onTrackSelect={handleTrackInspect}
       onTrackRightClick={handleTrackRightClick}
       nowPlayingId={nowPlaying?.id ?? null}
+      trail={trail}
+      onAnchorTrailStep={handleAnchorTrailStep}
+      onBreadcrumbSelect={handleBreadcrumbSelect}
     />
   );
 
@@ -479,6 +513,8 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
             <>
               <span className="sn-tag"><span className="gx-count">{SN.format.count(tracks.length)}</span> {tracks.length === 1 ? 'track' : 'tracks'}</span>
               <span className="sn-tag"><span className="gx-count">{SN.format.count(edgeCount)}</span> {edgeCount === 1 ? 'connection' : 'connections'}</span>
+              {libraryLoad.state === 'partial' && <StatusPill raw="running" label="Loading library" />}
+              {libraryLoad.state === 'failed' && <StatusPill raw="error" label="Library not loaded" />}
             </>
           )}
         </div>
@@ -555,6 +591,17 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
                   </button>
                 )}
               </div>
+
+              {libraryLoad.state === 'partial' && (
+                <p className="sn-inline-message" role="status">
+                  Showing the {SN.format.count(tracks.length)} tracks nearest the most-linked track. The rest of the library is still loading.
+                </p>
+              )}
+              {libraryLoad.state === 'failed' && (
+                <p className="sn-inline-message" data-status="bad" role="status">
+                  Only the {SN.format.count(tracks.length)} tracks nearest the most-linked track loaded. The rest of the library did not load: {libraryLoad.error}.
+                </p>
+              )}
 
               {librarySearchQuery && (
                 <p className="gx-results" role="status">

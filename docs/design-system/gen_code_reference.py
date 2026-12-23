@@ -10,7 +10,8 @@ Generated parts:
   tokens      every token in design-system/tokens.json, grouped, value per theme where they differ
   helpers     the SongNodesHelpers interface from design-system/components/index.d.ts, verbatim
   react       export signatures from frontend/src/lib/songnodes.tsx
-  components  first ```html block of each design-system/components/<Comp>/README.md, in README index order
+  components  first ```html block of each design-system/components/<Comp>/README.md, grouped and ordered as
+              design-system/manifest.json lists them; component folders it does not list come last
               (components whose README has no html block fall back to preview.html, see fallback())
 """
 import html.parser
@@ -122,7 +123,11 @@ def gen_tokens():
 
 def gen_helpers():
     src = (DS / "components" / "index.d.ts").read_text(encoding="utf-8")
-    start = src.index("/* ---- window.SongNodes helpers")
+    mark = "/* ---- window.SongNodes helpers"
+    if mark in src:
+        start = src.index(mark)
+    else:
+        start = src.rindex("export type ModuleKey", 0, src.index("export interface SongNodesHelpers"))
     body = src[start:].rstrip()
     return "%sts\n// design-system/components/index.d.ts (verbatim)\n%s\n%s\n" % (FENCE, body, FENCE)
 
@@ -282,15 +287,18 @@ def fallback(comp):
 
 
 def gen_components():
-    readme = (DS / "README.md").read_text(encoding="utf-8")
-    idx = readme[readme.index("## Index"):]
+    manifest = json.loads((DS / "manifest.json").read_text(encoding="utf-8"))["components"]
+    groups = {}
+    for c in manifest:
+        groups.setdefault(c["group"], []).append(c["name"])
+    listed = {c["name"] for c in manifest}
+    extra = sorted(p.name for p in (DS / "components").iterdir()
+                   if p.is_dir() and p.name not in listed and (p / "README.md").exists())
+    if extra:
+        groups["Not in manifest.json"] = extra
     out, n = [], 0
-    for line in idx.splitlines():
-        g = re.match(r"- \*\*(\w[\w ]*)\*\*: ", line)
-        if not g:
-            continue
-        names = re.findall(r"`([A-Z][A-Za-z0-9]+)` — ", line)
-        out += ["### %s (%d)" % (g.group(1), len(names)), ""]
+    for group, names in groups.items():
+        out += ["### %s (%d)" % (group, len(names)), ""]
         for comp in names:
             r = (DS / "components" / comp / "README.md").read_text(encoding="utf-8")
             m = re.search(r"^%shtml\n(.*?)^%s" % (FENCE, FENCE), r, re.S | re.M)

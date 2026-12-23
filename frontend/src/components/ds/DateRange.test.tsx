@@ -152,7 +152,7 @@ describe('DateRange', () => {
     expect(screen.getByRole('button', { name: 'Download CSV' }).getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('shows two coded marks on one day as stacked codes (DR-047)', () => {
+  it('shows two coded marks on one day as stacked codes (INP-170)', () => {
     const marks: DateRangeMark[] = [
       { date: '2026-11-03', code: 'PH', name: 'Melbourne Cup', kind: 'Public holiday' },
       { date: '2026-11-03', code: 'RUN', name: 'Weekly run', kind: 'Weekly library run' },
@@ -169,7 +169,7 @@ describe('DateRange', () => {
     expect(one.querySelectorAll('.sn-date-range__mark')).toHaveLength(1);
   });
 
-  it('makes the outcome the filled primary and keeps Clear quiet (DR-044)', () => {
+  it('makes the outcome the filled primary and keeps Clear quiet (INP-167)', () => {
     render(<Harness start={['2026-11-09', '2026-11-13']} outcome="Download CSV" />);
     expect(screen.getByRole('button', { name: 'Download CSV' }).className).toBe('sn-btn sn-btn--primary');
     expect(screen.getByRole('button', { name: 'Clear' }).className).toBe('sn-btn sn-btn--quiet');

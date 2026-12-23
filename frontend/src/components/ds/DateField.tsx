@@ -262,7 +262,7 @@ export const DateRangeField = React.forwardRef<HTMLFieldSetElement, DateRangeFie
           title={calendarProps.title ?? label}
           outcome={calendarProps.outcome ?? 'Use these dates'}
           marks={calendarProps.marks}
-          // See ADR-088: extra presets render inside popover only (DR-046)
+          // See ADR-088: extra presets render inside popover only (INP-169)
           presets={[...presets, ...(calendarProps.presets ?? [])]}
           onChange={(v, id) => { setPresetId(id); onChange(v); }}
           // See ADR-088: outcome closes only; single From resolves to one-day range

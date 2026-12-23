@@ -170,6 +170,7 @@ export const AutocompleteSearchField = React.forwardRef<HTMLFormElement, Autocom
           {list.map((row) => {
             const i = rows.indexOf(row);
             return (
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- keyboard choice is on the combobox input (aria-activedescendant, Enter); options are never focused
               <div
                 key={row.key}
                 id={optionId(i)}
@@ -177,7 +178,8 @@ export const AutocompleteSearchField = React.forwardRef<HTMLFormElement, Autocom
                 role="option"
                 tabIndex={-1}
                 aria-selected={i === activeIdx}
-                onMouseDown={(e) => { e.preventDefault(); choose(row); }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(row)}
                 onMouseMove={() => { if (activeIdx !== i) setActive(i); }}
               >
                 <span className="sn-autocomplete__icon" aria-hidden="true"><SnIcon name={icon} size={16} /></span>

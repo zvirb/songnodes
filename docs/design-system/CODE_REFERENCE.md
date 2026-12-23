@@ -34,7 +34,7 @@ cd design-system && python3 source/build_tokens.py . && python3 source/build_bun
 ## Tokens
 
 <!-- BEGIN GENERATED: tokens -->
-<!-- tokens.json 1.2.0; themes: dark (Dark), light (Light), booth (Booth) -->
+<!-- tokens.json 2.0.0; themes: dark (Dark), light (Light), booth (Booth) -->
 
 ### Colour (`var(--name)`; value per theme where they differ)
 
@@ -231,12 +231,24 @@ cd design-system && python3 source/build_tokens.py . && python3 source/build_bun
 | Token | Value | Usage |
 |---|---|---|
 | `--on-now` | dark `#1f1600` · light `#ffffff` · booth `#000000` | Text on a solid now fill (the small "Now" tag). |
-| `--now` | dark `#f7c04a` · light `#9a6400` · booth `#ffd166` | The marker for 'now' (choice "now-marker: c"): the playing track, the current slot, today's column, the current time on a timeline. Amber, so it never reads as 'selected' (brand lavender). A mark (3:1), not body text. |
+| `--now` | dark `#f7c04a` · light `#8a5900` · booth `#ffd166` | The marker for 'now' (choice "now-marker: c"): the playing track, the current slot, today's column, the current time on a timeline. Amber, so it never reads as 'selected' (brand lavender). A mark (3:1), not body text. |
 | `--sim` | dark `#8f8f8f` · light `#76767a` · booth `#bdbdbd` | Simulated or hypothetical data (a proposed set, a preview of a rebuild): hatched with this colour and labelled 'Preview'. |
 | `--svc-spotify` | `#1db954` | Spotify's own green: only on the 'Connect Spotify' button and Spotify source badge, per Spotify's brand rules. |
 | `--on-svc-spotify` | `#000000` | Text on svc-spotify. |
 | `--svc-tidal` | `#000000` | TIDAL's black: only on the 'Connect TIDAL' button (with a 1px white border on dark grounds). |
 | `--on-svc-tidal` | `#ffffff` | Text on svc-tidal. |
+| `--queue-done` | `var(--status-ok)` | Queue monitor (WorkQueue): fill of a task tile whose task is complete. Solid, with the origin letter in queue-tile-ink; the state word is in the tile's name and the legend, never colour alone. |
+| `--queue-ready` | `var(--status-warn)` | Queue monitor: fill of a task tile that is ready for a run to pick up. Solid, letter in queue-tile-ink. |
+| `--queue-running` | `var(--fg)` | Queue monitor: fill of a task tile a run has claimed (In progress). The inverse of the page (fg), so it stands out in every theme; letter in queue-tile-ink. |
+| `--queue-waiting` | `var(--line-strong)` | Queue monitor: the dashed stroke-mark (1.5px) edge of a waiting task's tile; the tile itself is surface-1 and its letter fg-2. Holds 3:1 on surface-1 like every control border. |
+| `--queue-tile-ink` | `var(--surface-1)` | Queue monitor: the origin letter (S, F, P, C) on a solid tile (done, ready, running). Holds 4.5:1 on queue-done, queue-ready and queue-running in dark, light and booth. |
+| `--origin-original` | `var(--fg-2)` | Queue monitor: 4px bottom edge of a tile, and its chart fill, for a task in the original plan (first import). Neutral on purpose: most tasks are original, and the eye goes to the ones added since. No letter. |
+| `--origin-split` | `var(--chart-1)` | Queue monitor: bottom edge and chart fill for a task split off a task that needed another run. Letter S. |
+| `--origin-followup` | `var(--chart-2)` | Queue monitor: bottom edge and chart fill for a follow-up a run added. Letter F. |
+| `--origin-planner` | `var(--chart-3)` | Queue monitor: bottom edge and chart fill for a task the planner added. Letter P. |
+| `--origin-chat` | `var(--chart-4)` | Queue monitor: bottom edge and chart fill for a task added from a chat session. Letter C. |
+| `--heatmap-count-4` | dark `var(--on-brand)` · light `var(--fg)` · booth `var(--on-brand)` | Heatmap count text on the step-4 chart-1 fill: whichever of fg and on-brand reaches 4.5:1 in each theme. Used only by .sn-heatmap__count. |
+| `--heatmap-count-5` | dark `var(--on-brand)` · light `#000000` · booth `var(--on-brand)` | Heatmap count text on the step-5 chart-1 fill; in light neither fg nor on-brand reaches 4.5:1 there, so it is black. Used only by .sn-heatmap__count. |
 
 ### Type
 
@@ -329,11 +341,25 @@ cd design-system && python3 source/build_tokens.py . && python3 source/build_bun
 | `--row-compact` | `32px` | Table row height in compact density. |
 | `--row-comfortable` | `40px` | Table row height, default density. |
 | `--row-two-line` | `56px` | Two-line rows (title + meta) in lists and the running order. |
+| `--skeleton-card-h` | `320px` | Skeleton: height held for a SetCard whose height is not yet remembered on this device. |
+| `--skeleton-chart-h` | `240px` | Skeleton: height held for a ChartFrame plot (axes only, no marks) whose height is not yet remembered on this device. |
 | `--header-h` | `56px` | App header height. |
 | `--drawer-w` | `300px` | Navigation drawer width (max 86vw on phones). |
 | `--rail-w` | `248px` | Filter rail width on desktop. |
 | `--content-max` | `1400px` | Max content width; wider screens centre it. |
+| `--print-wide-h` | `150mm` | Print only: tallest drawing a wide figure may have on an A4 landscape page (182 mm content height less about 30 mm for the title, caption and figure notes), so the figure and its notes stay on one page. |
+| `--print-wide-w` | `273mm` | Print only: content width of an A4 landscape page (@page wide, 297 mm less 12 mm margins). Wide print blocks (sn-print-wide) take it, because Chromium keeps block widths from the portrait layout on a named landscape page. |
 | `--prose-max` | `68ch` | Max line length for running text and help. |
+| `--search-max` | `560px` | Widest a page SearchField may be (the Settings overview search). |
+| `--card-grid-min` | `320px` | Narrowest column of an overview card grid: repeat(auto-fill, minmax(card-grid-min, 1fr)) (Settings overview). |
+| `--detail-card-max` | `720px` | Widest a focused single-setting card may be (a Settings detail page). |
+| `--slider-track-h` | `6px` | Drawn height of a slider track and its fill (1.13.0). The hit area is touch-min, never the drawn height. |
+| `--slider-thumb` | `22px` | Visible diameter of a slider thumb, ring included (1.13.0). Grows slightly (scale 1.15) on hover. |
+| `--slider-thumb-ring` | `3px` | Width of the brand ring round the thumb's fg disc (1.13.0). |
+| `--stroke-mark` | `1.5px` | Edge of a chart mark and a dashed what-if or reference outline (from LedgerSchedule v5.5). |
+| `--dash` | `4px` | Dash length of a dashed reference line and of the LiveChange waiting border (LedgerSchedule v5.5). |
+| `--dash-gap` | `3px` | Gap of a dashed reference line (LedgerSchedule v5.5). |
+| `--field-min` | `14rem` | Form alignment: the narrowest a field in a .sn-field-row may be before the row wraps to another line (1.14.0). |
 
 ### Z-index
 
@@ -383,7 +409,8 @@ cd design-system && python3 source/build_tokens.py . && python3 source/build_bun
 |---|---|---|
 | `--opacity-disabled` | `0.45` | Disabled controls (with aria-disabled). |
 | `--opacity-faded` | `0.15` | Graph nodes and edges outside the current selection or filter. |
-| `--opacity-edge` | `0.6` | Default graph edge opacity; strong edges 0.9. |
+| `--opacity-stale` | `0.65` | A slot whose old content stays on screen while the answer to the person's own press (a filter, a search, a tab, a period) is worked out (sn-stale, Responsive pages): dim enough to read as not current, clear enough to keep reading. LedgerSchedule's stale-opacity is 0.55; 0.65 here so primary text (fg) stays at 4.5:1 or better on bg and surface-1 in dark, light and booth. Not opacity-disabled: a stale slot is still true until its new content lands. |
+| `--opacity-edge` | `0.6` | Graph edges drawn without a strength band: legend line samples and the layer toggles. Graph links on the canvas use graph-edge-op-1…4. |
 <!-- END GENERATED: tokens -->
 
 ## SongNodesHelpers (window.SongNodes)
@@ -391,24 +418,66 @@ cd design-system && python3 source/build_tokens.py . && python3 source/build_bun
 <!-- BEGIN GENERATED: helpers -->
 ```ts
 // design-system/components/index.d.ts (verbatim)
-/* ---- window.SongNodes helpers (components/bundle.js) ---- */
 export type ModuleKey = "graph" | "library" | "sets" | "paths" | "harmony" | "sources" | "pipeline" | "services";
 export type DesignStatus = "ok" | "fair" | "warn" | "bad" | "info" | "running" | "idle";
 export type CompatLevel = "perfect" | "compatible" | "possible" | "clash" | "unknown";
+
+export type EnergyMove = "hold" | "step_up" | "lift" | "jarring" | "reset_drop" | "step_down" | "unknown";
 export interface SongNodesHelpers {
   version: string; locale: "en-AU"; timeZone: "Australia/Melbourne";
   modules: { key: ModuleKey; label: string; icon: string; summary: string }[];
   icon(name: string, opts?: { size?: number; label?: string; cls?: string }): string;
+
+  goIcon(module: ModuleKey, opts?: { size?: number }): string;
+
+  sourceLink(link: { text: string; href: string; module?: ModuleKey; samePage?: boolean }): string;
+
+  infoTip(tip: { id: string; about: string; text?: string; panel?: { title: string; html: string } }): string;
+
+  infoTips(): void;
+
+  dismissal: { key(page: string, fact: string): string; isDismissed(page: string, fact: string): boolean; dismiss(page: string, fact: string): void; restore(page: string, fact: string): void };
+
+  iconNames: string[];
   camelot(input: string | null | undefined): string | null;
   keyName(code: string): string | null;
   compat(a: string, b: string): { level: CompatLevel; label: string };
   tier(energy: number): "low" | "building" | "high" | null;
-  energyStep(prev: number, next: number, before?: number): { level: CompatLevel; label: string };
-  bpmStep(a: number, b: number): { level: CompatLevel; label: string };
-  format: { date(d: Date | string): string; day(d: Date | string): string; month(d: Date | string): string; time(d: Date | string): string; dateTime(d: Date | string): string; zone(d: Date | string): string; stamp(d: Date | string): string; relative(d: Date | string, now?: Date): string; duration(seconds: number): string; span(seconds: number): string; count(n: number): string; bpm(b: number): string; percent(x: number, digits?: number): string; dateOnly(isoDate: string): string };
+
+  energyStep(prev: number, next: number, before?: number): { level: CompatLevel; label: string; move: EnergyMove };
+
+  energyMove(move: string): { level: CompatLevel; label: string; move: EnergyMove };
+
+  edgeBand(weight: number, cuts?: [number, number, number]): GraphEdgeBand;
+  EDGE_BAND_LABEL: Record<GraphEdgeBand, "Weak" | "Fair" | "Strong" | "Very strong">;
+  EDGE_CUTS_DEFAULT: [number, number, number];
+
+  fitEdgeCuts(weights: number[]): { cuts: [number, number, number]; quartiles: number[] | null; breaks: number[] | null; agree: boolean | null; links: number; method: "quartiles" | "default" };
+
+  edgeVisibility<L extends { source: string | number; target: string | number; weight: number }>(links: L[], opts?: { cuts?: [number, number, number]; anchor?: string | number; focus?: Array<string | number> }): Array<{ link: L; band: GraphEdgeBand; show: boolean; focus: boolean }>;
+
+  seatBox(radius: number, labelWidth?: number, nowPlaying?: boolean): [number, number, number, number];
+
+  ringLayout(nodes: Array<{ id: string | number; box?: [number, number, number, number] }>, links: Array<{ source: string | number; target: string | number; weight: number }>, opts?: { anchor?: string | number; first?: number; step?: number; aspect?: number; seatGap?: number; sector?: number; prev?: Record<string, GraphSeat> }): { pos: Record<string, GraphSeat>; anchor: string | number; rings: number };
+
+  neighbourhood(nodes: Array<{ id: string | number }>, links: Array<{ source: string | number; target: string | number; weight: number }>, opts?: { anchor?: string | number; steps?: number; max?: number }): { ids: Array<string | number>; hops: Record<string, number>; anchor: string | number | null; total: number; capped: boolean };
+
+  bpmStep(a: number, b: number): { level: CompatLevel; label: string; relation: "direct" | "half_time" | "double_time" | null; gap: number | null };
+  format: { date(d: Date | string): string; day(d: Date | string): string; month(d: Date | string): string; time(d: Date | string): string; dateTime(d: Date | string): string; zone(d: Date | string): string; stamp(d: Date | string): string; relative(d: Date | string, now?: Date): string; duration(seconds: number): string; span(seconds: number): string; count(n: number): string; bpm(b: number): string; percent(x: number, digits?: number): string; dateOnly(isoDate: string): string; dayLong(d: Date | string): string; range(from: string, to: string): string };
+  calendar: { today(now?: Date): string; iso(y: number, m: number, d: number): string; month(y: number, m: number): ({ iso: string; y: number; m: number; d: number; wd: number } | null)[][]; addDays(iso: string, n: number): string; addMonths(iso: string, n: number): string; compare(a: string, b: string): -1 | 0 | 1; days(a: string, b: string): number; weekStart(iso: string): string; preset(id: DateRangePresetId, today?: string): [string, string] | null; PRESET_LABELS: Record<DateRangePresetId, string>; MONTHS_LONG: string[]; WDAYS_LONG: string[] };
+  dateRange(el: HTMLElement, opts?: { from?: string | null; to?: string | null; today?: string; title?: string; outcome?: string; preset?: string | null; presets?: (DateRangePresetId | { id: string; label: string; range: [string, string] | (() => [string, string]) })[]; marks?: DateRangeMark[]; onChange?(from: string | null, to: string | null, presetId: string | null): void; onApply?(from: string, to: string): void; onClear?(): void; onClose?(): void }): { el: HTMLElement; get(): { from: string | null; to: string | null; preset: string | null }; set(from: string | null, to: string | null, presetId?: string | null): void; focus(): void; show(iso: string): void };
+
+  csv: { BOM: "﻿"; EOL: "\r\n"; guarded(text: string): boolean; cell(value: string | number | null | undefined, opts?: { numeric?: boolean }): string; row(values: (string | number | null | undefined | { value: string | number | null | undefined; numeric?: boolean })[]): string; file(header: string[], rows: (string | number | null | undefined | { value: string | number | null | undefined; numeric?: boolean })[][]): string };
   status(raw: string, domain?: "confidence" | "priority"): { status: DesignStatus; label: string; glyph: string };
   html: { energy(e: number): string; key(k: string, withName?: boolean): string; pill(raw: string, label?: string): string; compat(level: CompatLevel, label?: string): string; link(mod: ModuleKey, href: string, text: string): string; title(lead: string, title: string, size?: "title-l" | "title-m" | "title-s"): string };
-  prefs: { init(): void; setTheme(t: "dark" | "light" | "booth" | "system"): void; setTextSize(s: "s" | "m" | "l" | "xl"): void; setDensity(d: "comfortable" | "compact"): void; setMotion(m: "system" | "reduce" | "full"): void; get(): { theme: string; textSize: string; density: string; motion: string } };
+  prefs: { init(): void; setTheme(t: "dark" | "light" | "booth" | "system"): void; setTextSize(s: "s" | "m" | "l" | "xl"): void; setDensity(d: "comfortable" | "compact"): void; setMotion(m: "system" | "reduce" | "full"): void;
+
+    setSingleKey(on: boolean): void; singleKeyOn(): boolean;  singleKeyBlocked(e: KeyboardEvent): boolean;
+    get(): { theme: string; textSize: string; density: string; motion: "system" | "reduce" | "full"; singleKey: "on" | "off" }; keptForVisit(): string[] };
+
+  tracklistText(name: string, tracks: Array<{ artist: string; title: string; dur?: number; key?: string | null; bpm?: number | null }>): string;
+
+  decisionViews(host: HTMLElement, o: { page: string; views: Array<{ id: string; label: string; hide: string[] }>; parts: Array<{ id: string; label: string; optional?: boolean; fixed?: boolean }>; scope?: ParentNode; label?: string; choose?: string; start?: string; onChange?(state: { view: string; hidden: string[] }): void }): { el: HTMLElement; get(): { view: string; hidden: string[] }; set(viewId: string): void; show(partId: string, on: boolean): void };
 }
 declare global { interface Window { SongNodes: SongNodesHelpers } }
 ```
@@ -445,8 +514,11 @@ export const KeyBadge: React.FC<{ value: string | null | undefined; withName?: b
 export const Bpm: React.FC<{ value: number | null | undefined }>;
 export const StatusPill: React.FC<{ raw: string; label?: string }>;
 export const CompatPill: React.FC<{ level: CompatLevel; label?: string }>;
+export type MotionChoice;
+export const MOTION_CHOICES: { value: MotionChoice; label: string; announce: string }[];
 // frontend/src/shell/AppShell.tsx
 export function usePageHeader(s: HeaderState);
+export const headerMenuItems;
 export const AppShell: React.FC;
 // frontend/src/shell/PageParts.tsx
 export const PageHeader: React.FC<PageHeaderProps>;
@@ -577,16 +649,24 @@ cd frontend && npm run test:e2e -- --workers=1
 ```html
 <header class="sn-app-header"><div class="sn-app-header__bar">
   <div class="sn-app-header__start">
-    <button class="sn-btn sn-btn--quiet sn-btn--icon" aria-expanded="false" aria-controls="nav" aria-label="Open navigation">…menu icon…</button>
+    <button class="sn-btn sn-btn--quiet sn-btn--icon" aria-expanded="false" aria-controls="nav" aria-label="Open navigation">…menu…</button>
     <span class="sn-app-header__wordmark">SongNodes</span></div>
   <span class="sn-app-header__divider" aria-hidden="true"></span>
   <p class="sn-app-header__title"><span class="sn-lead">Library:</span> Melbourne crate</p>
-  <div class="sn-app-header__mode"><!-- SegmentedControl --sm: Play / Plan --></div>
+  <div class="sn-app-header__mode"><!-- SegmentedControl --sm --></div>
   <div class="sn-app-header__end">
     <span class="sn-app-header__stamp">…clock… <span class="sn-app-header__stamp-text">Updated </span><time datetime="…" title="Updated 24 Oct 2026, 06:00 AEDT">15 h ago</time></span>
     <span class="sn-pill sn-app-header__conn" data-status="ok"><span class="sn-app-header__conn-text">Live</span><span class="sn-sr"> live updates</span></span>
     <button class="sn-btn sn-btn--sm sn-app-header__search" aria-keyshortcuts="Control+K Meta+K /">…search… <span class="sn-app-header__search-label">Search</span><kbd aria-hidden="true">Ctrl K</kbd></button>
-    <!-- OverflowMenu -->
+    <div class="sn-overflow-menu"><button class="sn-btn sn-btn--icon sn-btn--quiet" aria-haspopup="menu" aria-expanded="false" aria-controls="more" aria-label="More actions">…ellipsis…</button>
+      <div class="sn-overflow-menu__menu" role="menu" id="more" hidden>…page actions…
+        <button class="sn-overflow-menu__item" role="menuitem">…sliders-horizontal… Display preferences</button>
+        <div role="group" aria-labelledby="more-motion"><div class="sn-overflow-menu__heading" id="more-motion" role="presentation">Motion</div>
+          <button class="sn-overflow-menu__item" role="menuitemradio" aria-checked="true" data-id="motion-system">…check… Follow this device’s setting</button>
+          <button class="sn-overflow-menu__item" role="menuitemradio" aria-checked="false" data-id="motion-reduce">…check… Reduce motion</button>
+          <button class="sn-overflow-menu__item" role="menuitemradio" aria-checked="false" data-id="motion-full">…check… Full motion</button></div>
+        …Keyboard shortcuts, Sign out…</div></div>
+    <!-- Motion items call SongNodes.prefs.setMotion('system' | 'reduce' | 'full') and announce the choice -->
   </div></div></header>
 ```
 
@@ -626,7 +706,6 @@ cd frontend && npm run test:e2e -- --workers=1
     <div class="sn-overflow-menu__title" role="presentation">Bicep – Glue<small>8A · 130 BPM</small></div>
     <div role="group" aria-labelledby="h-route"><div class="sn-overflow-menu__heading" id="h-route" role="presentation">Route</div>
       <button class="sn-overflow-menu__item" role="menuitem" tabindex="-1">Set as starting track</button>
-      …Set as waypoint, Set as finish…
       <button class="sn-overflow-menu__item" role="menuitem" tabindex="-1" aria-disabled="true" aria-describedby="why">Calculate route <span class="sn-overflow-menu__reason" id="why">Set a starting track and a finish first</span></button>
     </div>…</div></div>
 ```
@@ -675,7 +754,7 @@ cd frontend && npm run test:e2e -- --workers=1
       <button class="sn-overflow-menu__item" role="menuitem" tabindex="-1" aria-disabled="true" aria-describedby="r1">…upload… <span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">Send to TIDAL on the weekly run</span><span class="sn-overflow-menu__reason" id="r1">Connect TIDAL in Services first</span></span></button>
     </div>
     <div class="sn-overflow-menu__sep" role="separator"></div>
-    <button class="sn-overflow-menu__item sn-overflow-menu__item--danger" role="menuitem" tabindex="-1">…trash… <span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">Delete set…</span></span></button>
+    <button class="sn-overflow-menu__item sn-overflow-menu__item--danger" role="menuitem" tabindex="-1">…trash-2… <span class="sn-overflow-menu__label"><span class="sn-overflow-menu__text">Delete set…</span></span></button>
   </div></div>
 ```
 
@@ -715,14 +794,19 @@ cd frontend && npm run test:e2e -- --workers=1
 
 ```html
 <section class="sn-preferences-panel" aria-labelledby="pp-title">
-  <div class="sn-preferences-panel__head"><h2 class="sn-title title-m" id="pp-title">Preferences</h2>…close…</div>
+  <div class="sn-preferences-panel__head"><h2 class="sn-title title-m" id="pp-title">Preferences</h2>…x…</div>
   <div class="sn-preferences-panel__body">
     <div class="sn-preferences-panel__set"><span class="sn-field__label" id="lbl-theme">Theme</span>
       <div class="sn-preferences-panel__themes" role="radiogroup" aria-labelledby="lbl-theme">
         <button class="sn-preferences-panel__theme" role="radio" aria-checked="true" data-value="system">…monitor… <span>System</span><span class="sn-preferences-panel__check" aria-hidden="true">✓</span></button>
         …Dark (moon), Light (sun), Booth (headphones)…</div></div>
     <!-- Text size: SegmentedControl --block S/M/L/XL; Row density: --block Comfortable/Compact -->
-    <fieldset class="sn-preferences-panel__set"><legend>Reduce motion</legend>…two sn-check radios…</fieldset>
+    <fieldset class="sn-preferences-panel__set"><legend>Motion</legend>
+      <label class="sn-check"><input type="radio" name="motion" value="system" checked> <span>Follow this device’s setting</span></label>
+      <label class="sn-check"><input type="radio" name="motion" value="reduce"> <span>Reduce motion</span></label>
+      <label class="sn-check"><input type="radio" name="motion" value="full"> <span>Full motion</span></label></fieldset>
+    <div class="sn-preferences-panel__set"><ul class="sn-switch-list"><li class="sn-switch">…label "Single-key shortcuts", help…
+      <button type="button" role="switch" class="sn-switch__control" aria-checked="true" aria-labelledby="lbl-singlekey">…On…</button></li></ul></div>
   </div>
   <div class="sn-preferences-panel__foot"><span>Saved on this device only</span><button class="sn-btn sn-btn--quiet sn-btn--sm">Reset to defaults</button></div>
 </section>
@@ -994,6 +1078,7 @@ cd frontend && npm run test:e2e -- --workers=1
     <div class="sn-page-library__crate">
       <div class="sn-data-table sn-data-table--stack" id="dt">
         <div class="sn-data-table__bar"><span class="sn-data-table__count" id="count" aria-live="polite">846 tracks match · showing 12</span></div>
+        <div id="views"></div>
         <div class="sn-tablebox sn-data-table__box">
           <table class="sn-table">
             <caption class="sn-sr">Crate, 12 of 846 matching tracks. Column headers with buttons are sortable.</caption>
@@ -1035,6 +1120,7 @@ cd frontend && npm run test:e2e -- --workers=1
         <span class="sn-data-table__count" id="count" aria-live="polite"></span>
         <div class="sn-page-log__bulk" role="toolbar" aria-label="Bulk actions for selected target tracks" id="bulk" hidden>…</div>
       </div>
+      <div id="views"></div>
       <div class="sn-tablebox sn-data-table__box">
         <table class="sn-table">…</table>
       </div>
@@ -1097,10 +1183,10 @@ cd frontend && npm run test:e2e -- --workers=1
 <main class="sn-page-monitor" id="main" tabindex="-1" data-drawer-inert>
   <div class="sn-page-monitor__section">
     <div id="ph"></div>
-    <!-- … 1 more like this -->
+    <!-- … 2 more like this -->
   </div>
   <div class="sn-figure-tile-row" role="list" aria-label="Pipeline at a glance" id="tiles"></div>
-  <section class="sn-page-monitor__section" aria-labelledby="scr-h">
+  <section class="sn-page-monitor__section" aria-labelledby="scr-h" data-part="scr">
     <div class="sn-section-heading">
       <h2 class="sn-title title-m" id="scr-h">
         <span class="sn-lead">…</span>
@@ -1120,8 +1206,8 @@ cd frontend && npm run test:e2e -- --workers=1
     </div>
   </section>
   <div class="sn-page-monitor__grid">
-    <section class="sn-card sn-m-pipeline" aria-labelledby="enr-h" id="enrich"></section>
-    <section class="sn-card sn-card--list" aria-labelledby="px-h">
+    <section class="sn-card sn-m-pipeline" aria-labelledby="enr-h" id="enrich" data-part="enrich"></section>
+    <section class="sn-card sn-card--list" aria-labelledby="px-h" data-part="proxies">
       <div class="sn-card__head">
         <h2 class="sn-title title-s" id="px-h">…</h2>
       </div>
@@ -1175,7 +1261,7 @@ cd frontend && npm run test:e2e -- --workers=1
       </table>
       <footer class="sn-page-print__foot">
         <span>Peak time Friday · Set builder · SongNodes</span><code>songnodes.local/sets/peak-time-friday</code>
-        <span>Printed 24 Oct 2026, 21:30 AEDT · Library as of 24 Oct 2026, 06:00 AEDT</span><span>Page 1 of 1</span>
+        <span>Printed 24 Oct 2026, 21:30 AEDT · Library as of 24 Oct 2026, 06:00 AEDT</span><span class="sn-page-print__pageno">Page 1 of 1</span>
       </footer>
     </article>
   </div>
@@ -1245,6 +1331,7 @@ cd frontend && npm run test:e2e -- --workers=1
       <p class="sn-page-sets__summary" id="summary"></p>
       <section class="sn-page__section" aria-labelledby="ro-t" id="running-order">
         <div class="sn-section-heading sn-section-heading--rule">…</div>
+        <div id="views"></div>
         <ol class="sn-set-slot-list" id="list" aria-label="Running order, Peak time Friday"></ol>
         <div class="sn-show-more">…</div>
       </section>
@@ -1301,29 +1388,98 @@ cd frontend && npm run test:e2e -- --workers=1
 <div id="hdr" data-drawer-inert></div>
 <main class="sn-page__main sn-page-settings" id="main" tabindex="-1" data-drawer-inert>
   <div id="ph"></div>
-  <div class="sn-page-settings__layout">
-    <nav class="sn-page-settings__toc sn-m-services" aria-label="Settings sections">
-      <ol>
-        <li>…</li>
-        <!-- … 3 more like this -->
-      </ol>
-    </nav>
-    <div class="sn-page-settings__sections">
-      <section class="sn-page__section" id="services" aria-labelledby="c-t">
-        <div class="sn-section-heading sn-section-heading--rule">…</div>
-        <div class="sn-service-status-list" id="svc"></div>
-      </section>
-      <section class="sn-page__section sn-m-services" id="keys" aria-labelledby="k-t">
-        <div class="sn-section-heading sn-section-heading--rule">…</div>
-        <div class="sn-page-settings__keys" id="keyGrid"></div>
-        <div class="sn-page-settings__actions">…</div>
-      </section>
-      <section class="sn-page__section" id="preferences" aria-labelledby="pp-title">
-        <section class="sn-preferences-panel" aria-labelledby="pp-title">…</section>
-      </section>
-      <!-- … 3 more like this -->
+  <div class="sn-page-settings__overview" id="overview">
+    <form class="sn-search-field sn-page-settings__search" role="search" data-empty onsubmit="return false">
+      <label class="sn-sr" for="setq">
+        Search settings
+      </label>
+      <div class="sn-search-field__box">
+        <span class="sn-search-field__icon" id="setq-icon"></span>
+        <input class="sn-input sn-search-field__input" type="search" id="setq" aria-keyshortcuts="/ Control+K Meta+K" aria-describedby="setq-meta" placeholder="Search settings" autocomplete="off">
+        <span class="sn-search-field__end">…</span>
+      </div>
+      <div class="sn-search-field__meta" id="setq-meta" aria-live="polite">
+        6 settings
+      </div>
+    </form>
+    <ul class="sn-page-settings__grid" id="cards" aria-label="Settings"></ul>
+    <div class="sn-empty-state" id="noMatch" hidden>
+      <div class="sn-empty-state__icon" id="noMatch-icon"></div>
+      <h2 class="sn-empty-state__title" id="noMatch-t">
+        No setting matches
+      </h2>
+      <p class="sn-empty-state__text">
+        Try a shorter word, such as “key” or “TIDAL”.
+      </p>
+      <div class="sn-empty-state__actions">
+        <button class="sn-btn" type="button" id="clearq">…</button>
+      </div>
     </div>
   </div>
+  <section class="sn-card sn-page-settings__detail" id="services" aria-labelledby="c-t">
+    <p class="sn-card__eyebrow">
+      Services
+    </p>
+    <h2 class="sn-title title-m" id="c-t">
+      Streaming services
+    </h2>
+    <p class="sn-page-settings__desc">
+      Streaming services SongNodes reads links from and sends s…
+    </p>
+    <div class="sn-service-status-list" id="svc"></div>
+  </section>
+  <section class="sn-card sn-page-settings__detail sn-m-services" id="keys" aria-labelledby="k-t">
+    <p class="sn-card__eyebrow">
+      Services
+    </p>
+    <h2 class="sn-title title-m" id="k-t">
+      API keys
+    </h2>
+    <p class="sn-page-settings__desc">
+      Keys are stored encrypted on the SongNodes server and nev…
+    </p>
+    <div class="sn-page-settings__keys" id="keyGrid"></div>
+    <div class="sn-page-settings__actions">
+      <button class="sn-btn" type="button" id="saveKeys">
+        Save API keys
+      </button>
+    </div>
+  </section>
+  <section class="sn-card sn-page-settings__detail" id="preferences" aria-labelledby="pp-title">
+    <p class="sn-card__eyebrow">
+      Display
+    </p>
+    <h2 class="sn-title title-m" id="pp-title">
+      Display preferences
+    </h2>
+    <p class="sn-page-settings__desc">
+      Applies straight away and is saved on this device only.
+    </p>
+    <div class="sn-preferences-panel__body">
+      <div class="sn-preferences-panel__set">
+        <span class="sn-field__label" id="lbl-theme">…</span>
+        <div class="sn-preferences-panel__themes" role="radiogroup" aria-labelledby="lbl-theme" aria-describedby="theme-help" id="theme"></div>
+        <p class="sn-preferences-panel__help" id="theme-help">…</p>
+      </div>
+      <!-- … 2 more like this -->
+      <fieldset class="sn-preferences-panel__set">
+        <legend>…</legend>
+        <div class="sn-preferences-panel__radios">…</div>
+      </fieldset>
+      <div class="sn-preferences-panel__set">
+        <ul class="sn-switch-list">…</ul>
+      </div>
+    </div>
+    <div class="sn-card__foot sn-page-settings__foot">
+      <span>
+        Saved on this device only
+      </span>
+      <button class="sn-btn sn-btn--quiet sn-btn--sm" type="button" id="reset">
+        Reset to defaults
+      </button>
+    </div>
+  </section>
+  <!-- … 1 more like this -->
 </main>
 <div id="drw"></div>
 <dialog class="sn-dialog sn-dialog--s sn-confirm-dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d"></dialog>
@@ -1346,28 +1502,29 @@ cd frontend && npm run test:e2e -- --workers=1
     </nav>
     <div id="ph"></div>
     <div class="sn-card sn-page-track__identity" role="group" aria-label="Key, tempo, energy and length" id="ident"></div>
+    <div id="views"></div>
   </div>
   <div class="sn-page__cols">
     <div class="sn-page-track__mainc">
-      <section class="sn-card">
+      <section class="sn-card" data-part="wave">
         <figure class="sn-chart-frame sn-waveform-strip" aria-labelledby="wf-t">…</figure>
       </section>
       <!-- … 1 more like this -->
-      <section class="sn-page__section" aria-labelledby="ct-t">
+      <section class="sn-page__section" aria-labelledby="ct-t" data-part="conn">
         <div class="sn-section-heading sn-section-heading--rule">…</div>
         <div class="sn-data-table sn-data-table--stack">…</div>
       </section>
-      <details class="sn-disclosure">
+      <details class="sn-disclosure" data-part="raw">
         <summary>…</summary>
         <div class="sn-disclosure__body">…</div>
       </details>
     </div>
     <aside class="sn-page-track__aside" aria-label="Key, identifiers and links">
-      <section class="sn-card sn-page__section sn-m-harmony" aria-labelledby="k-t">
+      <section class="sn-card sn-page__section sn-m-harmony" aria-labelledby="k-t" data-part="key">
         <h2 class="sn-title title-s" id="k-t">…</h2>
         <div class="sn-page-track__wheel">…</div>
       </section>
-      <section class="sn-card sn-page__section" aria-labelledby="id-t">
+      <section class="sn-card sn-page__section" aria-labelledby="id-t" data-part="ids">
         <h2 class="sn-title title-s" id="id-t">…</h2>
         <dl class="sn-key-value-grid" id="ids"></dl>
       </section>
@@ -1416,11 +1573,13 @@ cd frontend && npm run test:e2e -- --workers=1
 <div class="sn-banner" data-status="warn" role="status">
   <span class="sn-banner__icon"><svg class="sn-icon">…triangle-alert…</svg></span>
   <div class="sn-banner__body">
-    <p class="sn-banner__content"><span class="sn-banner__title">Sets are shaped on energy alone.</span> Only 611 of 1,284 tracks have a key and BPM so far.</p>
-    <div class="sn-banner__actions"><button class="sn-btn sn-btn--sm">Show tracks without a key</button></div>
+    <p class="sn-banner__content"><span class="sn-banner__title">Sets are shaped on energy alone.</span> Only 611 of 1,284 tracks have a key and BPM so far.
+      <a class="sn-link sn-link--src sn-m-harmony" href="/harmony?missing=key" target="_blank" rel="noopener"><span class="sn-go sn-m-harmony" aria-hidden="true">…</span>Add keys in Key &amp; mood<span class="sn-sr"> (opens in a new tab)</span></a></p>
   </div>
   <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-banner__dismiss" aria-label="Dismiss: key and BPM notice">…x…</button>
 </div>
+<!-- after dismissing a warning -->
+<button class="sn-dismissed" aria-label="Show warning: key and BPM" title="Show warning: key and BPM" aria-expanded="false">…triangle-alert…</button>
 ```
 
 #### EmptyState
@@ -1430,7 +1589,7 @@ cd frontend && npm run test:e2e -- --workers=1
   <div class="sn-empty-state__icon"><svg class="sn-icon">…list-music…</svg></div>
   <h3 class="sn-empty-state__title">No sets yet</h3>
   <p class="sn-empty-state__text">Sets you build from the crate land here with their energy wave and running order.</p>
-  <div class="sn-empty-state__meta">…optional tags, e.g. active filters…</div>
+  <div class="sn-empty-state__meta">…active filters…</div>
   <div class="sn-empty-state__actions"><button class="sn-btn sn-btn--primary sn-btn--lg">Build set</button></div>
 </div>
 ```
@@ -1502,7 +1661,7 @@ cd frontend && npm run test:e2e -- --workers=1
 </div>
 ```
 
-### Music (12)
+### Music (11)
 
 #### BpmReadout
 
@@ -1545,7 +1704,7 @@ cd frontend && npm run test:e2e -- --workers=1
 
 ```html
 <figure class="sn-chart-frame sn-energy-wave" aria-labelledby="t">
-  <div class="sn-chart-frame__head">…title "Set builder: Peak time Friday", subtitle "Energy per slot, 1–10 · 14 tracks · 92 min"…</div>
+  <div class="sn-chart-frame__head">…title, subtitle "Energy per slot, 1–10 · 14 tracks · 92 min"…</div>
   <ul class="sn-chart-frame__legend">Energy per slot · Target wave · Building 5–7 · ✕ Too steep · ○ Drop 2–3 at once instead</ul>
   <div class="sn-chart-frame__plot"><svg tabindex="0" role="group" aria-roledescription="energy wave chart">…</svg></div>
   <div class="sn-energy-wave__summary">sn-pill[data-compat] per problem</div>
@@ -1558,18 +1717,6 @@ cd frontend && npm run test:e2e -- --workers=1
 <span class="sn-key" data-key="8A" title="A minor">8A</span>
 <span class="sn-key sn-key-badge--lg" data-key="8A">8A <span class="sn-key__name">A minor</span></span>
 <span class="sn-key" data-unknown>–<span class="sn-sr">Key not set</span></span>
-```
-
-#### MiniAudioPreview
-
-```html
-<div class="sn-mini-preview" data-state="playing" style="--sn-mini-preview-pct: 40%">
-  <button class="sn-mini-preview__btn" type="button" aria-pressed="true" aria-label="Pause preview of Bicep – Glue">
-    <svg class="sn-icon">pause</svg>
-  </button>
-  <span class="sn-mini-preview__track" aria-hidden="true"><span class="sn-mini-preview__fill"></span></span>
-  <span class="sn-mini-preview__time">0:12 / 0:30</span>
-</div>
 ```
 
 #### SetCard
@@ -1639,6 +1786,8 @@ cd frontend && npm run test:e2e -- --workers=1
 
 ```html
 <button class="sn-btn" type="button"><svg class="sn-icon">…</svg>Copy tracklist</button>
+<a class="sn-btn sn-btn--primary" href="/sets/new">Build your first set</a>
+<a class="sn-btn" role="link" aria-disabled="true" aria-describedby="why">Open in TIDAL</a> <span class="sn-dim" id="why">TIDAL needs a sign-in first.</span>
 ```
 
 #### CopyButton
@@ -1650,6 +1799,10 @@ cd frontend && npm run test:e2e -- --workers=1
   <span class="sn-copy-button__text">Copy tracklist</span>
 </button>
 <div class="sn-sr" aria-live="polite"></div>
+
+<!-- file row -->
+<button class="sn-btn sn-btn--icon sn-btn--quiet sn-btn--sm sn-copy-button"
+  aria-label="Copy the path of overmono-so-u-kno.aiff" title="/full/path/overmono-so-u-kno.aiff" data-copy="…">
 ```
 
 #### TextLink
@@ -1657,9 +1810,10 @@ cd frontend && npm run test:e2e -- --workers=1
 ```html
 <a class="sn-link sn-m-sources" href="/sources/pbs">PBS Soul Time</a>
 <a class="sn-link sn-link--ext" href="https://…" target="_blank" rel="noopener">Open on 1001tracklists<span class="sn-sr">, opens in a new tab</span></a>
+<a class="sn-link sn-link--src sn-m-harmony" href="/harmony?missing=key" target="_blank" rel="noopener"><span class="sn-go sn-m-harmony" aria-hidden="true">…</span>Add keys in Key &amp; mood<span class="sn-sr"> (opens in a new tab)</span></a>
 ```
 
-### Data (10)
+### Data (11)
 
 #### Card
 
@@ -1731,12 +1885,9 @@ cd frontend && npm run test:e2e -- --workers=1
       <div class="sn-seg" role="group" aria-label="Row density" id="density">
         <button type="button" aria-pressed="true" data-v="comfortable">Comfortable</button><button type="button" aria-pressed="false" data-v="compact">Compact</button>
       </div>
-      <div class="sn-data-table__chooser">
-        <button class="sn-btn sn-btn--sm" type="button" id="cols-btn" aria-expanded="false" aria-controls="cols-pop"></button>
-        <div class="sn-data-table__chooser-pop" id="cols-pop" hidden></div>
-      </div>
     </div>
   </div>
+  <div id="views"></div>
   <div class="sn-tablebox sn-data-table__box" id="box">
     <table class="sn-table">
       <caption>Crate · 12 of 1,284 tracks · <span class="sn-sr">Column headers with buttons are sortable.</span><span aria-hidden="true">Sort by any column header</span></caption>
@@ -1752,6 +1903,31 @@ cd frontend && npm run test:e2e -- --workers=1
   </div>
   <div class="sn-sr" aria-live="polite" id="announce"></div>
 </div>
+```
+
+#### DecisionViews
+
+```html
+<div class="sn-decision-views" data-page="library">
+  <span class="sn-decision-views__label" id="dv-library-l">View</span>
+  <div class="sn-decision-views__bar" role="radiogroup" aria-labelledby="dv-library-l">
+    <button type="button" role="radio" class="sn-chip sn-decision-views__chip" data-view="mix" aria-checked="true">Mix the next track</button>
+    <button type="button" role="radio" class="sn-chip sn-decision-views__chip" data-view="dig" aria-checked="false" tabindex="-1">Dig for new tracks</button>
+    <button type="button" role="radio" class="sn-chip sn-decision-views__chip" data-view="everything" data-everything aria-checked="false" tabindex="-1">Everything</button>
+  </div>
+  <div class="sn-decision-views__choose">
+    <button type="button" class="sn-btn sn-btn--sm sn-btn--quiet sn-decision-views__choose-btn" aria-expanded="false" aria-controls="dv-library-pop">…table-2… <span>Choose columns</span> <span class="sn-decision-views__count">4/6</span></button>
+    <div class="sn-decision-views__pop" id="dv-library-pop" role="group" aria-label="Choose columns" hidden>
+      <fieldset><legend>Shown in most views</legend><label class="sn-check"><input type="checkbox" data-part-toggle="bpm" checked> <span>BPM</span></label>…</fieldset>
+      <fieldset><legend>Optional</legend>…</fieldset>
+    </div>
+  </div>
+  <p class="sn-sr" role="status"></p>
+</div>
+
+<!-- every part a view can hide carries data-part; a hidden part keeps its place in the DOM with the hidden attribute -->
+<th scope="col" data-part="last" hidden>Last heard</th> … <td data-part="last" hidden>23 Oct 2026</td>
+<section class="sn-card" data-part="ids" hidden>…</section>
 ```
 
 #### Disclosure
@@ -1845,7 +2021,7 @@ cd frontend && npm run test:e2e -- --workers=1
 
 ```html
 <figure class="sn-chart-frame sn-heatmap" aria-labelledby="t">
-  …ChartFrame head: "Key & mood: Library coverage" / "Tracks per Camelot key and energy · 1,284 tracks"…
+  …ChartFrame head…
   <span class="sn-heatmap__ramp">0 <span class="sn-heatmap__ramp-steps"><i></i>×7</span> 43 <span class="sn-heatmap__ramp-none">No episode</span></span>
   <div class="sn-chart-frame__plot"><svg role="grid">
     <g role="row"><text role="columnheader">Key</text><text role="columnheader" aria-label="Energy 1">1</text>…</g>
@@ -1892,7 +2068,7 @@ cd frontend && npm run test:e2e -- --workers=1
 <span class="sn-sparkline" role="img" aria-label="Plays per week, last 12 weeks: latest 12, low 2 in the week of 3 Aug, high 12 in the week of 19 Oct">
   <svg width="96" height="22" aria-hidden="true">
     <polyline class="sn-sparkline__line" points="…"/>
-    <circle class="sn-sparkline__ext" r="2.5"/><circle class="sn-sparkline__ext" r="2.5"/>  <!-- low, high -->
+    <circle class="sn-sparkline__ext" r="2.5"/><circle class="sn-sparkline__ext" r="2.5"/>
     <circle class="sn-sparkline__end" r="3"/>
   </svg>
   <span class="sn-sparkline__val" aria-hidden="true">12</span>
@@ -1900,49 +2076,7 @@ cd frontend && npm run test:e2e -- --workers=1
 </span>
 ```
 
-### Inputs (17)
-
-#### AutocompleteSearchField
-
-```html
-<form class="sn-search-field sn-autocomplete" role="search">
-  <label class="sn-sr" for="q">Search tracks</label>
-  <div class="sn-search-field__box">
-    <span class="sn-search-field__icon"><svg class="sn-icon">search</svg></span>
-    <input class="sn-input sn-search-field__input" type="search" id="q" role="combobox"
-           aria-autocomplete="list" aria-expanded="true" aria-controls="q-list"
-           aria-activedescendant="q-opt-s1" aria-describedby="q-meta" autocomplete="off" spellcheck="false">
-    <span class="sn-search-field__end">
-      <button class="sn-search-field__clear" type="button" aria-label="Clear search">…</button>
-    </span>
-    <div class="sn-autocomplete__popup">
-      <div class="sn-autocomplete__list" role="listbox" id="q-list" aria-label="Search tracks: suggestions">
-        <div class="sn-autocomplete__group" role="group" aria-labelledby="q-g-recent">
-          <span class="sn-autocomplete__group-label" id="q-g-recent">Recent searches</span>
-          <div class="sn-autocomplete__options">
-            <div class="sn-autocomplete__option" role="option" id="q-opt-r1" tabindex="-1" aria-selected="false">
-              <span class="sn-autocomplete__icon" aria-hidden="true"><svg class="sn-icon">history</svg></span>
-              <span class="sn-autocomplete__text"><mark>bic</mark>ep glue</span>
-            </div>
-          </div>
-        </div>
-        <div class="sn-autocomplete__group" role="group" aria-labelledby="q-g-sugg">
-          <span class="sn-autocomplete__group-label" id="q-g-sugg">Suggestions</span>
-          <div class="sn-autocomplete__options">
-            <div class="sn-autocomplete__option" role="option" id="q-opt-s1" tabindex="-1" aria-selected="true">
-              <span class="sn-autocomplete__icon" aria-hidden="true"><svg class="sn-icon">search</svg></span>
-              <span class="sn-autocomplete__text"><mark>Bic</mark>ep</span>
-              <span class="sn-autocomplete__meta">Artist · 41</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="sn-autocomplete__foot"><button class="sn-autocomplete__clear" type="button">Clear recent searches</button></div>
-    </div>
-  </div>
-  <div class="sn-search-field__meta" id="q-meta">…count, as SearchField…</div>
-</form>
-```
+### Inputs (16)
 
 #### Checkbox
 
@@ -1994,7 +2128,7 @@ cd frontend && npm run test:e2e -- --workers=1
 ```html
 <div class="sn-file-drop">
   <span class="sn-file-drop__label" id="l">Import tracklists</span>
-  <div class="sn-file-drop__zone">                       <!-- data-dragover while dragging -->
+  <div class="sn-file-drop__zone">  <!-- data-dragover while dragging -->
     <svg class="sn-icon">upload</svg>
     <div class="sn-file-drop__zone-text"><strong><span class="sn-file-drop__drag">Drag files here, or choose them</span></strong>
       <span class="sn-file-drop__accept" id="h">.txt or .csv, one track per line, up to 2 MB each</span></div>
@@ -2002,7 +2136,7 @@ cd frontend && npm run test:e2e -- --workers=1
     <label for="f" class="sn-btn sn-btn--sm sn-file-drop__choose" id="b">Choose files</label>
   </div>
   <ul class="sn-file-drop__files" aria-label="Selected files">
-    <li class="sn-file-drop__file"> icon · <div class="sn-file-drop__name"><b>name</b><span class="sn-file-drop__size">2 KB</span></div> · remove
+    <li class="sn-file-drop__file">icon · <div class="sn-file-drop__name"><b>name</b><span class="sn-file-drop__size">2 KB</span></div> · remove
       <div class="sn-file-drop__result">pill + summary</div></li>
   </ul>
 </div>
@@ -2022,22 +2156,27 @@ cd frontend && npm run test:e2e -- --workers=1
     </button></li>
   </ul>
 </div>
+<span class="sn-filter-chip__tier" aria-hidden="true"><i></i><i></i><i></i></span>
+<li class="sn-filter-chip-preset">
+  <button class="sn-chip sn-filter-chip" type="button" aria-pressed="false">Warmup 118–122</button>
+  <button class="sn-filter-chip-preset__remove" type="button" aria-label="Delete preset Warmup 118–122"><svg class="sn-icon">x</svg></button>
+</li>
 ```
 
 #### FilterRail
 
 ```html
-<div class="sn-filter-rail">                       <!-- data-layout="rail|sheet" forces one layout -->
-  <div class="sn-filter-rail__bar">                <!-- below 1024px only -->
+<div class="sn-filter-rail">  <!-- data-layout="rail|sheet" forces one layout -->
+  <div class="sn-filter-rail__bar">  <!-- below 1024px only -->
     <button class="sn-btn sn-filter-rail__trigger" aria-haspopup="dialog" aria-expanded="false">Filters (3)</button>
     <ul class="sn-filter-rail__summary" aria-label="Active filters">
       <li><button class="sn-filter-rail__active" aria-label="Remove filter: House">House ×</button></li>
     </ul>
   </div>
   <div class="sn-filter-rail__scrim"></div>
-  <aside class="sn-filter-rail__panel" aria-labelledby="t"> <!-- role="dialog" aria-modal="true" in sheet layout -->
+  <aside class="sn-filter-rail__panel" aria-labelledby="t">  <!-- role="dialog" aria-modal="true" in sheet layout -->
     <div class="sn-filter-rail__head"><h2 class="sn-filter-rail__title" id="t">Filters</h2>…Clear filters / close</div>
-    <div class="sn-filter-rail__body"> sections: SearchField, FilterChip groups, SelectField, Checkbox group </div>
+    <div class="sn-filter-rail__body">sections</div>
     <div class="sn-filter-rail__foot"><button class="sn-btn sn-btn--primary">Show 95 tracks</button></div>
   </aside>
 </div>
@@ -2071,6 +2210,7 @@ cd frontend && npm run test:e2e -- --workers=1
     <button class="sn-number-field__step" type="button" tabindex="-1" aria-label="Increase target BPM">+</button>
   </div>
   <span class="sn-number-field__range">60–200 BPM</span>
+  <span class="sn-number-field__equiv" hidden>= 1 h 30 min</span>
   <span class="sn-field__error" hidden></span>
 </div>
 ```
@@ -2146,7 +2286,7 @@ cd frontend && npm run test:e2e -- --workers=1
   <!-- editing -->
   <div class="sn-secret-field__row"><div class="sn-secret-field__box">
     <input class="sn-input" type="password" autocomplete="off" spellcheck="false">
-    <button class="sn-secret-field__reveal" aria-pressed="false" aria-label="Show key">eye</button></div>
+    <button class="sn-secret-field__reveal" aria-label="Show key">eye</button></div>
     <button class="sn-btn">Test key</button><button class="sn-btn sn-btn--quiet">Cancel</button></div>
   <div class="sn-secret-field__status" aria-live="polite"><span class="sn-pill" data-status="ok">Key works</span>
     <span class="sn-secret-field__stamp">Last tested 24 Oct 2026, 06:00 AEDT</span></div>
@@ -2165,6 +2305,7 @@ cd frontend && npm run test:e2e -- --workers=1
 #### Switch
 
 ```html
+<ul class="sn-switch-list">
 <li class="sn-switch">
   <div class="sn-switch__text">
     <span class="sn-switch__label" id="tidal-l">Send to TIDAL on the weekly run</span>
@@ -2176,17 +2317,22 @@ cd frontend && npm run test:e2e -- --workers=1
     <span class="sn-switch__track" aria-hidden="true"><span class="sn-switch__thumb"></span></span>
   </button>
 </li>
+</ul>
 ```
 
 #### TextField
 
 ```html
 <div class="sn-field sn-text-field">
-  <label class="sn-text-field__label" for="name"><span>Set name</span><span class="sn-text-field__count" aria-hidden="true">18 / 40</span></label>
-  <span class="sn-field__help" id="name-help">Shown on the saved sets list.</span>
+  <div class="sn-text-field__head"><label class="sn-text-field__label" for="name"><span>Set name</span></label>
+    <span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About set name" aria-expanded="false" aria-controls="name-help" aria-describedby="name-help">…info…</button><span class="sn-tooltip sn-infotip__tip" id="name-help" role="tooltip" hidden>Shown on the saved sets list.</span></span>
+    <span class="sn-text-field__count" aria-hidden="true">18 / 40</span></div>
   <input class="sn-input" id="name" aria-describedby="name-help name-err" aria-invalid="true">
   <span class="sn-field__error" id="name-err">Enter a set name.</span>
 </div>
+
+<div class="sn-field"><div class="sn-field__head"><label class="sn-field__label" for="cover">Cover image</label>…InfoTip…</div>
+  <input type="file" id="cover" accept="image/jpeg,image/png"></div>
 ```
 
 #### TracklistPaste
@@ -2251,13 +2397,13 @@ cd frontend && npm run test:e2e -- --workers=1
   </div>
   <div class="sn-media-viewer__stage">
     <button class="sn-btn sn-btn--icon sn-media-viewer__nav sn-media-viewer__nav--prev" aria-label="Previous">…</button>
-    <img class="sn-media-viewer__media" alt="Horizontal bands of indigo fading to amber…">
+    <img class="sn-media-viewer__media" alt="…">
     <button class="… sn-media-viewer__nav--next" aria-label="Next">…</button>
   </div>
   <div class="sn-media-viewer__caption">
     <span class="sn-media-viewer__title">Bicep – Glue (cover art)</span>
     <span>Source: Beatport · 1,400 × 1,400</span>
-    <span class="sn-media-viewer__alt"><b>Alt text:</b> Horizontal bands of indigo fading to amber…</span>
+    <span class="sn-media-viewer__alt"><b>Alt text:</b> …</span>
   </div>
 </div>
 ```
@@ -2331,14 +2477,16 @@ cd frontend && npm run test:e2e -- --workers=1
 #### GraphControls
 
 ```html
-<div class="sn-graph-controls">                       <!-- container-type: inline-size -->
+<div class="sn-graph-controls">  <!-- container-type: inline-size -->
   <svg class="sn-graph-controls__canvas" role="img" aria-label="Track graph, 1,284 nodes and 5,210 links">…</svg>
   <div class="sn-graph-controls__count">1,284 nodes · 5,210 links</div>
   <div class="sn-graph-controls__status" hidden><span class="sn-pill" data-status="idle">Layout paused</span></div>
   <div class="sn-graph-controls__colour" role="group" aria-labelledby="cb">
+    <span class="sn-graph-controls__colour-label" id="vw">View</span>
+    <div class="sn-seg" role="group" aria-labelledby="vw"><button aria-pressed="true">Neighbourhood</button><button aria-pressed="false">Whole library</button></div>
     <span class="sn-graph-controls__colour-label" id="cb">Colour by</span>
     <div class="sn-seg" role="group" aria-labelledby="cb"><button aria-pressed="true">Neutral</button><button aria-pressed="false">Energy</button><button aria-pressed="false">Key</button><button aria-pressed="false">Genre</button></div>
-    <ul class="sn-graph-controls__legend" aria-label="Legend">…per mode, then Selected and Now playing rings…</ul>
+    <ul class="sn-graph-controls__legend" aria-label="Legend">…</ul>
   </div>
   <div class="sn-graph-controls__mini" role="img" aria-label="Minimap…"><svg>…<rect class="sn-graph-controls__mini-view"/></svg></div>
   <div class="sn-graph-controls__dock" role="group" aria-label="Graph controls">
@@ -2363,6 +2511,363 @@ cd frontend && npm run test:e2e -- --workers=1
 <aside class="sn-graph-styles__legend" aria-label="Graph legend">
   <h4>Colour by: genre</h4><ul class="sn-graph-styles__legend-grid"><li><span class="sn-graph-styles__swatch" style="--c: var(--chart-1)"></span>House</li>…</ul>
   <h4>Size</h4>… <h4>Rings</h4>… <h4>Links</h4><li><svg>line sample</svg>Played back to back in a set</li>…
+  <h4>Strength</h4><li><svg><line class="sn-graph-styles__edge sn-graph-styles__edge--b4"/></svg>Very strong</li>…
+  <p class="caption">Thicker means stronger. Closer rings mean a stronger route from now playing, not a score. Weak links appear when you point at a track.</p>
 </aside>
+```
+
+### Not in manifest.json (18)
+
+#### AutocompleteSearchField
+
+```html
+<form class="sn-search-field sn-autocomplete" role="search">
+  <label class="sn-sr" for="q">Search tracks</label>
+  <div class="sn-search-field__box">
+    <span class="sn-search-field__icon"><svg class="sn-icon">search</svg></span>
+    <input class="sn-input sn-search-field__input" type="search" id="q" role="combobox"
+           aria-autocomplete="list" aria-expanded="true" aria-controls="q-list"
+           aria-activedescendant="q-opt-s1" aria-describedby="q-meta" autocomplete="off" spellcheck="false">
+    <span class="sn-search-field__end">
+      <button class="sn-search-field__clear" type="button" aria-label="Clear search">…</button>
+    </span>
+    <div class="sn-autocomplete__popup">
+      <div class="sn-autocomplete__list" role="listbox" id="q-list" aria-label="Search tracks: suggestions">
+        <div class="sn-autocomplete__group" role="group" aria-labelledby="q-g-recent">
+          <span class="sn-autocomplete__group-label" id="q-g-recent">Recent searches</span>
+          <div class="sn-autocomplete__options">
+            <div class="sn-autocomplete__option" role="option" id="q-opt-r1" tabindex="-1" aria-selected="false">
+              <span class="sn-autocomplete__icon" aria-hidden="true"><svg class="sn-icon">history</svg></span>
+              <span class="sn-autocomplete__text"><mark>bic</mark>ep glue</span>
+            </div>
+          </div>
+        </div>
+        <div class="sn-autocomplete__group" role="group" aria-labelledby="q-g-sugg">
+          <span class="sn-autocomplete__group-label" id="q-g-sugg">Suggestions</span>
+          <div class="sn-autocomplete__options">
+            <div class="sn-autocomplete__option" role="option" id="q-opt-s1" tabindex="-1" aria-selected="true">
+              <span class="sn-autocomplete__icon" aria-hidden="true"><svg class="sn-icon">search</svg></span>
+              <span class="sn-autocomplete__text"><mark>Bic</mark>ep</span>
+              <span class="sn-autocomplete__meta">Artist · 41</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sn-autocomplete__foot"><button class="sn-autocomplete__clear" type="button">Clear recent searches</button></div>
+    </div>
+  </div>
+  <div class="sn-search-field__meta" id="q-meta">…count, as SearchField…</div>
+</form>
+```
+
+#### CardFlag
+
+```html
+<span class="sn-cflags" role="group" aria-label="Flags for Fred again.. – Delilah (pull me out of this)">
+  <span class="sn-infotip sn-cflag" data-tone="warn" data-flag="no-key">
+    <button type="button" class="sn-infotip__btn sn-cflag__btn" aria-label="No key" aria-expanded="false" aria-controls="cf-t3-key" aria-describedby="cf-t3-key">…piano…</button>
+    <span class="sn-tooltip sn-infotip__tip sn-cflag__tip" id="cf-t3-key" role="tooltip" hidden>
+      <b class="sn-cflag__head">No key</b><span class="sn-cflag__line">No key yet, so transitions into and out of this track show “key ?”.</span>
+      <span class="sn-cflag__src">…SongNodes.sourceLink: Add the key in Key & mood…</span></span>
+  </span>
+  <!-- several lines under one flag: a count after the icon, the lines in an ordered list -->
+  <span class="sn-infotip sn-cflag" data-tone="warn" data-flag="duplicate">
+    <button type="button" class="sn-infotip__btn sn-cflag__btn sn-cflag__btn--n" aria-label="Twice in this set, 2" …>…copy…<span class="sn-cflag__n">2</span></button>
+    <span class="sn-tooltip sn-infotip__tip sn-cflag__tip" id="…" role="tooltip" hidden><b class="sn-cflag__head">Twice in this set</b><ol><li>Also in slot 2.</li><li>Also in slot 11.</li></ol>…source link…</span>
+  </span>
+  <!-- a bad flag keeps its words beside the icon -->
+  <span class="sn-infotip sn-cflag sn-cflag--words" data-tone="bad" data-flag="key-clash">
+    <button type="button" class="sn-infotip__btn sn-cflag__btn" aria-label="Key clash" …>…piano…<span class="sn-cflag__w">Key clash</span></button>…
+  </span>
+</span>
+```
+
+#### DateRange
+
+```html
+<div class="sn-popover sn-date-range" id="dr" role="dialog" aria-labelledby="dr-t">
+  <div class="sn-popover__head"><h3 class="sn-popover__title" id="dr-t" tabindex="-1">Plays to export</h3>
+    <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet" aria-label="Close">…x…</button></div>
+  <div class="sn-date-range__body">
+    <div class="sn-date-range__months">
+      <div class="sn-date-range__month">
+        <div class="sn-date-range__head">
+          <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet" aria-label="Previous month" title="Previous month">…chevron-left…</button>
+          <h4 class="sn-date-range__title" id="m0">November 2026</h4>
+          <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-date-range__next" aria-label="Next month">…chevron-right…</button>
+        </div>
+        <table class="sn-date-range__grid" role="grid" aria-labelledby="m0">
+          <thead><tr><th class="sn-date-range__dow" scope="col" abbr="Monday">Mo</th>…</tr></thead>
+          <tbody><tr>…<td role="gridcell" aria-selected="true">
+            <button class="sn-date-range__day" data-iso="2026-11-09" data-range="start" tabindex="0"
+              aria-label="Monday 9 November 2026, start of range"><span class="sn-date-range__n">9</span></button></td>…</tr></tbody>
+        </table>
+      </div>
+      <div class="sn-date-range__month">… December 2026, with only a Next month button …</div>
+    </div>
+    <div class="sn-date-range__presets" role="group" aria-label="Preset dates">
+      <button class="sn-chip" aria-pressed="false" data-preset="last-7-days">Last 7 days</button> …
+    </div>
+  </div>
+  <ul class="sn-date-range__key" aria-label="Key"><li><span class="sn-date-range__code">PH</span> Public holiday</li> … <li><span class="sn-date-range__now-bar"></span> Today</li></ul>
+  <div class="sn-date-range__foot">
+    <p class="sn-date-range__sum"><b>Mon 9 – Fri 13 Nov 2026</b> · 5 days</p>
+    <button class="sn-btn sn-btn--quiet">Clear</button><button class="sn-btn sn-btn--primary">Download CSV</button>
+  </div>
+  <p class="sn-sr" role="status" aria-live="polite"></p>
+</div>
+```
+
+#### Diagnostics
+
+```html
+<button class="sn-btn sn-btn--sm sn-copy-button" type="button" data-what="Diagnostics">
+  <span class="sn-copy-button__idle">…copy…</span><span class="sn-copy-button__done">…check…</span>
+  <span class="sn-copy-button__text">Copy diagnostics</span>
+</button>
+```
+
+#### DragDrop
+
+```html
+<!-- DragDrop/README.md has no html block: static markup from components/DragDrop/preview.html (verbatim, scripts removed) -->
+  <div class="pv-two">
+    <div class="pv-col">
+      <h3 class="sn-title title-s" id="crate-t"><span class="sn-lead">Crate:</span> 3 tracks</h3>
+      <div class="sn-card">
+        <div class="sn-tablebox"><table class="sn-table pv-crate" aria-labelledby="crate-t">
+          <thead><tr><th scope="col"><span class="sn-sr">Drag</span></th><th scope="col">Track</th><th scope="col" class="sn-num">BPM</th><th scope="col">Key</th></tr></thead>
+          <tbody id="crate"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="pv-col">
+      <h3 class="sn-title title-s" id="ro-t"><span class="sn-lead">Running order:</span> Peak time Friday</h3>
+      <ol class="sn-set-slot-list sn-set-slot-list--drag" id="list" aria-labelledby="ro-t"></ol>
+    </div>
+  </div>
+  <p class="sn-sr" id="dd-help">Press Space to pick up. Up and Down choose the slot, Enter or Space drops, Escape cancels. Move up and Move down do the same one step at a time.</p>
+  <div class="sn-sr" aria-live="polite" id="say"></div>
+  <div class="pv-states" inert>
+    <div class="pv-col">
+      <span class="body-s">Held: the ghost carries the name only</span>
+      <div><span class="sn-drag-ghost sn-drag-ghost--static"><span class="sn-drag-ghost__name">Bicep – Glue</span></span></div>
+    </div>
+    <div class="pv-col">
+      <span class="body-s">Over a locked slot: nothing will drop</span>
+      <div><span class="sn-drag-ghost sn-drag-ghost--static" data-locked><span id="lockicon"></span><span class="sn-drag-ghost__name">Locked: can’t drop here</span></span></div>
+    </div>
+    <div class="pv-col">
+      <span class="body-s">Target: dashed outline, insertion line and the outcome; the item left behind is dimmed</span>
+      <ol class="sn-set-slot-list sn-set-slot-list--drag sn-drop-target" id="static-list" aria-label="Running order while dragging"></ol>
+    </div>
+  </div>
+</div>
+<div class="sn-toast__region" role="status" aria-live="polite" aria-label="Notifications" id="toasts">
+```
+
+#### InfoTip
+
+```html
+<span class="sn-infotip"><button type="button" class="sn-infotip__btn" aria-label="About the energy tiers" aria-expanded="false" aria-controls="tip-tiers" aria-describedby="tip-tiers"><svg class="sn-icon">…info…</svg></button><span class="sn-tooltip sn-infotip__tip" id="tip-tiers" role="tooltip" hidden>Low is 1–4, building 5–7, high 8–10, on Mixed In Key's scale.</span></span>
+```
+
+#### LiveChange
+
+```html
+<table class="sn-table"><tbody id="order">
+  <tr data-key="t4" class="sn-lc-remote" title="Moved on Phone · 22:14">
+    <td class="sn-lc-host">1<span class="sn-lc-tag remote" aria-hidden="true">Moved on Phone · 22:14</span></td>…</tr>
+  <tr data-key="t9" class="sn-lc-gen" aria-busy="true" aria-disabled="true">
+    <td><span class="sn-lc-bar w1"></span></td><td><span class="sn-lc-bar w3"></span></td>…</tr>
+</tbody></table>
+<p class="sn-inline-message sn-lc-said" data-status="warn" role="alert">Couldn’t save moving “Sunflower”: it is back in slot 1. <button class="sn-btn sn-btn--sm sn-inline-message__action">Try again</button></p>
+<p class="sn-lc-say sn-sr" aria-live="polite"></p>
+```
+
+#### MiniAudioPreview
+
+```html
+<div class="sn-mini-preview" data-state="playing" style="--sn-mini-preview-pct: 40%">
+  <button class="sn-mini-preview__btn" type="button" aria-pressed="true" aria-label="Pause preview of Bicep – Glue">
+    <svg class="sn-icon">pause</svg>
+  </button>
+  <span class="sn-mini-preview__track" aria-hidden="true"><span class="sn-mini-preview__fill"></span></span>
+  <span class="sn-mini-preview__time">0:12 / 0:30</span>
+</div>
+```
+
+#### OrderList
+
+```html
+<h3 id="order-l">Weigh first</h3>
+<ol class="sn-order-list" aria-labelledby="order-l">
+  <li class="sn-order-list__row" data-key="key">
+    <button type="button" class="sn-drag-handle" aria-label="Move Key match" aria-describedby="order-hint"><svg class="sn-icon" aria-hidden="true">…grip-vertical…</svg></button>
+    <span class="sn-order-list__n sn-mono" aria-hidden="true">1</span>
+    <span class="sn-order-list__label">Key match</span>
+    <span class="sn-order-list__btns">
+      <button type="button" class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" aria-label="Move up: Key match" aria-disabled="true"><svg class="sn-icon" aria-hidden="true">…arrow-up…</svg></button>
+      <button type="button" class="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" aria-label="Move down: Key match"><svg class="sn-icon" aria-hidden="true">…arrow-down…</svg></button>
+    </span>
+  </li>
+  <!-- 1 to 5 more rows -->
+</ol>
+<p id="order-hint" class="sn-sr">Space picks up, arrow keys move, Enter or Space drops, Escape cancels.</p>
+```
+
+#### Outbox
+
+```html
+<span class="sn-connection-status" data-state="offline" role="status">Offline <span class="sn-connection-status__sub">data from 21:30</span>
+  <button type="button" class="sn-btn sn-btn--sm sn-btn--quiet sn-outbox__count" aria-haspopup="dialog" data-attn>…triangle-alert… 1 waiting, 3 not saved</button>
+</span>
+
+<aside class="sn-side-sheet sn-outbox" aria-labelledby="sn-outbox-title">
+  <span class="sn-side-sheet__handle" aria-hidden="true"></span>
+  <div class="sn-side-sheet__head"><h2 class="sn-title title-s sn-side-sheet__title" id="sn-outbox-title" tabindex="-1">Changes waiting</h2>
+    <button class="sn-btn sn-btn--icon sn-btn--quiet" type="button" aria-label="Close changes waiting">…x…</button></div>
+  <div class="sn-side-sheet__body">
+    <p class="sn-outbox__lede">Changes made on this device that SongNodes has not saved yet. They stay here until they are saved or you discard them.</p>
+    <ul class="sn-outbox__list">
+      <li class="sn-outbox__row" data-state="notsaved">
+        <span class="sn-pill sn-status-pill" data-status="warn">Not saved</span>
+        <span class="sn-outbox__what">Energy for Bicep – Glue</span>
+        <span class="sn-outbox__val">6 to 8</span>
+        <span class="sn-outbox__when">12 Nov 2026, 22:14</span>
+        <div class="sn-outbox__acts"><button class="sn-btn sn-btn--sm" type="button">…refresh-cw… Try again</button><button class="sn-btn sn-btn--sm sn-btn--quiet" type="button">Discard</button></div>
+      </li>
+    </ul>
+  </div>
+</aside>
+```
+
+#### QuickSave
+
+```html
+<button class="sn-btn sn-btn--primary" type="button">Save set</button>
+<button class="sn-btn sn-btn--primary" type="button" aria-busy="true"><span class="sn-spinner" aria-hidden="true"></span>Saving</button>
+
+<p class="sn-inline-message sn-save-said" data-status="warn" role="alert">
+  <span>Couldn’t save the set order: SongNodes refused it. Nothing was lost on this page. <a class="sn-link sn-link--src" href="/pipeline/health" target="_blank" rel="noopener">…go icon…Open Pipeline · Health</a> </span>
+  <button class="sn-btn sn-btn--sm sn-inline-message__action" type="button">Try again</button>
+  <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-inline-message__dismiss" type="button" aria-label="Dismiss">…x…</button>
+</p>
+
+<p class="sn-inline-message sn-save-said" data-status="warn" role="status">
+  <span>Kept on this device: the rating will be saved when TIDAL can be reached again. </span>…dismiss…
+</p>
+```
+
+#### RowActions
+
+```html
+<!-- six or fewer -->
+<div class="sn-ract-zone"><div class="sn-ract sn-ract--col">
+  <button type="button" class="sn-btn sn-btn--primary">Match tracks</button>
+  <button type="button" class="sn-btn">Import again</button>
+  <button type="button" class="sn-btn">Remove…</button>
+</div></div>
+
+<!-- a row that repeats down a list: SongNodes.rowActions(list, { row, id }) -->
+<div class="sn-ract-zone sn-ract-zone--icons">
+  <div class="sn-sugact" role="group" aria-label="Actions for Overmono – So U Kno">
+    <span class="sn-sugact__item"><button type="button" class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-sugact__btn" aria-label="Add to set: Overmono – So U Kno" aria-describedby="k1-t0" data-act="add">…plus…</button>
+      <span class="sn-tooltip sn-sugact__tip" id="k1-t0" role="tooltip" hidden>Add to set: puts it in slot 15 of Peak time Friday.</span></span>
+    …up to four…
+  </div>
+  <div class="sn-overflow-menu sn-ract-menu">
+    <button type="button" class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-ract-kebab" id="k1-kb" aria-haspopup="menu" aria-expanded="false" aria-controls="k1-menu" aria-label="More actions for Overmono – So U Kno">…ellipsis-vertical…</button>
+    <div class="sn-overflow-menu__menu sn-ract-panel" role="menu" id="k1-menu" aria-labelledby="k1-kb" hidden>…sn-overflow-menu__item…, sep, …--danger…</div>
+  </div>
+</div>
+```
+
+#### SaveMark
+
+```html
+<td>
+  <input class="sn-input" type="number" aria-label="Energy for Bicep – Glue" value="6" data-save="back" title="Not saved: put back to 6. You entered 8">
+  <span class="sn-save-mark" data-state="back" role="alert">
+    <svg class="sn-icon">…triangle-alert…</svg>
+    <span class="sn-save-mark__words">Not saved: put back to 6. You entered 8</span>
+    <span class="sn-save-mark__acts"><button class="sn-btn sn-btn--sm" type="button">…refresh-cw… Try again</button><button class="sn-btn sn-btn--sm sn-btn--quiet" type="button">Discard</button></span>
+  </span>
+</td>
+```
+
+#### Skeleton
+
+```html
+<div class="sn-figure-tile-row sn-skeleton sn-skeleton--grid" role="list" aria-busy="true" data-slow>
+  <p class="sn-skeleton__say" role="status">Loading the library figures…</p>
+  <div class="sn-figure-tile sn-figure-tile--skeleton" role="listitem">
+    <span class="sn-skel" aria-hidden="true"></span>
+    <span class="sn-figure-tile__label">Tracks in the library</span>
+    <span class="sn-skel sn-skeleton__bar" data-w="3" aria-hidden="true"></span>
+  </div>…
+</div>
+
+<tbody class="sn-skeleton" aria-busy="true" data-slow>
+  <tr class="sn-skeleton__sayrow"><td colspan="4"><p class="sn-skeleton__say" role="status">Loading 1,284 tracks…</p></td></tr>
+  <tr class="sn-skeleton__row sn-data-table__skel" aria-hidden="true">
+    <td><span class="sn-skel sn-skeleton__bar" data-w="2"></span></td>
+    <td><span class="sn-skeleton__lines"><span class="sn-skel sn-skeleton__bar" data-w="3"></span><span class="sn-skel sn-skeleton__bar" data-w="1"></span></span></td>
+    <td class="num"><span class="sn-skel sn-skeleton__bar" data-w="1" data-end></span></td>…
+  </tr>…
+</tbody>
+```
+
+#### SliderGroup
+
+```html
+<div class="sn-slider-group" role="group" aria-labelledby="mix-l">
+  <!-- the group is named by a heading or label on the page: id="mix-l" -->
+  <div class="sn-slider-group__row">
+    <span class="sn-slider-group__label" id="mix-house">House</span>
+    <!-- a one-thumb RangeSlider rail (no head: the row label names it) and its number box, both labelled by #mix-house -->
+    <span class="sn-slider-group__share sn-mono">45% of the mix</span>
+  </div>
+  <!-- 1 to 5 more rows -->
+</div>
+```
+
+#### SuggestionActions
+
+```html
+<li class="sn-sugrow">
+  <span class="sn-sugrow__track">…TrackCell…</span>
+  <span class="sn-sugrow__data">…134 · 9A · Perfect…</span>
+  <div class="sn-sugact" role="group" aria-label="Actions for Sammy Virji – If U Need It">
+    <span class="sn-sugact__item"><button type="button" class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-sugact__btn" data-act="add" aria-label="Add Sammy Virji – If U Need It to the set" aria-describedby="s1-add">…plus…</button>
+      <span class="sn-tooltip sn-sugact__tip" id="s1-add" role="tooltip" hidden>Add to slot 6 of Peak time Friday, after Overmono – So U Kno.</span></span>
+    <span class="sn-sugact__item"><button … data-act="preview" aria-pressed="false" aria-label="Play preview of Sammy Virji – If U Need It" aria-describedby="s1-pv">…play…</button>…</span>
+    <span class="sn-sugact__item"><a class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-sugact__btn" href="…" target="_blank" rel="noopener" aria-label="Open Sammy Virji – If U Need It in the graph (opens in a new tab)" aria-describedby="s1-graph">…go icon…</a>…</span>
+    <span class="sn-sugact__item"><button … data-act="dismiss" aria-label="Dismiss Sammy Virji – If U Need It" aria-describedby="s1-x">…x…</button>…</span>
+  </div>
+</li>
+```
+
+#### TaskNotice
+
+```html
+<!-- TaskNotice/README.md has no html block: static markup from components/TaskNotice/preview.html (verbatim, scripts removed) -->
+<!-- @dsCard group="Feedback" height=220 subtitle="A data finding as a shared task (LedgerSchedule v5.12)." -->
+<!doctype html><html><body style="padding:16px;background:var(--ground,var(--bg));color:var(--ink,var(--fg));font-family:var(--font-body,system-ui)">
+<div class="sn-inline sn-inline--warn task" data-task="demo" data-fact="bpm:missing"><div><b>3 tracks have no BPM.</b> Enrichment cannot finish until BPM is set.</div>
+<div class="sn-task-acts"><button class="sn-btn sn-btn--sm" type="button">Done</button><button class="sn-btn sn-btn--sm" type="button">Defer</button></div></div>
+</body></html>
+```
+
+#### WorkQueue
+
+```html
+<table class="sn-table">
+  <caption class="sn-sr">Wave W6 work packages</caption>
+  <thead><tr><th scope="col">Code</th><th scope="col">Package</th><th scope="col">State</th><th scope="col">Depends on</th></tr></thead>
+  <tbody>
+    <tr><td class="sn-mono">UX-T04</td><td>Build the Buy list page</td><td><span class="sn-pill sn-status-pill" data-status="info">In review</span></td><td class="sn-mono">UX-T09</td></tr>
+  </tbody>
+</table>
 ```
 <!-- END GENERATED: components -->

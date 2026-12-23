@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "2ef1675069dd8b54caa58da14f8b224122b2922aecce6297241b5e9774a42dd0",
+      "baseline": "ccbf752681f981cee4a47b83ed31a5997a1d282516702e2fc3a9ef8bdee457a5"
+    },
+    {
+      "path": "frontend/src/lib/graphTravel.test.ts",
+      "proposed": "96f03992095de0381fd0ff93c83432dade255e5a97c240f8ac0d1afb0fbe41e7",
+      "baseline": "b219d54351481ac05350015888982d44a57ebad616a43d6ae4f9d0a0da3e9fd4"
+    },
+    {
+      "path": "frontend/src/lib/graphTravel.ts",
+      "proposed": "182357029868dc1c103df8f65f04884d15543f480c4b47a6fafe3590fa44c158",
+      "baseline": "7b75230221e584c8a6fa2d3d5572dcd6b3e10c03f99c3dcaa0f4ff673356be3e"
+    }
+  ],
+  "review": "Applied WQ00228; nothing for Markus. Criteria review: 1) Read GraphStyles card and 08-motion rules first: done; code matches DATA-170 (2px line-strong ring at r+4 on the former anchor, GraphVisualization.tsx ring style width 2 gap 4), MOT-065 (one pulse, never loops), MOT-073 (starts after the seat morph, link colour, alpha 1); tokens only, no design-system edits (diff is 2 lines in GraphVisualization.tsx plus graphTravel.ts and its test). 2) Unit tests in graphTravel.test.ts for previous anchor on each change, pulse once and never loops, no pulse or animation under reduced motion: passed (vitest 16/16, builder run in isolated copy). 3) Browser check at 390 and 1440 px from the isolated copy: passed for render, 0 page errors, plan/agent-queue/reports/Opus-04-20261212-0711/evidence/graph-390.png and graph-1440.png; the ring and pulse on real data: not run (no graph API in the VM; WQ00170 e2e rebuild checks it live). 4) Precheck and independent verify (design-system strict, tsc): passed; oxlint --type-aware: 0 errors, 0 warnings in graphTravel files, GraphVisualization.tsx warnings all older. 5) No design-system version number written: checked. Rollback: apply journal under .runtime reports bfe8f0b6...",
+  "reviewer": "Opus-04-int-20261212-0735",
+  "verification": {
+    "proposal": "3070f073136f4eeea01907b75d1894a4",
+    "agent": "Opus-04-int-20261212-0735",
+    "claim": "bfe8f0b603dd47ab98e7f8d4bdd52f9f",
+    "tested": "2026-12-11T20:24:33.911692+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvfzob7j4aujzdjagp/tmp/snq/9099d73fdc",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "2ef1675069dd8b54caa58da14f8b224122b2922aecce6297241b5e9774a42dd0",
+        "baseline": "ccbf752681f981cee4a47b83ed31a5997a1d282516702e2fc3a9ef8bdee457a5"
+      },
+      {
+        "path": "frontend/src/lib/graphTravel.test.ts",
+        "proposed": "96f03992095de0381fd0ff93c83432dade255e5a97c240f8ac0d1afb0fbe41e7",
+        "baseline": "b219d54351481ac05350015888982d44a57ebad616a43d6ae4f9d0a0da3e9fd4"
+      },
+      {
+        "path": "frontend/src/lib/graphTravel.ts",
+        "proposed": "182357029868dc1c103df8f65f04884d15543f480c4b47a6fafe3590fa44c158",
+        "baseline": "7b75230221e584c8a6fa2d3d5572dcd6b3e10c03f99c3dcaa0f4ff673356be3e"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T20:26:27.480127+00:00",
+  "deployed": false
+}

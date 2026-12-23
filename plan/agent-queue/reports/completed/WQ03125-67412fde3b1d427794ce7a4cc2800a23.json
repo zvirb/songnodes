@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476",
+      "baseline": "fa9ec3084c273f6a1e9e7b285fc91454d9fba6faaa57a426e9ebc01a4559fd6e"
+    },
+    {
+      "path": "frontend/src/components/ds/AutocompleteSearchField.test.tsx",
+      "proposed": "4c96c7d3c32c41ad08f2e2d455e9d736dfffac5733d6555608c06268ff3c9b24",
+      "baseline": "750907e81feed954968e75aaae17d499f74c0f501d38db91219660fc219d6073"
+    },
+    {
+      "path": "frontend/src/components/ds/AutocompleteSearchField.tsx",
+      "proposed": "4badbe38734037179c477c03f7cdfd05f14e80350af651faae6382e212b424ab",
+      "baseline": "77ad8bae608e503005bae4677876448c66634c2c54a82c2b2037df90a958a82c"
+    },
+    {
+      "path": "frontend/src/hooks/useKeyboardShortcuts.ts",
+      "proposed": "f4549e3e767f97efc7e8bdd79265a9564474fa7501ff6d943e5be8b3c9789b3c",
+      "baseline": "589cb59bfc20cddd00c7246df5312a52b765280b242365ed0788db7a7edb6ac1"
+    }
+  ],
+  "review": "Applied, nothing for Markus. Review by criterion: 1) A11Y-068 met: AutocompleteSearchField.tsx option onMouseDown only preventDefault, onClick chooses; checked by diff and vitest (test asserts mouse down chooses nothing, click chooses; old code fails it). 2) A11Y-076 met: GraphVisualization.tsx Ctrl/Cmd A and Tab cases removed, useKeyboardShortcuts.ts Ctrl/Cmd R case removed; checked by diff, static scan (0 findings, base 9) and a jsdom test pressing Ctrl and Cmd with R F P L T W N D S Z C V A Tab F5 (none prevented). 3) A11Y-078 and A11Y-258 met: both handlers return inside input, textarea, select, [contenteditable], dialog, role dialog/alertdialog; D toggle behind import.meta.env.DEV with no modifier; checked by diff, static scan, jsdom test for the hook. In-browser probe of the GraphVisualization handler: not run (the canvas does not mount without the graph API). 4) Q031: /graph rendered at 390 and 1440 from the isolated copy, reports/Opus-49-20261213-0450/shots/graph-390.png and graph-1440.png; oxlint --type-aware 0 errors, no new warnings (154 vs 156). 5) precheck and independent verify (check_design_system --strict, tsc) passed. 6) No design-system version written. Codex review: not run (not available in this VM). Rollback: queue rollback journal or git checkout of the 4 files.",
+  "reviewer": "Opus-49-int-20261213-0525",
+  "verification": {
+    "proposal": "bdeb53bef0ab44deb3ac1d0e5ce369f9",
+    "agent": "Opus-49-int-20261213-0525",
+    "claim": "c155c6a1a9b442ecbf57bc574a9a1ee0",
+    "tested": "2026-12-12T18:30:36.032416+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfx1mqjiewrjfmnpybd/tmp/snq/10aba9615e",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476",
+        "baseline": "fa9ec3084c273f6a1e9e7b285fc91454d9fba6faaa57a426e9ebc01a4559fd6e"
+      },
+      {
+        "path": "frontend/src/components/ds/AutocompleteSearchField.test.tsx",
+        "proposed": "4c96c7d3c32c41ad08f2e2d455e9d736dfffac5733d6555608c06268ff3c9b24",
+        "baseline": "750907e81feed954968e75aaae17d499f74c0f501d38db91219660fc219d6073"
+      },
+      {
+        "path": "frontend/src/components/ds/AutocompleteSearchField.tsx",
+        "proposed": "4badbe38734037179c477c03f7cdfd05f14e80350af651faae6382e212b424ab",
+        "baseline": "77ad8bae608e503005bae4677876448c66634c2c54a82c2b2037df90a958a82c"
+      },
+      {
+        "path": "frontend/src/hooks/useKeyboardShortcuts.ts",
+        "proposed": "f4549e3e767f97efc7e8bdd79265a9564474fa7501ff6d943e5be8b3c9789b3c",
+        "baseline": "589cb59bfc20cddd00c7246df5312a52b765280b242365ed0788db7a7edb6ac1"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T18:31:59.070880+00:00",
+  "deployed": false
+}

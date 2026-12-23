@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "ccbf752681f981cee4a47b83ed31a5997a1d282516702e2fc3a9ef8bdee457a5",
+      "baseline": "82802a0a71a00de42a7b0e5c98f20313c3e17c72e89bcad113f0d3a1eeccf63c"
+    },
+    {
+      "path": "frontend/src/lib/graphFrame.test.ts",
+      "proposed": "4e66761eceb1868a955157d6885b1614c4d1cab76442b5e4df02bea8750075a0",
+      "baseline": "dc4ecd43e67ceee50e32e410f8cf2afeb4d24144a46f0b014599f24a9a5e655c"
+    },
+    {
+      "path": "frontend/src/lib/graphFrame.ts",
+      "proposed": "8c0ac969f6f7f19bffff925c41f428d6a844096f33c7079017afe296cb294a6e",
+      "baseline": "aa8098fdbfc4195c2139722b7897b808942b6bde051f0f99972ef8badb0b6b1c"
+    }
+  ],
+  "review": "Nothing for Markus. WQ00227 applied: /graph Neighbourhood draws faint dashed ring guides round the anchor, one per occupied link step; Whole library none. Review by Opus-04-int-20261212-0406 (builder Opus-34-20261212-0236): 1. Design system read first, tokens only: passed (stroke tokenHex('line'), radii from ringSpacing(), label sn-graph-styles__ring-guide per DATA-169/DATA-347; diff grep found no hex, px or mock data). 2. Unit tests one ring per occupied step, radii match seats, none outside Neighbourhood: passed in builder run (vitest graphFrame.test.ts 22/22); verify re-ran precheck gates only, vitest not re-run here. 3. Browser 390/1440 (Q031): passed from builder evidence reports/Opus-34-20261212-0236/evidence/shot-1440-neighbourhood.png (rings visible, inspected by this reviewer), shot-1440-library.png, shot-390-neighbourhood.png; 390 Whole library not run; live data not run. 4. Precheck and verify (design-system strict, tsc): passed; oxlint no new findings (builder run). 5. No design-system version number in notes: passed.",
+  "reviewer": "Opus-04-int-20261212-0406",
+  "verification": {
+    "proposal": "da2d5026e0314039bf7bf887f73a6623",
+    "agent": "Opus-04-int-20261212-0406",
+    "claim": "24746c04ebb84e4599fea92804b8c69f",
+    "tested": "2026-12-11T17:07:22.183026+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfx7ve8m8pzhwchoyfs/tmp/snq/943d8c201a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "ccbf752681f981cee4a47b83ed31a5997a1d282516702e2fc3a9ef8bdee457a5",
+        "baseline": "82802a0a71a00de42a7b0e5c98f20313c3e17c72e89bcad113f0d3a1eeccf63c"
+      },
+      {
+        "path": "frontend/src/lib/graphFrame.test.ts",
+        "proposed": "4e66761eceb1868a955157d6885b1614c4d1cab76442b5e4df02bea8750075a0",
+        "baseline": "dc4ecd43e67ceee50e32e410f8cf2afeb4d24144a46f0b014599f24a9a5e655c"
+      },
+      {
+        "path": "frontend/src/lib/graphFrame.ts",
+        "proposed": "8c0ac969f6f7f19bffff925c41f428d6a844096f33c7079017afe296cb294a6e",
+        "baseline": "aa8098fdbfc4195c2139722b7897b808942b6bde051f0f99972ef8badb0b6b1c"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T17:08:32.413359+00:00",
+  "deployed": false
+}

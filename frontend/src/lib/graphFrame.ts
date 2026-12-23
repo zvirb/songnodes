@@ -151,3 +151,75 @@ export function debounce<A extends unknown[]>(
 export function due(lastAt: number | null, now: number, everyMs: number): boolean {
   return lastAt === null || now - lastAt >= everyMs;
 }
+
+/** One Neighbourhood ring guide: an ellipse round the anchor's seat (GraphStyles DATA-169, DATA-338). */
+export interface RingGuide { ring: number; rx: number; ry: number }
+
+/** Ring guide dash in screen px: `sn-graph-styles__ring-guide` strokes `line` at 1 px, dashed 2 4 (DATA-347). */
+export const RING_GUIDE_DASH = { on: 2, off: 4, width: 1 } as const;
+
+/** Most dashes drawn on one ring; past it the pattern stretches so a deep zoom stays cheap. */
+export const RING_GUIDE_MAX_DASHES = 1500;
+
+/**
+ * The ring guides for the seats in view: one per link step that holds a track, centred on the anchor's seat (ring 0).
+ * Ring n has vertical radius first + (n - 1) * step and horizontal radius × aspect, the radii SN.ringLayout seats on.
+ * Whole library draws none (DATA-169).
+ */
+export function ringGuides(
+  seats: Iterable<{ x: number; y: number; ring: number } | null | undefined>,
+  view: 'neighbourhood' | 'library',
+  spacing: { first?: number; step?: number; aspect?: number } = {},
+): { centre: Point; rings: RingGuide[] } {
+  const centre = { x: 0, y: 0 };
+  if (view !== 'neighbourhood') return { centre, rings: [] };
+  const first = spacing.first ?? 58, step = spacing.step ?? 40, aspect = spacing.aspect ?? 1.7;
+  const occupied = new Set<number>();
+  for (const s of seats) {
+    if (!s || !Number.isFinite(s.ring)) continue;
+    if (s.ring === 0) { centre.x = s.x; centre.y = s.y; } else if (s.ring > 0) occupied.add(Math.round(s.ring));
+  }
+  const rings: RingGuide[] = [];
+  const outer = Math.max(0, ...occupied);
+  for (let ring = 1; ring <= outer; ring++) {
+    if (!occupied.has(ring)) continue;
+    const ry = first + (ring - 1) * step;
+    rings.push({ ring, rx: ry * aspect, ry });
+  }
+  return { centre, rings };
+}
+
+/**
+ * Dashes along an ellipse, starting at 12 o'clock and running clockwise: each dash `on` long with `off` between, both in
+ * the ellipse's own units (world units = screen px / zoom). Returns [start, end] point pairs for straight strokes.
+ */
+export function ellipseDashes(
+  centre: Point, rx: number, ry: number, on: number, off: number, maxDashes: number = RING_GUIDE_MAX_DASHES,
+): Array<[Point, Point]> {
+  if (!(rx > 0) || !(ry > 0) || !(on > 0) || !(off >= 0)) return [];
+  // Perimeter by Ramanujan's second approximation; the walk below measures it again from the samples.
+  const h = ((rx - ry) / (rx + ry)) ** 2;
+  const perimeter = Math.PI * (rx + ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+  let period = on + off;
+  if (perimeter / period > maxDashes) { const s = perimeter / (period * maxDashes); on *= s; off *= s; period = on + off; }
+  const samples = Math.min(20000, Math.max(96, Math.ceil(perimeter / (Math.min(on, Math.max(off, on)) / 2))));
+  const at = (t: number): Point => ({ x: centre.x + rx * Math.cos(t), y: centre.y + ry * Math.sin(t) });
+  const out: Array<[Point, Point]> = [];
+  // phase: distance walked into the current dash period, reset exactly at each boundary so long rings cannot drift.
+  let prev = at(-Math.PI / 2), phase = 0, dashStart: Point | null = prev;
+  for (let i = 1; i <= samples; i++) {
+    const next = at(-Math.PI / 2 + (2 * Math.PI * i) / samples);
+    let from = prev, segLen = Math.hypot(next.x - prev.x, next.y - prev.y);
+    while (segLen > 0) {
+      const inDash = phase < on, left = inDash ? on - phase : period - phase;
+      if (segLen < left) { phase += segLen; break; }
+      const u = left / segLen, point = { x: from.x + (next.x - from.x) * u, y: from.y + (next.y - from.y) * u };
+      if (inDash) { if (dashStart) out.push([dashStart, point]); dashStart = null; phase = on; }
+      else { dashStart = point; phase = 0; }
+      segLen -= left; from = point;
+    }
+    prev = next;
+  }
+  if (dashStart && phase > 0 && phase < on) out.push([dashStart, prev]);
+  return out;
+}

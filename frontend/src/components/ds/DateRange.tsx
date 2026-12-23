@@ -238,7 +238,7 @@ export const DateRange = React.forwardRef<HTMLDivElement, DateRangeProps>(({
                           if (!c) return <td key={`b${i}`} role="gridcell" />;
                           const r = rangeOf(c.iso);
                           const mk = byDay.get(c.iso) ?? [];
-                          // See ADR-088: show at most two stacked mark codes (DR-047); keep all in label
+                          // See ADR-088: show at most two stacked mark codes (INP-170); keep all in label
                           const codes = mk.filter((x) => x.code).slice(0, 2);
                           const dot = mk.find((x) => !x.code);
                           const tip = [...mk.map((x) => x.name), ...(c.iso === today ? ['Today'] : [])].join(' · ');
@@ -300,7 +300,7 @@ export const DateRange = React.forwardRef<HTMLDivElement, DateRangeProps>(({
             : 'No dates picked'}
         </p>
         <button type="button" className="sn-btn sn-btn--quiet" onClick={() => { emit([null, null], null); setSaid('Dates cleared.'); }}>Clear</button>
-        {/* See ADR-088: filled primary in popover allowed by DR-044 */}
+        {/* See ADR-088: filled primary in popover allowed by INP-167 */}
         <button type="button" className="sn-btn sn-btn--primary" aria-disabled={!from} onClick={() => { if (from) onApply([from, to ?? from]); }}>{outcome}</button>
       </div>
       <p className="sn-sr" role="status" aria-live="polite">{said}</p>

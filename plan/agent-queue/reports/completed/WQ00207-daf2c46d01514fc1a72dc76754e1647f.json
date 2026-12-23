@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/DJInterface.tsx",
+      "proposed": "7c654e383b993e807926c105e12437555957083b0a2eaca667f06d0489871461",
+      "baseline": "8fbb862ce2ccc92074ce902f894e139b6c183569bff9fa12a0a1628b0a3c9774"
+    },
+    {
+      "path": "frontend/src/components/GraphBreadcrumbTrail.test.tsx",
+      "proposed": "7f64c729b373edd7028a9156fb70338ef4c84f3f0703ab97fa5f703947d88441",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/GraphBreadcrumbTrail.tsx",
+      "proposed": "afc77a68b771a12a043d8feea1b28354fbdd933019cf918f83ad1e4e02b43d39",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "82802a0a71a00de42a7b0e5c98f20313c3e17c72e89bcad113f0d3a1eeccf63c",
+      "baseline": "057012668ec7d569ea387ab009322383eef57cdd9a18bb49eb1b4fd4795f5477"
+    }
+  ],
+  "review": "WQ00207 Done; nothing for Markus. 1. Done (GraphStyles & 08-motion under the current design system): frontend/src/components/GraphBreadcrumbTrail.tsx (afc77a68b771a12a043d8feea1b28354fbdd933019cf918f83ad1e4e02b43d39), GraphVisualization.tsx (82802a0a71a00de42a7b0e5c98f20313c3e17c72e89bcad113f0d3a1eeccf63c), and DJInterface.tsx (7c654e383b993e807926c105e12437555957083b0a2eaca667f06d0489871461) wire ~200 ms (180-250 ms) polar seat glide with interpolateSeatsPolar and cubic-bezier(0.22, 1, 0.36, 1) (respecting reduced motion), one-shot directional chevron and stepped-gradient traversal pulse along traversed edge A -> B, persistent mod-paths Path/History polyline across visited seated tracks with hasPath legend ring, and clickable keyboard-accessible GraphBreadcrumbTrail at the top of the canvas using tokens and sn-* classes only and zero mock data. 2. Done (pure helpers & unit tests): GraphBreadcrumbTrail.tsx exports pure polar-travel, pulse, chevron, and trail reducer helpers; GraphBreadcrumbTrail.test.tsx (7f64c729b373edd7028a9156fb70338ef4c84f3f0703ab97fa5f703947d88441) passed 11/11 tests (110/110 across 5 graph suites). 3. Done (Q031 & verify): isolated Vite render of /graph with 3-track traversal and breadcrumb back-navigation passed with 0 pageerror and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00207-20261210/shots/graph-390.png) and 1440x900 (plan/agent-queue/reports/agy-b-wq00207-20261210/shots/graph-1440.png), visually inspected by integrator; oxlint --type-aware dropped 186 -> 185 warnings (0 errors, 0 warnings on GraphBreadcrumbTrail.*); check_comments.py 0 violations; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0); live Docker e2e suite not run.",
+  "reviewer": "agy-i-wq00207-20261210",
+  "verification": {
+    "proposal": "442c398f1c9b464c8289d6105352768b",
+    "agent": "agy-i-wq00207-20261210",
+    "claim": "8595a51f46c042c7adb5d366e00a86d4",
+    "tested": "2026-12-10T01:18:40.256670+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\92ed6305b7",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/DJInterface.tsx",
+        "proposed": "7c654e383b993e807926c105e12437555957083b0a2eaca667f06d0489871461",
+        "baseline": "8fbb862ce2ccc92074ce902f894e139b6c183569bff9fa12a0a1628b0a3c9774"
+      },
+      {
+        "path": "frontend/src/components/GraphBreadcrumbTrail.test.tsx",
+        "proposed": "7f64c729b373edd7028a9156fb70338ef4c84f3f0703ab97fa5f703947d88441",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/GraphBreadcrumbTrail.tsx",
+        "proposed": "afc77a68b771a12a043d8feea1b28354fbdd933019cf918f83ad1e4e02b43d39",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "82802a0a71a00de42a7b0e5c98f20313c3e17c72e89bcad113f0d3a1eeccf63c",
+        "baseline": "057012668ec7d569ea387ab009322383eef57cdd9a18bb49eb1b4fd4795f5477"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-10T01:19:18.086605+00:00",
+  "deployed": false
+}

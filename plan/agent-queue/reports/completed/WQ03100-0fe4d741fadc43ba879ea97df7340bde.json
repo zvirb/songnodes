@@ -1,0 +1,188 @@
+{
+  "outputs": [
+    {
+      "path": "docs/design-system/CODE_REFERENCE.md",
+      "proposed": "98889f3b5ccbf4cb7d707816d5b44fc18bc3619423f09b466fd2e9b6b1ebb312",
+      "baseline": "d7a6fa988499509949ab6efaa32e2933c4ffb0ca7c3c50e6811e3c28b1852edb"
+    },
+    {
+      "path": "docs/design-system/gen_code_reference.py",
+      "proposed": "2ce839fc2ace54db2bf05b4dafd7ca112bd4fa974b2f72cacd783bcffbb65482",
+      "baseline": "b9c1c1d4a2056a4d4e9aacb2b3737be48206b0e22bff626a85fb9624fbe3183f"
+    },
+    {
+      "path": "docs/design-system/README.md",
+      "proposed": "e7ed9be0862a7abe058ac79b7cc394a5b70a20bce08f64a92ad995ea3a293c26",
+      "baseline": "84e18b68cd3420151ce6b83a093ba1f67080d213bd88172368d03c7df4125bef"
+    },
+    {
+      "path": "docs/design-system/reference.standalone.html",
+      "proposed": "1bf542cd88a71b9e685d1e42b6882c0b8fbecfb396f20ef0a4a74c9bba34b6aa",
+      "baseline": "91f852e168fe8378e828abae47582ba504ae402563d7b50c99f0bffccdd8763c"
+    },
+    {
+      "path": "docs/design-system/audits/LY3.md",
+      "proposed": "281c167591d9be95cf0ca5e46c49976d7789429551a524ecced094764374152a",
+      "baseline": "13d0b690485460fe17aff0c93c452b31a6095a8487bf4c23fab1cfda31ab3c1a"
+    },
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "fa9ec3084c273f6a1e9e7b285fc91454d9fba6faaa57a426e9ebc01a4559fd6e",
+      "baseline": "2ef1675069dd8b54caa58da14f8b224122b2922aecce6297241b5e9774a42dd0"
+    },
+    {
+      "path": "frontend/src/components/ds/DateField.tsx",
+      "proposed": "928932218a3a3eb04246fb77759aa7d733d3f6ce4dce25fc69067ea3360329bc",
+      "baseline": "0cc68840429a545363d3525a14566e06730ccc12ba17995abc44c3f0e22fad1c"
+    },
+    {
+      "path": "frontend/src/components/ds/DateRange.test.tsx",
+      "proposed": "5fdb452711c4dc9911e208c223eb59f6c150c7f68c2dba00d3881d0435012cf4",
+      "baseline": "4309da922e6a61d288047c827efb4613e9b3bdaf3e7234fe4f63d30254799667"
+    },
+    {
+      "path": "frontend/src/components/ds/DateRange.tsx",
+      "proposed": "cf68c2584c610537eb5759278371ae08430520be0906e357515344ee8f22afff",
+      "baseline": "fedd4d784dc995e9009356c21b324b16d3e86fbce36d961bbce4af7814af5ce4"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/musicLibrary.css",
+      "proposed": "db92abe60492192e40f6673f383addb56f0fce7643fd147881f8c0e16ed652e1",
+      "baseline": "06e0ad63d913da469075d66e347068b20445feea14e4112e81948cdcec6f6c60"
+    },
+    {
+      "path": "frontend/src/lib/graphView.ts",
+      "proposed": "b25127a42277d72918c2380dc0f97ba7e3cb17342d50a1aa0b9b3a4cf7f64b20",
+      "baseline": "6e9b2b725271b513510e0143a66f7ec6e68749a7e3e8f9430817f56ba5fe6364"
+    },
+    {
+      "path": "frontend/src/lib/textInset.ts",
+      "proposed": "d96209b1e381cbabd61cf27d00737f6a52fc425a78683494eaa3812661612f01",
+      "baseline": "6ef5135be24ae46ad23cbc3e78deb02de37328d957d913758d6e113383d80794"
+    },
+    {
+      "path": "frontend/tests/e2e/design-rules.spec.ts",
+      "proposed": "6b7e3372403d72f7dd25d129cc535378edfb2d5b4cd247b108f42a7d1947d2cf",
+      "baseline": "37b759b4cef8a9c6d6401ccac2dfcd81d5a6266fec5d9a4a44b15d61fd4d89e6"
+    },
+    {
+      "path": "scripts/check_design_system.py",
+      "proposed": "e6e548fe6832b39e74d24c011cf2f54c423c85da674b5e2552d70f14ad059888",
+      "baseline": "77c768649cc15aadb3947bfd37a44b69c7ba9d145e354a1de8bb51e13fcaa8c4"
+    }
+  ],
+  "review": "Nothing for Markus. WQ03100 applied: app code, the design check script and docs/design-system now point at the stripped design system by rule id. Independent review by Opus-34-int-20261212-1016 (builder Opus-34-20261212-0936), each criterion: 1) gate: design-system/rules/rules.yaml holds the stripped fields (id, statement, check_type, test, owner, section, aliases) and the frontend copy is synced (D053) - checked by reading rules.yaml: met. 2) rules read before editing: GOV-045, DATA-171, DATA-172, DATA-178, INP-167, INP-169, INP-170, INT-001, LAY-009, PAT-154, GOV-039, GOV-040 matched to the old decision records by their statements (rules.yaml search): met; no design-system or synced files edited. 3) scripts/check_design_system.py: the 5 messages that named 05-layout.md, 06-interaction-accessibility.md, 13-page-patterns.md and 17-governance.md now cite INT-001 (x2), LAY-009, PAT-154, GOV-039/GOV-040; grep finds no page-file citation: passed. 4) docs/design-system: README.md and audits/LY3.md no longer cite api/ or the decision records; gen_code_reference.py fixed for the stripped system (components from manifest.json, folders it lacks listed last; helpers block from index.d.ts) and CODE_REFERENCE.md (111 components) and reference.standalone.html regenerated; grep for design-system/(api|reference|history) finds none: passed. 5) comments: rg for design-system decision records (DR-nnn not part of ADR-nnn), 17-governance and .md:line in frontend/src and frontend/tests finds 0 (13 lines in 8 files changed); the literal pattern still matches 229 ADR-nnn citations of docs/adr, which are the repo's own records and stay (decision D058); design-rules.spec.ts cites GOV-045: passed. 6) npm run build passed (VM copy, 55 s); oxlint --type-aware on the 7 changed code files 0 errors, 158 warnings; vitest run src 90 files 820 tests passed (VM copy with npm ci): passed. Verify: check_design_system.py --check --strict and tsc passed. Not run: Playwright design-rules.spec.ts against a running app (only its comment and one assertion message changed), Codex review. Q031 screenshots not applicable: no route renders differently. Evidence: plan/agent-queue/reports/Opus-34-20261212-0936/evidence. Rollback: the queue apply journal, or git checkout of the 14 files.",
+  "reviewer": "Opus-34-int-20261212-1016",
+  "verification": {
+    "proposal": "3cf377de0e78470e8dd72d8b255fb728",
+    "agent": "Opus-34-int-20261212-1016",
+    "claim": "e90a0d87ca264c7cbcf9d2c8094c182a",
+    "tested": "2026-12-11T23:20:51.744058+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxkrjtbmy4ufy6fbsc/tmp/snq/c33ad9cab5",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "docs/design-system/CODE_REFERENCE.md",
+        "proposed": "98889f3b5ccbf4cb7d707816d5b44fc18bc3619423f09b466fd2e9b6b1ebb312",
+        "baseline": "d7a6fa988499509949ab6efaa32e2933c4ffb0ca7c3c50e6811e3c28b1852edb"
+      },
+      {
+        "path": "docs/design-system/gen_code_reference.py",
+        "proposed": "2ce839fc2ace54db2bf05b4dafd7ca112bd4fa974b2f72cacd783bcffbb65482",
+        "baseline": "b9c1c1d4a2056a4d4e9aacb2b3737be48206b0e22bff626a85fb9624fbe3183f"
+      },
+      {
+        "path": "docs/design-system/README.md",
+        "proposed": "e7ed9be0862a7abe058ac79b7cc394a5b70a20bce08f64a92ad995ea3a293c26",
+        "baseline": "84e18b68cd3420151ce6b83a093ba1f67080d213bd88172368d03c7df4125bef"
+      },
+      {
+        "path": "docs/design-system/reference.standalone.html",
+        "proposed": "1bf542cd88a71b9e685d1e42b6882c0b8fbecfb396f20ef0a4a74c9bba34b6aa",
+        "baseline": "91f852e168fe8378e828abae47582ba504ae402563d7b50c99f0bffccdd8763c"
+      },
+      {
+        "path": "docs/design-system/audits/LY3.md",
+        "proposed": "281c167591d9be95cf0ca5e46c49976d7789429551a524ecced094764374152a",
+        "baseline": "13d0b690485460fe17aff0c93c452b31a6095a8487bf4c23fab1cfda31ab3c1a"
+      },
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "fa9ec3084c273f6a1e9e7b285fc91454d9fba6faaa57a426e9ebc01a4559fd6e",
+        "baseline": "2ef1675069dd8b54caa58da14f8b224122b2922aecce6297241b5e9774a42dd0"
+      },
+      {
+        "path": "frontend/src/components/ds/DateField.tsx",
+        "proposed": "928932218a3a3eb04246fb77759aa7d733d3f6ce4dce25fc69067ea3360329bc",
+        "baseline": "0cc68840429a545363d3525a14566e06730ccc12ba17995abc44c3f0e22fad1c"
+      },
+      {
+        "path": "frontend/src/components/ds/DateRange.test.tsx",
+        "proposed": "5fdb452711c4dc9911e208c223eb59f6c150c7f68c2dba00d3881d0435012cf4",
+        "baseline": "4309da922e6a61d288047c827efb4613e9b3bdaf3e7234fe4f63d30254799667"
+      },
+      {
+        "path": "frontend/src/components/ds/DateRange.tsx",
+        "proposed": "cf68c2584c610537eb5759278371ae08430520be0906e357515344ee8f22afff",
+        "baseline": "fedd4d784dc995e9009356c21b324b16d3e86fbce36d961bbce4af7814af5ce4"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/musicLibrary.css",
+        "proposed": "db92abe60492192e40f6673f383addb56f0fce7643fd147881f8c0e16ed652e1",
+        "baseline": "06e0ad63d913da469075d66e347068b20445feea14e4112e81948cdcec6f6c60"
+      },
+      {
+        "path": "frontend/src/lib/graphView.ts",
+        "proposed": "b25127a42277d72918c2380dc0f97ba7e3cb17342d50a1aa0b9b3a4cf7f64b20",
+        "baseline": "6e9b2b725271b513510e0143a66f7ec6e68749a7e3e8f9430817f56ba5fe6364"
+      },
+      {
+        "path": "frontend/src/lib/textInset.ts",
+        "proposed": "d96209b1e381cbabd61cf27d00737f6a52fc425a78683494eaa3812661612f01",
+        "baseline": "6ef5135be24ae46ad23cbc3e78deb02de37328d957d913758d6e113383d80794"
+      },
+      {
+        "path": "frontend/tests/e2e/design-rules.spec.ts",
+        "proposed": "6b7e3372403d72f7dd25d129cc535378edfb2d5b4cd247b108f42a7d1947d2cf",
+        "baseline": "37b759b4cef8a9c6d6401ccac2dfcd81d5a6266fec5d9a4a44b15d61fd4d89e6"
+      },
+      {
+        "path": "scripts/check_design_system.py",
+        "proposed": "e6e548fe6832b39e74d24c011cf2f54c423c85da674b5e2552d70f14ad059888",
+        "baseline": "77c768649cc15aadb3947bfd37a44b69c7ba9d145e354a1de8bb51e13fcaa8c4"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T23:23:06.861884+00:00",
+  "deployed": false
+}
