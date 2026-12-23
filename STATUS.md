@@ -3334,13 +3334,12 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 
 <!-- SLOT:PLANNER BEGIN -->
 ### PLANNER — Nightly queue planner (slot added 2026-11-15 by planner-20261115-2141)
-- Last run planner-20261207-2139 (7 Dec 21:39 Sydney): 10 tasks Done in 24 h, all independently applied; WQ03114 Partial (device-VM criteria not run). Next for Markus: queue.py fix so Retired WQ00195 stops blocking priority-1 WQ00229 (about 30 min; planner may not add with Ready over 30).
-1. Health: validate valid (3,115 tasks, 0 claims), git-check safe (0 ahead of origin; 36 uncommitted paths from today's applies), rule --check in sync. Done 213, Ready 2,879 (39 claimable; 2,823 behind WQ00267), Waiting 0, Retired 21, Split 2. Export 213/213 agree; Queue Monitor refreshed.
-2. Queue: rule Q040 added (close duplicates with Split, not Retired). No task retired, split, returned to Ready or added. Decision D054.
-3. Spot-check WQ00249: passed, two methods (hashes equal Done record; one t.rev source on Home, Library and Review queue, test 38 of 413). Live count: not run.
-4. Row effectiveness (Q036): A 5 (all Done), B 0, C 2 (no new breach), D 0. No undefined steps. No stale claims.
-- For Markus: WQ00229, WQ00246 and WQ03109 unclaimable (retired_resources); WQ03113 is chat only (role planner); WQ00235 apply note cut off before criterion 4 (Q017).
-- Report: plan/agent-queue/reports/20261207-planner.md. Next: nightly run 8 Dec 21:40.
+- Last run planner-20261223-2140 (Wed 23 Dec 21:40 Sydney): queue healthy but idle since 19 Dec; the app's design-system copy is out of date, queued as WQ03334. Next for Markus: check the build-run schedules are on, and say yes in chat to push 486c1aa2 (about 5 min).
+1. Health: validate valid (0 claims), git-check safe (1 commit ahead of origin), rule --check in sync. Done 615, Ready 2,665, Waiting 1, Retired 51, Split 2.
+2. Spot-check WQ03100: partial; frontend/src/styles/design-system/bundle.css still cites DR-nnn 4 times (source bundle 0). WQ03100 stays Done; WQ03334 Ready (about 30 min).
+3. Queue: added WQ03334 (Q046, decision D112); nothing retired, split or returned to Ready; no undefined steps.
+4. Open: WQ03333 (commit the 9-19 Dec backlog) Ready; 486c1aa2 waits on Markus's push yes.
+- Report: plan/agent-queue/reports/20261223-planner.md. Next: nightly run 24 Dec 21:40.
 <!-- SLOT:PLANNER END -->
 
 <!-- SLOT:WQ00203 BEGIN -->
@@ -3354,6 +3353,11 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 <!-- SLOT:WQ00203 END -->
 
 <!-- SLOT:OPUS34 BEGIN -->
+- Sat 12 Dec 2026 03:20 Melbourne, Opus :34 (builder Opus-34-20261212-0236): WQ00227 Neighbourhood ring guides staged and verify passed; Waiting for an integrator from a different session (about 5 min). Nothing for Markus.
+1. Waiting: /graph Neighbourhood draws faint dashed ring guides round the anchor, one per occupied link step, under links and nodes; Whole library none (graphFrame.ts ringGuides, ellipseDashes; GraphVisualization.tsx updateRingGuides).
+2. Checks: vitest graphFrame.test.ts 22/22 passed; precheck passed; verify passed; oxlint no new findings; render 1440 Neighbourhood (rings) and Whole library (none) passed, 390 route rendered. Not run: 390 Whole library, live data, apply (refused: same session as builder).
+3. Report: plan/agent-queue/reports/Opus-34-20261212-0236/REPORT.md. Not committed.
+Separately: design-system bundle.css comments that the renderer draws no ring guides, which DATA-169 now contradicts; the comment needs a design-system change.
 - Sat 5 Dec 2026 10:20 Melbourne, Opus :34 (builder Opus-34-20261205-0937, integrator Opus-34-int-20261205-1014): WQ00141, WQ00145, WQ00146 applied (Done). Nothing for Markus.
 1. Done: three feature-check specs in frontend/tests/e2e/features (audio-preview, pathfinder, harmony) with reports in tests/feature-checks; Chromium on the production build: 24 passed, 1 test.fixme.
 2. Fix records ready for the planner: HM1-NAME (move cards named without the Camelot code, MoveNext.tsx:36); FL4-STRICT (dev server only, row preview stuck on its spinner, MiniAudioPreview.tsx:86-90, 118). About 30 min each.
@@ -3426,6 +3430,52 @@ Separately: WQ00204-WQ00207 (GX4, GX7) conflict with the current design system (
 <!-- SLOT:FRESH1 END -->
 
 <!-- SLOT:OPUS49 BEGIN -->
+- Sun 13 Dec 2026 09:18 Melbourne, Opus :49 (builder Opus-49-20261213-0850 / -0928, integrator Opus-49-int-20261213-0930): DATA lint train 2, 3 applied Done, 7 waiting on fixes. Nothing for Markus.
+1. tests/design-system/checks/DATA.yaml: executable checks for DATA-072, 074, 085 (WQ00799, 800, 804). Done.
+2. WQ00795, 796, 797, 798, 802, 803, 806 wait on new fix tasks WQ03246 (sn-bpm markup), WQ03247 (BPM and duration text), WQ03248 (Whole library edges). Waiting; fixes about 20-60 min each.
+3. Checks: rule_lint 122/122 builder, 130/130 integrator, 18/18 mutants both methods, precheck, verify, apply: passed. Playwright suite, Codex: not run. Decision D094; report plan/agent-queue/reports/Opus-49-20261213-0928/REPORT.md.
+- Sun 13 Dec 2026 08:28 Melbourne, Opus :49 (builder Opus-49-20261213-0750 / -0809, integrator Opus-49-int-20261213-0820): DATA lint train, 4 applied Done, 6 waiting on fixes. Nothing for Markus.
+1. tests/design-system/checks/DATA.yaml: executable checks for DATA-033, 038, 048, 051 (WQ00769, 773, 781, 784). Done.
+2. WQ00766, 778, 779, 785, 787, 788 wait on new fix tasks WQ03235 (TrackCell line 2), WQ03236 (energy text), WQ03237 (app key tables). Waiting.
+3. Checks: rule_lint 119/119 builder and integrator, 14/14 mutants both methods, precheck, verify, apply: passed. Playwright suite, Codex: not run. Decision D092; report plan/agent-queue/reports/Opus-49-20261213-0809/REPORT.md.
+- Sun 13 Dec 2026 07:20 Melbourne, Opus :49 (builder Opus-49-20261213-0651, integrator Opus-49-int-20261213-0707): COL lint train 2, 6 applied Done. Nothing for Markus.
+1. tests/design-system/checks/COL.yaml: executable checks for COL-082, 089, 100, 119, 120, 121 (WQ00682, 688, 694, 711, 712, 713). Done.
+2. Checks: rule_lint 104/104 on a fresh copy, mutation 27/27 by two methods, precheck, verify, apply passed; coverage COL 53 -> 47. Not run: Playwright ds suite (not applicable), Codex review. Decision D089.
+3. Next: COL-124 (WQ00714) fails as written (gradients outside placeholders in bundle.css); needs a fix task first, about 20 min. Report: plan/agent-queue/reports/Opus-49-20261213-0651/REPORT.md. Not committed.
+- Sun 13 Dec 2026 06:35 Melbourne, Opus :49 (builder Opus-49-20261213-0555 / -0610, integrator Opus-49-int-20261213-0625): DIA coverage train, 23 of 31 applied Done. Nothing for Markus.
+1. tests/design-system/checks/DIA.yaml (new): executable checks for 23 Diagnostics rules (DIA-001, 002, 006, 007, 010, 011, 013, 014, 017, 019-026, 028, 029, 031, 033, 035, 036). Done.
+2. 5 new fix tasks (Ready): WQ03218 page previews ready mark and silent catches, WQ03219 Copy diagnostics on LogPage/MonitoringPage/CommandPalette (after WQ03218), WQ03220 console.warn in 40-flags.src.js, WQ03221 app shell sn-page/sn-build and diag.config, WQ03222 emoji in 6 app console calls. About 20-60 min each.
+3. 8 DIA tasks (WQ01079, 080, 083, 086, 098, 102, 104, 107) Ready, waiting on those fixes; drafts in reports/Opus-49-20261213-0555/work/pending-checks.yaml. About 10 min each once fixed.
+4. Checks: ds 19/19 twice, src 4/4, mutation 23/23 caught, precheck, verify, apply passed; coverage DIA 31 -> 8. Not run: Codex review. Decision D087. Report: plan/agent-queue/reports/Opus-49-20261213-0555/REPORT.md. Not committed.
+- Sun 13 Dec 2026 05:33 Melbourne, Opus :49 (builder Opus-49-20261213-0450, integrator Opus-49-int-20261213-0525): WQ03125 applied Done. Nothing for Markus.
+1. Autocomplete options choose on click, not mouse down (A11Y-068); /graph no longer overrides Ctrl/Cmd A or Tab, the unused useKeyboardShortcuts.ts no longer overrides Ctrl/Cmd R (A11Y-076). Done.
+2. Graph and hook keydown handlers skip input, textarea, select, contenteditable and dialogs (A11Y-078); D debug only in development builds (A11Y-258). Done.
+3. Checks passed: precheck, verify, apply, vitest 10/10 plus hook 2/2, mutation, static scan 9 to 0, oxlint no new warnings, /graph shots 390 and 1440. Not run: in-browser handler probe (canvas needs the API), Codex review.
+4. Report: plan/agent-queue/reports/Opus-49-20261213-0450/REPORT.md. Not committed.
+- Next: the 11 A11Y coverage tasks for these rules, once the stale A11Y.yaml claim Opus-49-20261213-0358 is cleared by the operator (Q005), about 45 min.
+- Sun 13 Dec 2026 03:25 Melbourne, Opus :49 (builder Opus-49-20261213-0249, integrator Opus-49-int-20261213-0316): A11Y coverage train, 10 applied Done. Nothing for Markus.
+1. A11Y-141, 142, 144 to 147, 149 to 152 now have executable checks in tests/design-system/checks/A11Y.yaml (WQ00376, 377, 379 to 386). Done.
+2. A11Y-143 fails on the current system: WQ00378 waits on new fix task WQ03190 (SaveMark TIDAL pill is role=status; about 20 min). Decision D080.
+3. Checks passed: CHECKS=A11Y 71/71, integrator re-run 11/11, mutation 10/10 caught, method 2 agrees, rule_lint, precheck, verify, apply. Not run: Codex review.
+4. Report: plan/agent-queue/reports/Opus-49-20261213-0249/REPORT.md. Not committed.
+- Next: A11Y coverage train from WQ00387 (A11Y-153), about 45 min per 11 tasks.
+- Sun 13 Dec 2026 02:15 Melbourne, Opus :49 (integrator Opus-49-int-20261213-0150; builder Opus-04-20261213-0105): WQ00557 applied Done. Nothing for Markus.
+1. COG-018 now has an executable check in tests/design-system/checks/COG.yaml (Settings overview cards: snippet, link, no full control). Done.
+2. Checks passed: verify, COG 9 of 9, two mutants fail, method 2 agrees, rule-checks.spec.ts 149 of 149, coverage drops COG-018. Not run: other design-system spec files, Codex review.
+3. Report: plan/agent-queue/reports/Opus-49-int-20261213-0150/REPORT.md. Not committed.
+- Next: COG coverage tasks WQ00543-WQ00556 wait on Markus's WQ03178.
+- Sat 12 Dec 2026 23:05 Melbourne, Opus :49 (builder Opus-49-20261212-2249, integrator Opus-49-int-20261212-2257): WQ03163 applied Done. Nothing for Markus.
+1. BRD-044 in tests/design-system/checks/BRD.yaml no longer reads backdrop-filter keywords (unset from all: unset) as glass. Done.
+2. Checks passed: repro on Chromium 158, fixed command, mutation copy, whole rule-checks.spec.ts 96 of 96, precheck, verify, apply. Not run: Codex review.
+3. Report: plan/agent-queue/reports/Opus-49-20261212-2249/REPORT.md. Not committed.
+- Next: A11Y coverage train WQ00327 onward (tests/design-system/checks/A11Y.yaml), about 45 min per 13 tasks.
+- Sat 12 Dec 2026 07:10 Melbourne, Opus :49 (builder Opus-49-20261212-0650, integrator Opus-49-int-20261212-0706): WQ03097 (SR5c) applied Done. Nothing for Markus.
+1. /pipeline/runs rows: View stages is a SongNodes.rowActions icon with a Tooltip; labelled Stages column removed. Done.
+2. /sources/targets rows: Edit…, Search now, Pause/Resume, Archive as icons, Delete… in the kebab; suggestion cards as icons. Done.
+3. Checks passed: precheck, verify, apply; vitest 242; tsc; oxlint 0 errors; 390/1440 px shots. Not run: live stack e2e, Codex review.
+4. Report: plan/agent-queue/reports/Opus-49-20261212-0650/NOTES.md. Not committed.
+- Separately: WQ03091 needs a file move that queue proposals cannot do.
+- Next: SR6 Decision views (WQ03102-WQ03108), about 1 h each.
 - Sat 5 Dec 2026 12:55 Melbourne, Opus :49 (builder Opus-49-20261205-1150): WQ00150, WQ00151, WQ00152, WQ00153, WQ00160 feature checks staged, Waiting for an integrator. Nothing for Markus.
 1. Staged: 4 Playwright specs, 1 pytest file, 5 FC reports with 24 fix records (buy list 8, track detail 7, review queue 4, ingest/transitions 3, home launcher 2).
 2. Checks passed: Chromium 45 passed, 23 test.fixme, 0 failed; pytest 12 passed, 3 skipped, 3 xfail; oxlint 0; precheck. Not run: integrator verify and apply, live stack, Firefox, WebKit.
@@ -3462,19 +3512,22 @@ Separately: WQ00204-WQ00207 (GX4, GX7) conflict with the current design system (
 <!-- SLOT:OPUS49 END -->
 
 <!-- SLOT:OPUS19 BEGIN -->
-Opus :19 run, Sat 5 Dec 2026 12:19-13:05 Melbourne. Next for Markus: answer the WQ00199 question (DJ track list vs neighbourhood-only load), about 5 min.
-1. Staged, Waiting for an independent integrator: WQ00168 failed-runs pill on the drawer's Pipeline row (useFailedRuns.ts, test, AppShell.tsx), proposal 1a28352636c545599116447d34f95e09.
-2. Waiting on Markus: WQ00199 GX8, criterion 2 would shrink the DJ track list, QuickSearch and Pathfinder to the neighbourhood; options a-c in the report.
-3. Checks: vitest 6/6 passed; oxlint 0 errors; precheck passed; screenshots 390/1440 taken; verify and apply not run (permission check refused self-review).
-- Report: plan/agent-queue/reports/Opus-19-20261205-1236/REPORT.md. Not committed.
+Opus :19 run, Sun 13 Dec 2026 11:19 to 12:45 Melbourne (integrator Opus-19-int-20261213-1119b). INP train verified and reviewed, not applied: apply BUSY all run. Nothing for Markus.
+1. Waiting: WQ01485, 01486, 01487, 01488, 01489, 01494 (INP-048, 050, 051, 052, 053, 060), proposal 186744d4 staged; next integrator verifies and applies, about 10 min.
+2. Blocker: claim Opus-49-20261213-1049 (WQ03127) holds _shared, last heartbeat 00:11 UTC; it also blocked the COL and FBK applies.
+- Checks: verify passed; 10/10 checks passed on staged bytes; 10/10 integrator mutants caught; static scan agrees; coverage INP 382 to 376 passed; apply not run (BUSY); Codex not run.
+- Report: plan/agent-queue/reports/Opus-19-int-20261213-1119b/REPORT.md
+- Earlier: 08:19 to 09:00 (8 ICO Done, D093); 07:19 to 07:58 (4 COL Done, D091); 06:19 to 06:55 (6 GOV Done, D088)
 <!-- SLOT:OPUS19 END -->
 
 <!-- SLOT:OPUS04 BEGIN -->
-- Sat 5 Dec 2026 12:06-13:55 Melbourne, Opus :04 (builder Opus-04-20261205-1206, integrator Opus-04-int-20261205-1243). Nothing for Markus.
-1. Done (applied): WQ00154 graph-view.spec.ts (12 passed), WQ00157 queue-applied-fixes.spec.ts (37 passed), WQ00162 tests/feature_checks/test_graph-apis.py (38 passed, 3 skipped), three FC reports, no fix records.
-2. Checks: Chromium 49/49 passed (re-run by integrator); pytest 38 passed; oxlint 0/0; tsc passed; precheck and verify passed. Not run: live stack, Firefox, WebKit, Codex review.
-3. Queue Monitor: CSVs rebuilt (complete 184 both methods, open 29); publish refused by the permission check, monitor not repointed.
-- Report: plan/agent-queue/reports/Opus-04-20261205-1206/REPORT.md. Not committed.
+### Opus :04 (Sun 13 Dec 2026, 16:09-18:45 Melbourne)
+Nothing for Markus. Done: 15 COL rules now have executable DOM checks in tests/design-system/checks/COL.yaml (WQ00659, 673, 674, 677, 678, 683, 687, 691, 692, 693, 697, 715, 717, 740, 754).
+1. Builder Opus-04-20261213-1620 reused Opus :19's verified proposal e55af644 (comment D095 corrected to D096); precheck passed; staged bee760c0.
+2. Integrator Opus-04-int-20261213-1815: queue verify (check_design_system --strict, tsc) passed; applied, COL.yaml sha 169efe41.
+3. COL rule-checks 45/45 and mutants: reused from Opus-19-int (same checks, same baseline); not re-run here (laptop dropped twice).
+4. Codex review: not run. Rollback: queue rollback of proposal bee760c0.
+Next: the 10 failing COL rules wait on WQ03254-WQ03262.
 <!-- SLOT:OPUS04 END -->
 
 <!-- SLOT:OPUS34 BEGIN -->
@@ -3927,3 +3980,238 @@ Nothing for Markus. Twelve tasks are Ready in the agent queue: WQ00230 to WQ0024
 - Final applied-tree checks: `queue.py validate` (`{"valid": true, "tasks": 3115, "active_claims": 0}`), `queue.py git-check` (`{"safe": true, "branch": "main"}`), `monitor_refresh.py` (exit 0; 213 complete, 2879 open, 0 held claims), `scripts/check_design_system.py --check --strict` (exit 0), `npm run type-check` (exit 0), `npm run test:unit -- --maxWorkers=4` (81/81 files, 743/743 tests passed).
 - Next task: Continue remaining Ready items in `plan/agent-queue/qdb/queue.db` (run `WQ00170` e2e rebuild when ready to test against live containers).
 <!-- SLOT:AGY-BATCH-20261207 END -->
+
+<!-- SLOT:AGY-BATCH-20261210 BEGIN -->
+### AGY-BATCH-20261210 — 10-row queue batch across Waves 1–3 (completed 2026-12-10)
+- Outcome (Q021): 10 queue rows independently verified and applied (`Done`: `WQ00229`, `WQ00206`, `WQ00207`, `WQ00267`, `WQ00177`, `WQ00242`, `WQ00245`, `WQ00251`, `WQ00252`, `WQ03093`); 775/775 frontend unit tests across 82/82 suites, `type-check`, `check_design_system.py --strict`, and `sync-design-system.sh --check` pass on the applied tree; nothing committed, pushed, merged, or deployed. Next for Markus: answer the 5 multiple-choice decisions under `For Markus` in `docs/design-system/coverage-method.md` before any coverage-row regrouping commands run (~5 min).
+- Separately: an external 09:56 AM sandbox cleanup in `plan/agent-queue/.runtime/sandboxes` traversed a stale Windows junction and emptied `design-system`, `scripts`, `tests`, `frontend/public/favicon.svg`, and `node_modules` before Wave 1 claimed files; tracked paths were restored from `HEAD`, `npm ci` restored `frontend/node_modules` and `design-system/tests/node_modules`, and 271 `%TEMP%\snq` sandboxes had their `node_modules` junctions unlinked via `os.rmdir` before removal.
+- Separately: `monitor_refresh.py` refreshed the 4 CSVs in `plan/agent-queue/monitor/` (`224` complete, `2868` open, `0` held claims); Claude Dashboard artifact `upload_asset`/`db_write` publish requires a Claude session (~2 min).
+- Priority-1 rows completed (`Done`):
+  1. `WQ00229-0f84fdd0d9904e20851db8377a989e7e` (`GX6`, `agy-i-wq00229-20261210`, `Done`): `/graph` (`frontend/src/lib/graphView.ts`, `GraphControlsDock.tsx`) caps initial Neighbourhood expansion at 35 strongest links with `+N weaker links`, adds `Connected clusters` (`>= 3`) / `All tracks` for Whole library, and implements spatial-hashed 2D AABB `cullCollidingLabels` + 3 zoom tiers (47/47 tests, `oxlint` 7 warnings/0 errors, Q031 390/1440 screenshots verified).
+  2. `WQ00206-a28da8590012444e95ccef4e5d55c2eb` (`GX7` part 1 of 2, `agy-i-wq00206-20261210`, `Done`): `/graph` (`frontend/src/components/GraphVisualization.tsx`, `DJInterface.graph.css`) locks Whole library quadratic Bezier and Neighbourhood round-cap/dashed edges to screen-space widths, anchors two-line translucent pill badges radially outward with 0 overlaps, and draws 2 px Camelot compatibility rims + key badges (129/129 graph tests, `oxlint` 152 warnings/0 errors, Q031 390/1440 screenshots verified).
+  3. `WQ00207-daf2c46d01514fc1a72dc76754e1647f` (`GX7` part 2 of 2, `agy-i-wq00207-20261210`, `Done`): `/graph` (`frontend/src/components/GraphBreadcrumbTrail.tsx`, `GraphVisualization.tsx`, `DJInterface.tsx`) runs ~200 ms `interpolateSeatsPolar` glide with one-shot directional chevron/gradient pulse, persistent `mod-paths` history polyline, and clickable `GraphBreadcrumbTrail` (11/11 new tests, `oxlint` 0 errors, Q031 390/1440 screenshots verified).
+  4. `WQ00267-63bf150c18334001ac1d1f2f2c5e22e8` (DS coverage research, `agy-i-wq00267-20261210`, `Done`): `docs/design-system/coverage-method.md` and `tests/design-system/` classify all 2,823 uncovered rules (`ds` 1,998, `src` 536, `linter` 172, `app` 69, `[ID]` spec 38, `judgement` 10), verify clean-pass and mutated-fail worked examples across all 4 layers (`FIG-002`, `IA-001`, `TYP-008`, `WRT-006`), and provide read-only `emit_regroup_commands.py` (93 sharded/chained batches via `Split --children` per Q040).
+- Priority-2 rows completed (`Done`):
+  1. `WQ00177-3e94e7b4923b403f93d1cee154df7954` (`SN-T06`, `agy-i-wq00177-20261210`, `Done`): `docs/DATA_LAYER.md` documents the post-`SN-T05` Bronze -> Silver -> `projection_tracks` / direct Silver model, states `services/data-transformer` and Gold are retired, and aligns all 10 `compose.dev.yaml` services and 16 worker job kinds (`scrapers/tests` 49/49, `services/common/tests` 226/226, integrator pytest 7/7; `CLAUDE.md` follow-up ~15 min).
+  2. `WQ00242-ea68e6f0aa29482f93b1eb2acbadb0a5` (`IR13`, `agy-i-wq00242-20261210`, `Done`): `/pipeline` (`frontend/src/pages/ScraperProgressPage.tsx`) renders skeleton tiles/panels while loading, maps every `StatusPill` through `SN.status` (`found_nothing` -> `"Found nothing"`, no `"– –"`), and removes the duplicate page-level `"Live"` status under `PageHeader` (14/14 tests, `oxlint` 12 warnings/0 errors, Q031 390/1440 screenshots verified).
+  3. `WQ00245-59a275d7471e4a27bf53e9c362e033bd` (`IR16`, `agy-i-wq00245-20261210`, `Done`): `/sources/targets` (`frontend/src/components/TargetTracksManager.tsx`) deduplicates suggestions (appending distinct mix/version), shows skeleton instead of `"0 target tracks"` while loading, and pages 25 targets via `ShowMore` (`390x844` height `5,910 px <= 8,440 px`, 10/10 tests, `oxlint` 13 warnings/0 errors, Q031 390/1440 screenshots verified).
+  4. `WQ00251-402b9caed7ea42c6954d22a5c2a3a5ab` (`FP5`, `agy-i-wq00251-20261210`, `Done`): `/harmony` (`frontend/src/features/camelot/CamelotPage.tsx`, `camelot.css`) plots energy from the table's `displayEnergy` values, counts keyed tracks in view (`283`), removes `"Data source: backend"`, and enforces `>= 11 px` typography across DOM and SVG text (7/7 tests, `oxlint` 7 warnings/0 errors, Q031 390/1440 screenshots verified).
+  5. `WQ00252-eda04ce9e48d405d8037aa610cfc29f0` (`FP6`, `agy-i-wq00252-20261210`, `Done`): `/settings` (`frontend/src/pages/SettingsPage.tsx`) lays cards in an equal-height `.sn-card-grid` (`1440` height `2,872 px`), collapses setup instructions behind `Disclosure` (`390x844` height `8,081 px <= 8,440 px`), and shows full untruncated copy-me strings with `CopyButton` (20/20 tests, `oxlint` 0 warnings/0 errors, Q031 390/1440 screenshots verified).
+  6. `WQ03093-8f9d3b1b44b749a797153d598b0ca6f2` (`SR3`, `agy-i-wq03093-20261210`, `Done`): `/settings/:settingId` (`frontend/src/pages/SettingsPage.tsx`) removes all `'Back to all settings'` / `'All settings'` controls so the `Services › <setting>` module band linking to `/settings` is the single return path (20/20 tests, `oxlint` 0 warnings/0 errors, Q031 390/1440 screenshots verified).
+- Final applied-tree checks: `queue.py validate` (`{"valid": true, "tasks": 3115, "active_claims": 0}`), `queue.py audit` (all lists empty), `queue.py git-check` (`{"safe": true, "branch": "main"}`), `monitor_refresh.py` (exit 0; `224` complete, `2868` open, `0` held claims), `scripts/check_design_system.py --check --strict` (exit 0), `scripts/sync-design-system.sh --check` (exit 0), `npm run type-check` (exit 0), `npm run test:unit -- --maxWorkers=4` (82/82 files, 775/775 tests passed). Live Docker stack E2E not run (queued under `WQ00170` / `WQ00172`, ~25 min).
+- Next task: Answer `For Markus` decisions in `docs/design-system/coverage-method.md` (~5 min), or run `WQ00170` (`e2e-rebuild`, ~25 min) to test the newly applied features against rebuilt containers.
+<!-- SLOT:AGY-BATCH-20261210 END -->
+
+<!-- SLOT:OPUS-19-20261212 BEGIN -->
+- Outcome: 15 COL DOM coverage checks built, staged and verified, NOT applied (apply BUSY: Opus-49-20261213-1049 holds _shared, no heartbeat since 11:11 Melbourne); tasks Ready; 10 wait on 9 new tasks. Next for Markus: answer WQ03254 (COL-015 and COL-029 as written fail 647 and 89 times: narrow or fix).
+  1. tests/design-system/checks/COL.yaml: DOM checks for COL-050, 069, 070, 073, 074, 083, 088, 094, 098, 099, 103, 125, 127, 150, 165 (proposal e55af644, integrator Opus-19-int-20261213-1045).
+  2. Checks: CHECKS=COL rule-checks.spec.ts 45/45 passed (builder and integrator copies); 15 mutants killed; method 2 11/11 agree; coverage COL 43 -> 28; precheck and verify passed.
+  3. Waiting: WQ00635, WQ00646 on WQ03254 (Markus); WQ00671 on WQ03255; WQ00675 on WQ03256; WQ00695 on WQ03257; WQ00696 on WQ03258; WQ00725 on WQ03259; WQ00732 on WQ03260; WQ00753 on WQ03261; WQ00755 on WQ03262. Report: plan/agent-queue/reports/Opus-19-20261213-0919/REPORT.md; decision D096.
+- Next task: re-stage and apply proposal plan/agent-queue/reports/Opus-19-20261213-1030/proposal unchanged (10 min, review text in Opus-19-20261213-0919/work/apply.py); then WQ03256 (15 min).
+- Outcome: 6 INP coverage tasks Done (applied) 01:48 Melbourne; 4 wait on fix tasks. Nothing for Markus.
+  1. tests/design-system/checks/INP.yaml: checks for INP-038, 040, 041, 042, 043, 047 (Clear filters, phone filter chips, filters in URL and sn-filters-library, URL wins, search icon and placeholder, rail order).
+  2. Checks: CHECKS=INP 22/22 passed (builder and integrator copies); rule_lint 041/042 0 failed; 9 mutants killed; coverage INP 388 -> 382; precheck, verify and apply passed (Opus-19-int-20261213-0142). Not run: full suite, Codex review.
+  3. Waiting: WQ01475, WQ01477 on WQ03179; WQ01482 on WQ03180; WQ01483 on WQ03181. Report: plan/agent-queue/reports/Opus-19-20261213-0120/REPORT.md; decision D077.
+- Next task: WQ03181 (30 min) or INP-048 onward on INP.yaml, Ready, about 1 h per 10 rules.
+- Outcome: 7 INP coverage tasks Done (applied) 00:00 Melbourne; 3 wait on linked tasks. Next for Markus: answer WQ03168 (a, b or c).
+  1. tests/design-system/checks/INP.yaml (new): ds checks for INP-004, 005, 006, 007, 008, 011, 012 over every component preview.
+  2. Checks: CHECKS=INP playwright 9/9 passed (builder and integrator copies); 14 mutants killed; method 2 agrees 5/5 (007, 008 not run); precheck and verify passed (Opus-19-int-20261212-2357); full suite and Codex review not run.
+  3. Waiting: WQ01455 (INP-003) on WQ03166, WQ01464 (INP-013) on WQ03167, WQ01461 (INP-009) on Markus question WQ03168. Report: plan/agent-queue/reports/Opus-19-20261212-2319/REPORT.md; decision D073. Not committed.
+- Next task: INP-016 onward on INP.yaml, Ready, about 1 h per 10 rules.
+- Outcome: 22 COL component colour coverage tasks Done (applied) 20:56 Melbourne. Next for Markus: answer WQ03155 and WQ03156 (a, b or c each).
+  1. tests/design-system/checks/COL.yaml: src checks for COL-129..163 (22 rules) over components/bundle.css and app key tables.
+  2. Checks: rule_lint 68/0; 37 mutants killed by both methods; method 2 agrees 22/22; precheck and verify passed (Opus-19-int-20261212-2053); Playwright suite and Codex review not run.
+  3. COL-128 (WQ00718) and COL-154 (WQ00744) fail on the current system; they wait on human questions WQ03155, WQ03156. Report: plan/agent-queue/reports/Opus-19-20261212-2019/REPORT.md; decision D069. Not committed.
+- Next task: remaining COL rules (74 without a check), Ready, about 1 h per 20 rules.
+- Outcome: 11 COL contrast coverage tasks Done (applied) 18:37 Melbourne. Nothing for Markus.
+  1. tests/design-system/checks/COL.yaml: ds checks for COL-020, 022, 024, 063, 086, 110..114, 151 (token contrast per theme, booth status hue).
+  2. Checks: CHECKS=COL playwright 27/27 passed; 12 mutants failed all 11 rules; method 2 agrees 11/11; rule_lint 41/0; precheck and verify passed (Opus-19-int-20261212-1850); full suite and Codex review not run.
+  3. Report: plan/agent-queue/reports/Opus-19-20261212-1825/REPORT.md; decision D063. Not committed.
+- Next task: remaining COL rules (96 without a check), Ready, about 1 h per 15 rules.
+- Outcome: WQ03119 (More menu Motion choices as menuitemradio) Done (applied) 17:46 Melbourne. Nothing for Markus.
+  1. frontend/src/components/ds/index.tsx: OverflowItem gains checked; such items render role menuitemradio with aria-checked and the check icon (shown only when checked), and arrow keys reach them.
+  2. frontend/src/shell/AppShell.tsx passes checked for the three Motion items (NoCheck swap removed); AppShell.test.tsx updated plus one new test.
+  3. Checks: precheck and verify passed (Opus-19-int-20261212-1750); vitest 844 passed (4 new/changed tests fail on the old code); 390/1440 shots passed; oxlint 0 errors; e2e settings specs and Codex review not run.
+  4. Report: plan/agent-queue/reports/Opus-19-20261212-1720/REPORT.md. Not committed.
+Separately: claim Opus-19-20261212-1019 (WQ00236, PathfinderPage) is still held since 10:21 Melbourne; an operator decides on break-stale.
+- Outcome: 23 COL coverage tasks Done (applied) 15:33 Melbourne. Nothing for Markus.
+  1. tests/design-system/checks/COL.yaml (new): src checks for COL-003..008, 028, 041..048, 084, 085, 104..108, 141 (token values per theme, module scope classes, chart lists, token names).
+  2. Checks: rule_lint 39 checked 0 failed; 188 of 188 mutants failed their rule; method 2 parser agrees 23 of 23; precheck and verify passed (Opus-19-int-20261212-1528); Playwright suite and Codex review not run (no ds-layer check).
+  3. Report: plan/agent-queue/reports/Opus-19-20261212-1520/REPORT.md. Not committed.
+- Next task: remaining COL lint rules (107 without a check), Ready, about 1 h per 20 rules.
+- Staged, Waiting for an integrator from another session (12:50 Melbourne): /sets train WQ00260, WQ00164, WQ00169, proposal 8b40f97b. Next action: a different run verifies and applies it (about 15 min); this run's apply was refused by its permission check (same session).
+  1. WQ00260 one Build set on an empty set; WQ00164 Print set -> /sets/:id/print PrintSheet; WQ00169 Spares on a clashing slot offers up to 3 swaps that clash with neither neighbour.
+  2. Checks: precheck passed; verify passed (first staging); vitest 821 passed; tsc and build passed; oxlint 0 errors; 390/1440 shots passed; apply, live stack and Codex review not run.
+  3. Report: plan/agent-queue/reports/Opus-19-20261212-1219/REPORT.md. Not committed.
+Separately: keyMove (setBuilder.ts) calls a -2 key move a clash while the design system calls it possible (24 pairs).
+- Outcome: WQ03116 (PageHeader More actions on /sets) Done (applied) 09:36 Melbourne. Nothing for Markus.
+  1. 1440 px: More actions no longer repeats Save set, Export, Send to TIDAL; 390 px: the menu opens on screen from the kebab (fix in design-system/source/css/10-navigation.css, rebuilt and synced).
+  2. Checks: precheck passed; verify passed (Opus-19-int-20261212-0919); design-system tests 128 passed; 390/1440 shots passed; oxlint 0 errors; live stack and Codex review not run.
+  3. Report: plan/agent-queue/reports/Opus-19-20261212-0919/REPORT.md. Not committed.
+- Earlier today: WQ03103 Done 08:32 (report Opus-19-20261212-0819); WQ00199 Done 02:45 (report Opus-19-20261212-0219).
+- Next task: WQ03099 (SR8 stale marks, 4 routes), Ready, about 2 h.
+<!-- SLOT:OPUS-19-20261212 END -->
+
+<!-- SLOT:OPUS-34-20261212 BEGIN -->
+- Done (applied) Sat 12 Dec 2026 10:25 Melbourne: WQ03100 SR9 design-system pointers. Nothing for Markus.
+1. 13 comment lines in 8 files and 5 check_design_system.py messages cite rule ids; docs/design-system drops api/ and decision-record pointers; CODE_REFERENCE.md and reference.standalone.html regenerated (builder Opus-34-20261212-0936, integrator Opus-34-int-20261212-1016).
+2. Checks: precheck and verify passed; build passed; oxlint 0 errors; vitest 820/820 passed. Not run: Playwright against a running app, Codex review.
+3. Report: plan/agent-queue/reports/Opus-34-20261212-0936/REPORT.md; decision D058. Not committed.
+- Earlier today 08:40: WQ03096 SR5b applied (Done); 08:18: WQ03102 SR6 applied (Done).
+- Next task: WQ03099 SR8 (Ready, about 2 h); WQ00200 GX9 needs a planner split first.
+Separately: design-system/components/index.d.ts repeats its declarations four times (design-system build fix).
+<!-- SLOT:OPUS-34-20261212 END -->
+<!-- SLOT:OPUS-49-20261212 BEGIN -->
+## OPUS-49-20261212 23:52-00:35 - 5 A11Y coverage checks Done (applied); 7 wait on 3 fix tasks and 1 question
+Next for Markus: answer WQ03172 (A11Y-111 scope: sn-card as a plain surface), a, b or c, about 5 min.
+1. WQ00341, WQ00342, WQ00345, WQ00347, WQ00351: checks for A11Y-106 (paste allowed), A11Y-107 (widget name/role/state), A11Y-110 (disabled link buttons), A11Y-112 (clickable cards), A11Y-116 (Checklist sn-sr) in tests/design-system/checks/A11Y.yaml. Done.
+2. New fix tasks, Ready: WQ03169 five page shells lack Keyboard shortcuts and More actions (A11Y-101, 102, about 1 h); WQ03170 StagedProgress live lines (A11Y-108, about 45 min); WQ03171 SetBuilderPage energy wave plot (A11Y-113, 114, 115, about 1.5 h).
+3. WQ00339, 340, 343, 346, 348, 349, 350 Ready, each depends on its fix or question with failing output in its note; drafts in plan/agent-queue/reports/Opus-49-20261212-2352/work/pending-checks.yaml. Decision D074.
+4. Checks: CHECKS=A11Y 42/42 passed; integrator re-run 5/5; mutation 5/5 caught; method 2 agrees; coverage A11Y 207 (was 212); rule_lint 60/0; precheck, verify, apply passed. Not run: Q031 screenshots (no route change), Codex review.
+5. Report: plan/agent-queue/reports/Opus-49-20261212-2352/REPORT.md. Not committed.
+## OPUS-49-20261212 20:48-21:45 - 4 A11Y coverage checks Done (applied); 9 wait on 4 fix tasks and 2 questions
+Next for Markus: answer WQ03161 (A11Y-060 vs RAC-050 row actions) and WQ03162 (A11Y-057 'energy chips' vs LAY-176), a, b or c each.
+1. WQ00312, WQ00318, WQ00324, WQ00325: checks for A11Y-061 (row actions reachable by keyboard), A11Y-069 (? opens ShortcutSheet listing every global shortcut), A11Y-079 (Single-key shortcuts switch), A11Y-081 (icons named or hidden, charts with summary or table) in tests/design-system/checks/A11Y.yaml. Done (proposal 60ecfbd9, integrator Opus-49-int-20261212-2117).
+2. New fix tasks, Ready: WQ03157 slot and icon action gaps 8px (A11Y-058, about 30 min); WQ03158 GraphControls arrow pan, +/- zoom, Space pause, Reload graph (A11Y-063, 064, 075, 077, about 2 h); WQ03159 app G then L/S/G and ? ShortcutSheet (A11Y-073, about 2 h); WQ03160 ServiceStatus list markup (A11Y-082, about 30 min).
+3. WQ00309-WQ00326 (9 tasks) Ready, each depends on its fix or question with failing file:line output in its note; drafts in plan/agent-queue/reports/Opus-49-20261212-2050/work/pending-checks.yaml. Decision D070.
+4. Checks: CHECKS=A11Y 20/20 passed; integrator re-run 4/4; mutation 5/5 caught; method 2 agrees; coverage A11Y 225 (was 229); rule_lint 40/0; precheck, verify, apply passed. Not run: Q031 screenshots (no route change), Codex review.
+5. Report: plan/agent-queue/reports/Opus-49-20261212-2050/REPORT.md. Not committed.
+## OPUS-49-20261212 19:55-20:30 - A11Y-054 check Done (applied); 9 coverage tasks wait on 5 new fix tasks
+Nothing for Markus.
+1. WQ00308: check for A11Y-054 (save failure said in role=alert on InlineMessage/Banner) in tests/design-system/checks/A11Y.yaml. Done.
+2. New fix tasks, Ready: WQ03141 names and heading in 6 previews (A11Y-042, 043, about 1 h); WQ03144 table headers (A11Y-045, 046, about 30 min); WQ03145 KeyBadge reads '8A, A minor' (A11Y-048, about 1.5 h); WQ03142 pill glyph alt text (A11Y-049, about 15 min); WQ03143 three status regions (A11Y-050, 051, 053, about 45 min).
+3. WQ00299-WQ00307 Ready, each depends on its fix task; drafts in plan/agent-queue/reports/Opus-49-20261212-1955/work/pending-checks.yaml.
+4. Checks: CHECKS=A11Y 16/16 passed; mutation caught; method 2 source scan agrees; coverage A11Y 229 (was 230); rule_lint 40/0; precheck, verify, apply passed. Not run: Q031 screenshots (no route change), Codex review.
+5. Report: plan/agent-queue/reports/Opus-49-20261212-1955/REPORT.md. Not committed.
+Separately: BRD-044 fails on the live tree in this VM's Chromium 1254 (backdrop-filter: unset read as glass); stale claims WQ00253 (Opus-49-20261212-0550) and WQ00236 (Opus-19-20261212-1019) still need the operator (Q005).
+## OPUS-49-20261212 15:50-16:25 - 7 A11Y coverage tasks Done (applied), 11 wait on 2 new fix tasks
+Nothing for Markus.
+1. WQ00268, WQ00313, WQ00316, WQ00329, WQ00332, WQ00344, WQ00393: checks for A11Y-002, 062, 067, 085, 088, 109, 159 in tests/design-system/checks/A11Y.yaml. Done.
+2. WQ03124 (new): fix 7 design-system CSS interaction-state findings (A11Y-003, 004, 005, 006, 007, 008, 013). Ready, about 2 h.
+3. WQ03125 (new): fix 4 app keyboard/pointer findings (A11Y-068, 076, 078, 258). Ready, about 1 h.
+4. Checks: Playwright CHECKS=A11Y 9/9 passed; rule_lint 41/0 failed; 22 mutants all killed; method 2 (generator pair list) agrees; precheck and verify passed. Not run: full Playwright suite, Codex review.
+5. Report: plan/agent-queue/reports/Opus-49-20261212-1550/REPORT.md. Not committed.
+## OPUS-49-20261212 14:48-15:20 - 14 coverage tasks Done (applied)
+Nothing for Markus.
+1. WQ02910-WQ02922: TYP-014..TYP-026 type-scale checks in tests/design-system/checks/TYP.yaml (tokens.json size, line height, weight, family). Done.
+2. WQ02948: TYP-063 check, every --space-* token in px. Done.
+3. Checks: rule_lint 16/0 failed; 85 mutants all killed; method 2 agrees; precheck and verify passed. Not run: Playwright suite, Codex review.
+4. Report: plan/agent-queue/reports/Opus-49-20261212-1453/REPORT.md. Not committed.
+Separately: TYP-055 (path gone) and TYP-056 (stacks end in a generic family) need a ruling before a faithful check can pass.
+## OPUS-49-20261212 13:49-14:55 - WQ00254, WQ00262, WQ00263 Done (applied)
+Next action for Markus: answer WQ03122 (GX/IR17: how /graph keeps labels clear of the legend and dock; gates WQ00246), about 5 min.
+1. WQ00254: /sources/targets rows drop the raw ID (Copy ID in More actions) and page 50 at a time. Done.
+2. WQ00262: Target tracks filters take their content width; one row at 1440, stacked at 390. Done.
+3. WQ00263: /login Sign in enabled at full strength; empty press shows field errors. Done.
+4. Checks: precheck and verify passed on all; vitest src 93 files / 843 passed; tsc 0; oxlint 0 errors; 390/1440 harness passed. Not run: live stack, Codex review.
+5. Report: plan/agent-queue/reports/Opus-49-20261212-1350/REPORT.md. Not committed.
+## OPUS-49-20261212 12:20-13:00 - WQ00237 and WQ00241 Done (applied)
+Next action for Markus: answer WQ03120 (GX9: keep PIXI or move /graph to Sigma; gates WQ00200) and WQ03121 (pattern for WQ00167 proven transitions), about 5 min each.
+1. WQ00237: /graph side panel with nothing playing has no empty framed box (IntelligentBrowser.tsx). Done.
+2. WQ00241: /login shows the wordmark-only AppHeader, no NavDrawer (AppShell.tsx). Done.
+3. Checks: precheck and verify passed on both; vitest 91 files passed; tsc exit 0; oxlint 0 errors; 390/1440 shots passed. Not run: live stack, Codex review.
+4. Report: plan/agent-queue/reports/Opus-49-20261212-1225/REPORT.md. Not committed.
+Separately: precheck needs TMPDIR=$HOME/snq-tmp (D046); the .runtime/sandboxes line in Q038 fails with Permission denied on /tmp/snq.
+- Earlier today: WQ03098 and WQ03107 Done (applied)
+Nothing for Markus. On /sets, Copy tracklist now copies exactly SongNodes.tracklistText output (slot, cumulative time, Artist – Title, [key · BPM]).
+1. WQ03098: Done (applied by Opus-49-int-20261212-0900; builder Opus-49-20261212-0849). Files: frontend/src/features/musicLibrary/setBuilder.ts, SetBuilderPage.tsx, tracklist.test.ts (new).
+2. WQ03107: Done, no code change: /sets has no optional columns or sections, so no Decision views (source and render both checked).
+3. Checks: precheck and verify passed; vitest musicLibrary 107/107 passed; oxlint 0 errors; 390/1440 harness 2/2 passed, shots in plan/agent-queue/reports/Opus-49-20261212-0849/shots. Not run: live stack, Codex review.
+- Next task: SR6 Decision views WQ03104-WQ03106, WQ03108 (Ready, about 45 min each).
+Separately: claim Opus-49-20261212-0550 on WQ00253 has been held since 05:50 Melbourne without release; needs the operator (Q005).
+## OPUS-49-20261212 (integrator Opus-49-int-20261212-1248, 12:48 to 13:00) - 4 tasks Done (applied)
+Nothing for Markus.
+1. WQ03099 SR8 stale slots: Done (proposal 2d985a26, builder Opus-04-20261212-1205).
+2. WQ00260, WQ00164, WQ00169 /sets empty states, Print set, key clash swaps: Done (proposal 8b40f97b, builder Opus-19-20261212-1219).
+3. Checks: verify passed for both; criteria review passed; screenshots read. Not run: live stack, Codex review. Report: plan/agent-queue/reports/Opus-49-int-20261212-1248/REPORT.md
+## OPUS-49-20261212 (builder Opus-49-20261212-2149, 21:49 to 22:35) - 7 tasks staged, not applied
+Next: another run applies proposal 0c4713b6 as integrator (about 5 min). Nothing for Markus.
+1. WQ00269, 270, 271, 272, 273, 274, 277: checks for A11Y-003, 004, 005, 006, 007, 008, 013 staged in tests/design-system/checks/A11Y.yaml; Waiting.
+2. Checks: CHECKS=A11Y 29/29 passed; two mutation copies failed every new check; coverage.py drops the 7 ids; precheck and verify passed. Apply: not run (auto-mode guard refused a same-session apply).
+3. Report: plan/agent-queue/reports/Opus-49-20261212-2149/REPORT.md
+Separately: stale claims Opus-49-20261212-0550 (WQ00253) and Opus-19-20261212-1019 (WQ00236) need the operator (Q005).
+<!-- SLOT:OPUS-49-20261212 END -->
+
+<!-- SLOT:OPUS-49-20261213 BEGIN -->
+## OPUS-49-20261213 18:28-19:15 - 6 DATA lint checks staged and verified, apply left to another run; 3 wait on fixes, 1 on a question
+Next for Markus: answer WQ03284 (section headings: make 12 page h2s title-m, or let DATA-159 allow title-s), a or b, about 5 min.
+1. WQ00808, 814, 827, 829, 838, 840: checks for DATA-091, 098, 123, 126, 140, 143 (neutral node fill, genre order, now bar, KeyValueGrid, TransitionNote, chart tokens): proposal 1ba83ea5 staged and verified; only apply remains, about 5 min, note in plan/agent-queue/reports/Opus-49-20261213-1840/work/apply-note.txt.
+2. New fix tasks, Ready: WQ03281 (AISetlistsPage tile order, about 20 min), WQ03282 (DataTable energy/key/BPM widths, about 45 min), WQ03283 (16 progressbar valuetexts, about 90 min). WQ00817, 821, 843 wait on them; WQ00847 waits on question WQ03284.
+3. Checks: rule_lint 6/6 passed on a fresh live copy; method 2 agrees on all 10; 24/24 mutants caught; coverage DATA 306 to 300; precheck and verify passed. Apply: not run (auto mode refused an apply in the building session). Not run: design-system Playwright suite, Codex review; Q031 not applicable (test data file).
+4. Readings in DECISIONS.md D101. Report: plan/agent-queue/reports/Opus-49-20261213-1840/REPORT.md. Not committed.
+## OPUS-49-20261213 12:52-13:20 - 2 TYP graph-label checks staged and verified, apply blocked; 4 wait on 1 fix and 2 questions
+Next for Markus: answer WQ03277 (graph label pills versus TYP-077/082) and WQ03278 (TYP-054 fontsource versus TYP-051), a or b each, about 5 min. Separately: claim Opus-49-20261213-1049 (WQ03127) holds _shared and blocks every apply.
+1. WQ02959, WQ02961: checks for TYP-078 (Inter loaded before PIXI text) and TYP-081 (label colour from --fg at run time): Waiting, proposal 0eb7ef4d staged and verified; only apply remains, about 5 min once _shared is free.
+2. New fix task WQ03276 (GraphVisualization.tsx: rebuild label textures after document.fonts.ready, TYP-079, about 45 min): Ready.
+3. New questions WQ03277 and WQ03278 (human lane): Ready; WQ02958, WQ02962 and WQ02940 wait on them, WQ02960 on WQ03276; drafts in plan/agent-queue/reports/Opus-49-20261213-1252/work/pending-checks.yaml.
+4. Checks: rule_lint 143/0 with the staged bytes; mutation 10/10 caught; method 2 agrees; coverage TYP 45 (was 47); precheck, verify passed; apply failed (BUSY). Not run: design-system Playwright suite, Codex review; Q031 not applicable (test data file).
+5. Report: plan/agent-queue/reports/Opus-49-20261213-1252/REPORT.md. Not committed.
+<!-- SLOT:OPUS-49-20261213 END -->
+
+<!-- SLOT:OPUS-19-20261213 BEGIN -->
+- Outcome: 5 FBK coverage tasks Done (applied 18:39 Melbourne by Opus-19-int-20261213-1838): WQ01175, WQ01181, WQ01205, WQ01235, WQ01252. Nothing for Markus.
+  1. tests/design-system/checks/FBK.yaml: checks for FBK-077, 084, 116, 153, 171 (proposal 26539313 from Opus-04-20261213-1145, unapplied since 12:25 on a BUSY _shared).
+  2. Checks: rule_lint 5/5 passed; method2 5/5 agree; 23/23 mutants caught both methods; verify (strict DS check, tsc) and apply passed. Not run: DS Playwright suite, Codex review.
+  3. Report: plan/agent-queue/reports/Opus-19-int-20261213-1838/REPORT.md. No new decision.
+- Next task: integrator apply of staged proposal d444a1b5 (DATA DOM train 3) once Opus-49-20261213-1840 frees DATA.yaml (10 min); FBK-200 to 202 toast AST checks, Ready (45 min).
+- Outcome: 13 MOT lint coverage tasks Done (applied 14:11 Melbourne by Opus-19-int-20261213-1407); 9 wait on 2 new fix tasks. Nothing for Markus.
+  1. tests/design-system/checks/MOT.yaml: src checks for MOT-007, 008, 009, 010, 019, 026, 028, 051, 054, 060, 068, 069, 075 (proposal 52f2e3f122cd4b38bd5b32206153b276).
+  2. Checks: rule_lint on the live tree 13/13 passed; method 2 agrees on all 22; 18 of 18 mutants caught; coverage MOT 62 -> 49; precheck, verify and apply passed. Not run: Playwright suite, Codex review, Q031 (no route change).
+  3. Waiting on WQ03279 (design-system motion CSS, about 90 min): MOT-002, 006, 012, 027, 029, 030, 052. Waiting on WQ03280 (app scroll, about 45 min): MOT-048, 056. Report: plan/agent-queue/reports/Opus-19-20261213-1319/REPORT.md; decision D100.
+- Next task: WQ03280 (45 min), then WQ03279 (90 min).
+<!-- SLOT:OPUS-19-20261213 END -->
+
+<!-- SLOT:OPUS-49-INT-20261213-1855 BEGIN -->
+## OPUS-49-INT-20261213 18:49-19:01 - 5 DATA coverage checks applied, Done
+Nothing for Markus.
+1. WQ00767, WQ00768, WQ00776, WQ00780, WQ00782: checks for DATA-028, 029, 043, 047, 049 applied to tests/design-system/checks/DATA.yaml (proposal d444a1b5 by Opus-04-20261213-1234): Done.
+2. Checks: verify (check_design_system --strict, tsc) passed; DATA Playwright 5/5 passed on the verify snapshot; 7 mutants 5/5 caught; coverage DATA 306 -> 301; rule_lint 95/0. Not run: full design-system suite, Codex review; Q031 not applicable.
+3. Evidence: plan/agent-queue/reports/Opus-49-int-20261213-1855/ (apply-note.txt, int49.log, int49-mut.log). Rollback: queue rollback of proposal d444a1b5. Not committed.
+<!-- SLOT:OPUS-49-INT-20261213-1855 END -->
+
+<!-- SLOT:AGY-TUFBOI-20261216 BEGIN -->
+## AGY-TUFBOI-20261216 (builder agy-tufboi-sn-build-20261216, reviewer agy-tufboi-sn-verify-20261216) - WQ03289 Done
+Nothing for Markus.
+1. WQ03289-93f5f2d7bba943d79f7047ba00406d84 (session-token integrator fencing, P-20261214-3): closed Done under Q029/Q042 (`--session agy-sn-verifier-sess-20261216`); `plan/agent-queue/tools/queue.py` records `host` and `session` (`rcw-` `$HOME` basename else `--session`, never hostname/parent PID, missing logged `unfenced`) on `claim` and `stage` and refuses same-session `claim --role integrator`, `verify`, `apply`, and `complete`; rule `Q042` added via `queue.py rule` (`GOVERNANCE.md`, `CURRENT-RULES.md`, `DECISIONS.md` `D103`, `RUN-GUIDE.md`).
+2. Checks: `pytest -o addopts= --noconftest tests/test_agent_queue.py` 166 passed, 6 skipped (passed); `queue.py validate` `valid: true` (passed); `queue.py rule --check` `in_sync: true` (passed); `queue.py git-check` `safe: true` (passed); `queue.py export` 611 == 611 (passed). Not run: claude.ai Queue Monitor artifact upload, Codex review; Q031 not applicable.
+3. Evidence: `plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03289-REPORT.md`. Rollback: `plan/agent-queue/_archive/20261216-0937-WQ03289/`. Not committed.
+## AGY-TUFBOI-20261216 (builder agy-tufboi-sn-build-20261216, reviewer agy-tufboi-sn-verify-20261216) - WQ03288 Done
+Nothing for Markus.
+1. WQ03288-a3e4a4727c7f43e7ac833a42ef034261 (subset staging and in-place path widening, P-20261214-2): closed Done under Q029/Q042 (`--session agy-sn-verifier-sess-20261216`); `plan/agent-queue/tools/queue.py` `stage --only/--drop [--note ...]` partitions multi-task claims in one write (keeping only passing tasks on the proposal/report/claim and returning dropped tasks to `Ready`), `claim --claim TOKEN --add-paths ...` widens an open claim in place all-or-none (enforcing role scope, `_shared`, retired, and `BUSY` checks, snapshotting baselines, and updating task `resources`), and rule `Q043` is added via `queue.py rule` (`GOVERNANCE.md`, `CURRENT-RULES.md`, `DECISIONS.md` `D104`, `RUN-GUIDE.md`).
+2. Checks: `pytest -o addopts= --noconftest tests/test_agent_queue.py` 170 passed, 6 skipped (passed); `queue.py validate` `valid: true` (passed); `queue.py rule --check` `in_sync: true` (passed); `queue.py git-check` `safe: true` (passed); `queue.py export` two-way counts agree (passed). Not run: claude.ai Queue Monitor artifact upload, Codex review; Q031 not applicable.
+3. Evidence: `plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03288-REPORT.md`. Rollback: `plan/agent-queue/_archive/20261216-0949-WQ03288/`. Not committed.
+## AGY-TUFBOI-20261216 (builder agy-tufboi-sn-build-20261216, reviewer agy-tufboi-sn-verify-20261216) - WQ03287 Done
+Nothing for Markus.
+1. WQ03287-ff1030297a4f4ffab1da6a9840804087 (Windows-safe proposal precheck, P-20261128-3): closed Done under Q029/Q042 (`--session agy-sn-verifier-sess-20261216`); `plan/agent-queue/tools/queue.py` `precheck` fails cleanly (`passed: False`, exit `1`) on CRLF line endings in staged `.sh`/`.py` files, POSIX-only shell commands (`cp -r`, `rm -rf`, `ln -s`) in staged scripts, and hard-coded `/tmp/` paths in Python/TS/JS scripts without `tempfile` or `TMPDIR`, and `norm_rel_path`/`norm_manifest_items` normalise `\` -> `/` across `resource`, `retirements`, `stage`, `require_precheck`, `proposal`, `isolated_checks`, `verify`, and `apply` (`RUN-GUIDE.md` updated).
+2. Checks: `pytest -o addopts= --noconftest tests/test_agent_queue.py` 174 passed, 6 skipped (passed); `queue.py validate` `valid: true` (passed); `queue.py rule --check` `in_sync: true` (passed); `queue.py git-check` `safe: true` (passed); `queue.py export` two-way counts agree (passed). Not run: claude.ai Queue Monitor artifact upload, Codex review; Q031 not applicable.
+3. Evidence: `plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03287-REPORT.md`. Rollback: `plan/agent-queue/_archive/20261216-0959-WQ03287/`. Not committed.
+## AGY-TUFBOI-20261216 (builder agy-tufboi-sn-build-20261216, reviewer agy-tufboi-sn-verify-20261216) - WQ03285 Done
+Nothing for Markus.
+1. WQ03285-b3c0882a6f3d40368a8f394e69b8efdc (claim-time preflight, P-20261128-1): closed Done under Q029/Q042 (`--session agy-sn-verifier-sess-20261216`); `plan/agent-queue/tools/queue.py` `preflight` prints JSON and exits `1` when disk (`TMPDIR >= 250 MB`, repo root `>= 512 MB`) or browser (Playwright Chromium headless launch probe cached 15 min per host in `.runtime/preflight-cache.json`) checks fail, `_require_preflight` enforces it inside `claim` (and `widen_claim`) before creating any claim/lock or touching `state.json`/`queue.db`, and rule `Q044` is added via `queue.py rule` (`GOVERNANCE.md`, `CURRENT-RULES.md`, `DECISIONS.md` `D105`, `RUN-GUIDE.md`).
+2. Checks: live `queue.py preflight --browser` `ok: true` (`playwright-node 156.0.8078.4`, passed); `pytest -o addopts= --noconftest tests/test_agent_queue.py` 176 passed, 6 skipped (passed); `queue.py validate` `valid: true` (passed); `queue.py rule --check` `in_sync: true` (passed); `queue.py git-check` `safe: true` (passed); `queue.py export` two-way counts agree (passed). Not run: claude.ai Queue Monitor artifact upload, Codex review; Q031 not applicable.
+3. Evidence: `plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03285-REPORT.md`. Rollback: `plan/agent-queue/_archive/20261216-1009-WQ03285/`. Not committed.
+## AGY-TUFBOI-20261216 (builder agy-tufboi-sn-build-20261216, reviewer agy-tufboi-sn-verify-20261216) - WQ03286 Done
+Nothing for Markus.
+1. WQ03286-395c8dffeaff460c93d3b7077c5e7149 (30-minute heartbeat watchdog, P-20261128-2): closed Done under Q029/Q042 (`--session agy-sn-verifier-sess-20261216`); `plan/agent-queue/config.json` `stale_seconds` lowered from `7200` to `1800`, `plan/agent-queue/tools/queue.py` adds `housekeep` releasing claims silent over `1800` s back to `Ready` with note `'stopped: no heartbeat'` and fencing old tokens from `heartbeat`, `stage`, `verify`, `apply`, and `release` (writing nothing on no-op under Q034), and rule `Q045` (`--partly-supersedes Q005`) + decision `D106` + `RUN-GUIDE.md` updates are applied.
+2. Checks: `pytest -o addopts= --noconftest tests/test_agent_queue.py` 178 passed, 6 skipped (passed); `scripts.check_comments` diff ratchet on `plan/agent-queue/tools/queue.py` and `tests/test_agent_queue.py` 0 violations (passed); `queue.py validate` `valid: true` (passed); `queue.py rule --check` `in_sync: true` (passed); `queue.py git-check` `safe: true` (passed); `queue.py export` two-way counts agree (passed). Not run: live `queue.py housekeep` against live active claims, claude.ai Queue Monitor artifact upload, Codex review; Q031 not applicable.
+3. Evidence: `plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03286-REPORT.md`. Rollback: `plan/agent-queue/_archive/20261216-1044-WQ03286/`. Not committed.
+<!-- SLOT:AGY-TUFBOI-20261216 END -->
+<!-- SLOT:CLAUDE-CHAT-DECISIONS-20261216 BEGIN -->
+## CLAUDE-CHAT-DECISIONS-20261216 - 21 questions answered again, for improvement (D108, supersedes D107)
+Nothing for Markus.
+1. Ready: WQ03293 (four levels of detail) and the 34 tasks after it, WQ03294 to WQ03327.
+2. Done: D107's rewording tasks WQ03290 to WQ03292 Retired unbuilt; 39 tasks amended; 0 human questions open.
+3. Released: 3 claims with no heartbeat since 12 and 13 Dec (13 tasks, WQ00253 and WQ00236 among them).
+4. Checks: queue.py validate passed. Not run: design-system suite, no page changed yet.
+5. Rollback copy: plan/agent-queue/_archive/20261216-claude-chat-decisions/queue.before-d108.db. Not committed.
+6. D109: page tasks judged on relevance first and calm areas, not counts; WQ03328 Ready (replaces the word, control, box and page-height limits).
+<!-- SLOT:CLAUDE-CHAT-DECISIONS-20261216 END -->
+<!-- SLOT:LAPTOP-BACKLOG-20261223 BEGIN -->
+## LAPTOP-BACKLOG-20261223 - the queue backlog is committed and goes to GitHub as a branch (WQ03333)
+For Markus: merge the PR from branch laptop-backlog-20261223 when the cloud thread has opened it.
+1. Done: 27 commits, 6ed3c61b to 8971c6e2, hold the files of 401 Done rows, and one more holds the queue records.
+2. Ready: WQ03333 waits for the PR link and for a different run to close it (Q029).
+3. Held back: design-system/CHANGELOG.md and design-system/linters/check_control_borders.py (they name another project; the repo is public), two _archive copies (state.json, QUEUE.md), .stfolder and .stignore.
+4. Checks: queue.py validate, git-check and rule --check passed before the commits. Not run: frontend and design-system tests.
+5. Next: merge origin/main (it holds design system 2.1.0, PR #181) into the branch, then open the PR.
+<!-- SLOT:LAPTOP-BACKLOG-20261223 END -->
