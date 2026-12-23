@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/BRD.yaml",
+      "proposed": "75eb4f5c29f826507cb97bb7a87eea34b52bf04642b8e407bffb042a519bcd17",
+      "baseline": "e89d8a6505f697cbb2ede082303010b8820c33195b1459c35bc742e797cb1334"
+    }
+  ],
+  "review": "Nothing for Markus. WQ00511 (BRD-001) and WQ00520 (BRD-048) applied: their checks are in tests/design-system/checks/BRD.yaml. Criteria review by Opus-04-int-20261212-1930: 1) One executable check per rule, keyed by rule id in the rule-engine Check format: passed (yaml loads; both blocks equal the pending-checks.yaml versions built and mutation-tested by Opus-04-20261212-1805). 2) Check passes on the current system: passed (rule_lint --only BRD-001 BRD-047 BRD-048: 0 failed; full rule_lint: 45 source rules, 0 failed). 3) Check catches the fault: passed (pre-WQ03133 print sheet fails both with 'missing'). 4) coverage.py: BRD without a check 4 -> 2. verify passed (check_design_system --strict, tsc). Not run: Codex review (not in this VM); screenshots n/a (no route change). Rollback: apply journal of proposal 0c4c00f8.",
+  "reviewer": "Opus-04-int-20261212-1930",
+  "verification": {
+    "proposal": "0c4c00f803f14cf68ab65435cd7ae9ed",
+    "agent": "Opus-04-int-20261212-1930",
+    "claim": "40a595a3e42c413394c2815bba29a77c",
+    "tested": "2026-12-12T08:28:07.844363+00:00",
+    "sandbox": "/tmp/snq/7262caf342",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/BRD.yaml",
+        "proposed": "75eb4f5c29f826507cb97bb7a87eea34b52bf04642b8e407bffb042a519bcd17",
+        "baseline": "e89d8a6505f697cbb2ede082303010b8820c33195b1459c35bc742e797cb1334"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T08:29:17.673329+00:00",
+  "deployed": false
+}

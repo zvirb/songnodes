@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/BRD.yaml",
+      "proposed": "0cba90685a721aca352060537f2bd9699744b5db6a281201e19e7c9a9a8d4289",
+      "baseline": "75eb4f5c29f826507cb97bb7a87eea34b52bf04642b8e407bffb042a519bcd17"
+    }
+  ],
+  "review": "Done WQ03163: BRD-044 no longer reads backdrop-filter keywords from all: unset as glass. Nothing for Markus. Criteria review: 1. Failing command reproduced first: CHECKS=BRD npx playwright test rule-checks.spec.ts -g BRD-044 failed at dark 1280 with the three 'backdrop-filter: unset' messages (bundle.css:171, :933, :1599) on Chromium 158 from @playwright/test 1.65; it passes on Chromium 141 (that CSSOM returns '' for all: unset longhands): passed. 2. BRD.yaml treats none, unset, initial, inherit, revert, revert-layer as no glass and still flags real filters: checked by reading the diff (one condition, plus the header comment): passed. 3. Broken copy (bundle.css + backdrop-filter: blur(8px), saturate(1.4), inherit): BRD-044 failed naming blur(8px) and saturate(1.4) only: passed. 4. Same failing command on the proposal bytes (sha 0cba9068, bundle.css identical to live): passed; whole rule-checks.spec.ts (CHECKS=A11Y,BRD,CFL,COL,TYP,worked): 96 of 96 passed. 5. Integrator verify (check_design_system --strict, tsc): passed. Codex review: not run (no Codex in the VM). Screenshots and lint: not applicable (test file only, Q031). Separately: -webkit-backdrop-filter is dropped as invalid by Chromium 158, so the check cannot see it there (no rule uses it). Rollback: apply journal of proposal 8e38f0aa.",
+  "reviewer": "Opus-49-int-20261212-2257",
+  "verification": {
+    "proposal": "8e38f0aa3f744a729c62757bf5c0ebfd",
+    "agent": "Opus-49-int-20261212-2257",
+    "claim": "6163de669b74473e8b61065b76c1881e",
+    "tested": "2026-12-12T12:00:47.898191+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvrhzqgjca7rwk13qm/tmp/snq/41e365fb25",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/BRD.yaml",
+        "proposed": "0cba90685a721aca352060537f2bd9699744b5db6a281201e19e7c9a9a8d4289",
+        "baseline": "75eb4f5c29f826507cb97bb7a87eea34b52bf04642b8e407bffb042a519bcd17"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T12:01:50.995284+00:00",
+  "deployed": false
+}
