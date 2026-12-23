@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphMiniMap.tsx",
+      "proposed": "0bf13f89b023746307d64dc8099970c40767d57d6031e3686d3bd32df77c019b",
+      "baseline": "3e7307153257b70df41cf8a915e3283bc3e62500cd3d86d95fa7331aed532883"
+    },
+    {
+      "path": "frontend/src/utils/graphHelpers.ts",
+      "proposed": "711d30565bbe18f2733b3aefc4b3f157cbf8a01ca529c1734e76f39f88a03f2b",
+      "baseline": "9ea075bbcc529a2a316e8eefdab32d1b8f23505e0cd66539a322f0f046a095c3"
+    },
+    {
+      "path": "frontend/src/utils/harmonic.ts",
+      "proposed": "985a71b17bbec5e0a2c0cc0bc030a539de95352056bc05524845d1fecd2b1b11",
+      "baseline": "f19c49ca92a93fe0021425ddb542d85a067bbf00c10c7f5b8501d6593984a5bd"
+    }
+  ],
+  "review": "Done: WQ03191 and WQ03193 applied; nothing for Markus. Integrator Opus-04-int-20261213-0418, builder Opus-04-20261213-0405. WQ03191 criteria: (1) getKeyColor and colorToCSS removed, diff shows only those two blocks (25 lines), no caller in frontend, tests or scripts: passed. (2) COL-002 draft (reports/Opus-04-20261213-0307/work/pending-checks.yaml) on a sandbox with the proposal: passed; on the live tree it failed at graphHelpers.ts:306,308 and harmonic.ts:338,348 (work/before.log, after.log): passed. (3) tsc and verify gates (check_design_system --strict, tsc): passed. WQ03193 criteria: (1) [Cached] tag color var(--fg-3), opacity removed, only those 2 lines changed: passed. (2) COL-027 draft names no GraphMiniMap.tsx line (only bundle.css:893, owned by WQ03192): passed. (3) tsc passed; oxlint --type-aware 0 errors, no warning on changed lines: passed; Q031 screenshots work/shot-390.png and shot-1440.png: /graph renders, API 502 empty state, so the tag itself was not seen live: not run (needs the e2e stack). Method 2 regex count agrees (work/method2.log). Codex review: not run (not in this VM). Next: WQ00626 (COL-002 check) is now unblocked.",
+  "reviewer": "Opus-04-int-20261213-0418",
+  "verification": {
+    "proposal": "bfaeaffefe0f460395fdb5ce08c9f4b2",
+    "agent": "Opus-04-int-20261213-0418",
+    "claim": "e87daf3359cc4634804efa71ea6f3fe6",
+    "tested": "2026-12-12T17:20:29.292137+00:00",
+    "sandbox": "/sessions/rcw-01nvwnft85ytgle8kqgj5dzn/tmp/snq/8035f6056a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphMiniMap.tsx",
+        "proposed": "0bf13f89b023746307d64dc8099970c40767d57d6031e3686d3bd32df77c019b",
+        "baseline": "3e7307153257b70df41cf8a915e3283bc3e62500cd3d86d95fa7331aed532883"
+      },
+      {
+        "path": "frontend/src/utils/graphHelpers.ts",
+        "proposed": "711d30565bbe18f2733b3aefc4b3f157cbf8a01ca529c1734e76f39f88a03f2b",
+        "baseline": "9ea075bbcc529a2a316e8eefdab32d1b8f23505e0cd66539a322f0f046a095c3"
+      },
+      {
+        "path": "frontend/src/utils/harmonic.ts",
+        "proposed": "985a71b17bbec5e0a2c0cc0bc030a539de95352056bc05524845d1fecd2b1b11",
+        "baseline": "f19c49ca92a93fe0021425ddb542d85a067bbf00c10c7f5b8501d6593984a5bd"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T17:21:39.832941+00:00",
+  "deployed": false
+}

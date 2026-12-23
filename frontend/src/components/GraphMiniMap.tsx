@@ -390,8 +390,7 @@ export const GraphMiniMap: React.FC<GraphMiniMapProps> = ({ mainGraphWidth, main
           <span style={{
             marginLeft: 'var(--space-1)',
             fontSize: '0.6875rem',
-            color: 'var(--brand)',
-            opacity: 0.7
+            color: 'var(--fg-3)'
           }}>
             [Cached]
           </span>
