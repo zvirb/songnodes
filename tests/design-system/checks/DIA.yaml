@@ -1,0 +1,364 @@
+# Executable checks for DIA rules (coverage method: docs/design-system/coverage-method.md, section 4; decision D085).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Scope readings (D084, fitted to D061, D062 and D072: the statement and its scope win over the test text):
+#   scope js        = the SongNodes.diag helper (design-system/source/js/10-diag.src.js, loaded by bundle.js); checked on
+#                     the blank host page or the Diagnostics preview (layer ds).
+#   scope page      = the *Page previews in design-system/components (layer ds or src over components/*Page/preview.html).
+#   scope html/tsx  = the app (layer src, root app) where the statement names the app or its shell; tsx rules that only
+#                     test the helper's own behaviour (DIA-031, DIA-033) run on the helper (layer ds).
+# Forced failures are raised as synthetic events (ErrorEvent, PromiseRejectionEvent, an element 'error' event,
+# SecurityPolicyViolationEvent; an element's src is set as a property so nothing is fetched) so the test host records no real
+# page error; console.* is replaced by a recorder for the
+# check only (window.__c), so the fixture's console-error guard does not stop the run. Pages never do this (DIA-006).
+
+# DIA-001: every console line a page writes is in the house format.
+DIA-001:
+  layer: ds
+  preview: Diagnostics
+  do:
+    - js: "window.__c=[];['debug','warn','error','log','info'].forEach(function(k){console[k]=function(){window.__c.push({k:k,t:[].join.call(arguments,' ')});};});"
+    - click: '[data-f="api"]'
+    - click: '[data-f="service"]'
+    - click: '[data-f="kept"]'
+    - click: '[data-f="refused"]'
+    - click: '[data-f="setting"]'
+    - click: '[data-f="long"]'
+    - click: '[data-f="calc"]'
+    - wait: 900
+  expect:
+    - js: |
+        (function () {
+          var A = '(start|api|service|storage|save-queue|calc|render|audio|print|resource|script|promise|longtask)';
+          var K = '(name|count|ms|type|code|why|attempt): [^{}]*?';
+          var F = new RegExp('^\\[SN [a-z0-9-]+ \\S+\\] (debug|warn|error) ' + A + ': [^{}]+?( \\{' + K + '(, ' + K + ')*\\})?$');
+          var bad = [], c = window.__c || [];
+          if (c.length < 7) bad.push('only ' + c.length + ' console lines recorded after 7 forced cases');
+          c.forEach(function (x) { if (!F.test(x.t)) bad.push('not house format: ' + x.t.slice(0, 120)); else if (x.t.split('] ')[1].split(' ')[0] !== x.k) bad.push('written with console.' + x.k + ': ' + x.t.slice(0, 80)); });
+          SongNodes.diag.entries().forEach(function (e) { if (!F.test(e.line)) bad.push('kept line not house format: ' + e.line.slice(0, 120)); });
+          return bad;
+        })()
+
+# DIA-002: every area passed to SongNodes.diag is one of the 13 listed areas.
+DIA-002:
+  layer: src
+  root: ds
+  files: [components/*/preview.html, source/js/*.js]
+  must: '\S'
+  mustNot: '(?:\b(?:diag|D|d)\.(?:debug|warn|error|report|time|step)\(\s*|\blog\(\s*[''"](?:debug|warn|error)[''"]\s*,\s*)[''"](?!(?:start|api|service|storage|save-queue|calc|render|audio|print|resource|script|promise|longtask)[''"])[^''"]*[''"]'
+
+# DIA-006: no page script runs before the bundle, and no page assigns to console.* or SongNodes.diag.*.
+DIA-006:
+  layer: src
+  root: ds
+  files: components/*/preview.html
+  must: '<'
+  mustNot: '\bconsole\s*(?:\.\s*\w+|\[[^\]]+\])\s*=(?!=)|\b(?:SongNodes|SN|S)\.diag(?:\s*\.\s*\w+)?\s*=(?!=)|<script\b(?![^>]*\bsrc="[^"]*bundle\.js")[^>]*>[\s\S]*?<script\b[^>]*\bsrc="[^"]*bundle\.js"'
+
+# DIA-007: the helper logs start, first paint and loaded by itself, each with ms from opening the page.
+DIA-007:
+  layer: ds
+  preview: Diagnostics
+  do:
+    - wait: 400
+  expect:
+    - js: |
+        (function () {
+          var L = SongNodes.diag.entries().map(function (e) { return e.line; }), bad = [];
+          ['start', 'first paint', 'loaded'].forEach(function (m) {
+            var re = new RegExp('\\] debug start: ' + m + ' \\{ms: \\d+(, count: \\d+)?\\}$');
+            var n = L.filter(function (l) { return re.test(l); }).length;
+            if (n !== 1) bad.push(n + ' "debug start: ' + m + ' {ms: n}" lines, want 1');
+          });
+          return bad;
+        })()
+
+# DIA-010: a script error, an unhandled rejection, a resource that did not load and a policy violation are logged by the
+# helper as failures with their cause; an element with data-fallback is logged at warn.
+DIA-010:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          window.dispatchEvent(new ErrorEvent('error', { error: new TypeError('slot index out of range'), message: 'slot index out of range', filename: 'https://x.test/assets/app.js', lineno: 12 }));
+          window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: new RangeError('energy outside 1 to 10') }));
+          var i = document.createElement('img'); Object.defineProperty(i, 'src', { value: 'covers/a.png' }); document.body.appendChild(i); i.dispatchEvent(new Event('error'));
+          var s = document.createElement('link'); s.rel = 'x-test'; s.setAttribute('href', 'css/page.css'); document.head.appendChild(s); s.dispatchEvent(new Event('error'));
+          var f = document.createElement('img'); f.setAttribute('data-fallback', ''); Object.defineProperty(f, 'src', { value: 'covers/b.png' }); document.body.appendChild(f); f.dispatchEvent(new Event('error'));
+          document.dispatchEvent(new SecurityPolicyViolationEvent('securitypolicyviolation', { blockedURI: 'https://evil.test/x.js', violatedDirective: 'script-src', effectiveDirective: 'script-src', originalPolicy: "script-src 'self'", disposition: 'enforce', statusCode: 200 }));
+        })()
+  expect:
+    - js: |
+        (function () {
+          var c = (window.__c || []).map(function (x) { return x.k + ' ' + x.t; }), bad = [];
+          [[/^error \[SN [^\]]+\] error script: slot index out of range \{name: app\.js:12, type: TypeError\}$/, 'script error'],
+           [/^error \[SN [^\]]+\] error promise: energy outside 1 to 10 \{type: RangeError\}$/, 'unhandled rejection'],
+           [/^error \[SN [^\]]+\] error resource: did not load \{name: a\.png, type: img\}$/, 'image that did not load'],
+           [/^error \[SN [^\]]+\] error resource: did not load \{name: page\.css, type: link\}$/, 'style sheet that did not load'],
+           [/^warn \[SN [^\]]+\] warn resource: did not load \{name: b\.png, type: img\}$/, 'data-fallback image at warn'],
+           [/^error \[SN [^\]]+\] error resource: blocked by the page security policy \{name: x\.js, type: script-src\}$/, 'policy violation']
+          ].forEach(function (w) { var n = c.filter(function (l) { return w[0].test(l); }).length; if (n !== 1) bad.push(w[1] + ': ' + n + ' lines, want 1'); });
+          if (bad.length) bad.push('recorded: ' + c.join(' | ').slice(0, 400));
+          return bad;
+        })()
+
+# DIA-011: a main-thread task over 200 ms leaves one warn longtask line with its ms.
+DIA-011:
+  layer: ds
+  do:
+    - js: "window.__c=[];['debug','warn','error','log','info'].forEach(function(k){console[k]=function(){window.__c.push({k:k,t:[].join.call(arguments,' ')});};});"
+    - js: "setTimeout(function(){var a=performance.now();while(performance.now()-a<300){}},0)"
+    - wait: 1000
+  expect:
+    - js: "(function(){var c=(window.__c||[]).filter(function(x){return / longtask: /.test(x.t);});if(c.length!==1)return [c.length+' longtask lines, want 1: '+c.map(function(x){return x.t;}).join(' | ')];var m=/^\\[SN [^\\]]+\\] warn longtask: main thread busy \\{ms: (\\d+)\\}$/.exec(c[0].t);return m&&c[0].k==='warn'&&+m[1]>=300?[]:['not a warn longtask line with ms >= 300: '+c[0].k+' '+c[0].t];})()"
+
+# DIA-013: an api, service or storage failure logs the error's name and code only, never its message.
+DIA-013:
+  layer: ds
+  expect:
+    - js: |
+        (function () {
+          var D = SongNodes.diag, bad = [], n0 = D.entries().length, old = console.error, oldw = console.warn; console.error = console.warn = function () {};
+          try {
+            D.report('api', { name: 'Conflict', code: 409, message: 'set Peak time Friday changed on Phone' }, { name: 'set order' });
+            D.report('service', { name: 'RateLimited', code: 429, message: 'Spotify said Overmono So U Kno is limited' }, { name: 'Spotify preview' });
+            D.report('storage', { name: 'QuotaExceededError', message: 'Slow Burner notes too big' }, { name: 'track notes', level: 'warn' });
+          } finally { console.error = old; console.warn = oldw; }
+          var L = D.entries().slice(n0).map(function (e) { return e.line; });
+          [/\] error api: Conflict \{name: set order, type: Conflict, code: 409\}$/, /\] error service: RateLimited \{name: Spotify preview, type: RateLimited, code: 429\}$/, /\] warn storage: QuotaExceededError \{name: track notes, type: QuotaExceededError\}$/]
+            .forEach(function (re) { if (!L.some(function (l) { return re.test(l); })) bad.push('no line matching ' + re); });
+          if (/Peak|Phone|Overmono|Kno|limited|Slow|Burner|too big/.test(L.join('\n'))) bad.push('a message reached the line: ' + L.join(' | ').slice(0, 300));
+          return bad;
+        })()
+
+# DIA-014: a refused save leaves one error save-queue line with why: refused.
+DIA-014:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          SongNodes.save({ name: 'set order', label: 'the set order', quiet: true, run: function () { return Promise.reject({ refused: true, name: 'Conflict', code: 409 }); } });
+        })()
+    - wait: 1500
+  expect:
+    - js: "(function(){var c=(window.__c||[]).filter(function(x){return / save-queue: /.test(x.t);});var e=c.filter(function(x){return x.k==='error'&&/\\] error save-queue: .*\\{.*why: refused.*\\}$/.test(x.t);});return e.length===1&&c.length===1?[]:[e.length+' error save-queue lines with why: refused of '+c.length+' save-queue lines, want 1 of 1: '+c.map(function(x){return x.k+' '+x.t;}).join(' | ')];})()"
+
+# DIA-017: a save kept while away is logged at warn ("kept, will be sent when the service is back"), with no error line.
+DIA-017:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          SongNodes.save({ name: 'track rating', label: 'the rating', lane: 'tidal', quiet: true, run: function () { return Promise.reject({ offline: true }); } });
+        })()
+    - wait: 1500
+  expect:
+    - js: "(function(){var c=window.__c||[],w=c.filter(function(x){return x.k==='warn'&&/\\] warn save-queue: kept, will be sent when the service is back( \\{|$)/.test(x.t);}),e=c.filter(function(x){return x.k==='error';});return w.length===1&&!e.length?[]:[w.length+' kept warn lines and '+e.length+' error lines, want 1 and 0: '+c.map(function(x){return x.k+' '+x.t;}).join(' | ')];})()"
+
+# DIA-019: text in double or curly quotes in a message becomes [text]; no title reaches a line.
+DIA-019:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          window.dispatchEvent(new ErrorEvent('error', { error: new TypeError('Cannot place \u201cBicep \u2013 Glue\u201d in slot 4'), message: 'x', filename: 'app.js' }));
+          SongNodes.diag.warn('render', 'could not draw "Peak time Friday" crate', { name: 'crate "Warm up"' });
+        })()
+  expect:
+    - js: "(function(){var t=(window.__c||[]).map(function(x){return x.t;}).join('\\n'),b=[];/\\] error script: Cannot place \\[text\\] in slot 4 /.test(t)||b.push('thrown error not logged with [text]');/\\] warn render: could not draw \\[text\\] crate \\{name: crate \\[text\\]\\}/.test(t)||b.push('quoted message or name not replaced with [text]');/Bicep|Glue|Peak time|Warm up/.test(t+SongNodes.diag.dump())&&b.push('a title reached a line');return b.length?b.concat([t.slice(0,300)]):[];})()"
+
+# DIA-020: bearer tokens, token=/key=/secret=/password= values and long mixed letter-digit runs are logged as [hidden].
+DIA-020:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: new TypeError('Bearer eyJhbGciOiJIUzI1NiJ9abcdef0123456789 rejected') }));
+          SongNodes.diag.warn('service', 'retry with token=tok123 key=k9z secret=s3cr3t password=hunter2 and id ab12cd34ef56gh78ij90kl');
+        })()
+  expect:
+    - js: "(function(){var t=(window.__c||[]).map(function(x){return x.t;}).join('\\n'),b=[];/\\] error promise: Bearer \\[hidden\\] rejected \\{type: TypeError\\}/.test(t)||b.push('bearer token not hidden');/token=\\[hidden\\] key=\\[hidden\\] secret=\\[hidden\\] password=\\[hidden\\] and id \\[hidden\\]/.test(t)||b.push('pair values or long run not hidden');/eyJ|tok123|k9z|s3cr3t|hunter2|ab12cd34/.test(t+SongNodes.diag.dump())&&b.push('a secret reached a line');return b.length?b.concat([t.slice(0,300)]):[];})()"
+
+# DIA-021: paths and addresses in a message or name are cut to the leaf file name.
+DIA-021:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          var i = document.createElement('img'); Object.defineProperty(i, 'src', { value: 'https://cdn.example.test/covers/2026/12/cover-1.png?x=1' }); document.body.appendChild(i); i.dispatchEvent(new Event('error'));
+          window.dispatchEvent(new ErrorEvent('error', { error: new Error('cannot read /Users/dj/Music/sets/friday.json or C:\\Music\\crates\\warm.csv'), message: 'x', filename: 'https://songnodes.test/assets/js/app-1.js', lineno: 3 }));
+        })()
+  expect:
+    - js: "(function(){var d=SongNodes.diag.dump(),b=[];/did not load \\{name: cover-1\\.png, type: img\\}/.test(d)||b.push('asset address not cut to cover-1.png');/error script: cannot read friday\\.json or warm\\.csv \\{name: app-1\\.js:3/.test(d)||b.push('message paths not cut to leaf names');var m=d.match(/[\\w.-]*[\\\\\\/][\\w.-]+/g);m&&b.push('path left in dump: '+m.slice(0,3).join(', '));return b;})()"
+
+# DIA-022: context keeps only name, count, ms, type, code, why, attempt; message cut at 160, value at 80.
+DIA-022:
+  layer: ds
+  expect:
+    - js: |
+        (function () {
+          var D = SongNodes.diag, bad = [], n0 = D.entries().length, old = console.debug; console.debug = function () {};
+          try {
+            D.debug('render', 'x', { title: 'y', artist: 'z', name: 'graph', count: 3, ms: 12, type: 'T', code: 7, why: 'w', attempt: 2 });
+            D.debug('render', new Array(41).join('long ') + 'end', { name: new Array(31).join('abcd ') });
+          } finally { console.debug = old; }
+          var L = D.entries().slice(n0).map(function (e) { return e.line; });
+          if (!/\] debug render: x \{name: graph, count: 3, ms: 12, type: T, code: 7, why: w, attempt: 2\}$/.test(L[0] || '')) bad.push('kept keys wrong: ' + L[0]);
+          if (/title|artist|: y\b|: z\b/.test(L[0] || '')) bad.push('a dropped key was logged: ' + L[0]);
+          var m = /\] debug render: (.*) \{name: (.*)\}$/.exec(L[1] || '');
+          if (!m) bad.push('second line unreadable: ' + L[1]); else { if (m[1].length > 160) bad.push('message ' + m[1].length + ' chars, max 160'); if (m[2].length > 80) bad.push('value ' + m[2].length + ' chars, max 80'); if (m[1].length < 150 || m[2].length < 70) bad.push('cut too short: ' + m[1].length + '/' + m[2].length); }
+          return bad;
+        })()
+
+# DIA-023: the last 300 lines are kept in memory only; one line is written at most 5 times a minute.
+DIA-023:
+  layer: ds
+  expect:
+    - js: |
+        (function () {
+          var D = SongNodes.diag, n = 0, old = console.debug; console.debug = function (l) { if (/ render: same line$/.test(l)) n++; };
+          try { for (var i = 0; i < 20; i++) D.debug('render', 'same line'); for (var j = 0; j < 400; j++) D.debug('render', 'line ' + j); } finally { console.debug = old; }
+          var e = D.entries(), bad = [];
+          if (e.length !== 300) bad.push(e.length + ' entries kept, want 300');
+          if (!/ render: line 399$/.test(e[e.length - 1].line) || !/ render: line 100$/.test(e[0].line)) bad.push('not the last 300: first ' + e[0].line.slice(-20) + ', last ' + e[e.length - 1].line.slice(-20));
+          if (n !== 5) bad.push('same line written ' + n + ' times, want 5');
+          return bad;
+        })()
+
+# DIA-024: the helper makes no network request, writes no storage and sets no styles.
+DIA-024:
+  layer: src
+  root: ds
+  files: source/js/10-diag.src.js
+  must: 'SN\.diag\s*='
+  mustNot: '\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|caches)\b|document\.cookie|\.style\b|setProperty\(|\.classList\b'
+
+# DIA-025: every SongNodes.diag entry point called with no arguments throws nothing.
+DIA-025:
+  layer: ds
+  expect:
+    - js: |
+        (function () {
+          var D = SongNodes.diag, bad = [], old = {}; ['debug', 'warn', 'error'].forEach(function (k) { old[k] = console[k]; console[k] = function () {}; });
+          try {
+            Object.keys(D).forEach(function (k) { if (typeof D[k] === 'function') { try { var r = D[k](); if (k === 'time') r(); if (r && r.then) r.then(null, function () {}); } catch (e) { bad.push(k + '() threw ' + e.name); } } });
+            try { D.report('api', { get name() { throw new Error('x'); } }); } catch (e) { bad.push('report() threw on a hostile error'); }
+          } finally { ['debug', 'warn', 'error'].forEach(function (k) { console[k] = old[k]; }); }
+          if (Object.keys(D).filter(function (k) { return typeof D[k] === 'function'; }).length < 11) bad.push('fewer than 11 entry points');
+          return bad;
+        })()
+
+# DIA-026: dump() is a header line (page, build, design system version, count, Melbourne date and time) and one line per
+# entry with its ms since the helper started.
+DIA-026:
+  layer: ds
+  expect:
+    - js: |
+        (function () {
+          var D = SongNodes.diag, rows = D.dump().split('\n'), n = D.entries().length, bad = [];
+          var h = new RegExp('^SongNodes diagnostics \u00b7 ds-test \u00b7 build test \u00b7 design system ' + String(SongNodes.version).replace(/\./g, '\\.') + ' \u00b7 ' + n + ' lines \u00b7 (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d{1,2} [A-Z][a-z]{2} \\d{4} \\d{2}:\\d{2} Melbourne$');
+          if (!h.test(rows[0])) bad.push('header: ' + rows[0]);
+          if (rows.length !== n + 1) bad.push(rows.length - 1 + ' entry rows for ' + n + ' entries');
+          rows.slice(1).forEach(function (r, i) { if (!/^\+\d+ ms \[SN /.test(r) || r.slice(r.indexOf(' ms ') + 4) !== D.entries()[i].line) bad.push('row ' + (i + 1) + ': ' + r.slice(0, 80)); });
+          return bad;
+        })()
+
+# DIA-028: a copy is confirmed once on the button: check and "Copied" for 2 s, "Diagnostics copied" announced, no toast.
+DIA-028:
+  layer: ds
+  preview: Diagnostics
+  do:
+    - js: "Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(){return Promise.resolve();}}});"
+    - click: '#dg-copy'
+    - wait: 400
+    - js: "window.__s={state:document.getElementById('dg-copy').getAttribute('data-state'),text:document.querySelector('#dg-copy .sn-copy-button__text').textContent.trim(),live:document.getElementById('dg-live').textContent.trim(),toast:document.querySelectorAll('.sn-toast').length};"
+    - wait: 1900
+  expect:
+    - js: "(function(){var s=window.__s||{},b=[],btn=document.getElementById('dg-copy');s.state==='copied'||b.push('data-state '+s.state+', want copied');s.text==='Copied'||b.push('text '+s.text+', want Copied');s.live==='Diagnostics copied'||b.push('announced '+JSON.stringify(s.live));s.toast===0&&!document.querySelector('.sn-toast')||b.push('a toast was shown');btn.hasAttribute('data-state')&&b.push('still copied after 2 s');btn.querySelector('.sn-copy-button__text').textContent.trim()==='Copy diagnostics'||b.push('label not restored');return b;})()"
+
+# DIA-029: a refused copy shows the CopyButton fallback box with the dump selected, the stated text and "Try copy again".
+DIA-029:
+  layer: ds
+  preview: Diagnostics
+  do:
+    - js: "Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(){return Promise.reject(new Error('NotAllowedError'));}}});document.execCommand=function(){return false;};"
+    - click: '#dg-copy'
+    - wait: 500
+  expect:
+    - js: |
+        (function () {
+          var box = document.querySelector('#dg-fallback .sn-copy-button__fallback'), bad = [];
+          if (!box) return ['no .sn-copy-button__fallback shown'];
+          var ta = box.querySelector('textarea'), txt = box.querySelector('p') ? box.querySelector('p').textContent.replace(/\s+/g, ' ').trim() : '';
+          if (txt !== 'Copy isn\u2019t allowed in this browser. The diagnostics are selected below: press Ctrl + C (\u2318 + C on Mac) to copy them.') bad.push('text: ' + txt);
+          if (!ta || document.activeElement !== ta) bad.push('text area not focused');
+          else { if (!/^SongNodes diagnostics \u00b7 /.test(ta.value)) bad.push('text area does not hold the dump'); if (ta.selectionStart !== 0 || ta.selectionEnd !== ta.value.length) bad.push('dump not selected'); }
+          if (!Array.from(box.querySelectorAll('button')).some(function (b) { return b.textContent.trim() === 'Try copy again'; })) bad.push('no "Try copy again" button');
+          if (document.querySelector('.sn-toast')) bad.push('a failure toast was raised');
+          return bad;
+        })()
+
+# DIA-031: a resource failure logs warn when the element carries data-fallback and error when it does not.
+DIA-031:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          window.__c = []; ['debug', 'warn', 'error', 'log', 'info'].forEach(function (k) { console[k] = function () { window.__c.push({ k: k, t: [].join.call(arguments, ' ') }); }; });
+          var a = document.createElement('img'); a.setAttribute('data-fallback', ''); Object.defineProperty(a, 'src', { value: 'covers/with-fallback.png' }); document.body.appendChild(a); a.dispatchEvent(new Event('error'));
+          var b = document.createElement('img'); Object.defineProperty(b, 'src', { value: 'covers/no-fallback.png' }); document.body.appendChild(b); b.dispatchEvent(new Event('error'));
+        })()
+  expect:
+    - js: "(function(){var c=(window.__c||[]).filter(function(x){return / resource: /.test(x.t);}),b=[];var w=c.filter(function(x){return x.k==='warn'&&/\\] warn resource: did not load \\{name: with-fallback\\.png, type: img\\}$/.test(x.t);}).length,e=c.filter(function(x){return x.k==='error'&&/\\] error resource: did not load \\{name: no-fallback\\.png, type: img\\}$/.test(x.t);}).length;w===1||b.push(w+' warn resource lines for the data-fallback image');e===1||b.push(e+' error resource lines for the plain image');c.length===2||b.push(c.length+' resource lines, want 2');return b;})()"
+
+# DIA-033: SongNodes.diag.copy() resolves true when the dump reached the clipboard and false otherwise.
+DIA-033:
+  layer: ds
+  do:
+    - js: |
+        (function () {
+          var D = SongNodes.diag, ex = document.execCommand; window.__r = {};
+          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { window.__r.got = t; return Promise.resolve(); } } });
+          return D.copy().then(function (ok) { window.__r.yes = ok;
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function () { return Promise.reject(new Error('NotAllowedError')); } } });
+            document.execCommand = function () { return false; };
+            return D.copy(); }).then(function (ok) { window.__r.no = ok; document.execCommand = ex; });
+        })()
+  expect:
+    - js: "(function(){var r=window.__r||{},b=[];r.yes===true||b.push('copy() resolved '+r.yes+' when the clipboard took the dump');r.no===false||b.push('copy() resolved '+r.no+' when the clipboard refused');/^SongNodes diagnostics \\u00b7 /.test(r.got||'')||b.push('the clipboard did not get the dump');return b;})()"
+
+# DIA-035: diagnostics messages are sentence case with no full stop.
+DIA-035:
+  layer: src
+  root: ds
+  files: [components/*/preview.html, source/js/*.js]
+  must: '\S'
+  mustNot: '(?:\b(?:diag|D|d)\.(?:debug|warn|error|mark)\(\s*(?:[''"][\w-]+[''"]\s*,\s*)?|\blog\(\s*''\w+'',\s*''[\w-]+'',\s*|\bmark\(\s*|\bwhat:\s*)(?:"[^"\n]*\."|''[^''\n]*\.''|"[A-Z][a-z]+(?: [A-Z][a-z]+){2,}"|''[A-Z][a-z]+(?: [A-Z][a-z]+){2,}'')'
+
+# DIA-036: at phone width the Copy diagnostics button sits under the section title and the fallback text area is full width.
+DIA-036:
+  layer: ds
+  preview: Diagnostics
+  widths: [390]
+  do:
+    - js: "Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(){return Promise.reject(new Error('NotAllowedError'));}}});document.execCommand=function(){return false;};"
+    - click: '#dg-copy'
+    - wait: 500
+  expect:
+    - js: |
+        (function () {
+          var t = document.getElementById('dg-h2').getBoundingClientRect(), b = document.getElementById('dg-copy').getBoundingClientRect(), bad = [];
+          if (b.top < t.bottom - 0.5) bad.push('button top ' + Math.round(b.top) + ' above title bottom ' + Math.round(t.bottom));
+          var box = document.querySelector('#dg-fallback .sn-copy-button__fallback'), ta = box && box.querySelector('textarea');
+          if (!ta) return bad.concat(['no fallback text area']);
+          var cs = getComputedStyle(box), inner = box.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+          if (Math.abs(ta.getBoundingClientRect().width - inner) > 1) bad.push('text area ' + Math.round(ta.getBoundingClientRect().width) + 'px wide in a ' + Math.round(inner) + 'px box');
+          var card = document.getElementById('dg-fallback').parentElement.getBoundingClientRect();
+          if (box.getBoundingClientRect().width < card.width - 64) bad.push('fallback box ' + Math.round(box.getBoundingClientRect().width) + 'px in a ' + Math.round(card.width) + 'px card');
+          return bad;
+        })()
