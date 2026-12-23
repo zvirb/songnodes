@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/TYP.yaml",
+      "proposed": "fb5d4597548a52e8fe7f9c5888172250e766540c6f6d598a22e370381b175928",
+      "baseline": "35ddb82e89fe902252d5750638bc97ef3439a69b6fcc3703ab1b4980cdf55a26"
+    }
+  ],
+  "review": "Done: TYP-063 (spacing tokens stay in px) now has an executable check in tests/design-system/checks/TYP.yaml. Review by criterion, integrator Opus-49-int-20261212-1513 (builder Opus-49-20261212-1508): (1) rule read (statement, test 'Spacing tokens in tokens.css are px values', owner 04-typography.md) and WQ00267 method, layer src: passed. (2) check tests the rule as stated: every --space-* value in tokens.css is one px length, with positive anchors: passed (staged bytes equal the tested file; the TYP-014..026 checks are unchanged). (3) clean rule_lint.py --only TYP-063 passed; 7 mutants each failed naming TYP-063; method 2 python parse agrees (12 of 12 px): passed. (4) n/a, passes on the current system. (5) coverage.py no longer lists TYP-063; full rule_lint.py 16 checked 0 failed; verify gates passed. Not run: Playwright suite (src only, no route change); Codex review (not available).",
+  "reviewer": "Opus-49-int-20261212-1513",
+  "verification": {
+    "proposal": "791f84ed2fc34864b9ee789b23f8fc4a",
+    "agent": "Opus-49-int-20261212-1513",
+    "claim": "ffa3d369a89f440b8e9d8d90b7467b25",
+    "tested": "2026-12-12T04:07:58.863033+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxgughecrne6jwdy8t/tmp/snq/c2da2dfe15",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/TYP.yaml",
+        "proposed": "fb5d4597548a52e8fe7f9c5888172250e766540c6f6d598a22e370381b175928",
+        "baseline": "35ddb82e89fe902252d5750638bc97ef3439a69b6fcc3703ab1b4980cdf55a26"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T04:08:48.585368+00:00",
+  "deployed": false
+}

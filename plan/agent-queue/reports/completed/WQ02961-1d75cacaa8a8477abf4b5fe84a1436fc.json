@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/TYP.yaml",
+      "proposed": "aa607ca39cc2836cd3335c394f0f14f2f6d04d28614462da9b07aeaa73241778",
+      "baseline": "d12de34719d2c1e987c69065fc896c852c99c91af6181ebcb6e82d396c9495ef"
+    }
+  ],
+  "review": "Nothing for Markus. TYP-078 and TYP-081 now have executable checks in tests/design-system/checks/TYP.yaml (WQ02959, WQ02961). Criteria review: (1) rules read (TYP-078, TYP-081 statement and test; method: rule_lint src layer, coverage-method section 4, as the existing TYP checks): passed. (2) one check each, testing the statement: 078 = LABEL_FONT Inter, fonts.load('600 12px ${LABEL_FONT}') gates the only initializePixi() call (no third call); 081 = graphColours.ts reads --fg via getComputedStyle(...).getPropertyValue and GraphVisualization fills the artist label from it, rebuilt at run time: passed. (3) both pass on the current system (rule_lint --only TYP-078 TYP-081: 2 checked, 0 failed); 10 of 10 mutants fail, and an independent line-logic method (work/method2.py) agrees on the live tree and every mutant (work/mutants.log): passed. (4) no failing rule in this proposal; the 4 failing ones went to WQ03276-WQ03278: passed. (5) coverage.py --app: TYP without a check 47 to 45, --list no longer names 078 or 081; all 143 source rules pass with the staged bytes (work/lint-after.txt); precheck and verify (check_design_system --strict, tsc) passed. Design-system Playwright suite: not run (src-layer checks only). Q031 screenshots and lint: not applicable (test data file only). Codex review: not run. Integrator Opus-49-int-20261213-1405 (different from builder Opus-49-20261213-1252): re-verified today after Markus had the stale _shared claim broken; check_design_system --strict and tsc exit 0; review above re-read against both tasks' criteria and accepted.",
+  "reviewer": "Opus-49-int-20261213-1405",
+  "verification": {
+    "proposal": "0eb7ef4d1a704564a5d6917bb8897a8b",
+    "agent": "Opus-49-int-20261213-1405",
+    "claim": "5f4bc609e2bc4467805f7c706e2d49e3",
+    "tested": "2026-12-13T03:09:57.011667+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvansk9nddyhjsgruj/tmp/snq/4997b7e997",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/TYP.yaml",
+        "proposed": "aa607ca39cc2836cd3335c394f0f14f2f6d04d28614462da9b07aeaa73241778",
+        "baseline": "d12de34719d2c1e987c69065fc896c852c99c91af6181ebcb6e82d396c9495ef"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-13T03:11:27.862569+00:00",
+  "deployed": false
+}

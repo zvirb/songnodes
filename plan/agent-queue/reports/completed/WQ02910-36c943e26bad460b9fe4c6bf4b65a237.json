@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/TYP.yaml",
+      "proposed": "35ddb82e89fe902252d5750638bc97ef3439a69b6fcc3703ab1b4980cdf55a26",
+      "baseline": null
+    }
+  ],
+  "review": "Done: TYP-014..TYP-026 now have executable checks (tests/design-system/checks/TYP.yaml). Review by criterion, integrator Opus-49-int-20261212-1503 (builder Opus-49-20261212-1453): (1) read each rule in rules.yaml (statement, test 'tokens.json type.<style> matches', owner 04-typography.md) and the WQ00267 method (section 4, layer src): passed. (2) one src check per rule keyed by id, testing size, line height, weight, letter-spacing and family group as stated: passed (staged bytes sha 35ddb82e equal the tested file). (3) clean rule_lint.py --only the 13 ids: 13 checked, 0 failed; 78 mutants (6 per rule) each failed naming the rule; method 2 json parse agrees 13 of 13: passed. (4) no check failed on the current system: n/a. (5) coverage.py no longer lists TYP-014..026; full rule_lint.py 15 checked 0 failed; verify gates (check_design_system --strict, tsc) passed. Not run: design-system Playwright suite (src checks only; no route change, Q031 n/a); Codex review (not available in this VM).",
+  "reviewer": "Opus-49-int-20261212-1503",
+  "verification": {
+    "proposal": "1f75f8e37ba8419db32e457bc3707cbd",
+    "agent": "Opus-49-int-20261212-1503",
+    "claim": "f20d27cb3a79426aa8ffdd781a6746f7",
+    "tested": "2026-12-12T04:01:14.722131+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxgughecrne6jwdy8t/tmp/snq/280bc0d613",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/TYP.yaml",
+        "proposed": "35ddb82e89fe902252d5750638bc97ef3439a69b6fcc3703ab1b4980cdf55a26",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T04:02:03.671113+00:00",
+  "deployed": false
+}

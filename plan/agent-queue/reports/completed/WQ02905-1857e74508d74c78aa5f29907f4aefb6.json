@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/TYP.yaml",
+      "proposed": "d12de34719d2c1e987c69065fc896c852c99c91af6181ebcb6e82d396c9495ef",
+      "baseline": "fb5d4597548a52e8fe7f9c5888172250e766540c6f6d598a22e370381b175928"
+    }
+  ],
+  "review": "Done: TYP-011, 012, 030, 051, 055, 056, 088 now have executable checks in tests/design-system/checks/TYP.yaml; TYP-008 was already checked by worked-examples.yaml. Nothing for Markus. Review by criterion (independent re-run on a fresh copy of the live tree with the staged bytes, sha d12de347): (1) read each rule in rules.yaml and followed the coverage method (src layer, TYP.yaml keyed by rule id): passed. (2) one check per rule that tests the statement, scope readings in decision D090: passed. (3) runs on the current system: rule_lint --only the 7 rules 7 of 7 passed, full rule_lint 111 of 111 passed; fails when broken: 19 of 19 mutants caught by rule_lint and 19 of 19 by the independent parse method (reports/Opus-04-20261213-0710/work/method2.py, mut.py, mut2.py): passed. (4) no check fails on the current system; the four that would (TYP-013, 044, 058, 062) were released to wait on WQ03225 to WQ03228: passed. (5) coverage.py --list no longer lists TYP-008, 011, 012, 030, 051, 055, 056, 088 (TYP 54 to 47 without a check): passed. verify (check_design_system --strict, tsc): passed. Not run: design-system Playwright suite (layer ds; these are src), Codex review (not in this VM). Q031 screenshots and lint: not applicable (test file only). Rollback: queue rollback of this proposal.",
+  "reviewer": "Opus-04-int-20261213-0755",
+  "verification": {
+    "proposal": "25375d971f474809a87b492d684def24",
+    "agent": "Opus-04-int-20261213-0755",
+    "claim": "bdd6bb12ac194c659219f2238ad9ca88",
+    "tested": "2026-12-12T20:34:26.440181+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftcs2vcx3zshey6bwo/tmp/snq/9dd76bd35d",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/TYP.yaml",
+        "proposed": "d12de34719d2c1e987c69065fc896c852c99c91af6181ebcb6e82d396c9495ef",
+        "baseline": "fb5d4597548a52e8fe7f9c5888172250e766540c6f6d598a22e370381b175928"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T20:36:39.831438+00:00",
+  "deployed": false
+}
