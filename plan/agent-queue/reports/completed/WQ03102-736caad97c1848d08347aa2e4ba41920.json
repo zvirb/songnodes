@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "9019d21ef5ff57423d6a0b7846f648d7617900af5be98cb7e35987a6c327e929",
+      "baseline": "bcdbee3a50ffea1505e2c9541557f57e77b82704f86b9f46a2568779fb10e473"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.views.test.tsx",
+      "proposed": "19a55fd94d09d36bd3dbbf7387765adacd2f4d74e2fff7f687d38ad320721abb",
+      "baseline": null
+    }
+  ],
+  "review": "Applied WQ03102: /library has Decision views (Mix the next track, Dig for new tracks, Everything last, Choose columns beside). Review per criterion: (1) gate: stripped design system on main and synced (D052): checked. (2) COG-117, COG-118, DecisionViews card read; diff adds no class, hex, px or emoji: checked by diff; verify strict design-system check and tsc passed. (3) optional columns: /library Last heard, Not played, Sources; /library/buy fixed DataTable, none, no change (shots library-buy-390/1440.png). (4) chip bar per card: checked by LibraryPage.views.test.tsx and shots. (5) hides only, th/td kept with hidden, remembered as sn-view:library: checked by the test (reload keeps Dig; 12 data-part cells per row) and library-dig-1440.png. (6) test: views 2/2 (also on the new songnodes.tsx), rows 4/4, keyboard 1/1 passed. (7) Q031 shots plan/agent-queue/reports/Opus-34-20261212-0735/shots/library-390.png, library-1440.png, library-dig-1440.png, library-buy-390.png, library-buy-1440.png; oxlint --type-aware 0 errors, 40 warnings. Not run: real crate rows (no API in the VM); Codex review. Report: plan/agent-queue/reports/Opus-34-20261212-0735/REPORT.md",
+  "reviewer": "Opus-34-int-20261212-0825",
+  "verification": {
+    "proposal": "c1ad5e019a974297a5f0be15b2bf658d",
+    "agent": "Opus-34-int-20261212-0825",
+    "claim": "bd974ea0d4ad488cbb502933bb376a47",
+    "tested": "2026-12-11T21:17:50.935086+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxx4mv1jvcstzpf6bm/tmp/snq/fe975cf745",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "9019d21ef5ff57423d6a0b7846f648d7617900af5be98cb7e35987a6c327e929",
+        "baseline": "bcdbee3a50ffea1505e2c9541557f57e77b82704f86b9f46a2568779fb10e473"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.views.test.tsx",
+        "proposed": "19a55fd94d09d36bd3dbbf7387765adacd2f4d74e2fff7f687d38ad320721abb",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T21:18:36.818458+00:00",
+  "deployed": false
+}

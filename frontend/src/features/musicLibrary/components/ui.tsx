@@ -1,6 +1,36 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { SN, SnIcon } from '../../../lib/songnodes';
+import type { SongNodesFlagsApi } from '../../../styles/design-system/index';
 import type { LibraryTrack } from '../data';
+
+// CardFlag helpers live on window.SongNodes but are typed apart from SongNodesHelpers (CFL-023).
+const FLAGS = (): SongNodesFlagsApi => window.SongNodes as unknown as SongNodesFlagsApi;
+
+/** CardFlag row for a library track (CFL-013, CFL-023): '' when the track has no generated line. */
+export function trackFlagsHtml(t: LibraryTrack, scope: string): string {
+  if (!t.rev) return '';
+  const id = `cf-${scope}-${t.id.replace(/[^\w-]/g, '_')}-energy`;
+  return FLAGS().cardFlags(
+    [{ flag: 'check-energy', id, data: { energy: t.e ?? '?' }, href: '/harmony' }],
+    { label: `Flags for ${t.a} – ${t.t}` },
+  );
+}
+
+/** Copy text to the clipboard, with the textarea fallback for pages outside a secure context. */
+export async function copyText(text: string): Promise<boolean> {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch { /* fall through */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.className = 'sn-sr';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
 
 
 export interface ToastItem { id: number; text: React.ReactNode; action?: { label: string; run: () => void } }
@@ -134,24 +164,9 @@ export const CopyButton: React.FC<{ label: string; what: string; getText: () => 
   }, [state]);
   useEffect(() => { if (state === 'refused') { taRef.current?.focus(); taRef.current?.select(); } }, [state]);
 
-  const legacy = (text: string) => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.className = 'sn-sr';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch { return false; }
-  };
   const copy = async () => {
     const text = getText();
-    let ok = false;
-    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch { ok = false; }
-    if (!ok) ok = legacy(text);
+    const ok = await copyText(text);
     if (ok) { setState('copied'); setLive(`${what} copied`); } else { setFallback(text); setState('refused'); }
   };
   return (
@@ -379,6 +394,7 @@ export const TrackCell: React.FC<{ t: LibraryTrack; extra?: React.ReactNode; lin
   if (t.d) meta.push(<span className="sn-track-cell__dur" key="d">{SN.format.duration(t.d)}</span>);
   const ext = links ? EXT.filter(([k]) => t[k]) : [];
   const [showCov, setShowCov] = useState(false);
+  useEffect(() => { if (flag && t.rev) SN.infoTips(); }, [flag, t.rev]);
   return (
     <div className="sn-track-cell">
       <span className="sn-track-cell__title">
@@ -389,7 +405,8 @@ export const TrackCell: React.FC<{ t: LibraryTrack; extra?: React.ReactNode; lin
         {meta.map((m, i) => (
           <React.Fragment key={i}>{i ? <span className="sn-track-cell__sep" aria-hidden="true">·</span> : null}{m}</React.Fragment>
         ))}
-        {flag && t.rev ? <span className="sn-track-cell__flag" title="Energy methods disagree, or only one method was available">Check energy</span> : null}
+        {/* CFL-013, CFL-024: the energy check is a CardFlag at the end of the second line; a DataTable passes flag={false} and draws it in its Flags cell (CFL-015) */}
+        {flag && t.rev ? <span dangerouslySetInnerHTML={{ __html: trackFlagsHtml(t, 'tc') }} /> : null}
         {/* See ADR-080: keep info flag in meta row so service links preserve 24px WCAG target spacing */}
         {t.mbid ? (
           <button

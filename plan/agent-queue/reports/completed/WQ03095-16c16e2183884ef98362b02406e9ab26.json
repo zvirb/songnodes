@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.rows.test.tsx",
+      "proposed": "79caa31828ccf89498a6afc118655de7719731b9ca7a628c44459896120f9702",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "bcdbee3a50ffea1505e2c9541557f57e77b82704f86b9f46a2568779fb10e473",
+      "baseline": "5d57057b9c6c16a1108d7cbac0c1cea4d740fbbfedeca02a3c0520df7119826b"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/components/ui.tsx",
+      "proposed": "856e9f5ce1f0559f91a5af150785c6f9ee5a2953cd3c5533c4aec563793cd337",
+      "baseline": "9f58d2d5401b697c07af065c1cf83d2c17a1406259e6c1c32a9f0ebd9dfd6a24"
+    }
+  ],
+  "review": "Applied WQ03092 (SR2) and WQ03095 (SR5a) to /library; nothing for Markus. Review by Opus-19-int-20261212-0619 (builder Opus-34-20261212-0534). Verify on this claim: check_design_system --strict passed, tsc passed. Criteria: (1) stripped design system on main and synced: met (WQ03110 closed, D-notes). (2) tokens and sn-* only: diff read, no new hex/rgb/px font sizes; design-system folders untouched: passed. (3) SR2 flag via SongNodes.cardFlags in td.sn-cflags-cell, TrackCell flag={false} in the table: read in LibraryPage.tsx line 517 and ui.tsx; seen in shot-1440-kebab.png (Flags column, flag icons): passed. (4) data-flag on flagged rows with flag-bg tint (DATA-122): data-flag at LibraryPage.tsx line 827, tint seen in screenshot; unit test LibraryPage.rows.test.tsx (4 tests) covers flagged and unflagged rows: builder ran vitest 100 passed, not re-run here. (5) SR5a rowActions with Add to set first, rowMenus installed once, accessible names and Tooltips, kebab items: read lines 396-432, kebab seen in shot-1440-kebab.png: passed; row height unchanged 65 px per builder measurement, consistent in screenshot. Buy-list rows are outside owned paths and filed as WQ03117 (Ready). (6) Q031: screenshots reports/Opus-34-20261212-0534/shots/shot-390.png, shot-1440.png, shot-1440-kebab.png, shot-1440-flag-tip.png, shot-1440-icon-tip.png viewed (390 and kebab) by this reviewer; oxlint 0 errors per builder, not re-run here. e2e against a running stack: not run (no Docker in the device VM).",
+  "reviewer": "Opus-19-int-20261212-0619",
+  "verification": {
+    "proposal": "2e5c518a4968418ba99df94e12d9f568",
+    "agent": "Opus-19-int-20261212-0619",
+    "claim": "209be2e57a874d47b46e63e4bddb88af",
+    "tested": "2026-12-11T19:21:03.273952+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftasgfrfahzayjl5qq/tmp/snq/d360179bdb",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.rows.test.tsx",
+        "proposed": "79caa31828ccf89498a6afc118655de7719731b9ca7a628c44459896120f9702",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "bcdbee3a50ffea1505e2c9541557f57e77b82704f86b9f46a2568779fb10e473",
+        "baseline": "5d57057b9c6c16a1108d7cbac0c1cea4d740fbbfedeca02a3c0520df7119826b"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/components/ui.tsx",
+        "proposed": "856e9f5ce1f0559f91a5af150785c6f9ee5a2953cd3c5533c4aec563793cd337",
+        "baseline": "9f58d2d5401b697c07af065c1cf83d2c17a1406259e6c1c32a9f0ebd9dfd6a24"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T19:22:15.264425+00:00",
+  "deployed": false
+}

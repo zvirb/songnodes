@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/TargetTracksManager.test.tsx",
+      "proposed": "8f2f970e97cf605a93be0891080ec72ca9f9013769bcbe2dc6075975157923e9",
+      "baseline": "be96de65520477aa9dadafc258c6af2b90afcd1ee3c5a86695cfb71e01cd0a00"
+    },
+    {
+      "path": "frontend/src/components/TargetTracksManager.tsx",
+      "proposed": "1554a479071a201b4d6d12e6c0fe463651b08b126c021b56e6b23689201e01cf",
+      "baseline": "f727f226b1dcf370f9dfebd9a6e310823f9c8c6a57b21198b9c5ffe531b247e4"
+    }
+  ],
+  "review": "Done: /sources/targets rows no longer show the raw ID and the list pages 50 at a time. Nothing for Markus. Review (integrator Opus-49-int-20261212-1412, builder Opus-49-20261212-1350): 1. Criterion 1 (design system): passed by reading DATA-165, ShowMore card (DATA-390 target queues paginate), WRT-071 Copy <identifier>, A11Y-195; diff uses existing classes and SongNodes.rowActions only, no hex/px/emoji. 2. Raw ID leaves the row, reachable via Copy ID in More actions: passed, diff read + unit test (no ID text, Copy ID writes the id, toast 'ID copied') + browser harness (no ID text at 390/1440, Copy ID visible in the kebab menu). 3. First 50 rows, rest through ShowMore pagination, count 414: passed, unit test (50 rows, 1-50 of 414, Page 9 last with 14 rows) + browser harness (50 rows, '414 target tracks' at 390 and 1440). 4. TargetTracksManager.test.tsx covers rows and paging: passed, 13/13 (2 new). 5. Q031: shots plan/agent-queue/reports/Opus-49-20261212-1350/shots/targets-{390,1440}-after.png (+ row, menu), oxlint --type-aware 0 errors (21 warnings, 22 before), tsc exit 0, vitest file passed; verify passed (design-system strict, tsc). Not run: full npm run test:unit suite, live stack, Codex review. Rollback: apply journal of proposal dd3e9eb3.",
+  "reviewer": "Opus-49-int-20261212-1412",
+  "verification": {
+    "proposal": "dd3e9eb38d53413497119ba4e1041438",
+    "agent": "Opus-49-int-20261212-1412",
+    "claim": "fbb7dd5a1f89482598e9e39400f860ab",
+    "tested": "2026-12-12T03:13:52.881543+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftodjvz2c8bjkugpsb/snq-tmp/snq/60728e152b",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/TargetTracksManager.test.tsx",
+        "proposed": "8f2f970e97cf605a93be0891080ec72ca9f9013769bcbe2dc6075975157923e9",
+        "baseline": "be96de65520477aa9dadafc258c6af2b90afcd1ee3c5a86695cfb71e01cd0a00"
+      },
+      {
+        "path": "frontend/src/components/TargetTracksManager.tsx",
+        "proposed": "1554a479071a201b4d6d12e6c0fe463651b08b126c021b56e6b23689201e01cf",
+        "baseline": "f727f226b1dcf370f9dfebd9a6e310823f9c8c6a57b21198b9c5ffe531b247e4"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T03:14:42.902248+00:00",
+  "deployed": false
+}

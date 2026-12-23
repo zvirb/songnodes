@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { RefreshCw, Server } from 'lucide-react';
 import { SN } from '../../lib/songnodes';
 import { Button, StatusPill, DataTable, type DataTableColumn } from '../../components/ds';
+import type { SongNodesResp } from '../../styles/design-system/index';
 import { usePageHeader } from '../../shell/AppShell';
 import { PageHeader } from '../../shell/PageParts';
 import { usePipelineTelemetry, type ScrapeRun, type ScrapeRunState } from './usePipelineTelemetry';
@@ -20,6 +21,24 @@ const STATE_CONFIG: Record<ScrapeRunState, { label: string; raw: string }> = {
 };
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
+
+// SongNodes.rowActions and suggestionTips are in the design-system bundle but not in its SongNodesHelpers type (ADR-064 cast).
+interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
+interface RowApi {
+  rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
+  suggestionTips(): void;
+}
+const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
+
+// RAC-050, SUG-001: a run row's one action is an icon action with a Tooltip, drawn by SongNodes.rowActions.
+function runRowActionsHtml(r: ScrapeRun, open: boolean): string {
+  const name = r.query || r.id;
+  return ROW_API().rowActions([
+    open
+      ? { id: 'stages', name: 'Close stages', icon: 'x', tip: 'Closes the stage inspector for this run.' }
+      : { id: 'stages', name: 'View stages', icon: 'list', tip: 'Shows each stage of this run, with its time and result.' },
+  ], { row: name, id: `ra-run-${r.id.replace(/[^\w-]/g, '')}` });
+}
 
 function renderQueryCell(r: ScrapeRun): React.ReactNode {
   return (
@@ -69,6 +88,9 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
   const [filter, setFilter] = useState<string>('all');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [slowLoadReady, setSlowLoadReady] = useState(false);
+  // RSP-060: a person's Refresh keeps the runs on screen as a stale slot until the answer lands.
+  const [reloading, setReloading] = useState(false);
+  const tableSlotRef = useRef<HTMLDivElement>(null);
 
   const loadingRuns = isRunsLoading ?? isLoading;
   const hasData = scrapeRuns.length > 0;
@@ -86,6 +108,16 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
   }, [showLoadingSkeleton]);
 
   const isSlowLoad = showLoadingSkeleton && slowLoadReady;
+
+  const reloadRuns = () => {
+    setReloading(true);
+    void refresh().finally(() => setReloading(false));
+  };
+
+  useEffect(() => {
+    const resp = (window.SongNodes as unknown as { resp?: SongNodesResp } | undefined)?.resp;
+    resp?.stale(tableSlotRef.current, reloading && hasData);
+  }, [reloading, hasData]);
 
   const filterCounts = useMemo(
     () => ({
@@ -118,6 +150,23 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
     () => scrapeRuns.find((r) => r.id === selectedJobId) ?? null,
     [scrapeRuns, selectedJobId],
   );
+
+  const mainRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef((id: string) => { setSelectedJobId((cur) => (cur === id ? null : id)); });
+  useEffect(() => {
+    // Icon actions: one delegated listener (the buttons are drawn by SongNodes.rowActions); it stops the row's own open handler.
+    const host = mainRef.current;
+    const onClick = (e: MouseEvent) => {
+      const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act="stages"]') : null;
+      const id = btn?.closest('[data-run-id]')?.getAttribute('data-run-id');
+      if (!btn || !id) return;
+      e.stopPropagation();
+      toggleRef.current(id);
+    };
+    host?.addEventListener('click', onClick);
+    ROW_API().suggestionTips();
+    return () => { host?.removeEventListener('click', onClick); };
+  }, []);
 
   const columns = useMemo<DataTableColumn<ScrapeRun>[]>(
     () => [
@@ -160,28 +209,12 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
         cell: renderDurationCell,
         sortValue: (r) => r.seconds ?? -1,
       },
-      {
-        id: 'action',
-        header: 'Stages',
-        cell: (r) => (
-          <button
-            type="button"
-            className="sn-btn sn-btn--quiet sn-btn--sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedJobId(selectedJobId === r.id ? null : r.id);
-            }}
-          >
-            {selectedJobId === r.id ? 'Close' : 'View stages'}
-          </button>
-        ),
-      },
     ],
-    [selectedJobId],
+    [],
   );
 
   return (
-    <main className="sn-page__main" id="main" tabIndex={-1}>
+    <main className="sn-page__main" id="main" tabIndex={-1} ref={mainRef}>
       <PageHeader
         mod="pipeline"
         here="Run history"
@@ -192,8 +225,9 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
           <Button
             kind="quiet"
             size="sm"
-            onClick={() => { void refresh(); }}
+            onClick={reloadRuns}
             disabled={loadingRuns}
+            aria-busy={reloading || undefined}
           >
             <RefreshCw size={14} className={loadingRuns ? 'sn-spinner' : ''} aria-hidden="true" />
             <span>Refresh</span>
@@ -328,6 +362,7 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
           </div>
         </section>
       ) : (
+        <div ref={tableSlotRef}>
         <DataTable<ScrapeRun>
           rows={filteredRuns}
           columns={columns}
@@ -345,8 +380,12 @@ export const RunsPage: React.FC<RunsPageProps> = () => {
               </button>
             ) : undefined,
           }}
+          rowActions={(r) => (
+            <div data-run-id={r.id} dangerouslySetInnerHTML={{ __html: runRowActionsHtml(r, selectedJobId === r.id) }} />
+          )}
           onRowOpen={(r) => setSelectedJobId(selectedJobId === r.id ? null : r.id)}
         />
+        </div>
       )}
     </main>
   );

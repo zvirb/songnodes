@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/camelot/camelot.css",
+      "proposed": "a184212945a28abbbd381fe7126f7c61207630604ceb6ae419d8bc61936a64e5",
+      "baseline": "5f0d46d457a9019ff8fe84ecc6f84a707dd0aa3b8d4c3c1050da6cd118b41636"
+    },
+    {
+      "path": "frontend/src/features/camelot/camelot.test.tsx",
+      "proposed": "b8a71b0c083d7b47d66e9e442dfefa5e3a2934eaf9cb9e8eb6e61567b91d57e5",
+      "baseline": "bf5b8d99431db5263143da1a4283bfc7676956539764ea0ecff6847332692066"
+    },
+    {
+      "path": "frontend/src/features/camelot/CamelotPage.tsx",
+      "proposed": "10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415",
+      "baseline": "75e3b2d571daabf01b48e5857c89d7a929b6aff61e17bf515d83a363128b23cf"
+    }
+  ],
+  "review": "WQ00251 Done; nothing for Markus. 1. Done (DATA-165, FBK-094, 04-typography TYP-028/TYP-086): frontend/src/features/camelot/CamelotPage.tsx (10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415) and camelot.css (a184212945a28abbbd381fe7126f7c61207630604ceb6ae419d8bc61936a64e5) plot HarmonyEnergyChart from the same displayEnergy values shown in the table (showing 'No energy to plot' EmptyPanel only when 0 tracks in view have an energy value), count keyed tracks in view for 'Keys found' (283 on 413-track dataset, omitted when 0 keys exist), remove 'Data source: backend', and apply --fs-data-s/--lh-data-s on wheel counts/labels so minimum measured font-size across all visible DOM and SVG text elements is 11 px at both 390 px and 1440 px under the current design system. 2. Done (unit tests): camelot.test.tsx (b8a71b0c083d7b47d66e9e442dfefa5e3a2934eaf9cb9e8eb6e61567b91d57e5) passed 7/7 tests (16/16 across camelot suite). 3. Done (Q031 & verify): isolated Vite render of /harmony passed with 0 pageerror, 0 axe violations, and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00251-20261210/shots/harmony-390.png, scrollHeight 5253 px) and 1440x900 (plan/agent-queue/reports/agy-b-wq00251-20261210/shots/harmony-1440.png), visually inspected by integrator; oxlint --type-aware dropped 16 -> 7 warnings (0 errors); queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0).",
+  "reviewer": "agy-i-wq00251-20261210",
+  "verification": {
+    "proposal": "670fc95a7be04ffd9511c15a99071a98",
+    "agent": "agy-i-wq00251-20261210",
+    "claim": "d4c8600592264e848220507b43895ab6",
+    "tested": "2026-12-09T23:40:58.539163+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\b721760c9d",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/camelot/camelot.css",
+        "proposed": "a184212945a28abbbd381fe7126f7c61207630604ceb6ae419d8bc61936a64e5",
+        "baseline": "5f0d46d457a9019ff8fe84ecc6f84a707dd0aa3b8d4c3c1050da6cd118b41636"
+      },
+      {
+        "path": "frontend/src/features/camelot/camelot.test.tsx",
+        "proposed": "b8a71b0c083d7b47d66e9e442dfefa5e3a2934eaf9cb9e8eb6e61567b91d57e5",
+        "baseline": "bf5b8d99431db5263143da1a4283bfc7676956539764ea0ecff6847332692066"
+      },
+      {
+        "path": "frontend/src/features/camelot/CamelotPage.tsx",
+        "proposed": "10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415",
+        "baseline": "75e3b2d571daabf01b48e5857c89d7a929b6aff61e17bf515d83a363128b23cf"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:41:45.319119+00:00",
+  "deployed": false
+}

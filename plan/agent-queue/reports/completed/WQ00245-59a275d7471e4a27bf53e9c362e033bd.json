@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/TargetTracksManager.test.tsx",
+      "proposed": "5c726e5048481edd479bf28720b1a4f26aacfefcab8e5c380013376af1d5d439",
+      "baseline": "339d10016410dc76b3a93555495345aa5b7d350405482d2e99de6d58614aee66"
+    },
+    {
+      "path": "frontend/src/components/TargetTracksManager.tsx",
+      "proposed": "c4b8c1b96836200210ec7181837a122b2860ca353dbb900df432e43519bbdfc3",
+      "baseline": "0a98be1acfc53d6378cd7e45604935990c56525ea9e15f4f15ecc444e12e91f7"
+    }
+  ],
+  "review": "WQ00245 Done; nothing for Markus. 1. Done (DATA-165, FBK-003, LAY-096): frontend/src/components/TargetTracksManager.tsx (c4b8c1b96836200210ec7181837a122b2860ca353dbb900df432e43519bbdfc3) deduplicates Suggested for discovery cards by normalized (artist, displayTitle) while appending distinct mix/version details in parentheses and keying by id, shows .sn-skel instead of '0 target tracks' until the list loads, and sets PAGE_SIZE = 25 behind numbered ShowMore pagination so 414 targets measure 5910 px tall (<= 8440 px) at 390 x 844 under the current design system. 2. Done (unit tests): TargetTracksManager.test.tsx (5c726e5048481edd479bf28720b1a4f26aacfefcab8e5c380013376af1d5d439) passed 10/10 tests covering duplicate suggestions, loading count skeleton, and ShowMore pagination (full vitest 81/81 files, 759/759 tests). 3. Done (Q031 & verify): isolated Vite render of /sources/targets with 414 targets and duplicate suggestions passed with 0 pageerror and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00245-20261210/shots/targets-390.png, scrollHeight 5910 px) and 1440x900 (plan/agent-queue/reports/agy-b-wq00245-20261210/shots/targets-1440.png, scrollHeight 4482 px), visually inspected by integrator; oxlint --type-aware dropped 58 -> 13 warnings (0 errors); check_comments.py 0 violations; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0).",
+  "reviewer": "agy-i-wq00245-20261210",
+  "verification": {
+    "proposal": "9c850e82b2ab4220945e95432109fdd0",
+    "agent": "agy-i-wq00245-20261210",
+    "claim": "bb64193a4f134ae19e8d8376d2d0cbfe",
+    "tested": "2026-12-09T23:44:55.976474+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\cac91d62d0",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/TargetTracksManager.test.tsx",
+        "proposed": "5c726e5048481edd479bf28720b1a4f26aacfefcab8e5c380013376af1d5d439",
+        "baseline": "339d10016410dc76b3a93555495345aa5b7d350405482d2e99de6d58614aee66"
+      },
+      {
+        "path": "frontend/src/components/TargetTracksManager.tsx",
+        "proposed": "c4b8c1b96836200210ec7181837a122b2860ca353dbb900df432e43519bbdfc3",
+        "baseline": "0a98be1acfc53d6378cd7e45604935990c56525ea9e15f4f15ecc444e12e91f7"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:46:10.581393+00:00",
+  "deployed": false
+}

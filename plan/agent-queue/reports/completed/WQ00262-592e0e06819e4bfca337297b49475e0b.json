@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/TargetTracksManager.css",
+      "proposed": "f0c245080325482204ebc5ac3370d1e37c3f7b36e4ac221a3a642300c91f90f1",
+      "baseline": "4572b6b779e3baeac094c7e56111047722c891ad51a58ea3659a72edc8f36d57"
+    },
+    {
+      "path": "frontend/src/components/TargetTracksManager.test.tsx",
+      "proposed": "ee4283c82b6ca7dabec719fb65f78692757ba8b3f2d494e9acc016ae6e718ed6",
+      "baseline": "8f2f970e97cf605a93be0891080ec72ca9f9013769bcbe2dc6075975157923e9"
+    },
+    {
+      "path": "frontend/src/components/TargetTracksManager.tsx",
+      "proposed": "9f6f000491f7d04ae5db88eaca5422e324adbfaee943d4bc097a97515657e65d",
+      "baseline": "1554a479071a201b4d6d12e6c0fe463651b08b126c021b56e6b23689201e01cf"
+    }
+  ],
+  "review": "Done: /sources/targets filter controls take their content width. Nothing for Markus. Review (integrator Opus-49-int-20261212-1500, builder Opus-49-20261212-1350): 1. Criterion 1 (design system): passed, read SegmentedControl card (LAY-124 block only for panels and phones) and SelectField card (LAY-187 narrow 16rem, LAY-188 inline in toolbars, INP-453 neutral first option); diff uses ds SelectField and tokens only, breakpoint is the --bp-tablet value used across the app. 2. Switch sized by labels, narrow select, one filter row at 1440: passed, diff read + unit test (no --block, ttm__view, inline + narrow SelectField, children input/div/label) + browser harness at 1440 (switch 249 px of 1336, select field 206 px <= 256, search/select/checkbox centres within 8 px). 3. At 390 controls stack: passed, harness (select below search, checkbox below select, no x-overflow). 4. TargetTracksManager tests: passed 14/14 (1 new), vitest src 93 files / 842 tests. 5. Q031: shots plan/agent-queue/reports/Opus-49-20261212-1350/shots/fp12-targets-{390,1440}-after.png, fp12-filters-*; oxlint --type-aware 0 errors; tsc exit 0; verify passed (design-system strict, tsc). CSS keeps CRLF (first stage had LF, rebuilt). Not run: live stack, Codex review. Rollback: apply journal of proposal 750adf92.",
+  "reviewer": "Opus-49-int-20261212-1500",
+  "verification": {
+    "proposal": "750adf92e94742669e2998925c0a5ae2",
+    "agent": "Opus-49-int-20261212-1500",
+    "claim": "c729b96b2c1643f4a8eed3eb8dce25de",
+    "tested": "2026-12-12T03:44:27.058525+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftodjvz2c8bjkugpsb/snq-tmp/snq/9dce6cc983",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/TargetTracksManager.css",
+        "proposed": "f0c245080325482204ebc5ac3370d1e37c3f7b36e4ac221a3a642300c91f90f1",
+        "baseline": "4572b6b779e3baeac094c7e56111047722c891ad51a58ea3659a72edc8f36d57"
+      },
+      {
+        "path": "frontend/src/components/TargetTracksManager.test.tsx",
+        "proposed": "ee4283c82b6ca7dabec719fb65f78692757ba8b3f2d494e9acc016ae6e718ed6",
+        "baseline": "8f2f970e97cf605a93be0891080ec72ca9f9013769bcbe2dc6075975157923e9"
+      },
+      {
+        "path": "frontend/src/components/TargetTracksManager.tsx",
+        "proposed": "9f6f000491f7d04ae5db88eaca5422e324adbfaee943d4bc097a97515657e65d",
+        "baseline": "1554a479071a201b4d6d12e6c0fe463651b08b126c021b56e6b23689201e01cf"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T03:45:10.883887+00:00",
+  "deployed": false
+}
