@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "documentation/data-flow-analysis/build/build.py",
+      "proposed": "c09ce9fd7ddacc22cdf4cde85a6000b7592bf7504223c28f9956ec39652ff9f7",
+      "baseline": "315dfb10cf32b130ad6f58733fe792045108f614507a15258378016c49d0d0c2"
+    },
+    {
+      "path": "documentation/data-flow-analysis/report/print-sheet.html",
+      "proposed": "84e5d5a0e0d42c144aa6444c0bf913a9c86dc0d4f1b90297df6d135cef39d4c3",
+      "baseline": "0022a5684d4dcbf9e913fe96c30aa0318a92f835fd86c11d59825f917f584093"
+    }
+  ],
+  "review": "Nothing for Markus. WQ03133 applied: documentation/data-flow-analysis/report/print-sheet.html loads bundle.js (classic inline script after tokens.css and bundle.css) and build.py keeps it on rebuild. Criteria review by Opus-04-int-20261212-1920: 1) Inline script, escaped, prefs.init() as index.html: passed (script bytes equal index.html's, which BRD-047 checks; build.py head() output byte-equals it; the sheet then pins light and compact for PAT-080, decision D in DECISIONS.md). 2) BRD-001, BRD-047, BRD-048 rule_lint with pending checks on the proposal: 3 of 3 passed; live file before: BRD-001 and BRD-048 failed. 3) Rendered 1440 px (light and OS-dark) and print media: passed, screenshots reports/Opus-04-20261212-1904/work/shot-*.png, 0 console errors; PDF 311 pages before and after, identical text. 4) build.py emits the script: passed (diff 3 hunks, py_compile ok). verify passed (check_design_system --strict, tsc). Not run: Codex review (not in this VM); npm lint (no frontend file). Rollback: apply journal of proposal 499740f4.",
+  "reviewer": "Opus-04-int-20261212-1920",
+  "verification": {
+    "proposal": "499740f462ba4e36856e73e1e75cd3e6",
+    "agent": "Opus-04-int-20261212-1920",
+    "claim": "a210704c909744e6846a88046c534ee9",
+    "tested": "2026-12-12T08:19:46.334647+00:00",
+    "sandbox": "/tmp/snq/85e176063d",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "documentation/data-flow-analysis/build/build.py",
+        "proposed": "c09ce9fd7ddacc22cdf4cde85a6000b7592bf7504223c28f9956ec39652ff9f7",
+        "baseline": "315dfb10cf32b130ad6f58733fe792045108f614507a15258378016c49d0d0c2"
+      },
+      {
+        "path": "documentation/data-flow-analysis/report/print-sheet.html",
+        "proposed": "84e5d5a0e0d42c144aa6444c0bf913a9c86dc0d4f1b90297df6d135cef39d4c3",
+        "baseline": "0022a5684d4dcbf9e913fe96c30aa0318a92f835fd86c11d59825f917f584093"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T08:20:49.781384+00:00",
+  "deployed": false
+}

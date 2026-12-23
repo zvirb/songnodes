@@ -85,10 +85,15 @@ def list_of_figures(FG, mode):
     return out
 
 
-def head(D, title_text, scripts):
+# The print sheet loads bundle.js like every page (BRD-001, BRD-048) but stays a light, compact PrintSheet (PAT-080):
+# after the user's preferences are applied, its own theme and density are set back.
+PRINT_PIN = ' document.documentElement.setAttribute("data-theme", "light"); document.documentElement.setAttribute("data-density", "compact");'
+
+
+def head(D, title_text, scripts, pin=""):
     js = ""
     if scripts:
-        js = "<script>%s</script><script>window.SongNodes && SongNodes.prefs.init();</script>" % D["bundle_js"]
+        js = "<script>%s</script><script>window.SongNodes && SongNodes.prefs.init();%s</script>" % (D["bundle_js"], pin)
     return ('<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>%s</title><meta name="description" content="Data flows, page interactions and user journeys across SongNodes and the music library.">'
             '<style>/* design-system/tokens.css %s (fonts embedded) */\n%s</style><style>/* design-system/components/bundle.css %s */\n%s</style>%s</head>') % (
@@ -153,7 +158,7 @@ def print_page(F, FG, D, icons, stamp, sha):
     body = ('<body class="sn-print-doc"><main class="sn-page__main" id="main">%s%s<div class="sn-page-report"><div class="sn-page-report__body">%s</div></div></main>%s</body></html>') % (
         cover, tocp, sections.all_sections(F, FGp, "print"), foot)
     render.PRINT = False
-    html_text = head(D, "SongNodes · Data flow report · %s" % stamp["date"], False).replace('<html lang="en-AU">', '<html lang="en-AU" data-theme="light" data-density="compact">') + body
+    html_text = head(D, "SongNodes · Data flow report · %s" % stamp["date"], True, PRINT_PIN).replace('<html lang="en-AU">', '<html lang="en-AU" data-theme="light" data-density="compact">') + body
     return fill_icons(html_text, icons)
 
 
