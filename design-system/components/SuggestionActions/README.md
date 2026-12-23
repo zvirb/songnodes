@@ -7,6 +7,7 @@ SuggestionActions shows a suggestion row's actions as up to four icon buttons wi
 - **SUG-001** Every row that repeats down a list (suggestion, crate, library, set-slot and log rows) shall show its actions as icon buttons with a Tooltip that leads with the action's name, at most four visible and the rest in a kebab OverflowMenu; labelled buttons shall be kept for controls shown once (cards shown once, toolbars, forms and dialog feet). *Review: Suggestion, crate, library, set-slot and log rows show `.sn-sugact` icon actions with Tooltips (at most four) and the rest in a kebab; cards shown once, toolbars, forms and dialog feet use labelled buttons.*
 - **SUG-005** An icon action shall act on the press and shall not open a confirmation; an action that changes data shall confirm with a Toast that offers Undo, and an action that cannot be undone shall not be an icon action. *Review: Add to set and Dismiss act at once and show a Toast with Undo; no icon action opens a dialog.*
 - **SUG-027** On SetBuilderPage the "Next track" suggestions under the selected slot shall use icon actions beside the slot's three spares, which stay as they are.
+- **SUG-030** Suggestion actions inside a review queue shall act on the one current focus item and shall not offer the same actions on a hidden item. *Review: Reviewer checks the queue shows one item and its suggestion actions, then the next item only after this one is decided.*
 
 ## Markup
 

@@ -21,6 +21,7 @@ A headline number with its label, in Sora with tabular figures, neutral by defau
 - **DATA-110** The FigureTile change line shall be mono in fg-3 and shall not be coloured good or bad unless the direction has a fixed meaning, such as a rise in failed jobs in status-bad. *Review: Pass if change colour is var(--fg-2) except for fixed-meaning metrics such as failed jobs.*
 - **DATA-111** A FigureTile row (sn-figure-tile-row) shall hold at most four tiles in an auto-fit grid with a 160px minimum column, so four sit on one row on desktop and two on phones.
 - **FIG-055** A FigureTile shall hold __figure, an optional __unit, a __label in fg-2, an optional __delta in mono fg-3, and an optional __foot holding a StatusPill and/or one sn-link.
+- **FIG-056** A figure tile shall put the figure, its unit and its label where they can be read at a glance, with the figure in the display face and tabular numerals.
 
 ## Anatomy and markup
 

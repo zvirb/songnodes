@@ -1,0 +1,188 @@
+{
+  "outputs": [
+    {
+      "path": "design-system/components/bundle.css",
+      "proposed": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "baseline": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4"
+    },
+    {
+      "path": "design-system/source/css/00-core.css",
+      "proposed": "7a8f5a81d89bd3178ddd7650340c34cad9464a4f900ff0d477cffc652ea888d6",
+      "baseline": "d28978846742b2792b61ca738c3260cd01c0ffc814d5f8c1e03f90758c8f91e7"
+    },
+    {
+      "path": "design-system/source/css/10-navigation.css",
+      "proposed": "eae5ee886a837f3e460b3f062c39b3d0ceb128f9944457be1137a3eba555d8b9",
+      "baseline": "4de0719e9ebbcd24eecd54881a0a83468c0e6764f163e5556b508647c8ac041b"
+    },
+    {
+      "path": "design-system/source/css/20-inputs.css",
+      "proposed": "790abde48153197065eeb515c8e9bbc1170d5dacbdc3500a8d1d204e537ac5a1",
+      "baseline": "559d700f23375405300b0b055317b28fad72e375c13e748dcf680a1058b275ad"
+    },
+    {
+      "path": "design-system/source/css/30-data.css",
+      "proposed": "3f5851dbb758999666a6894308216fd296a0bc90c7a0a9ecf157c00b207dabcd",
+      "baseline": "6f2ee51abe2b58fe4237251a6757a2042d2370fd6282418dbbd2f0eb4a3d11ce"
+    },
+    {
+      "path": "design-system/source/css/40-charts.css",
+      "proposed": "a6d69636e5156d13dd1db8a407e72d743f59df4a5b9e4ef80f95e4a8c0a97234",
+      "baseline": "01f22b2e76198bc6d50c098e1cda611b7d92f4d7b0673ef92a58bde043685fd8"
+    },
+    {
+      "path": "design-system/source/css/50-feedback.css",
+      "proposed": "cd4474f153700655ec8b5756c33b066fb53ae479576a311f4367bfe37a8fe84a",
+      "baseline": "cc7af197353e9fc7d042b242c88c36598f0324ccd3e6f4fa0e6d4f45eaf75f26"
+    },
+    {
+      "path": "design-system/source/css/52-explain-and-sources.css",
+      "proposed": "fedf91b4e0ec43b867019633b6e7234779c942a692004ddbe3ff3fe04bad6001",
+      "baseline": "bef25f5db483743cd09e6ac270ec1acbd2b0b4c226c15b8ca871c23c6804bd90"
+    },
+    {
+      "path": "design-system/source/css/58-flags-actions.css",
+      "proposed": "b5ac47ac64ca771f76e704a5dfcfa334e99081eb3539555886b82c50611f00bd",
+      "baseline": "90b54b3fd59fcc492706c967df3944b55a7b0f3f3912fbe2a3a66ff761ba733d"
+    },
+    {
+      "path": "design-system/source/css/59-responsive.css",
+      "proposed": "54cf500ebdf093e114a61b2884df9125d71e99749dc94eca7ec41eb1d2633467",
+      "baseline": "b3675ae2a97c1edefb39b0f35627c28147113bd71c0de8a4324962ed0cd5d6cb"
+    },
+    {
+      "path": "design-system/source/css/61-pages-b.css",
+      "proposed": "8898be1d2025017f4280fd5bc75040de02407dff486f6a11775278c3869e865e",
+      "baseline": "64fa03f07fe66852e808b35d9480fa489c898c1b4edfc4002e76a522732f5c2e"
+    },
+    {
+      "path": "design-system/source/css/66-figures.css",
+      "proposed": "4b698ac98413f0cdc15330828532daec9211522c5a4807392950de6246c00c54",
+      "baseline": "c8b03457589de9ff830fb259a150777b4162f912008ce54aca940bc96084f33d"
+    },
+    {
+      "path": "design-system/source/css/67-fixes.css",
+      "proposed": "a3d1ef1a2864a251373fef49d91dbdbafd926f729f6039242562f75fdf222d54",
+      "baseline": "44379214a89284a55774bac69e45a7c7714255359c54e8973da9129fdd875b36"
+    },
+    {
+      "path": "frontend/src/styles/design-system/bundle.css",
+      "proposed": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "baseline": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4"
+    }
+  ],
+  "review": "Done: the design-system CSS now meets A11Y-003/004/005/006/007/008/013; nothing for Markus. Review by criterion: (1) scripts only: build_bundle.py rebuilt bundle.css (bundle.js byte-identical), sync-design-system.sh synced the frontend copy (--check in sync); validate.py passed apart from its coverage line; design-system suite run in an isolated copy: 875 passed, 1 failed (previews.spec.ts known-undefined-classes stale entries, fails identically on the untouched baseline, unrelated). (2) each finding fixed as the rule states, checked two ways: CSS parse 76 :hover rules / 0 outside @media (hover: hover) and browser CSSOM 76 / 0 (baseline 73 / 70 both ways, matching the observation); browser probes in dark/light/booth: primary hover and :active brand-strong, secondary hover surface-2 and :active surface-3, disabled buttons fg-disabled with no hover change; booth :focus-visible offset 3px; a:hover 2px; pressed mod chips fg fill with check; stacked DataTable rows hover-bg on the row. A11Y-005 'transition duration-fast' read as: transitions on hover targets use duration-fast; none uses another duration, so only the media nesting changed. (3) previews rendered at 390 and 1440 px in dark, light and booth: reports/Opus-04-20261212-2104/shots (30 PNGs), no overflow, no console errors. (4) precheck and verify passed (design-system strict check, tsc); oxlint not run (no TS/JS changed). (5) no version number written. Codex review not run (not available in this run).",
+  "reviewer": "Opus-04-int-20261212-2128",
+  "verification": {
+    "proposal": "ef09a22cc9184b878895adb98d10da01",
+    "agent": "Opus-04-int-20261212-2128",
+    "claim": "d4db3acd559c466fb2bdcbb9b8de6d07",
+    "tested": "2026-12-12T10:29:19.926216+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxibw2fxs62rb2an9g/snq-tmp/snq/86d3a51959",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "design-system/components/bundle.css",
+        "proposed": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+        "baseline": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4"
+      },
+      {
+        "path": "design-system/source/css/00-core.css",
+        "proposed": "7a8f5a81d89bd3178ddd7650340c34cad9464a4f900ff0d477cffc652ea888d6",
+        "baseline": "d28978846742b2792b61ca738c3260cd01c0ffc814d5f8c1e03f90758c8f91e7"
+      },
+      {
+        "path": "design-system/source/css/10-navigation.css",
+        "proposed": "eae5ee886a837f3e460b3f062c39b3d0ceb128f9944457be1137a3eba555d8b9",
+        "baseline": "4de0719e9ebbcd24eecd54881a0a83468c0e6764f163e5556b508647c8ac041b"
+      },
+      {
+        "path": "design-system/source/css/20-inputs.css",
+        "proposed": "790abde48153197065eeb515c8e9bbc1170d5dacbdc3500a8d1d204e537ac5a1",
+        "baseline": "559d700f23375405300b0b055317b28fad72e375c13e748dcf680a1058b275ad"
+      },
+      {
+        "path": "design-system/source/css/30-data.css",
+        "proposed": "3f5851dbb758999666a6894308216fd296a0bc90c7a0a9ecf157c00b207dabcd",
+        "baseline": "6f2ee51abe2b58fe4237251a6757a2042d2370fd6282418dbbd2f0eb4a3d11ce"
+      },
+      {
+        "path": "design-system/source/css/40-charts.css",
+        "proposed": "a6d69636e5156d13dd1db8a407e72d743f59df4a5b9e4ef80f95e4a8c0a97234",
+        "baseline": "01f22b2e76198bc6d50c098e1cda611b7d92f4d7b0673ef92a58bde043685fd8"
+      },
+      {
+        "path": "design-system/source/css/50-feedback.css",
+        "proposed": "cd4474f153700655ec8b5756c33b066fb53ae479576a311f4367bfe37a8fe84a",
+        "baseline": "cc7af197353e9fc7d042b242c88c36598f0324ccd3e6f4fa0e6d4f45eaf75f26"
+      },
+      {
+        "path": "design-system/source/css/52-explain-and-sources.css",
+        "proposed": "fedf91b4e0ec43b867019633b6e7234779c942a692004ddbe3ff3fe04bad6001",
+        "baseline": "bef25f5db483743cd09e6ac270ec1acbd2b0b4c226c15b8ca871c23c6804bd90"
+      },
+      {
+        "path": "design-system/source/css/58-flags-actions.css",
+        "proposed": "b5ac47ac64ca771f76e704a5dfcfa334e99081eb3539555886b82c50611f00bd",
+        "baseline": "90b54b3fd59fcc492706c967df3944b55a7b0f3f3912fbe2a3a66ff761ba733d"
+      },
+      {
+        "path": "design-system/source/css/59-responsive.css",
+        "proposed": "54cf500ebdf093e114a61b2884df9125d71e99749dc94eca7ec41eb1d2633467",
+        "baseline": "b3675ae2a97c1edefb39b0f35627c28147113bd71c0de8a4324962ed0cd5d6cb"
+      },
+      {
+        "path": "design-system/source/css/61-pages-b.css",
+        "proposed": "8898be1d2025017f4280fd5bc75040de02407dff486f6a11775278c3869e865e",
+        "baseline": "64fa03f07fe66852e808b35d9480fa489c898c1b4edfc4002e76a522732f5c2e"
+      },
+      {
+        "path": "design-system/source/css/66-figures.css",
+        "proposed": "4b698ac98413f0cdc15330828532daec9211522c5a4807392950de6246c00c54",
+        "baseline": "c8b03457589de9ff830fb259a150777b4162f912008ce54aca940bc96084f33d"
+      },
+      {
+        "path": "design-system/source/css/67-fixes.css",
+        "proposed": "a3d1ef1a2864a251373fef49d91dbdbafd926f729f6039242562f75fdf222d54",
+        "baseline": "44379214a89284a55774bac69e45a7c7714255359c54e8973da9129fdd875b36"
+      },
+      {
+        "path": "frontend/src/styles/design-system/bundle.css",
+        "proposed": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+        "baseline": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T10:30:17.212337+00:00",
+  "deployed": false
+}

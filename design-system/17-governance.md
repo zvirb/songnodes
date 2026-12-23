@@ -60,6 +60,7 @@ How the design system is versioned, changed, distributed, checked and excepted.
 - **GOV-038** A page shall not carry its own copy or override of a design-system rule: no page stylesheet or style block shall select a class the bundle defines, and a need a page finds shall become a design-system change so that every page gets it.
 - **GOV-040** Existing undefined-class debt shall be listed in `frontend/design-system-layout-baseline.txt`, and that list shall only shrink.
 - **PSZ-001** Every page shall be 2,000,000 B or smaller as saved or served, before compression.
+- **GOV-049** Every path listed in the design-system manifest shall be a file that exists in the design system.
 
 ## Version bumps
 

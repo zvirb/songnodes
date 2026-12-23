@@ -36,6 +36,7 @@ Rules for buttons, toggles, filters, form fields, sliders, files, copy, modal su
 - **INP-075** Checkbox shall use .sn-checkbox and the whole label shall be clickable.
 - **INP-076** Checkbox groups shall be wrapped in fieldset with legend.
 - **INP-248** A field's input shall include its InfoTip tip id in `aria-describedby`, whether or not the tip is open.
+- **INP-481** A date, time or date-and-time field shall never be narrower than its whole value: at least `w-date`, `w-time` or `w-datetime`, which follow the text size.
 
 ## Copy to clipboard
 

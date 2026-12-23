@@ -24,6 +24,7 @@ MiniAudioPreview is a 32px inline player for a track's preview clip.
 
 - **DATA-281** MiniAudioPreview state shall be held in `data-state` (paused, loading, playing, unavailable) and the fill in `--sn-mini-preview-pct`.
 - **DATA-296** MiniAudioPreview shall be a control-sm (32px, 44px hit area on touch) round play/pause button with progress and time for a preview clip.
+- **LAY-208** A graph overlay or a docked MiniAudioPreview shall float only when data-float is on, and a docked preview shall keep clear space so it does not cover the last row or the graph selection.
 
 ## States
 

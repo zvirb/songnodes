@@ -1,0 +1,52 @@
+/* -- 2.2.0, ported from Bean Alliance (19 Dec 2026): DataTable --fit, CardFlag --ask, layout fit, ArrivalHighlight ------- */
+
+/* DataTable fitted to its width (DATA-428 to DATA-435); behaviour: SongNodes.tableFit */
+.sn-table.sn-table--fit .sn-table__out { display: none; }
+.sn-table.sn-table--fit > tbody > tr > td[colspan] { white-space: normal; }
+.sn-table.sn-table--fit th.sn-table__keep, .sn-table.sn-table--fit td.sn-table__keep { white-space: nowrap; }
+.sn-data-table__more { flex: none; vertical-align: middle; }
+.sn-data-table__more .sn-icon { transition: transform var(--duration-fast) var(--ease-standard); }
+.sn-data-table__more[aria-expanded="true"] .sn-icon { transform: rotate(180deg); }
+.sn-table tr.sn-data-table__detail > td { height: auto; padding: var(--space-2) var(--space-3) var(--space-3); white-space: normal; text-align: left; background: var(--surface-2); }
+.sn-data-table__detail-list { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; }
+.sn-data-table__detail-list > div { min-width: 0; max-width: 100%; }
+.sn-data-table__detail-list dt { font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.sn-data-table__detail-list dd { margin: 0; overflow-wrap: anywhere; color: var(--fg); }
+@media print { .sn-data-table__more { display: none; } .sn-table.sn-table--fit .sn-table__out { display: table-cell; } .sn-table tr.sn-data-table__detail { display: none; } }
+
+/* CardFlag --ask: the decision flag (CFL-033 to CFL-036). A still edge in its tone; only the glyph fades, once every live-ask-cycle, all in step. */
+.sn-cflag--ask > .sn-cflag__btn { box-shadow: inset 0 0 0 1px currentColor; }
+.sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: sn-ask var(--live-ask-cycle) ease-in-out infinite; }
+@keyframes sn-ask { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: none; } }
+html[data-motion="reduce"] .sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: none; }
+
+/* Layout fit (INP-481, LAY-204 to LAY-206): nothing is cut, nothing runs past its frame; behaviour: SongNodes.fit */
+:where(input.sn-input[type="date"]) { min-width: var(--w-date); }
+:where(input.sn-input[type="time"]) { min-width: var(--w-time); }
+:where(input.sn-input[type="datetime-local"]) { min-width: var(--w-datetime); }
+.sn-dialog__body, .sn-side-sheet__body { min-width: 0; }
+.sn-dialog__body .sn-btn, .sn-side-sheet__body .sn-btn, .sn-dialog__foot .sn-btn, .sn-side-sheet__foot .sn-btn { max-width: 100%; white-space: normal; text-align: center; }
+.sn-overflow-menu__menu, .sn-context-menu, .sn-data-table__chooser-pop { max-width: calc(100vw - 2 * var(--space-4)); }
+.sn-dialog .sn-popover, .sn-side-sheet .sn-popover { max-width: min(360px, calc(100vw - 2 * var(--space-4))); }
+.sn-popover table { width: 100%; table-layout: auto; }
+.sn-popover :is(td, th) { white-space: normal; overflow-wrap: anywhere; }
+
+/* ArrivalHighlight (NAV-238 to NAV-247): the item a link brought the reader to; behaviour: SongNodes.arrive */
+.sn-arrived { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 0 0 var(--live-mark-w) var(--status-info); }
+tr.sn-arrived { box-shadow: none; }
+tr.sn-arrived > :is(td, th) { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info); }
+tr.sn-arrived > :is(td, th):first-child { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info), inset var(--live-mark-w) 0 0 var(--status-info); }
+tr.sn-arrived > :is(td, th):last-child { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info), inset calc(var(--live-mark-w) * -1) 0 0 var(--status-info); }
+tr.sn-arrived > :is(td, th):only-child { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 0 0 var(--live-mark-w) var(--status-info); }
+tr[data-now].sn-arrived > td:first-child { box-shadow: inset 3px 0 0 var(--now), inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .sn-arrived.sn-arrived--fade { box-shadow: inset 0 0 0 100vmax transparent, inset 0 0 0 var(--live-mark-w) transparent; transition: box-shadow var(--live-arrive-fade) ease-out; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade { box-shadow: none; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th) { box-shadow: inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent; transition: box-shadow var(--live-arrive-fade) ease-out; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th):first-child { box-shadow: inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent, inset var(--live-mark-w) 0 0 transparent; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th):last-child { box-shadow: inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent, inset calc(var(--live-mark-w) * -1) 0 0 transparent; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th):only-child { box-shadow: inset 0 0 0 100vmax transparent, inset 0 0 0 var(--live-mark-w) transparent; }
+  html:not([data-motion="reduce"]) tr[data-now].sn-arrived.sn-arrived--fade > td:first-child { box-shadow: inset 3px 0 0 var(--now), inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent; }
+}
+@media print { .sn-arrived, .sn-arrived.sn-arrived--fade, tr.sn-arrived > :is(td, th) { box-shadow: none !important; transition: none !important; } [data-arrive-missing] { display: none !important; } .sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: none; } }

@@ -1,4 +1,4 @@
-<!-- @dsCard group="Navigation" height=350 subtitle="Play/Plan mode, Wheel/Flow/Both with icons, Day/Week/Month, small, full-width and a disabled option with its reason; arrow keys move and select" -->
+<!-- @dsCard group="Navigation" height=350 subtitle="Play/Plan mode, Wheel/Flow/Both with icons, Day/Week/Month, small, full-width and a disabled option with its reason; arrow keys move and select; a long switch takes a second row on a phone" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>SegmentedControl — preview</title>
@@ -12,6 +12,8 @@
   <div class="sn-preview__row" id="r2"></div>
   <div class="sn-preview__label">Full width in a 360px panel</div>
   <div class="narrow" id="r3"></div>
+  <div class="sn-preview__label">Long labels: on a phone a second row inside the track</div>
+  <div class="sn-preview__row" id="r4"></div>
   <p class="sn-dim" style="margin:0;font-size:0.8125rem">Last change: <span id="out">none yet</span></p>
   <p class="sn-sr" role="status" id="sn-live"></p>
 </div>
@@ -120,6 +122,7 @@
     snSegHtml("Colour by", [{ value: "neutral", label: "Neutral" }, { value: "energy", label: "Energy" }, { value: "key", label: "Key" }, { value: "genre", label: "Genre", disabled: true, reason: "No genre tags in this graph yet" }], "neutral").replace('aria-label="Colour by"', 'aria-labelledby="lblLayout" aria-describedby="whyLayout"') +
     '<span class="sn-dim" style="font-size:0.75rem" id="whyLayout">Genre: no genre tags in this graph yet</span></div>';
   document.getElementById("r3").innerHTML = snSegHtml("Set shape", [{ value: "journey", label: "Journey" }, { value: "peak", label: "Peak time" }, { value: "warm", label: "Warm-up" }, { value: "close", label: "Closing" }], "peak", "sn-segmented-control--block");
+  document.getElementById("r4").innerHTML = snSegHtml("Match transitions on", [{ value: "key", label: "Harmonic key" }, { value: "energy", label: "Energy step" }, { value: "bpm", label: "Tempo within 6%" }, { value: "all", label: "All three" }], "key");
   document.querySelectorAll(".sn-segmented-control").forEach(function (g) {
     snSeg(g, function (v, r) {
       var name = g.getAttribute("aria-label") || document.getElementById(g.getAttribute("aria-labelledby")).textContent;

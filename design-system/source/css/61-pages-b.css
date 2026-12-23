@@ -33,7 +33,8 @@
 .sn-page-daily__show { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
 .sn-page-daily__show b { color: var(--fg); font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-size: 0.875rem; }
 .sn-page-daily__now td { height: auto; padding: 0; border-bottom: 0; }
-.sn-page-daily__now:hover td { background: transparent; }
+.sn-page-daily__now:active:where(:not(:disabled):not([aria-disabled="true"])) td { background: transparent; }
+@media (hover: hover) { .sn-page-daily__now:hover:where(:not(:disabled):not([aria-disabled="true"])) td { background: transparent; } }
 .sn-page-daily__now-line { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); color: var(--now); font: 600 0.75rem/1.2 var(--font-data); }
 .sn-page-daily__now-line::after { content: ""; flex: 1 1 auto; height: 2px; background: var(--now); border-radius: 1px; }
 .sn-page-daily__upcoming td { color: var(--fg-3); font-size: 0.875rem; }
@@ -80,7 +81,8 @@
 .sn-page-matrix__grid thead th:first-child { z-index: calc(var(--z-sticky) + 1); background: var(--surface-2); }
 .sn-page-matrix__grid tbody th:first-child { z-index: 1; }
 .sn-page-matrix__grid td:first-child { z-index: 1; min-width: 15rem; max-width: 20rem; }
-.sn-page-matrix__grid tbody tr:hover td:first-child { background: var(--surface-2); }
+.sn-page-matrix__grid tbody tr:active:where(:not(:disabled):not([aria-disabled="true"])) td:first-child { background: var(--surface-2); }
+@media (hover: hover) { .sn-page-matrix__grid tbody tr:hover:where(:not(:disabled):not([aria-disabled="true"])) td:first-child { background: var(--surface-2); } }
 .sn-page-matrix__grid thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; padding-top: var(--space-2); padding-bottom: var(--space-2); min-width: 5.5rem; }
 .sn-page-matrix__grid th small { display: block; font-weight: 400; color: var(--fg-3); letter-spacing: 0; text-transform: none; font-size: 0.6875rem; }
 .sn-page-matrix__mark { font: 600 0.8125rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
@@ -124,6 +126,8 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-page-error__text { margin: 0; font-size: 1.0625rem; line-height: 1.55; color: var(--fg-2); }
 .sn-page-error__next { margin: 0; padding: 0 0 0 1.25rem; display: flex; flex-direction: column; gap: var(--space-2); font-size: 0.9375rem; line-height: 1.45; color: var(--fg-2); }
 .sn-page-error__next a { color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.sn-page-error__next a:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; }
+@media (hover: hover) { .sn-page-error__next a:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; } }
 .sn-page-error__next a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .sn-page-error__ref { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-1); font-size: 0.8125rem; color: var(--fg-2); }
 .sn-page-error__ref code { display: block; margin-top: 2px; font: 400 0.8125rem/1.3 var(--font-data), ui-monospace, monospace; color: var(--fg); overflow-wrap: anywhere; user-select: all; }
@@ -153,7 +157,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-page-print__mono { font-family: var(--font-data); white-space: nowrap; }
 .sn-page-print__trans { font-size: 0.6875rem; color: var(--fg-2); line-height: 1.3; }
 .sn-page-print__trans b { color: var(--fg); font-family: var(--font-data); font-weight: 600; }
-/* energy: number + ten segments; lit segments carry a tier pattern so greyscale stays readable (Low solid, Building hatch, High cross-hatch) */
 .sn-page-print__energy { display: inline-flex; align-items: center; gap: 1.5mm; white-space: nowrap; }
 .sn-page-print__energy b { font: 600 0.8125rem/1 var(--font-data); min-width: 2ch; text-align: right; }
 .sn-page-print__ebar { display: inline-flex; gap: 0.4mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }

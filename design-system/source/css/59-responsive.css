@@ -8,7 +8,8 @@
 .sn-skeleton > :not(.sn-skeleton__say, .sn-skeleton__failed), .sn-skeleton td > * { pointer-events: none; }
 .sn-skeleton__say { grid-column: 1 / -1; flex: 1 0 100%; min-height: 1.35em; margin: 0 0 var(--space-2); font-size: 0.8125rem; line-height: 1.35; color: var(--fg-2); text-align: left; visibility: hidden; }
 .sn-skeleton[data-slow] .sn-skeleton__say { visibility: visible; }
-.sn-table tr.sn-skeleton__sayrow:hover > td, .sn-table tr.sn-skeleton__row:hover > td { background: transparent; }
+.sn-table tr.sn-skeleton__sayrow:active:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:active:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; }
+@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:hover:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; } }
 tr.sn-skeleton__sayrow .sn-skeleton__say { margin: 0; }
 tr.sn-skeleton__row > td { height: var(--row-h); box-sizing: border-box; }
 .sn-skeleton__bar { width: 100%; height: 0.8em; }
@@ -69,10 +70,7 @@ body > .sn-outbox.sn-side-sheet--overlay { position: fixed; }
 .sn-outbox__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
 .sn-outbox__row.sn-lc-gone { background: transparent; }
 
-/* -- The focus item's snap (MOT-088): SongNodes.resp.focusItem sets html.sn-fci-snap only while the first focus item can be
-   scrolled up to the line just below the stuck AppHeader, and --sn-fci-stuck to the stuck height it measures (the AppHeader's
-   --header-h until then). Proximity, never mandatory; off where an item is wider than a phone screen and under both
-   reduced-motion triggers. Pages never set a snap of their own. */
+/* -- The focus item's snap (MOT-088): SongNodes.resp.focusItem sets html.sn-fci-snap only while the first focus item can be */
 html.sn-fci-snap { scroll-snap-type: y proximity; scroll-padding-top: calc(var(--sn-fci-stuck, var(--header-h)) + var(--space-2)); }
 html.sn-fci-snap [data-focus-item] { scroll-snap-align: start; }
 html.sn-fci-snap.sn-fci-wide { scroll-snap-type: none; }

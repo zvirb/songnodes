@@ -7,24 +7,27 @@ Durations, easing, reduced motion, layout stability, live changes, scroll and pr
 | What moves | Max duration | Easing | Animates |
 |---|---|---|---|
 | Hover, press, focus, chip toggle, switch | `duration-fast` 120 ms | `ease-standard` | colour, opacity |
-| Drawer, side sheet, dialog, disclosure, tab indicator, toast | `duration-base` 200 ms | `ease-standard` in, `ease-exit` out | transform, opacity |
+| Disclosure, tab indicator, toast | `duration-base` 200 ms | `ease-standard` in, `ease-exit` out | transform, opacity |
+| Side sheet, dialog, detail from the control that opened them | `mo-expand` 240 ms, `mo-collapse` 200 ms, then `mo-settle` 180 ms | `ease-standard` | transform and opacity; opacity only under reduced motion |
 | Chart transitions, graph camera moves | `duration-slow` 320 ms | `ease-standard` | data marks |
 | Graph physics | until settled, separate budget | – | – |
 
 - **MOT-001** Motion shall explain a change of place or state and shall not decorate. *Review: Every animation corresponds to a state or position change.*
-- **MOT-002** Hover, press, focus, chip toggle, switch and other state transitions shall last at most duration-fast (120 ms) with ease-standard, animating colour and opacity only; drawer, side sheet, dialog, disclosure, tab indicator and toast transitions at most duration-base (200 ms), ease-standard in and ease-exit out, animating transform and opacity only; and chart transitions and graph camera moves at most duration-slow (320 ms) with ease-standard, animating data marks only.
+- **MOT-002** Hover, press, focus, chip toggle, switch and other state transitions shall last at most duration-fast (120 ms) with ease-standard, animating colour and opacity only; disclosure, tab indicator and toast transitions at most duration-base (200 ms), ease-standard in and ease-exit out, animating transform and opacity only; a side sheet, dialog or detail view shall use mo-expand, mo-collapse and mo-settle instead; and chart transitions and graph camera moves at most duration-slow (320 ms) with ease-standard, animating data marks only.
 - **MOT-005** The graph ring layout shall run once per anchor change and when new tracks arrive, not every frame.
 - **MOT-006** Width, height, top and left of layout boxes shall not be animated: movement shall use transform and opacity, state changes colour and opacity, and the Disclosure its grid-template-rows reveal.
-- **MOT-008** Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`) and the now-playing ring on the graph, and each of them shall loop only while motion is on.
+- **MOT-008** Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`), the now-playing ring on the graph and the decision flag's slow fade (`.sn-cflag--ask`, MOT-090), and each of them shall loop only while motion is on.
 - **MOT-009** The ↻ glyph in a running `StatusPill` shall be static.
 - **MOT-010** Parallax, bounce or overshoot, animated gradients and attention-seeking pulses on badges shall not be used; the only pulses are the graph travel pulse (MOT-065), the now-playing ring while motion is on and the one saved pulse of a pressed Button (QuickSave).
 - **MOT-011** Nothing shall flash more than 3 times per second, including beat-synced visuals. *Review: Flash frequency of any element is <=3 Hz.*
 - **MOT-081** Motion shall never carry meaning alone: every change it shows shall also have a visible marker or words and a line in the page's polite live region. *Review: With motion off, every change that glides, fades or pulses on screen is still told by a marker or words and is announced once.*
+- **MOT-090** The decision flag's slow fade (CardFlag CFL-033 to CFL-036) shall be the one blink the system allows: a choice only a person can make is waiting on this page. A warning, an error, a late run or a state shall never blink. *Review: No animation other than .sn-cflag--ask fades in and out to draw the eye.*
+- **MOT-091** A link arrival highlight (ArrivalHighlight) shall hold for `live-arrive-hold` (1 s) and fade once over `live-arrive-fade` (3 s) by `box-shadow` only; it shall never repeat or blink, shall hold a still outline for 4 s under reduced motion and shall not print.
 
 ## Reduced motion
 
-- **MOT-012** Under prefers-reduced-motion: reduce or "Reduce motion" in PreferencesPanel, all UI durations shall become duration-instant (0 ms); real progress shall still show its value.
-- **MOT-013** Under reduced motion, drawers, sheets and dialogs shall appear in place without sliding.
+- **MOT-012** Under prefers-reduced-motion: reduce or "Reduce motion" in PreferencesPanel, CSS durations shall become duration-instant (0 ms), except a spatial open or close which shall fade at duration-fast; real progress shall still show its value.
+- **MOT-013** Under reduced motion, drawers, sheets and dialogs shall appear in place without a slide, using only the duration-fast opacity fade.
 - **MOT-014** Under reduced motion, chart changes shall jump to the final state.
 - **MOT-015** Under reduced motion, graph camera moves shall cut instead of glide, and "Focus in graph" shall centre the node instantly.
 - **MOT-017** Dragging a graph node shall move only that node, which takes the free seat nearest the drop point and keeps it until the anchor changes; neighbours shall not move.
@@ -83,6 +86,25 @@ Durations, easing, reduced motion, layout stability, live changes, scroll and pr
 - **MOT-087** When the remembered focus item is gone, the nearest item that followed it shall take its place; with none left, the page shall open at the top. *Review: Remove the remembered item and reload: the next surviving item is at the top line; remove all following items: the page opens at the top.*
 - **MOT-088** A page with focus items shall snap by proximity, never mandatory, to the line just below the AppHeader, only while the first focus item can be scrolled up to that line; under reduced motion the snap shall be off and a restore shall never be a smooth scroll.
 - **MOT-089** Rules, code and page text shall say "focus item" or "keyboard focus", never "focus" alone; the focus item shall never move keyboard focus, set `tabindex`, `aria-current` or `aria-selected`, or be announced. *Review: Read the rule text and the module: no bare 'focus' for the focus item; the module sets none of the listed attributes and writes no live-region line.*
+
+## Spatial continuity
+
+Side sheets, dialogs and detail views open from the control that triggered them (`SongNodes.spatial`). Popovers and menus set `transform-origin` from that anchor. Graph canvas motion stays on the graph.
+
+| Token | Value | Use |
+|---|---|---|
+| `--mo-expand` | 240 ms | Expand from the origin |
+| `--mo-collapse` | 200 ms | Collapse back toward the origin |
+| `--mo-settle` | 180 ms | Settle after the transform lands |
+| `--scale-popover` | 0.96 | First scale at the origin |
+| `--scroll-restore-behavior` | auto | Back, Forward and per-tab restore |
+
+Under reduced motion the same layers fade with `--duration-fast` (120 ms) and do not transform. Scroll memory, `inert` locking and focus return (`preventScroll: true`) stay on.
+
+- **MOT-094** A side sheet, dialog or detail view shall expand and collapse with an origin-traceable FLIP from the control that opened it, using mo-expand, mo-collapse and mo-settle, and graph canvas motion shall stay on the graph.
+- **MOT-095** A popover or menu shall set its transform-origin from the anchor that opened it and shall scale from scale-popover.
+- **MOT-092** Back, Forward and each tab shall restore the exact scroll position, and focus returned after a layer closes shall use preventScroll so that restore is not moved.
+- **MOT-093** Under reduced motion a spatial open or close shall be a duration-fast opacity fade with no transform, and shall still store and restore every scroll position, lock the page with inert, and return focus.
 
 ## Programmatic scrolling
 

@@ -16,7 +16,7 @@ html[data-theme="booth"][data-text-size="xl"] { font-size: 143.75%; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 0.9375rem; line-height: 1.45; font-feature-settings: "cv11", "ss01"; }
 *, *::before, *::after { box-sizing: border-box; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-[data-theme="booth"] :focus-visible { outline-width: 3px; }
+[data-theme="booth"] :focus-visible { outline-width: 3px; outline-offset: 3px; }
 ::selection { background: var(--brand-soft); color: var(--fg); }
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -57,26 +57,32 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 
 /* -- links: destination colour, always underlined --------------------- */
 .sn-link { color: var(--m, var(--link)); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-.sn-link:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+a:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; }
+@media (hover: hover) { a:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; } }
+.sn-link:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+@media (hover: hover) { .sn-link:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; text-decoration-color: currentColor; } }
 .sn-link[aria-current="page"] { text-decoration-style: dotted; }
 .sn-link--ext::after { content: " ↗"; font-weight: 400; }
 
 /* -- buttons ---------------------------------------------------------- */
 .sn-btn { --b-h: var(--control-md); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--b-h); padding: 0 var(--space-4); border-radius: var(--radius-control); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--fg); font: 600 0.9375rem/1 var(--font-body); cursor: pointer; text-decoration: none; white-space: nowrap; transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
-.sn-btn:hover { background: var(--surface-2); }
-.sn-btn:active { background: var(--surface-3); }
+@media (hover: hover) { .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--surface-2); } }
+.sn-btn:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); }
 .sn-btn--primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
-.sn-btn--primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
+@media (hover: hover) { .sn-btn--primary:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--brand-strong); border-color: var(--brand-strong); } }
+.sn-btn--primary:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--brand-strong); border-color: var(--brand-strong); }
 .sn-btn--mod { background: var(--m); border-color: var(--m); color: var(--m-on); }
-.sn-btn--mod:hover { filter: brightness(1.08); background: var(--m); }
+.sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):active { filter: brightness(1.08); background: var(--m); }
+@media (hover: hover) { .sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):hover { filter: brightness(1.08); background: var(--m); } }
 .sn-btn--quiet { background: transparent; border-color: transparent; color: var(--fg-2); }
-.sn-btn--quiet:hover { background: var(--hover-bg); color: var(--fg); }
+.sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); color: var(--fg); } }
 .sn-btn--danger { background: var(--status-bad); border-color: var(--status-bad); color: var(--on-status-bad); }
 .sn-btn--danger-quiet { background: transparent; border-color: var(--status-bad); color: var(--status-bad); }
 .sn-btn--sm { --b-h: var(--control-sm); padding: 0 var(--space-3); font-size: 0.8125rem; }
 .sn-btn--lg { --b-h: var(--control-lg); padding: 0 var(--space-5); font-size: 1rem; }
 .sn-btn--icon { width: var(--b-h); padding: 0; }
-.sn-btn[disabled], .sn-btn[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: not-allowed; filter: none; }
+.sn-btn[disabled], .sn-btn[aria-disabled="true"] { opacity: var(--opacity-disabled); color: var(--fg-disabled); cursor: not-allowed; filter: none; }
 .sn-btn[aria-busy="true"] { cursor: progress; }
 .sn-btn[aria-busy="true"] .sn-spinner { width: 1em; height: 1em; border-width: 2px; }
 .sn-card--tonal .sn-btn:not(.sn-btn--primary):not(.sn-btn--mod):not(.sn-btn--danger):not(.sn-btn--quiet) { background: var(--m-raised); border-color: var(--m-line); color: var(--m-ink); }
@@ -92,11 +98,9 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .sn-card--flat { box-shadow: none; }
 .sn-card--compact { padding: var(--space-4); gap: var(--space-2); }
 a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; text-decoration: none; transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
-a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong)); }
+a.sn-card:active:where(:not(:disabled):not([aria-disabled="true"])), button.sn-card:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m, var(--line-strong)); }
+@media (hover: hover) { a.sn-card:hover:where(:not(:disabled):not([aria-disabled="true"])), button.sn-card:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m, var(--line-strong)); } }
 .sn-card__head { display: flex; align-items: center; gap: var(--space-2); }
-/* A card whose only content is a table or a lone Empty/Loading/Error state stays flush: the table cells (or the
-   state panel) carry the inset, so the content is not double-inset. :where() keeps this at .sn-card specificity,
-   so it beats the base padding by order and a page's own card padding still wins. */
 .sn-card:where(:has(> :is(.sn-tablebox, .sn-data-table, .sn-empty-state, .sn-loading-state, .sn-error-state):only-child)) { padding: 0; overflow: hidden; }
 .sn-card:where(:has(> .sn-tablebox:only-child)) > .sn-tablebox, .sn-card:where(:has(> .sn-data-table:only-child)) .sn-data-table__box { border: 0; border-radius: 0; }
 .sn-card:where(:has(> .sn-data-table:only-child)) .sn-data-table__bar { padding: var(--space-3) var(--space-3) 0; }
@@ -106,7 +110,8 @@ a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong
 
 /* -- chips, tags, pills ---------------------------------------------- */
 .sn-chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-chip); border: 1px solid var(--line-strong); background: transparent; color: var(--fg-2); font: 500 0.8125rem/1 var(--font-body); cursor: pointer; }
-.sn-chip:hover { background: var(--hover-bg); color: var(--fg); }
+.sn-chip:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-chip:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .sn-chip[aria-pressed="true"]::before { content: "✓"; font-size: 0.75em; }
 .sn-chip--mod[aria-pressed="true"] { background: var(--m); border-color: var(--m); color: var(--m-on); }
@@ -137,7 +142,8 @@ a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong
 .sn-input, .sn-select, .sn-textarea { width: 100%; min-height: var(--control-md); padding: 0 var(--space-3); background: var(--sunk); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); font: 400 0.9375rem/1.4 var(--font-body); }
 .sn-textarea { padding: var(--space-2) var(--space-3); min-height: 96px; resize: vertical; }
 .sn-input::placeholder, .sn-textarea::placeholder { color: var(--fg-3); }
-.sn-input:hover, .sn-select:hover, .sn-textarea:hover { border-color: var(--fg-2); }
+.sn-input:active:where(:not(:disabled):not([aria-disabled="true"])), .sn-select:active:where(:not(:disabled):not([aria-disabled="true"])), .sn-textarea:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); }
+@media (hover: hover) { .sn-input:hover:where(:not(:disabled):not([aria-disabled="true"])), .sn-select:hover:where(:not(:disabled):not([aria-disabled="true"])), .sn-textarea:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); } }
 .sn-input[aria-invalid="true"], .sn-select[aria-invalid="true"], .sn-textarea[aria-invalid="true"] { border-color: var(--status-bad); }
 .sn-input:disabled, .sn-select:disabled, .sn-textarea:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .sn-input--data { font-family: var(--font-data); font-size: 0.875rem; }
@@ -148,7 +154,8 @@ a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong
 /* -- tabs (swap content in place) ------------------------------------ */
 .sn-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; }
 .sn-tab { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-3); background: none; border: 0; color: var(--fg-2); font: 600 0.9375rem/1 var(--font-body); cursor: pointer; white-space: nowrap; }
-.sn-tab:hover { color: var(--fg); }
+.sn-tab:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); }
+@media (hover: hover) { .sn-tab:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); } }
 .sn-tab[aria-selected="true"] { color: var(--fg); }
 .sn-tab[aria-selected="true"]::after { content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: -1px; height: 2px; border-radius: 2px; background: var(--m, var(--brand)); }
 .sn-tab__badge { min-width: 18px; padding: 0 var(--space-2); white-space: nowrap; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--fg); font: 600 0.6875rem/18px var(--font-data); text-align: center; }
@@ -170,12 +177,11 @@ a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong
 .sn-table th[aria-sort="ascending"] button::after { content: "↑"; color: var(--brand); }
 .sn-table th[aria-sort="descending"] button::after { content: "↓"; color: var(--brand); }
 .sn-table td { height: var(--row-h); padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--line); vertical-align: middle; }
-/* Row headers (tbody th scope=row) and footer labels (tfoot th) take the BODY cell's box, not the column-header style.
-   :where() keeps it at .sn-table th specificity, so page grids (WeeklyGrid, Matrix) can still restyle them. */
 .sn-table :where(tbody, tfoot) th { position: static; z-index: auto; height: var(--row-h); padding: var(--space-1) var(--space-3); background: transparent; font: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fg); white-space: normal; vertical-align: middle; }
 .sn-table tfoot :is(th, td) { border-top: 1px solid var(--line-strong); border-bottom: 0; }
 .sn-table tbody tr:last-child :is(td, th) { border-bottom: 0; }
-.sn-table tbody tr:hover :is(td, th) { background: var(--hover-bg); }
+.sn-table tbody tr:active:where(:not(:disabled):not([aria-disabled="true"])) :is(td, th) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-table tbody tr:hover:where(:not(:disabled):not([aria-disabled="true"])) :is(td, th) { background: var(--hover-bg); } }
 .sn-table tr[aria-selected="true"] :is(td, th) { background: var(--brand-soft); }
 .sn-table tr[data-flag] :is(td, th) { background: var(--flag-bg); }
 .sn-table tr[data-now] td:first-child { box-shadow: inset 3px 0 0 var(--now); }
@@ -185,7 +191,6 @@ a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong
 /* -- loading ---------------------------------------------------------- */
 .sn-spinner { display: inline-block; width: 20px; height: 20px; border: 2.5px solid var(--surface-3); border-top-color: var(--fg-2); border-radius: 50%; animation: sn-spin 0.8s linear infinite; flex: none; }
 @keyframes sn-spin { to { transform: rotate(360deg); } }
-/* reduced motion: spinner and skeleton stand still (the label carries the meaning) */
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-spinner { animation: none !important; border-top-color: var(--fg-3); } html:not([data-motion="full"]) .sn-skel { animation: none !important; } }
 html[data-motion="reduce"] .sn-spinner { animation: none !important; border-top-color: var(--fg-3); }
 html[data-motion="reduce"] .sn-skel { animation: none !important; }

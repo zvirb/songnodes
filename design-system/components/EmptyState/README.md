@@ -13,6 +13,7 @@ Fills an empty panel, says what will appear and offers one filling action.
   <div class="sn-empty-state__icon"><svg class="sn-icon">…list-music…</svg></div>
   <h3 class="sn-empty-state__title">No sets yet</h3>
   <p class="sn-empty-state__text">Sets you build from the crate land here with their energy wave and running order.</p>
+  <p class="sn-empty-state__why">This crate has no tracks yet. Import a tracklist or add one from the library.</p>
   <div class="sn-empty-state__meta">…active filters…</div>
   <div class="sn-empty-state__actions"><button class="sn-btn sn-btn--primary sn-btn--lg">Build set</button></div>
 </div>
@@ -40,6 +41,7 @@ Fills an empty panel, says what will appear and offers one filling action.
 ## Content
 
 - **WRT-141** EmptyState copy shall not use "Oops", "Nothing here" or exclamation marks.
+- **FBK-234** An empty crate, set or day shall say why it is empty in the empty state’s why line, not only that it is empty.
 
 ## Accessibility
 

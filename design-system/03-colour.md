@@ -151,6 +151,7 @@ Colour tokens for surfaces, text, brand, modules, statuses, charts, now marker a
 - **COL-116** A failing contrast pair in the generator contrast report shall block the change, and nothing shall ship with one.
 - **COL-117** Only colour pairs listed in the token usage notes (tokens.json) shall be used.
 - **COL-118** A new colour pair shall be added to the generator before it is used. *Review: New pair has a line in source/build_tokens.py before use.*
+- **COL-167** Control borders shall meet 3:1 non-text contrast. line-strong against bg, surface-1 and surface-2 shall do so in Dark, Light and Booth.
 
 ## Surface tokens
 

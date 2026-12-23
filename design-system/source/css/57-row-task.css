@@ -10,8 +10,6 @@
 .sn-ract-panel { min-width: var(--menu-min, 12rem); max-width: calc(100vw - 32px); }
 @media print { .sn-ract-zone { display: none !important; } }
 
-/* TaskNotice (1.12.0 from LedgerSchedule v5.12 TSK): a data finding as a shared task. SongNodes warnings stay InlineMessages;
-   a TaskNotice is used when the finding needs Done / Defer / Dismiss-until-fact-changes kept in a shared store. */
 .sn-banner.task, .sn-inline.task { flex-wrap: wrap; align-items: flex-start; }
 .sn-task-acts { display: flex; gap: var(--space-1); flex: none; align-items: center; margin-left: auto; }
 .sn-task-defer { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; flex: 1 0 100%; justify-content: flex-end; }

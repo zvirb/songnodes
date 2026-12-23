@@ -64,6 +64,10 @@ Page width, spacing, density, reflow, scrolling, pinning, sizes, elevation and r
 - **LAY-041** Card grids other than the HomePage launcher grid shall use .sn-card-grid: auto-fill columns at least --sn-card-min (220px by default) wide with cards stretched to equal height; on wall displays --sn-card-min shall be raised rather than stretching cards.
 - **LAY-042** Below bp-phone (480px), medium and large `Dialog`s (`sn-dialog--m`, `sn-dialog--l`) shall be full-screen sheets with no radius, `100dvh` height and footer buttons sharing the width, while small (`sn-dialog--s`, confirmation) dialogs stay centred cards; from 480px every Dialog size shall be centred.
 - **LAY-096** On first load a page shall be no taller than ten screens at 390 × 844; a list drawn as cards shall stop at the number of cards that fits and offer the rest through `ShowMore`.
+- **LAY-204** An open popover, menu or column chooser shall stay inside the screen, less the space-4 gutter, and inside the dialog or side sheet body that holds it; `SongNodes.fit` shall move it sideways and cap its height to the room below.
+- **LAY-205** A form, button row or table inside a dialog or side sheet shall lay out for that box, never the page: its buttons wrap, and nothing runs past the body.
+- **LAY-206** A page shall not scroll sideways at any width, and no text shall be cut by a hidden overflow except a TrackCell's planned truncation (DATA-311); `linters/check_fit.js` shall report none at 1440 x 900 and 390 x 844.
+- **LAY-207** Nothing shall run past the edge of its card or page column (`.sn-page__cols`), also when that box does not cut it; a tip, popover or badge placed on purpose is exempt.
 
 ## Scrolling
 

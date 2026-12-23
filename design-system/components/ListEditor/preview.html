@@ -1,0 +1,48 @@
+<!-- @dsCard group="Forms" height=760 subtitle="One editor for a short list other pages choose from: add, rename, retire, merge and reorder genres, each change dated with who and why; a table of settings with Put back the default; the Used by tip stays whole inside the table's box; the Pillar column keeps its place on a phone" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ListEditor — preview</title>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-section-heading"><h2 class="sn-title title-s"><span class="sn-lead">Library:</span> Genres</h2></div>
+  <div id="genres"></div>
+  <div class="sn-section-heading" style="margin-top: var(--space-6)"><h2 class="sn-title title-s"><span class="sn-lead">Library:</span> Crate settings</h2></div>
+  <div id="settings"></div>
+</div>
+<script>
+(function () {
+  var L = SongNodes.listEditor;
+  /* the demo keeps the file in memory; a page reads it again, applies the change and writes it (INP-494) */
+  function page(id, o, file) {
+    o.file = file; o.person = function () { return 'Alex Moreno'; };
+    o.onSave = function (ev) { file = L.apply(file, ev); return file; };
+    return L.mount(document.getElementById(id), o);
+  }
+  var g = L.seed([
+    { name: 'Deep house', pillar: 'house' }, { name: 'Tech house', pillar: 'house' }, { name: 'Minimal techno', pillar: 'techno' },
+    { name: 'Garage', pillar: 'ukg' }, { name: 'UKG', pillar: 'ukg' }, { name: 'Bassline', pillar: 'ukg' },
+    { name: 'Not placed yet', pillar: 'other', locked: 'The weekly run files tracks it cannot place here.' }
+  ]);
+  g = L.apply(g, { type: 'edit', id: 'garage', values: { name: 'UK garage' }, by: 'Alex Moreno', at: '2026-12-12T09:40:00Z', why: 'The pillar name the charts use' });
+  g = L.apply(g, { type: 'merge', id: 'ukg', into: 'garage', by: 'Alex Moreno', at: '2026-12-18T03:20:00Z', why: 'Same genre, tagged twice by the import' });
+  var counts = { 'deep-house': 214, 'tech-house': 96, 'minimal-techno': 41, 'garage': 187, 'bassline': 23, 'not-placed-yet': 12 };
+  page('genres', {
+    noun: 'genre', unit: 'track|tracks', usesTip: 'Tracks in the crate tagged with this genre, merged ones included.',
+    uses: function (r) { return counts[r.id] || 0; },
+    fields: [{ key: 'pillar', label: 'Pillar', type: 'select', required: true, p: 1, options: [['house', 'House'], ['techno', 'Techno'], ['ukg', 'UK garage'], ['other', 'Other']] }]
+  }, g);
+  var s = L.seed([
+    { name: 'Crate page', value: 50, def: { value: 50 } },
+    { name: 'Weekly playlist', value: 40, def: { value: 40 } },
+    { name: 'Find similar shows', value: 12, def: { value: 12 } }
+  ]);
+  s = L.apply(s, { type: 'edit', id: 'crate-page', values: { value: 100 }, by: 'Alex Moreno', at: '2026-12-16T22:05:00Z', why: 'Long crate nights, fewer page turns' });
+  page('settings', {
+    noun: 'setting', fixed: true,
+    fields: [{ key: 'value', label: 'Length', type: 'number', unit: 'tracks', min: 5, max: 200, required: true, tip: 'Each setting keeps between its lowest and highest value.' }]
+  }, s);
+})();
+</script>
+</body>
+</html>

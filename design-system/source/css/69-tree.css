@@ -1,0 +1,65 @@
+/* -- 2.3.0, ported from Bean Alliance (19 Dec 2026): TreeTable, a DataTable whose rows have sub-items, and its card view ---------
+   (DATA-436 to DATA-454); behaviour: SongNodes.tree. No coloured edge on a band or card (BRD-044); the row's inset bar stays the now bar (DATA-123). */
+.sn-treeview { min-width: 0; }
+.sn-table--tree tr[hidden], .sn-table--tree > tbody[hidden], .sn-table--tree .sn-tree__toggle[hidden], .sn-tree-cards [hidden] { display: none; }
+.sn-tree__line { display: flex; align-items: flex-start; gap: var(--space-1); }
+.sn-table--tree tr[data-level="1"] > :first-child > .sn-tree__line { padding-left: var(--space-5); }
+.sn-table--tree tr[data-level="2"] > :first-child > .sn-tree__line { padding-left: calc(2 * var(--space-5)); }
+.sn-tree__slot { flex: none; width: var(--control-sm); }
+.sn-tree__toggle { flex: none; width: var(--control-sm); padding: 0; }
+.sn-tree__toggle .sn-icon { transition: transform var(--duration-fast) var(--ease-standard); }
+.sn-tree__toggle[aria-expanded="true"] .sn-icon { transform: rotate(90deg); }
+.sn-tree__name { min-width: 0; padding-top: calc((var(--control-sm) - 1lh) / 2); overflow-wrap: anywhere; }
+.sn-tree__name > :is(.sn-tree__label, .sn-tree__count) { margin-right: var(--space-2); }
+.sn-tree__path { margin-right: var(--space-1); color: var(--fg-3); font-weight: 400; white-space: nowrap; }
+.sn-tree__count { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--fg-2); font: 600 0.75rem/1.5 var(--font-body); white-space: nowrap; }
+/* a name cell is a th: give its toggle and More back the small quiet Button that the header-cell rule (.sn-table th button) takes away */
+.sn-table--tree :where(tbody) th .sn-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--fg-2); font: 600 0.8125rem/1 var(--font-body); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; }
+.sn-table--tree :where(tbody) th .sn-btn.sn-tree__toggle { width: var(--control-sm); height: var(--control-sm); padding: 0; }
+.sn-table--tree :where(tbody) th .sn-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sn-table--tree :where(tbody) th .sn-btn:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-table--tree :where(tbody) th .sn-btn:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
+.sn-table--tree .sn-tree__name > .sn-data-table__more { min-height: 1.5rem; padding: 0 var(--space-2); vertical-align: baseline; }
+.sn-table--tree :where(tbody) th { vertical-align: top; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.sn-table--tree tr:is([data-level="1"], [data-level="2"]) > th { font-weight: 400; }
+.sn-table--tree > tbody:not(:last-of-type) > tr:last-child > :is(td, th) { border-bottom: 1px solid var(--line); }
+.sn-table--tree tr.sn-data-table__detail > td:first-child { padding-left: calc(var(--space-3) + var(--control-sm) + var(--space-1)); }
+/* a group with sub-items is one band: surface-2 across its rows, no lines inside it, a space-2 gap above and below */
+.sn-table--tree > tbody.sn-tree__group:not(:first-of-type)::before, .sn-table--tree > tbody.sn-tree__group + tbody::before { content: ""; display: block; height: var(--space-2); }
+.sn-table--tree > tbody.sn-tree__group > tr > :is(td, th) { background: var(--surface-2); border-bottom: 0; }
+.sn-table--tree > tbody.sn-tree__group > tr[aria-selected="true"] > :is(td, th) { background: var(--brand-soft); }
+.sn-table--tree > tbody.sn-tree__group > tr[data-flag] > :is(td, th) { background: var(--flag-bg); }
+/* the card view: one card a top-level item, its sub-items in an inset list */
+.sn-tree-cards { display: none; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-grid-min), 100%), 1fr)); gap: var(--space-3); align-items: start; }
+.sn-treeview[data-view="cards"] > .sn-tablebox { display: none; }
+.sn-treeview[data-view="cards"] > .sn-tree-cards { display: grid; }
+@media (max-width: 767.98px) {
+  .sn-treeview > .sn-tablebox, .sn-treeview .sn-seg[data-tree-view] { display: none; }
+  .sn-treeview > .sn-tree-cards { display: grid; }
+}
+.sn-tree-card { gap: var(--space-3); padding: var(--space-4); }
+.sn-tree-card--group { background: var(--surface-2); }
+.sn-tree-card__head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.sn-tree-card__head > .sn-tree__toggle { margin-top: calc((1.75rem - var(--control-sm)) / 2); }
+.sn-tree-card__title { flex: 1 1 auto; min-width: 0; margin: 0; font: 600 1.0625rem/1.75rem var(--font-display); color: var(--fg); overflow-wrap: anywhere; }
+.sn-tree-card__head > .sn-tree__count { flex: none; margin-top: 0.25rem; }
+.sn-tree-card__fields { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; font-size: 0.875rem; }
+.sn-tree-card__fields > div { min-width: 0; max-width: 100%; }
+.sn-tree-card__fields dt { font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.sn-tree-card__fields dd { margin: 0; overflow-wrap: anywhere; color: var(--fg); font-variant-numeric: tabular-nums; }
+.sn-tree-card__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sn-tree-card__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-3) 0 0 var(--space-3); border-top: 1px solid var(--line-strong); list-style: none; }
+.sn-tree-card__list li { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.sn-tree-card__name { font: 600 0.9375rem/1.4 var(--font-body); color: var(--fg); overflow-wrap: anywhere; }
+.sn-tree-card__list .sn-tree-card__list { padding-top: 0; border-top: 0; }
+.sn-tree-card__more { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: var(--touch-min); padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); font: 600 0.9375rem/1.2 var(--font-body); text-align: left; cursor: pointer; }
+.sn-tree-card__more .sn-icon { flex: none; transition: transform var(--duration-fast) var(--ease-standard); }
+.sn-tree-card__more[aria-expanded="true"] .sn-icon { transform: rotate(90deg); }
+.sn-tree-card__more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sn-tag.sn-tree-partof { white-space: normal; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-tree__toggle .sn-icon, html:not([data-motion="full"]) .sn-tree-card__more .sn-icon { transition: none; } }
+html[data-motion="reduce"] .sn-tree__toggle .sn-icon, html[data-motion="reduce"] .sn-tree-card__more .sn-icon { transition: none; }
+@media print {
+  .sn-tree__toggle, .sn-tree-card__more, .sn-treeview [data-tree-act], .sn-treeview .sn-seg[data-tree-view] { display: none; }
+  .sn-tree-card, .sn-table--tree > tbody.sn-tree__group { break-inside: avoid; }
+}

@@ -50,6 +50,43 @@ The table for every list of records people scan, sort and compare.
 
 - **DATA-322** Only wide numeric tables where columns must be compared shall leave out --stack. *Review: Review tables without --stack: each is a wide numeric comparison table.*
 
+## Fitted table
+
+Ported from Bean Alliance in 2.2.0 (19 Dec 2026). The table steps its least needed columns out as its box narrows, and each row can show them under it. Behaviour: `SongNodes.tableFit`; styles: `bundle.css`.
+
+```html
+<table class="sn-table sn-table--fit">
+  <caption>Library, 1,284 tracks. Headers are sortable.</caption>
+  <thead><tr>
+    <th class="sn-data-table__sel">…</th><th>Track</th>
+    <th class="num" data-p="2">BPM</th><th data-p="2">Key</th>
+    <th data-p="3">Label</th><th data-p="4">Added</th>
+    <th class="sn-data-table__actions"><span class="sn-sr">Actions</span></th>
+  </tr></thead>
+  <tbody>…</tbody>
+</table>
+<!-- when Label and Added have stepped out, each row's actions cell starts with:
+     <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-data-table__more" aria-expanded="false" aria-label="More about Bicep – Glue">…chevron-down…</button>
+     and a press adds under the row:
+     <tr class="sn-data-table__detail"><td colspan="5"><dl class="sn-data-table__detail-list"><div><dt>Label</dt><dd>Ninja Tune</dd></div>…</dl></td></tr> -->
+```
+
+| `th[data-p]` | Steps out |
+|---|---|
+| none or `1` | never |
+| `2`, `3`, … | higher numbers first; the rightmost first on a tie |
+
+`table[data-detail="page"]`: no row opener; the page shows the stepped-out columns in its SideSheet. API: `SongNodes.tableFit.fit(table)`, `.out(table)`, `.showAll(table, on)`, `.refit()`.
+
+- **DATA-428** A DataTable whose columns may not all fit its box shall take `table.sn-table.sn-table--fit`, and `SongNodes.tableFit` shall fit it to the width of its box at every width, text size and density, also when rows are drawn later.
+- **DATA-429** A fitted table's columns shall step out from the highest `th[data-p]` first, the rightmost first on a tie; a header with no `data-p` or `data-p="1"`, the select, track, flags and actions cells, any column holding a control and a column the person hid with Choose columns shall never step out.
+- **DATA-430** When a column has stepped out, each row shall get a quiet `.sn-data-table__more` button in its actions cell, named "More about <track>", with `aria-expanded`; it shall open a `tr.sn-data-table__detail` under the row that lists each stepped-out column as its header and the row's value, with "–" for no value.
+- **DATA-431** A fitted table with `data-detail="page"` shall get no row opener; the page shall show the stepped-out columns itself, in the row's SideSheet or detail page. *Review: Tables with data-detail="page" show every stepped-out value somewhere the person can reach from the row.*
+- **DATA-432** A fitted table shall never move the page under the reader: a full fit keeps the scroll position, and a cell redrawn while someone types only checks the table still fits.
+- **DATA-433** A `--stack` DataTable under 600px shall show every field as a card and step nothing out; a table with a cell across part of the columns or down several rows shall not be fitted.
+- **DATA-434** `SongNodes.tableFit.out(table)` shall give the stepped-out column names for the table's count line or SideSheet, and `SongNodes.tableFit.showAll(table, true)` shall show every column, with the box scrolling sideways.
+- **DATA-435** A fitted table shall print every column; the More buttons and detail rows shall not print.
+
 ## Structure
 
 ```
@@ -64,6 +101,7 @@ The table for every list of records people scan, sort and compare.
       td.sn-data-table__actions row end
       td[data-label]       every other cell
     tr.sn-group            group rows
+    tr.sn-data-table__detail   stepped-out columns of a --fit table (2.2.0)
 ```
 
 ## Keyboard row navigation

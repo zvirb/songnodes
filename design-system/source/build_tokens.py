@@ -271,7 +271,12 @@ SIZE = [("control-sm","32px","Small buttons and inputs in dense toolbars and tab
         ("slider-track-h","6px","Drawn height of a slider track and its fill (1.13.0). The hit area is touch-min, never the drawn height."),("slider-thumb","22px","Visible diameter of a slider thumb, ring included (1.13.0). Grows slightly (scale 1.15) on hover."),("slider-thumb-ring","3px","Width of the brand ring round the thumb's fg disc (1.13.0).")]
 Z = [("z-base","0","Page content."),("z-sticky","10","Sticky table headers, sticky filter rail."),("z-header","20","App header."),("z-drawer","40","Navigation drawer and side sheets."),
      ("z-overlay","50","Scrim."),("z-dialog","60","Dialogs and the media viewer."),("z-popover","70","Menus, popovers, context menu, select lists."),("z-toast","80","Toasts."),("z-tooltip","90","Tooltips.")]
-DUR = [("duration-instant","0ms","Reduced motion: every duration collapses to this."),("duration-fast","120ms","Hover, press, focus, chip toggle."),("duration-base","200ms","Drawer, dialog, disclosure, tab indicator."),("duration-slow","320ms","Chart transitions and graph camera moves (max).")]
+DUR = [("duration-instant","0ms","Reduced motion: CSS durations collapse to this, except the spatial opacity fade."),("duration-fast","120ms","Hover, press, focus, chip toggle. Also the spatial fade when motion is reduced."),("duration-base","200ms","Disclosure, tab indicator and toast. Side sheets, dialogs and detail use the spatial tokens."),("duration-slow","320ms","Chart transitions and graph camera moves (max).")]
+SPATIAL = [("mo-expand","240ms","Side sheet, dialog and detail expand from the control that opened them."),
+           ("mo-collapse","200ms","Those layers collapse back toward that control."),
+           ("mo-settle","180ms","The short settle after an expand or collapse, once the transform has landed."),
+           ("scale-popover","0.96","First scale of a popover, menu or spatial layer at its transform-origin."),
+           ("scroll-restore-behavior","auto","How Back, Forward and a tab restore scroll. auto keeps the exact position with no smooth glide.")]
 EASE = [("ease-standard","cubic-bezier(0.2, 0, 0, 1)","Everything that moves in or changes size."),("ease-exit","cubic-bezier(0.3, 0, 1, 1)","Elements leaving (drawer close, toast out).")]
 BP = [("bp-phone","480px","Below: one column, drawer navigation, tables become cards or scroll in their box."),("bp-tablet","768px","Tablet: rails collapse to a Filters button; two-column cards."),
       ("bp-desktop","1100px","Desktop: filter rail + content; side panels open beside, not over."),("bp-wide","1440px","Wide: three-region layouts (library, graph, panel)."),("bp-wall","1920px","Wall/kiosk: booth theme recommended, type scale steps up one size.")]
@@ -305,9 +310,15 @@ LIVE = [("live-glide-short","150ms","LiveChange glide under one row of travel (L
         ("live-sweep","1600ms","One pass of a generating placeholder's sweep; runs until filled; stands still under reduced motion."),
         ("live-stall","60000ms","A placeholder not filled in this time becomes a failed item."),
         ("live-glide-limit","12","More items than this gliding at once: nothing glides, markers only (LedgerSchedule's value, kept: a set rebuild that moves more slots shows markers, which matches Layout stability)."),
-        ("live-bar-h","8px","Height of a placeholder bar in an item being generated."),("live-mark-w","2px","Width of the changed-elsewhere, waiting and put-back outline.")]
+        ("live-bar-h","8px","Height of a placeholder bar in an item being generated."),("live-mark-w","2px","Width of the changed-elsewhere, waiting and put-back outline, and of the ArrivalHighlight outline (2.2.0).")]
 
 SIZE += [("field-min","14rem","Form alignment: the narrowest a field in a .sn-field-row may be before the row wraps to another line (1.14.0).")]
+SIZE += [("w-date","9.5em","Layout fit (2.2.0, ported from Bean Alliance): the least width of a date field, so its whole value shows; follows the text size (em). bundle.css only, never a literal on a page."),
+         ("w-time","6.5em","Layout fit (2.2.0): the least width of a time field; follows the text size (em). bundle.css only."),
+         ("w-datetime","15em","Layout fit (2.2.0): the least width of a date-and-time field; follows the text size (em). bundle.css only.")]
+LIVE += [("live-arrive-hold","1000ms","ArrivalHighlight (2.2.0, ported from Bean Alliance): the highlight on the item a link brought the reader to holds this long before it fades."),
+         ("live-arrive-fade","3000ms","ArrivalHighlight: one slow fade back to normal after the hold; under reduced motion the still outline stays for hold plus fade, then clears."),
+         ("live-ask-cycle","2000ms","CardFlag --ask (2.2.0, ported from Bean Alliance): one slow fade and return of a decision flag's glyph; still under reduced motion.")]
 
 def fam(lst, note=None):
     d = {"tokens": [{"name": n, "value": v, "usage": u} for n, v, u in lst]}
@@ -352,7 +363,7 @@ for _g in TYPE["groups"]:
                       ("fw-" + _s["name"], str(_s["fontWeight"]), "Font weight of the %s style." % _s["name"])]
 
 tok = {
- "name": "SongNodes", "version": "2.0.0",
+ "name": "SongNodes", "version": "2.7.0",
  "meta": {"source": "Decisions page 24 Oct 2026 + songnodes repo audit + Naarm Set Builder", "generator": "source/build_tokens.py"},
  "color": {"themes": [{"id": t, "name": n} for t, n in THEMES], "tokens": tokens},
  "type": TYPE,
@@ -362,12 +373,13 @@ tok = {
  "typeScale": fam(TYPESCALE, "Generated from type.groups (1.14.0): the size, line height and weight of every named style as custom properties. Use these or the style classes; never write a font size, line height or weight as a number. An off-scale size snaps to the nearest style."),
  "size": fam(SIZE),
  "zIndex": fam(Z),
- "duration": fam(DUR, "Reduced motion sets every duration to 0ms except progress indication."),
+ "duration": fam(DUR, "Reduced motion sets every duration to 0ms except progress indication and the spatial opacity fade, which stays at duration-fast."),
  "easing": fam(EASE),
  "breakpoint": fam(BP),
  "opacity": fam(OP),
  "live": fam(LIVE, "LiveChange (1.11.0, from LedgerSchedule v5.9): how a list, set or table shows a change that happens under the reader. Under reduced motion nothing glides, fades or sweeps; markers and words still show."),
  "graph": fam(GRAPH, "Graph visualiser (GraphStyles): link strength is drawn as four width-and-opacity bands; distance only orders tracks on rings. Band cut points are fitted to the library each weekly run, not stored here."),
+ "spatial": fam(SPATIAL, "Origin-traceable motion for side sheets, dialogs, detail views, popovers and menus. Graph canvas motion stays on its own path. Under reduced motion the same layers fade in duration-fast and do not transform."),
 }
 with open(os.path.join(OUT, "tokens.json"), "w", encoding="utf-8") as f:
     json.dump(tok, f, ensure_ascii=False, indent=1)
@@ -397,7 +409,7 @@ lines.append(block(f':root, [data-theme="{first}"]', first, False))
 for th, _ in THEMES[1:]:
     lines.append(block(f'[data-theme="{th}"]', th, True))
 other = []
-for famname in ("spacing", "radius", "size", "zIndex", "duration", "easing", "breakpoint", "opacity", "live", "graph", "typeScale"):
+for famname in ("spacing", "radius", "size", "zIndex", "duration", "easing", "breakpoint", "opacity", "live", "graph", "typeScale", "spatial"):
     for t in tok[famname]["tokens"]:
         other.append(f"  --{t['name'].replace('.', '\\.')}: {t['value']};")
 for k, v in TYPE["families"].items(): other.append(f"  --font-{k}: {v};")

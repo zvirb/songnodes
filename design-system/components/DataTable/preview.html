@@ -1,7 +1,9 @@
-<!-- @dsCard group="Data" height=616 subtitle="The crate table: sort with tiebreak, sticky header, numeric alignment, select-all, row actions, grouping, flagged and now rows, density, decision views (Choose columns), loading/empty/error; keyboard row navigation (focus the table, J/K); stacked cards on phones" -->
+<!-- @dsCard group="Data" height=876 subtitle="The crate table: sort with tiebreak, sticky header, numeric alignment, select-all, row actions, grouping, flagged and now rows, density, decision views (Choose columns), loading/empty/error; keyboard row navigation (focus the table, J/K); stacked cards on phones; a fitted table (--fit) whose columns step out" -->
 <!doctype html>
 <html>
-<head><meta charset="utf-8"><title>DataTable — preview</title></head>
+<head><meta charset="utf-8"><title>DataTable — preview</title>
+<style>.pv-fitbox { resize: horizontal; overflow: hidden; width: 100%; max-width: 100%; min-width: 240px; padding-right: var(--space-2); border-right: 2px dashed var(--line-strong); }</style>
+</head>
 <body>
 <div class="sn-preview" id="root">
   <div class="sn-data-table sn-data-table--stack" id="dt">
@@ -33,6 +35,22 @@
       </div>
     </div>
     <div class="sn-sr" aria-live="polite" id="announce"></div>
+  </div>
+  <div class="sn-preview__label">Fitted table (2.2.0): drag the box narrower; Added, then Label, then Key and BPM step out and each row's More shows them</div>
+  <div class="pv-fitbox">
+    <div class="sn-data-table">
+      <div class="sn-tablebox sn-data-table__box">
+        <table class="sn-table sn-table--fit" id="fit">
+          <caption class="sn-sr">Fitted crate table</caption>
+          <thead><tr><th scope="col">Track</th><th scope="col" class="num" data-p="2">BPM</th><th scope="col" data-p="2">Key</th><th scope="col" data-p="3">Label</th><th scope="col" data-p="4">Added</th></tr></thead>
+          <tbody>
+            <tr><td class="sn-data-table__track">Bicep – Glue</td><td class="num" data-label="BPM">130</td><td data-label="Key">8A</td><td data-label="Label">Ninja Tune</td><td data-label="Added">24 Oct 2026</td></tr>
+            <tr><td class="sn-data-table__track">Fred again.. – Delilah (pull me out of this)</td><td class="num" data-label="BPM">138</td><td data-label="Key">–</td><td data-label="Label">Atlantic</td><td data-label="Added">2 Nov 2026</td></tr>
+            <tr><td class="sn-data-table__track">Interplanetary Criminal – Slow Burner</td><td class="num" data-label="BPM">128</td><td data-label="Key">9A</td><td data-label="Label">Shall Not Fade</td><td data-label="Added">14 Nov 2026</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 <script>
