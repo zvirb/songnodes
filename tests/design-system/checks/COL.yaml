@@ -1,0 +1,1363 @@
+# Executable checks for COL rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts (layer src, run by design-system/tests/rule_lint.py).
+# Token values are read from design-system/tokens.css, one block per theme: dark = :root, [data-theme="dark"],
+# light = [data-theme="light"], booth = [data-theme="booth"]. Each value check also requires the block to declare the
+# token only once, so a later duplicate cannot override a passing value. Hex values match without case (flag i).
+# Naming checks (COL-104..108) apply the rule's own test regex to every custom property declared in tokens.css with
+# that family's prefix; each pairs its mustNot with a must anchor so a renamed family cannot pass on zero matches.
+
+# COL-002: app code outside styles/design-system/ (every .ts, .tsx, .css, .js and .json file under frontend/src except the synced
+# styles/design-system copy) holds no hex, rgb()/hsl()/hwb()/lab()/lch()/oklab()/oklch() literal and no CSS named colour as the
+# value of a colour property (CSS declaration, style object or JSX attribute). The rule's own test regex plus the named colours it
+# states; HTML entities (&#8212;) are not hex. No third-party brand asset sits in frontend/src, so no exception is needed.
+COL-002:
+  layer: src
+  root: app
+  files: ['frontend/src/*.[tjc]s*', 'frontend/src/[!s]*/**/*.[tjc]s*', 'frontend/src/s[!t]*/**/*.[tjc]s*', 'frontend/src/st[!y]*/**/*.[tjc]s*', 'frontend/src/styles/*.[tjc]s*', 'frontend/src/styles/[!d]*/**/*.[tjc]s*']
+  flags: i
+  mustNot: '(?<![&\w])#[0-9a-f]{3,8}\b|(?<![-\w.$])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![-\w$.])(?:color|background(?:-?color)?|fill|stroke|border(?:-?(?:top|right|bottom|left|block|inline)(?:-?(?:start|end))?)?(?:-?color)?|outline(?:-?color)?|caret-?color|accent-?color|stop-?color|flood-?color|lighting-?color|text-?decoration-?color|column-?rule-?color|box-?shadow|text-?shadow)\s*[:=]\s*[{''\"`\s]*(?:[^;''\"`{}\n:]*?\s)?(?:lightgoldenrodyellow|mediumspringgreen|mediumaquamarine|mediumslateblue|mediumturquoise|mediumvioletred|blanchedalmond|cornflowerblue|darkolivegreen|lightslategray|lightslategrey|lightsteelblue|mediumseagreen|darkgoldenrod|darkslateblue|darkslategray|darkslategrey|darkturquoise|lavenderblush|lightseagreen|palegoldenrod|paleturquoise|palevioletred|rebeccapurple|antiquewhite|darkseagreen|lemonchiffon|lightskyblue|mediumorchid|mediumpurple|midnightblue|darkmagenta|deepskyblue|floralwhite|forestgreen|greenyellow|lightsalmon|lightyellow|navajowhite|saddlebrown|springgreen|yellowgreen|aquamarine|blueviolet|chartreuse|darkorange|darkorchid|darksalmon|darkviolet|dodgerblue|ghostwhite|lightcoral|lightgreen|mediumblue|papayawhip|powderblue|sandybrown|whitesmoke|aliceblue|burlywood|cadetblue|chocolate|darkgreen|darkkhaki|firebrick|gainsboro|goldenrod|indianred|lawngreen|lightblue|lightcyan|lightgray|lightgrey|lightpink|limegreen|mintcream|mistyrose|olivedrab|orangered|palegreen|peachpuff|rosybrown|royalblue|slateblue|slategray|slategrey|steelblue|turquoise|cornsilk|darkblue|darkcyan|darkgray|darkgrey|deeppink|honeydew|lavender|moccasin|seagreen|seashell|crimson|darkred|dimgray|dimgrey|fuchsia|hotpink|magenta|oldlace|skyblue|thistle|bisque|indigo|maroon|orange|orchid|purple|salmon|sienna|silver|tomato|violet|yellow|azure|beige|black|brown|coral|green|ivory|khaki|linen|olive|wheat|white|aqua|blue|cyan|gold|gray|grey|lime|navy|peru|pink|plum|snow|teal|red|tan)(?![-\w($])'
+
+# COL-003: --bg is #222222 in dark, #f4f4f1 in light, #000000 in booth.
+COL-003:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--bg:[ \t]*\#222222;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--bg:[^}]*\n[ \t]*--bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--bg:[ \t]*\#f4f4f1;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--bg:[^}]*\n[ \t]*--bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--bg:[ \t]*\#000000;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--bg:[^}]*\n[ \t]*--bg:))
+
+# COL-004: --surface-1 is #2d2d2d in dark, #ffffff in light, #0f0f0f in booth.
+COL-004:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--surface-1:[ \t]*\#2d2d2d;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--surface-1:[^}]*\n[ \t]*--surface-1:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--surface-1:[ \t]*\#ffffff;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--surface-1:[^}]*\n[ \t]*--surface-1:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--surface-1:[ \t]*\#0f0f0f;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--surface-1:[^}]*\n[ \t]*--surface-1:))
+
+# COL-005: --surface-2 is #373737 in dark, #ecece8 in light, #1c1c1c in booth.
+COL-005:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--surface-2:[ \t]*\#373737;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--surface-2:[^}]*\n[ \t]*--surface-2:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--surface-2:[ \t]*\#ecece8;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--surface-2:[^}]*\n[ \t]*--surface-2:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--surface-2:[ \t]*\#1c1c1c;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--surface-2:[^}]*\n[ \t]*--surface-2:))
+
+# COL-006: --surface-3 is #414141 in dark, #e1e1dc in light, #2a2a2a in booth.
+COL-006:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--surface-3:[ \t]*\#414141;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--surface-3:[^}]*\n[ \t]*--surface-3:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--surface-3:[ \t]*\#e1e1dc;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--surface-3:[^}]*\n[ \t]*--surface-3:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--surface-3:[ \t]*\#2a2a2a;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--surface-3:[^}]*\n[ \t]*--surface-3:))
+
+# COL-007: --sunk is #1b1b1b in dark, #e9e9e5 in light, #000000 in booth.
+COL-007:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--sunk:[ \t]*\#1b1b1b;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--sunk:[^}]*\n[ \t]*--sunk:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--sunk:[ \t]*\#e9e9e5;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--sunk:[^}]*\n[ \t]*--sunk:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--sunk:[ \t]*\#000000;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--sunk:[^}]*\n[ \t]*--sunk:))
+
+# COL-028: --brand is #9b85cb in dark, #6a52a6 in light, #c9b9f0 in booth.
+COL-028:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--brand:[ \t]*\#9b85cb;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--brand:[^}]*\n[ \t]*--brand:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--brand:[ \t]*\#6a52a6;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--brand:[^}]*\n[ \t]*--brand:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--brand:[ \t]*\#c9b9f0;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--brand:[^}]*\n[ \t]*--brand:))
+
+# COL-008: --overlay is black at 55% in dark, ink rgb(20, 20, 24) at 40% in light (the ink source/build_tokens.py uses), black at 80% in booth.
+COL-008:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--overlay:[ \t]*rgba\(\s*0,\s*0,\s*0,\s*0?\.550*\s*\);)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--overlay:[^}]*\n[ \t]*--overlay:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--overlay:[ \t]*rgba\(\s*20,\s*20,\s*24,\s*0?\.40*\s*\);)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--overlay:[^}]*\n[ \t]*--overlay:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--overlay:[ \t]*rgba\(\s*0,\s*0,\s*0,\s*0?\.80*\s*\);)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--overlay:[^}]*\n[ \t]*--overlay:))
+
+# COL-041: tokens.css --mod-graph / --mod-graph-bg are #6fa8dc / #22313e (dark), #2b679a / #e5f2fe (light), #acd6fe / #081725 (booth), and components/bundle.css scope class .sn-m-graph sets --m and --m-bg from them. Each file must match its own branch.
+COL-041:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-graph:[ \t]*\#6fa8dc;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-graph:[^}]*\n[ \t]*--mod-graph:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-graph-bg:[ \t]*\#22313e;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-graph-bg:[^}]*\n[ \t]*--mod-graph-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-graph:[ \t]*\#2b679a;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-graph:[^}]*\n[ \t]*--mod-graph:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-graph-bg:[ \t]*\#e5f2fe;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-graph-bg:[^}]*\n[ \t]*--mod-graph-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-graph:[ \t]*\#acd6fe;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-graph:[^}]*\n[ \t]*--mod-graph:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-graph-bg:[ \t]*\#081725;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-graph-bg:[^}]*\n[ \t]*--mod-graph-bg:))|(?=.*?^\.sn-m-graph\s*\{[^}]*?--m:\s*var\(--mod-graph\);[^}]*?--m-bg:\s*var\(--mod-graph-bg\);))
+
+# COL-042: tokens.css --mod-library / --mod-library-bg are #c9a85c / #362e1b (dark), #7d5e01 / #f9efda (light), #e9ce92 / #1d1502 (booth), and components/bundle.css scope class .sn-m-library sets --m and --m-bg from them. Each file must match its own branch.
+COL-042:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-library:[ \t]*\#c9a85c;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-library:[^}]*\n[ \t]*--mod-library:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-library-bg:[ \t]*\#362e1b;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-library-bg:[^}]*\n[ \t]*--mod-library-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-library:[ \t]*\#7d5e01;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-library:[^}]*\n[ \t]*--mod-library:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-library-bg:[ \t]*\#f9efda;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-library-bg:[^}]*\n[ \t]*--mod-library-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-library:[ \t]*\#e9ce92;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-library:[^}]*\n[ \t]*--mod-library:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-library-bg:[ \t]*\#1d1502;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-library-bg:[^}]*\n[ \t]*--mod-library-bg:))|(?=.*?^\.sn-m-library\s*\{[^}]*?--m:\s*var\(--mod-library\);[^}]*?--m-bg:\s*var\(--mod-library-bg\);))
+
+# COL-043: tokens.css --mod-sets / --mod-sets-bg are #e08a5f / #3f291e (dark), #9b4816 / #ffece3 (light), #fec1a4 / #250f05 (booth), and components/bundle.css scope class .sn-m-sets sets --m and --m-bg from them. Each file must match its own branch.
+COL-043:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sets:[ \t]*\#e08a5f;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-sets:[^}]*\n[ \t]*--mod-sets:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sets-bg:[ \t]*\#3f291e;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-sets-bg:[^}]*\n[ \t]*--mod-sets-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sets:[ \t]*\#9b4816;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-sets:[^}]*\n[ \t]*--mod-sets:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sets-bg:[ \t]*\#ffece3;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-sets-bg:[^}]*\n[ \t]*--mod-sets-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sets:[ \t]*\#fec1a4;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-sets:[^}]*\n[ \t]*--mod-sets:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sets-bg:[ \t]*\#250f05;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-sets-bg:[^}]*\n[ \t]*--mod-sets-bg:))|(?=.*?^\.sn-m-sets\s*\{[^}]*?--m:\s*var\(--mod-sets\);[^}]*?--m-bg:\s*var\(--mod-sets-bg\);))
+
+# COL-044: tokens.css --mod-paths / --mod-paths-bg are #d27aa8 / #3e2732 (dark), #964070 / #ffe9f3 (light), #feb9db / #240d19 (booth), and components/bundle.css scope class .sn-m-paths sets --m and --m-bg from them. Each file must match its own branch.
+COL-044:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-paths:[ \t]*\#d27aa8;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-paths:[^}]*\n[ \t]*--mod-paths:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-paths-bg:[ \t]*\#3e2732;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-paths-bg:[^}]*\n[ \t]*--mod-paths-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-paths:[ \t]*\#964070;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-paths:[^}]*\n[ \t]*--mod-paths:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-paths-bg:[ \t]*\#ffe9f3;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-paths-bg:[^}]*\n[ \t]*--mod-paths-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-paths:[ \t]*\#feb9db;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-paths:[^}]*\n[ \t]*--mod-paths:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-paths-bg:[ \t]*\#240d19;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-paths-bg:[^}]*\n[ \t]*--mod-paths-bg:))|(?=.*?^\.sn-m-paths\s*\{[^}]*?--m:\s*var\(--mod-paths\);[^}]*?--m-bg:\s*var\(--mod-paths-bg\);))
+
+# COL-045: tokens.css --mod-harmony / --mod-harmony-bg are #5fb8b0 / #1e3432 (dark), #00736c / #def6f3 (light), #9ce0d9 / #031a18 (booth), and components/bundle.css scope class .sn-m-harmony sets --m and --m-bg from them. Each file must match its own branch.
+COL-045:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony:[ \t]*\#5fb8b0;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-harmony:[^}]*\n[ \t]*--mod-harmony:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony-bg:[ \t]*\#1e3432;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-harmony-bg:[^}]*\n[ \t]*--mod-harmony-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony:[ \t]*\#00736c;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-harmony:[^}]*\n[ \t]*--mod-harmony:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony-bg:[ \t]*\#def6f3;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-harmony-bg:[^}]*\n[ \t]*--mod-harmony-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony:[ \t]*\#9ce0d9;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-harmony:[^}]*\n[ \t]*--mod-harmony:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony-bg:[ \t]*\#031a18;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-harmony-bg:[^}]*\n[ \t]*--mod-harmony-bg:))|(?=.*?^\.sn-m-harmony\s*\{[^}]*?--m:\s*var\(--mod-harmony\);[^}]*?--m-bg:\s*var\(--mod-harmony-bg\);))
+
+# COL-046: tokens.css --mod-sources / --mod-sources-bg are #8fbf6b / #27331e (dark), #447214 / #e8f5e0 (light), #b8df9c / #0e1a05 (booth), and components/bundle.css scope class .sn-m-sources sets --m and --m-bg from them. Each file must match its own branch.
+COL-046:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sources:[ \t]*\#8fbf6b;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-sources:[^}]*\n[ \t]*--mod-sources:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sources-bg:[ \t]*\#27331e;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-sources-bg:[^}]*\n[ \t]*--mod-sources-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sources:[ \t]*\#447214;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-sources:[^}]*\n[ \t]*--mod-sources:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sources-bg:[ \t]*\#e8f5e0;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-sources-bg:[^}]*\n[ \t]*--mod-sources-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sources:[ \t]*\#b8df9c;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-sources:[^}]*\n[ \t]*--mod-sources:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sources-bg:[ \t]*\#0e1a05;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-sources-bg:[^}]*\n[ \t]*--mod-sources-bg:))|(?=.*?^\.sn-m-sources\s*\{[^}]*?--m:\s*var\(--mod-sources\);[^}]*?--m-bg:\s*var\(--mod-sources-bg\);))
+
+# COL-047: tokens.css --mod-pipeline / --mod-pipeline-bg are #7fa1b3 / #283135 (dark), #46687a / #e7f2f8 (light), #bad6e5 / #0f171c (booth), and components/bundle.css scope class .sn-m-pipeline sets --m and --m-bg from them. Each file must match its own branch.
+COL-047:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline:[ \t]*\#7fa1b3;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-pipeline:[^}]*\n[ \t]*--mod-pipeline:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline-bg:[ \t]*\#283135;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-pipeline-bg:[^}]*\n[ \t]*--mod-pipeline-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline:[ \t]*\#46687a;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-pipeline:[^}]*\n[ \t]*--mod-pipeline:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline-bg:[ \t]*\#e7f2f8;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-pipeline-bg:[^}]*\n[ \t]*--mod-pipeline-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline:[ \t]*\#bad6e5;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-pipeline:[^}]*\n[ \t]*--mod-pipeline:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline-bg:[ \t]*\#0f171c;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-pipeline-bg:[^}]*\n[ \t]*--mod-pipeline-bg:))|(?=.*?^\.sn-m-pipeline\s*\{[^}]*?--m:\s*var\(--mod-pipeline\);[^}]*?--m-bg:\s*var\(--mod-pipeline-bg\);))
+
+# COL-048: tokens.css --mod-services / --mod-services-bg are #a5a07b / #312f26 (dark), #6a6440 / #f2f1e5 (light), #d6d2b4 / #18160d (booth), and components/bundle.css scope class .sn-m-services sets --m and --m-bg from them. Each file must match its own branch.
+COL-048:
+  layer: src
+  root: ds
+  files:
+  - tokens.css
+  - components/bundle.css
+  flags: i
+  must: (?s)\A(?:(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-services:[ \t]*\#a5a07b;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-services:[^}]*\n[ \t]*--mod-services:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-services-bg:[ \t]*\#312f26;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--mod-services-bg:[^}]*\n[ \t]*--mod-services-bg:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-services:[ \t]*\#6a6440;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-services:[^}]*\n[ \t]*--mod-services:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-services-bg:[ \t]*\#f2f1e5;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--mod-services-bg:[^}]*\n[ \t]*--mod-services-bg:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-services:[ \t]*\#d6d2b4;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-services:[^}]*\n[ \t]*--mod-services:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-services-bg:[ \t]*\#18160d;)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--mod-services-bg:[^}]*\n[ \t]*--mod-services-bg:))|(?=.*?^\.sn-m-services\s*\{[^}]*?--m:\s*var\(--mod-services\);[^}]*?--m-bg:\s*var\(--mod-services-bg\);))
+
+# COL-084: dark --chart-1..8 are #56b4e9, #e69f00, #3fc29a, #cc79a7, #e8d95a, #5aa0e0, #f08a4b, #999999; light are #0072b2, #b36b00, #007a5a, #b0477f, #8a7d00, #005a8c, #b34700, #6b6b6b.
+COL-084:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-1:[ \t]*\#56b4e9;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-1:[^}]*\n[ \t]*--chart-1:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-2:[ \t]*\#e69f00;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-2:[^}]*\n[ \t]*--chart-2:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-3:[ \t]*\#3fc29a;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-3:[^}]*\n[ \t]*--chart-3:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-4:[ \t]*\#cc79a7;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-4:[^}]*\n[ \t]*--chart-4:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-5:[ \t]*\#e8d95a;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-5:[^}]*\n[ \t]*--chart-5:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-6:[ \t]*\#5aa0e0;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-6:[^}]*\n[ \t]*--chart-6:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-7:[ \t]*\#f08a4b;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-7:[^}]*\n[ \t]*--chart-7:))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-8:[ \t]*\#999999;)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--chart-8:[^}]*\n[ \t]*--chart-8:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-1:[ \t]*\#0072b2;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-1:[^}]*\n[ \t]*--chart-1:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-2:[ \t]*\#b36b00;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-2:[^}]*\n[ \t]*--chart-2:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-3:[ \t]*\#007a5a;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-3:[^}]*\n[ \t]*--chart-3:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-4:[ \t]*\#b0477f;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-4:[^}]*\n[ \t]*--chart-4:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-5:[ \t]*\#8a7d00;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-5:[^}]*\n[ \t]*--chart-5:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-6:[ \t]*\#005a8c;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-6:[^}]*\n[ \t]*--chart-6:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-7:[ \t]*\#b34700;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-7:[^}]*\n[ \t]*--chart-7:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-8:[ \t]*\#6b6b6b;)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--chart-8:[^}]*\n[ \t]*--chart-8:))
+
+# COL-085: booth --chart-1..8 each equal the dark value: booth redeclares it with the value captured from the dark block, or leaves it out so the :root dark value applies (the current generator leaves it out).
+COL-085:
+  layer: src
+  root: ds
+  files: tokens.css
+  flags: i
+  must: (?s)\A(?=.*?^:root,\s*\[data-theme="dark"\]\s*\{)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-1:[ \t]*(?P<c1>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-1:)|[^}]*?\n[ \t]*--chart-1:[ \t]*(?P=c1);(?![^}]*\n[ \t]*--chart-1:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-2:[ \t]*(?P<c2>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-2:)|[^}]*?\n[ \t]*--chart-2:[ \t]*(?P=c2);(?![^}]*\n[ \t]*--chart-2:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-3:[ \t]*(?P<c3>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-3:)|[^}]*?\n[ \t]*--chart-3:[ \t]*(?P=c3);(?![^}]*\n[ \t]*--chart-3:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-4:[ \t]*(?P<c4>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-4:)|[^}]*?\n[ \t]*--chart-4:[ \t]*(?P=c4);(?![^}]*\n[ \t]*--chart-4:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-5:[ \t]*(?P<c5>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-5:)|[^}]*?\n[ \t]*--chart-5:[ \t]*(?P=c5);(?![^}]*\n[ \t]*--chart-5:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-6:[ \t]*(?P<c6>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-6:)|[^}]*?\n[ \t]*--chart-6:[ \t]*(?P=c6);(?![^}]*\n[ \t]*--chart-6:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-7:[ \t]*(?P<c7>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-7:)|[^}]*?\n[ \t]*--chart-7:[ \t]*(?P=c7);(?![^}]*\n[ \t]*--chart-7:)))(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-8:[ \t]*(?P<c8>[^;\n]+);)(?=.*?\[data-theme="booth"\][^{]*\{(?:(?![^}]*\n[ \t]*--chart-8:)|[^}]*?\n[ \t]*--chart-8:[ \t]*(?P=c8);(?![^}]*\n[ \t]*--chart-8:)))
+
+# COL-141: --link is var(--brand-strong) in dark and var(--brand) in light and booth.
+COL-141:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: (?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--link:[ \t]*var\(--brand-strong\);)(?=.*?\[data-theme="dark"\][^{]*\{(?![^}]*\n[ \t]*--link:[^}]*\n[ \t]*--link:))(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--link:[ \t]*var\(--brand\);)(?=.*?\[data-theme="light"\][^{]*\{(?![^}]*\n[ \t]*--link:[^}]*\n[ \t]*--link:))(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--link:[ \t]*var\(--brand\);)(?=.*?\[data-theme="booth"\][^{]*\{(?![^}]*\n[ \t]*--link:[^}]*\n[ \t]*--link:))
+
+# COL-104: every neutral role names (bg, surface, fg, line, sunk, overlay) declared in tokens.css matches ^--(?:bg|surface-\d|fg(?:-[23]|-disabled)?|line(?:-strong)?|sunk|overlay)$ (the rule's test regex); anchor: the family is present.
+COL-104:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '^[ \t]*--surface-1:'
+  mustNot: '^[ \t]*--(?!(?:bg|surface-\d|fg(?:-[23]|-disabled)?|line(?:-strong)?|sunk|overlay):)(?:bg|surface|fg|line|sunk|overlay)(?:-[\w-]*)?:'
+
+# COL-105: every module names (mod-*, on-mod-*) declared in tokens.css matches ^--(?:mod-[a-z]+(?:-bg|-raised|-line|-ink|-muted)?|on-mod-[a-z]+)$ (the rule's test regex, narrowed to the statement: on-mod-<module> takes no suffix); anchor: the family is present.
+COL-105:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '^[ \t]*--mod-[a-z]+:'
+  mustNot: '^[ \t]*--(?!(?:mod-[a-z]+(?:-bg|-raised|-line|-ink|-muted)?|on-mod-[a-z]+):)(?:on-)?mod-[\w-]*:'
+
+# COL-106: every status names (status-*, on-status-*) declared in tokens.css matches ^--(?:status-(?:ok|fair|warn|bad|info)(?:-bg)?|on-status-bad)$ (the rule's test regex); anchor: the family is present.
+COL-106:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '^[ \t]*--status-ok:'
+  mustNot: '^[ \t]*--(?!(?:status-(?:ok|fair|warn|bad|info)(?:-bg)?|on-status-bad):)(?:on-)?status-[\w-]*:'
+
+# COL-107: every compat-, energy-, key- and chart- names declared in tokens.css matches ^--(?:compat-\w+|energy-(?:10|[1-9])|key-(?:1[0-2]|[1-9])[ab]|chart-(?:[1-8]|grid|axis|ref))$ (the rule's test regex); anchor: the family is present.
+COL-107:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '^[ \t]*--chart-1:'
+  mustNot: '^[ \t]*--(?!(?:compat-\w+|energy-(?:10|[1-9])|key-(?:1[0-2]|[1-9])[ab]|chart-(?:[1-8]|grid|axis|ref)):)(?:compat|energy|key|chart)-[\w-]*:'
+
+# COL-108: every service names (svc-*, on-svc-*) declared in tokens.css matches ^--(?:on-)?svc-[a-z]+$ (the rule's test regex); anchor: the family is present.
+COL-108:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '^[ \t]*--svc-[a-z]+:'
+  mustNot: '^[ \t]*--(?!(?:on-)?svc-[a-z]+:)(?:on-)?svc-[\w-]*:'
+
+# Contrast checks (COL-020, 022, 024, 063, 086, 110..114, 151): layer ds on a blank host page per theme, the method of
+# the A11Y contrast checks (D061). The js resolves every token through a probe element and a 1x1 canvas, so var() and hex
+# resolve as the browser paints them, and checks each pair the rule names at the rule's threshold. Translucent tokens are
+# skipped as the generator contrast report skips rgba; a missing token fails, and so does a family with too few members.
+
+# COL-020: fg holds 4.5:1 on bg, surface-1, surface-2, surface-3 and brand-soft (7:1 in booth).
+COL-020:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          for (const b of ['bg', 'surface-1', 'surface-2', 'surface-3', 'brand-soft']) need('fg', b, booth ? 7 : 4.5);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-022: fg-2 holds 4.5:1 on bg, surface-1 and surface-2 (7:1 in booth).
+COL-022:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          for (const b of ['bg', 'surface-1', 'surface-2']) need('fg-2', b, booth ? 7 : 4.5);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-024: fg-3 holds 4.5:1 on bg, surface-1 and surface-2 in every theme.
+COL-024:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          for (const b of ['bg', 'surface-1', 'surface-2']) need('fg-3', b, 4.5);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-063: booth status-ok, -warn and -bad reach 7:1 on the booth bg, which is black, and keep the dark theme's hue (HSL hue within 15 degrees of the dark value, read from a probe in a dark-themed element).
+COL-063:
+  layer: ds
+  themes: [booth]
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          const bg = col('bg'); if (!bg || bg.rgb.join(',') !== '0,0,0') out.push('booth --bg is not black: ' + JSON.stringify(bg));
+          const hue = (c) => { const [r, g, b] = c.rgb.map((v) => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return null;
+            const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+          const host = document.createElement('div'); host.setAttribute('data-theme', 'dark'); document.body.appendChild(host);
+          const darkCol = (n) => { const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; host.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          for (const k of ['ok', 'warn', 'bad']) { need('status-' + k, 'bg', 7);
+            const b = col('status-' + k), d = darkCol('status-' + k);
+            if (!b || !d) { out.push('missing --status-' + k); continue; }
+            if (b.rgb.join(',') === d.rgb.join(',') && getComputedStyle(host).getPropertyValue('--status-' + k).trim() === '') out.push('dark probe did not resolve');
+            const hb = hue(b), hd = hue(d); const dh = hb === null || hd === null ? 999 : Math.abs(((hb - hd + 540) % 360) - 180);
+            if (dh > 15) out.push('status-' + k + ' booth hue ' + (hb === null ? 'grey' : hb.toFixed(0)) + ' vs dark ' + (hd === null ? 'grey' : hd.toFixed(0))); }
+          host.remove();
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-086: chart-1..8 in light reach 3:1 on white (#ffffff) for lines and labels.
+COL-086:
+  layer: ds
+  themes: [light]
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          const ch = keys(/^(chart-[0-9]+)$/); if (ch.length < 8) out.push('fewer than 8 --chart-n tokens');
+          for (const n of ch) need(n, '#fff', 3);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-110: body text holds 4.5:1 on the contrast report's grounds (fg and fg-2 on bg, surface-1, surface-2; fg on surface-3 and brand-soft; fg-3 on bg, surface-1, surface-2, sunk; link on surface-1, surface-2; mod-<key> on bg, surface-1; status-<key> on bg, surface-1 and its own -bg), and status-info, -warn and -bad hold 4.5:1 on bg, surface-1, surface-2 and sunk, in dark, light and booth.
+COL-110:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          if (MODS.length < 8) out.push('fewer than 8 modules (--mod-<key>-raised)');
+          if (STATUS.length < 5) out.push('fewer than 5 statuses (--status-<key>-bg)');
+          for (const f of ['fg', 'fg-2']) for (const b of ['bg', 'surface-1', 'surface-2']) need(f, b, 4.5);
+          need('fg', 'surface-3', 4.5); need('fg', 'brand-soft', 4.5);
+          for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('fg-3', b, 4.5);
+          for (const b of ['surface-1', 'surface-2']) need('link', b, 4.5);
+          for (const k of MODS) for (const b of ['bg', 'surface-1']) need('mod-' + k, b, 4.5);
+          for (const k of STATUS) for (const b of ['bg', 'surface-1', 'status-' + k + '-bg']) need('status-' + k, b, 4.5);
+          for (const k of ['info', 'warn', 'bad']) for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('status-' + k, b, 4.5);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-111: in booth fg, fg-2, fg-3, mod-<key> and mod-<key>-ink reach 7:1 on their report grounds (fg, fg-2 on bg, surface-1, surface-2; fg on surface-3 and brand-soft; fg-3 on bg, surface-1, surface-2, sunk; mod-<key> on bg, surface-1; mod-<key>-ink on mod-<key>-bg and -raised).
+COL-111:
+  layer: ds
+  themes: [booth]
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          if (MODS.length < 8) out.push('fewer than 8 modules (--mod-<key>-raised)');
+          for (const f of ['fg', 'fg-2']) for (const b of ['bg', 'surface-1', 'surface-2']) need(f, b, 7);
+          need('fg', 'surface-3', 7); need('fg', 'brand-soft', 7);
+          for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('fg-3', b, 7);
+          for (const k of MODS) { for (const b of ['bg', 'surface-1']) need('mod-' + k, b, 7);
+            for (const b of ['mod-' + k + '-bg', 'mod-' + k + '-raised']) need('mod-' + k + '-ink', b, 7); }
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-112: on-brand on brand, on-mod-<key> on mod-<key> (every module) and on-status-bad on status-bad reach 4.5:1 in every theme.
+COL-112:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          if (MODS.length < 8) out.push('fewer than 8 modules (--mod-<key>-raised)');
+          need('on-brand', 'brand', 4.5); need('on-status-bad', 'status-bad', 4.5);
+          for (const k of MODS) need('on-mod-' + k, 'mod-' + k, 4.5);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-113: control edges (line-strong) and the brand focus ring reach 3:1 on bg, surface-1 and surface-2, and all 24 key dots (key-<n><a|b>) reach 3:1 on surface-1, in every theme.
+COL-113:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          for (const b of ['bg', 'surface-1', 'surface-2']) { need('line-strong', b, 3); need('brand', b, 3); }
+          const ks = keys(/^(key-[0-9]+[ab])$/); if (ks.length < 24) out.push('fewer than 24 --key-<n><a|b> tokens');
+          for (const k of ks) need(k, 'surface-1', 3);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-114: mod-<key>-line on mod-<key>-bg reaches 1.4:1 for every module in every theme.
+COL-114:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          if (MODS.length < 8) out.push('fewer than 8 modules (--mod-<key>-raised)');
+          for (const k of MODS) need('mod-' + k + '-line', 'mod-' + k + '-bg', 1.4);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# COL-151: the go icon colour (--m, which .sn-m-<key> sets to mod-<key>) reaches 3:1 on every page ground (bg, surface-1, surface-2, surface-3, sunk) and every Banner ground (status-<key>-bg; the info Banner is surface-2) in every theme, for every module.
+COL-151:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const paint = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const col = (n) => { if (n === '#fff') return paint('#ffffff'); const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return paint(c); };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          const theme = root.getAttribute('data-theme') || 'dark', booth = theme === 'booth';
+          const pairs = [], need = (f, b, min) => pairs.push([f, b, min]);
+          if (MODS.length < 8) out.push('fewer than 8 modules (--mod-<key>-raised)');
+          if (STATUS.length < 5) out.push('fewer than 5 statuses (--status-<key>-bg)');
+          const grounds = ['bg', 'surface-1', 'surface-2', 'surface-3', 'sunk'].concat(STATUS.map((s) => 'status-' + s + '-bg'));
+          for (const k of MODS) for (const b of grounds) need('mod-' + k, b, 3);
+          for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+            if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+            if (x.a < 0.999 || y.a < 0.999) continue;
+            const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(theme + ': ' + f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); }
+          if (!pairs.length) out.push('no pairs to check');
+          return out;
+        })()
+
+# Component colour rules (COL-128..163, Opus-19-20261212-2019): layer src over design-system/components/bundle.css
+# (the built CSS every page loads) unless a rule names app code. A rule = a selector and its { declarations }; SEL skips comments,
+# so a class named only in a comment never counts. Every mustNot is paired with a must anchor (coverage-method.md 4.3).
+
+# COL-129: energy segments (.sn-energy__bar i) reference no mod-* (or --m) and no status-* token; segments are energy-1..10.
+COL-129:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-energy__bar i\.on:nth-child\(10\)\s*\{[^}]*background:\s*var\(--energy-10\)'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-energy__bar i[^{}/]*\{[^}]*?(?:--(?:on-)?status-|(?:--mod-|var\(--m(?:-[a-z]+)?[,)]))'
+
+# COL-130: EnergyWave target line and flag rules reference no energy-* token (nor the energy-built --sw1..3).
+COL-130:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-energy-wave__target[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-energy-wave__(?:target|flag)[^{}/]*\{[^}]*?(?:--energy-|var\(--sw\d)'
+
+# COL-131: the selected segment (.sn-segmented-control ...[aria-checked="true"]) references no mod-*/--m or status-* token.
+COL-131:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-segmented-control[^{}/]*\[aria-checked="true"\][^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-segmented-control[^{}/]*\[aria-checked="true"\][^{}/]*\{[^}]*?(?:--(?:on-)?status-|(?:--mod-|var\(--m(?:-[a-z]+)?[,)]))'
+
+# COL-133: app CSS outside the synced bundle (frontend/src, not styles/design-system) has no StatusPill rule and defines no status-* token.
+COL-133:
+  layer: src
+  root: app
+  files: ['frontend/src/*.css', 'frontend/src/components/**/*.css', 'frontend/src/features/**/*.css', 'frontend/src/pages/**/*.css', 'frontend/src/shell/**/*.css', 'frontend/src/styles/*.css']
+  mustNot: '\.sn-status-pill[^{};]*\{|(?<![\w-])--(?:on-)?status-[\w-]+\s*:|\[data-status[^{};]*\{'
+
+# COL-134: the segment fill is var(--key), and each of the 24 consecutive [data-key] rules sets --key to its key-<n><a|b> token; no hex, rgb or hsl colour on a segment.
+COL-134:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\.sn-camelot-wheel__seg\s*\{[^}]*fill:\s*var\(--key\);)(?=.*?(?:\[data-key="\d{1,2}[AB]"\]\s*\{\s*--key:\s*var\(--key-\d{1,2}[ab]\);\s*\}\s*){24})'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-camelot-wheel__seg[^{}/]*\{[^}]*?(?:#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\()|\[data-key="[^"]*"\][^{}/]*\{[^}]*--key:(?!\s*var\(--key-\d{1,2}[ab]\);)'
+
+# COL-136: no .sn-camelot-wheel rule references a status-* token.
+COL-136:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-camelot-wheel__seg[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-camelot-wheel[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-137: inside .sn-error-state only __icon rules paint with a status colour (status-* or the --s/--s-bg it sets); the root only declares --s.
+COL-137:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-error-state__icon\s*\{[^}]*(?:background:\s*var\(--s-bg\)|color:\s*var\(--s\))'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*(?:(?!__icon)[^{}/])*?\.sn-error-state(?:(?!__icon)[^{}/])*\{[^}]*?(?<![\w-])(?:color|background(?:-color)?|border(?:-[a-z]+)?|fill|stroke|outline(?:-color)?|box-shadow|text-decoration(?:-color)?)\s*:[^;}]*(?:--(?:on-)?status-|var\(--s(?:-bg)?[,)])'
+
+# COL-138: no rule colours .sn-figure-tile__figure with a status-* token.
+COL-138:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-figure-tile__figure[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-figure-tile__figure[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-139: the ProgressRing __fill arc is stroked only with progress-fill: no status-* token and no other stroke in any __fill rule (so no value-dependent recolour).
+COL-139:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-progress-ring__fill\s*\{[^}]*stroke:\s*var\(--progress-fill\)'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-progress-ring__fill[^{}/]*\{[^}]*?(?:--(?:on-)?status-|(?<![\w-])stroke\s*:(?!\s*var\(--progress-fill\)))'
+
+# COL-140: the StagedProgress meter bar (__meter > i) is progress-fill, and no __meter rule references a status-* token.
+COL-140:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-staged-progress__meter\s*>\s*i\s*\{[^}]*background:\s*var\(--progress-fill\)'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-staged-progress__meter[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-143: no .sn-link or .sn-text-link rule (with any modifier) references a status-* token.
+COL-143:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*\.sn-link\s*\{[^}]*color:'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-(?:text-)?link(?:--[\w-]+)?(?![\w-])[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-144: no DateRange rule fills with solid brand (background: var(--brand)), and no today rule uses a brand token.
+COL-144:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-date-range__day\[data-today\][^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-date-range[^{}/]*\{[^}]*?background(?:-color)?\s*:\s*(?:[^;}]*,\s*)?var\(--brand\)|(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-date-range[^{}/]*(?:\[data-today\]|today|aria-current="date")[^{}/]*\{[^}]*?var\(--brand'
+
+# COL-145: DateRange day marks (__mark, __code, __dot, [data-mark]) reference no status-* token; codes and dots are fg-2.
+COL-145:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-date-range__(?:mark|code|dot)[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-date-range[^{}/]*(?:__mark|__code|__dot|\[data-mark)[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-146: the app key tables take key colours from key-* tokens (camelotData.ts colour fields, StatsPanel keyColour) and no file uses camelotHelpers.
+COL-146:
+  layer: src
+  root: app
+  files: ['frontend/src/utils/camelotData.ts', 'frontend/src/components/StatsPanel.tsx']
+  must: 'var\(--key-\$?\{?'
+  mustNot: 'camelotHelpers|\b(?:color|energyColor)\s*:\s*[\''"](?:#|rgba?\(|hsla?\()|keyColou?r[^\n]*[\''"`](?:#|rgba?\(|hsla?\()'
+
+# COL-147: no .sn-page-header__band rule references a status-* token.
+COL-147:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-page-header__band[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-page-header__band[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-152: the primary Button rule fills with brand and sets on-brand text; no other primary rule (outside :not()) sets another text colour or a non-brand fill.
+COL-152:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*\.sn-btn--primary\s*\{(?=[^}]*background:\s*var\(--brand\))(?=[^}]*(?<![\w-])color:\s*var\(--on-brand\))'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?(?<!:not\()\.sn-btn--primary[^{}/]*\{[^}]*?(?:(?<![\w-])color\s*:(?!\s*var\(--on-brand\))|background(?:-color)?\s*:(?!\s*var\(--brand(?:-strong)?\)))'
+
+# COL-153: the base .sn-btn (secondary) rule fills with surface-1 and borders with line-strong; no other bare .sn-btn rule changes either.
+COL-153:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*\.sn-btn\s*\{(?=[^}]*background:\s*var\(--surface-1\))(?=[^}]*border:\s*1px solid var\(--line-strong\))'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*\.sn-btn\s*\{[^}]*(?:background(?:-color)?\s*:(?!\s*var\(--surface-1\))|border(?:-color)?\s*:(?!\s*1px solid var\(--line-strong\)|\s*var\(--line-strong\)))'
+
+# COL-155: checkbox inputs set accent-color: var(--brand), and no Checkbox rule sets another accent colour.
+COL-155:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-checkbox input\s*\{[^}]*accent-color:\s*var\(--brand\)'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-checkbox[^{}/]*\{[^}]*?accent-color\s*:(?!\s*var\(--brand\))'
+
+# COL-158: no KeyPicker key rule fills its background with a key-* token (or --key); only the dot carries the hue.
+COL-158:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-key-picker__key[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-key-picker__key(?!-?dot|__dot)[^{}/]*\{[^}]*?background(?:-color|-image)?\s*:[^;}]*var\(--key[-)]'
+
+# COL-161: the SourceBadge name is surface-2 with fg-2 text, and no SourceBadge rule references a service brand token.
+COL-161:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-source-badge__name\s*\{(?=[^}]*background:\s*var\(--surface-2\))(?=[^}]*(?<![\w-])color:\s*var\(--fg-2\))'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-source-badge[^{}/]*\{[^}]*?(?:--svc-|var\(--(?:spotify|tidal)\))'
+
+# COL-162: no .sn-switch rule references a status-* token, and the on track is brand.
+COL-162:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-switch__control\[aria-checked="true"\]\s*\.sn-switch__track\s*\{[^}]*background:\s*var\(--brand\)'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-switch[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-163: no .sn-waveform-strip rule (sections, energy line) references a status-* token.
+COL-163:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-waveform-strip__energy[^{}/]*\{'
+  mustNot: '(?:\A|[{}])(?:\s|/\*(?:[^*]|\*(?!/))*\*/)*[^{}/]*?\.sn-waveform-strip[^{}/]*\{[^}]*?--(?:on-)?status-'
+
+# COL-009: the surface layers in components/bundle.css: page background bg (body); surface-1 for cards, table body
+# (.sn-tablebox), drawer panel, dialog, side sheet, FilterRail panel and popover; surface-2 for the table header and the
+# .sn-seg track; surface-3 for pressed (.sn-btn:active) and selected neutral fills (pressed slot action) and the progress track
+# (progress-track, which tokens.css sets to surface-3 in all three themes); sunk for inputs, code wells and the transition strip.
+# The hovered row is the hover-bg wash (A11Y-003) and the skeleton base surface-2 (SKL-015): the specific rules win (D080).
+COL-009:
+  layer: src
+  root: ds
+  files: [components/bundle.css, tokens.css]
+  must: '(?s)\A(?:(?=.*?^body\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--bg\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-card\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-tablebox\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-nav-drawer__panel\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-dialog\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-side-sheet\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-filter-rail__panel\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-popover\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-1\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-table th\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-2\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-seg\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-2\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^@media \(hover: hover\) \{ \.sn-table tbody tr:hover :is\(td, th\)\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--hover-bg\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-btn:active\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-3\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-set-slot__act \.sn-btn\[aria-pressed="true"\]\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-3\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-progress-bar__track\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--progress-track\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-skel\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--surface-2\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-input, \.sn-select, \.sn-textarea\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--sunk\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-code-block\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--sunk\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-set-slot \.sn-transition-note, \.sn-set-slot-list \.sn-transition-note\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--sunk\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))|(?=(?:.*?--progress-track:\s*var\(--surface-3\);){3}))'
+
+# COL-014: the scrim behind NavDrawer, the Dialog (native ::backdrop and the stage scrim) and the phone SideSheet is
+# var(--overlay) (the phone SideSheet rule sits in its media block), and no scrim or backdrop anywhere in the bundle takes any other background.
+COL-014:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?^\.sn-nav-drawer__scrim\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--overlay\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^dialog\.sn-dialog::backdrop\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--overlay\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^\.sn-dialog__stage::before\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--overlay\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))(?=.*?^[ \t]*\.sn-side-sheet__scrim:not\(\[hidden\]\)\s*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*var\(--overlay\)(?![^{}]*?(?<![-\w])background(?:-color)?\s*:))'
+  mustNot: '(?:__scrim|::backdrop)(?![-\w])[^\s,{};]*\s*(?:,[^{};]*)?\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*(?![\s]|var\(--overlay\)|transparent|none)[^;}]+'
+
+# COL-017: control edges (button, chip, input/select/textarea, NumberField box, ChipInput box, KeyPicker key) are 1px
+# line-strong, and no rule whose subject is a control sets its border or border-color to var(--line); a one-side divider
+# between grouped buttons (border-top/left) is a divider, not the control's edge.
+COL-017:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?^\.sn-btn\s*\{[^{}]*?(?<![-\w])border\s*:\s*1px solid var\(--line-strong\)(?![^{}]*?(?<![-\w])border\s*:))(?=.*?^\.sn-chip\s*\{[^{}]*?(?<![-\w])border\s*:\s*1px solid var\(--line-strong\)(?![^{}]*?(?<![-\w])border\s*:))(?=.*?^\.sn-input, \.sn-select, \.sn-textarea\s*\{[^{}]*?(?<![-\w])border\s*:\s*1px solid var\(--line-strong\)(?![^{}]*?(?<![-\w])border\s*:))(?=.*?^\.sn-number-field__box\s*\{[^{}]*?(?<![-\w])border\s*:\s*1px solid var\(--line-strong\)(?![^{}]*?(?<![-\w])border\s*:))(?=.*?^\.sn-chip-input__box\s*\{[^{}]*?(?<![-\w])border\s*:\s*1px solid var\(--line-strong\)(?![^{}]*?(?<![-\w])border\s*:))(?=.*?^\.sn-key-picker__key\s*\{[^{}]*?(?<![-\w])border\s*:\s*1px solid var\(--line-strong\)(?![^{}]*?(?<![-\w])border\s*:))'
+  mustNot: '\.sn-(?:btn|chip|filter-chip|input|select|textarea|check|checkbox|radio|switch__track|number-field__box|chip-input__box|key-picker__key|seg|segmented-control|search-field__input)(?![-\w])[^\s,{};]*\s*(?:,[^{};]*)?\{[^{}]*?(?<![-\w])(?:border|border-color)\s*:[^;}]*var\(--line\)'
+
+# COL-037: no brand token among chart series: chart-* tokens are not built from brand, no chart component rule (ChartFrame,
+# Sparkline, Heatmap, EnergyWave, WaveformStrip, report charts) references brand, and bundle.js puts no brand in a series.
+COL-037:
+  layer: src
+  root: ds
+  files: [tokens.css, components/bundle.css, components/bundle.js]
+  must: 'chart'
+  mustNot: '--chart-[\w-]*\s*:[^;]*--brand|\.sn-(?:chart|sparkline|heatmap|energy-wave|waveform-strip|figure-tile__spark|rchart|key-badge-grid)[\w-]*[^{};]*\{[^}]*--brand|series[^;\n]*--brand|--brand[^;\n]*series'
+
+# COL-038: no brand token in module identity: the eight .sn-m-<key> rules, the --mod-* tokens and the --m* module locals never
+# reference brand.
+COL-038:
+  layer: src
+  root: ds
+  files: [tokens.css, components/bundle.css]
+  must: '--mod-graph\b'
+  mustNot: '\.sn-m-[a-z][^{};]*\{[^}]*--brand|^\s*--mod-[a-z-]+\s*:[^;]*--brand|(?<![-\w])--m(?:-[a-z]+)?\s*:[^;]*--brand'
+
+# DOM checks over every component preview (COL-026, COL-057, COL-060; COL-016, COL-055, COL-056, COL-058, COL-059, COL-061
+# and COL-062 are drafted in plan/agent-queue/reports/Opus-04-20261213-0506/work/pending-checks.yaml until their fixes land). The first `do` step (anchor colLoad, the A11Y
+# a11yLoad loader) loads each components/*/preview.html into its own same-origin iframe on the blank host page and keeps the
+# documents in window.__d; the second (anchor colStat) adds helpers: __tok resolves a token in a preview, __stat lists the visible
+# elements of a selector with their label text (no .sn-sr, aria-hidden or svg), ::before glyph and computed style, __paint finds
+# the nearest painted background, __vocab checks one status's token, glyph and words. Decision: DECISIONS.md, Opus-04-20261213-0506.
+
+# COL-026: no visible text element (own text) coloured fg-3 sits on surface-3 (its own fill or nearest painted background).
+# The statement names surface-3 only; its test text also names surface-2, which COL-019 and COL-009 (fg-3 column headers on
+# the surface-2 table header) contradict, so the statement wins (as D061).
+COL-026:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: &colLoad "(async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; window.__ds = (n, e) => !e ? n + ': (none)' : n + ': ' + e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') + ' \"' + (e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28) + '\"'; window.__off = (e) => !!e.closest('[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'); window.__ctl = 'button, a[href], a.sn-btn, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=radio], [role=checkbox], [role=switch], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=slider], [role=spinbutton], [role=combobox]'; window.__each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + ' finding(s): ' + o.slice(0, 8).join(' | ') : true; }; window.__sel = () => { const out = []; const walk = (rs) => { for (const r of Array.from(rs)) { if (r.selectorText) r.selectorText.split(',').forEach((p) => out.push(p.trim())); if (r.cssRules) walk(r.cssRules); } }; for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules); } catch (e) {} } return out; }; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:960px;height:800px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()"
+    - js: &colStat "(() => { const W = window;\n  W.__tok = (d, n, prop) => { const p = d.createElement('span'); p.style[prop || 'color'] = 'var(--' + n + ')'; d.body.appendChild(p); const c = d.defaultView.getComputedStyle(p)[prop || 'color']; p.remove(); return c; };\n  W.__txt = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.sn-sr, [aria-hidden=true], svg').forEach((x) => x.remove()); return (c.textContent || '').replace(/\\s+/g, ' ').trim(); };\n  W.__glyph = (w, e) => { const m = /^\"([^\"]*)\"/.exec(w.getComputedStyle(e, '::before').content || ''); return m ? m[1] : ''; };\n  W.__vis = (w, e) => { const r = e.getBoundingClientRect(); const s = w.getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };\n  W.__stat = (sel) => { const o = []; for (const [n, d] of Object.entries(W.__d)) { const w = d.defaultView; for (const e of Array.from(d.querySelectorAll(sel))) { if (W.__off(e) || !W.__vis(w, e)) continue; o.push({ n, d, w, e, s: e.getAttribute('data-status'), t: W.__txt(e), g: W.__glyph(w, e), cs: w.getComputedStyle(e) }); } } return o; };\n  W.__lab = (x) => W.__ds(x.n, x.e);\n  W.__esc = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n  W.__word = (x, list) => { const t = x.t.toLowerCase(); return list.some((wd) => { const v = wd.toLowerCase(); return t === v || new RegExp('^\\\\d[\\\\d,]*(?: [a-z]+)? ' + W.__esc(v) + '$').test(t); }); };\n  W.__paint = (w, e) => { for (let a = e; a; a = a.parentElement) { const b = w.getComputedStyle(a).backgroundColor; if (b && b !== 'rgba(0, 0, 0, 0)' && b !== 'transparent') return [b, a]; } return [null, null]; };\n  W.__out = (o) => o.length ? o.length + ' finding(s): ' + o.slice(0, 12).join(' | ') : true;\n  W.__vocab = (status, token, glyph, list) => { const xs = W.__stat('.sn-pill[data-status=' + status + ']'); const o = [];\n    for (const x of xs) { const c = W.__tok(x.d, token); if (x.cs.color !== c) o.push(W.__lab(x) + ': colour ' + x.cs.color + ', not ' + token + ' ' + c);\n      if (x.g !== glyph) o.push(W.__lab(x) + ': glyph \"' + x.g + '\", not ' + glyph);\n      if (list && !W.__word(x, list)) o.push(W.__lab(x) + ': \"' + x.t + '\" is not one of ' + list.join(', ')); }\n    for (const x of W.__stat('.sn-inline-message[data-status=' + status + ']')) if (x.g !== glyph) o.push(W.__lab(x) + ': glyph \"' + x.g + '\", not ' + glyph);\n    return [xs.length, o]; };\n})()\n"
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "(() => { const W = window, o = []; let n3 = 0; for (const [n, d] of Object.entries(W.__d)) { const w = d.defaultView; const f3 = W.__tok(d, 'fg-3'), s3 = W.__tok(d, 'surface-3', 'backgroundColor'); for (const e of Array.from(d.body.querySelectorAll('*'))) { if (W.__off(e) || !W.__vis(w, e)) continue; if (!Array.from(e.childNodes).some((t) => t.nodeType === 3 && t.textContent.trim())) continue; if (w.getComputedStyle(e).color !== f3) continue; n3++; const [b, a] = W.__paint(w, e); if (b === s3) o.push(W.__ds(n, e) + ' on ' + W.__ds('surface-3', a)); } } if (n3 < 50) return 'only ' + n3 + ' fg-3 text elements found (want 50 or more)'; return W.__out(o); })()"
+COL-057:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "(() => { const [n, o] = window.__vocab(\"fair\", \"status-fair\", \"◐\", [\"Medium confidence\", \"compatible\"]); if (n < 1) return 'only ' + n + ' visible .sn-pill[data-status=fair] found (want 1 or more)'; return window.__out(o); })()"
+COL-060:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "(() => { const [n, o] = window.__vocab(\"info\", \"status-info\", \"i\", null); if (n < 3) return 'only ' + n + ' visible .sn-pill[data-status=info] found (want 3 or more)'; const c = window.__tok(document.body.ownerDocument, 'status-info'); const m = /rgba?\\((\\d+), (\\d+), (\\d+)/.exec(c); if (!m) return 'status-info unreadable: ' + c; const [r, g, b] = m.slice(1, 4).map((v) => +v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); let h = 0; if (mx !== mn) { h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h = (h * 60 + 360) % 360; } if (s > 0.15) o.push('status-info ' + c + ' is not grey (saturation ' + s.toFixed(2) + ', hue ' + Math.round(h) + (h >= 180 && h <= 270 ? ', blue' : '') + ')'); return window.__out(o); })()"
+
+# COL lint train (Opus-04-20261213-0605, decision D086): layer src checks on the design system CSS and tokens, and for COL-157 the app graph.
+
+# COL-040: tokens.css declares --mod-<key> and --mod-<key>-bg in the dark, light and booth blocks for each of the eight module keys (graph, library, sets, paths, harmony, sources, pipeline, services), and no ninth module key.
+COL-040:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '(?s)\A(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-graph:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-graph-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-library:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-library-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sets:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sets-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-paths:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-paths-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sources:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-sources-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-services:[ \t]*[^;\n]+;)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--mod-services-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-graph:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-graph-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-library:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-library-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sets:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sets-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-paths:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-paths-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sources:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-sources-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-services:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--mod-services-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-graph:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-graph-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-library:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-library-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sets:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sets-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-paths:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-paths-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-harmony-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sources:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-sources-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-pipeline-bg:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-services:[ \t]*[^;\n]+;)(?=.*?\[data-theme="booth"\][^{]*\{[^}]*?\n[ \t]*--mod-services-bg:[ \t]*[^;\n]+;)'
+  mustNot: '^[ \t]*--mod-(?!(?:graph|library|sets|paths|harmony|sources|pipeline|services)(?:-[a-z]+)?:)[a-z]+(?:-[a-z]+)?:'
+
+# COL-072: ProgressBar, ProgressRing and StagedProgress meter parts (track, fill, segment, ring track and fill, meter) paint only var(--progress-track) and var(--progress-fill) (or none); the one exception is the failed segment, which stops in fg-3 as DATA-375 states (a more specific rule). Anchors: each part uses its token.
+COL-072:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\.sn-progress-bar__track\s*\{(?=[^}]*?background:\s*var\(--progress-track\)))(?=.*?\.sn-progress-bar__fill\s*\{(?=[^}]*?background:\s*var\(--progress-fill\)))(?=.*?\.sn-progress-bar__seg\s*\{(?=[^}]*?background:\s*var\(--progress-track\)))(?=.*?\.sn-progress-bar__seg > i\s*\{(?=[^}]*?background:\s*var\(--progress-fill\)))(?=.*?\.sn-progress-ring__track\s*\{(?=[^}]*?stroke:\s*var\(--progress-track\)))(?=.*?\.sn-progress-ring__fill\s*\{(?=[^}]*?stroke:\s*var\(--progress-fill\)))(?=.*?\.sn-staged-progress__meter\s*\{(?=[^}]*?background:\s*var\(--progress-track\)))(?=.*?\.sn-staged-progress__meter > i\s*\{(?=[^}]*?background:\s*var\(--progress-fill\)))'
+  mustNot: '(?:^|[{}])[ \t]*(?![^{}\n]*\.sn-progress-bar__seg\[data-state="failed"\])[^{}\n]*\.sn-(?:progress-bar__(?:track|fill|seg)|progress-ring__(?:track|fill)|staged-progress__meter)(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])(?:background(?:-color)?|stroke|fill)\s*:\s*(?!\s|none\s*[;}]|var\(--progress-(?:fill|track)\)\s*[;}])[^;}]*|(?:^|[{}])[ \t]*[^{}\n]*\.sn-progress-bar__seg\[data-state="failed"\][^{}\n]*\{[^}]*?(?<![-\w])(?:background(?:-color)?|stroke|fill)\s*:\s*(?!\s|var\(--fg-3\)\s*[;}])[^;}]*'
+
+# COL-076: No rule whose selector names .sn-tag or .sn-category-tag (CategoryTag) uses a status-* or mod-* token (on-* included); tonal-card tags take --m-* shades (COL-051). Anchor: the .sn-tag rule exists.
+COL-076:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '^\.sn-tag\s*\{'
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*\.sn-(?:category-)?tag(?:--[\w-]+)?(?![-\w])[^{}\n]*\{[^}]*?var\(--(?:on-)?(?:status|mod)-[\w-]+\)'
+
+# COL-078: Every rule for a flagged row ([data-flag], not inside :not()) that sets a background sets var(--flag-bg); a flagged row that is also selected ([data-selected] or aria-selected) takes the selection wash instead. Anchor: tr[data-flag] uses flag-bg.
+COL-078:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: 'tr\[data-flag\][^{]*\{[^}]*background:\s*var\(--flag-bg\)'
+  mustNot: '(?:^|[{}])[ \t]*(?![^{}\n]*(?:\[data-selected\]|aria-selected))[^{}\n]*(?<!:not\()\[data-flag\][^{}\n]*\{[^}]*?(?<![-\w])background(?:-color)?\s*:\s*(?!\s|var\(--flag-bg\)\s*[;}])[^;}]*'
+
+# COL-081: No rule for a flagged row ([data-flag], selected or not) uses a status-*-bg token. Anchor: tr[data-flag] uses flag-bg.
+COL-081:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: 'tr\[data-flag\][^{]*\{[^}]*background:\s*var\(--flag-bg\)'
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*(?<!:not\()\[data-flag\][^{}\n]*\{[^}]*?var\(--status-[a-z]+-bg\)'
+
+# COL-092: ChartFrame reference lines (.sn-chart-frame__ref) stroke chart-ref, 1px, dash 5 4; their labels fill fg-2 at 0.6875rem (11px); the legend key for a reference is 1px dashed chart-ref; the EnergyWave target wave strokes chart-ref with dash 5 4 at 1px or the 1.5px its own card's anatomy table names (EnergyWave README, Target wave). No other ChartFrame rule strokes chart-ref.
+COL-092:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\.sn-chart-frame__ref\s*\{(?=[^}]*?\bstroke:\s*var\(--chart-ref\);)(?=[^}]*?\bstroke-width:\s*1;)(?=[^}]*?\bstroke-dasharray:\s*5 4;))(?=.*?\.sn-chart-frame__ref-label\s*\{(?=[^}]*?\bfill:\s*var\(--fg-2\);)(?=[^}]*?\bfont-size:\s*0\.6875rem;))(?=.*?\.sn-chart-frame__key--ref\s*\{(?=[^}]*?\bborder-top:\s*1px dashed var\(--chart-ref\);))(?=.*?\.sn-energy-wave__target\s*\{(?=[^}]*?\bstroke:\s*var\(--chart-ref\);)(?=[^}]*?\bstroke-width:\s*1(?:\.5)?;)(?=[^}]*?\bstroke-dasharray:\s*5 4;))'
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*\.sn-chart-frame__ref(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])(?:stroke\s*:\s*(?!\s|var\(--chart-ref\))|stroke-width\s*:\s*(?!\s|1\s*[;}])|stroke-dasharray\s*:\s*(?!\s|5 4\s*[;}]))[^;}]*|(?:^|[{}])[ \t]*[^{}\n]*\.sn-chart-frame__ref-label(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])fill\s*:\s*(?!\s|var\(--fg-2\))[^;}]*'
+
+# COL-093: ChartFrame grid lines stroke chart-grid at 1px with no dash; tick and axis-title text fill chart-axis, as do EnergyWave slot labels; no vertical-grid class; the chart frame and its plot carry no border.
+COL-093:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\.sn-chart-frame__grid\s*\{(?=[^}]*?\bstroke:\s*var\(--chart-grid\);)(?=[^}]*?\bstroke-width:\s*1;))(?=.*?\.sn-chart-frame__tick\s*\{(?=[^}]*?\bfill:\s*var\(--chart-axis\);))(?=.*?\.sn-chart-frame__axis-title\s*\{(?=[^}]*?\bfill:\s*var\(--chart-axis\);))(?=.*?\.sn-energy-wave__slot\s*\{(?=[^}]*?\bfill:\s*var\(--chart-axis\);))'
+  mustNot: '\.sn-chart-frame__(?:grid-?(?:x|v|vert\w*|col\w*)|[vx]grid)(?![-\w])|(?:^|[{}])[ \t]*[^{}\n]*\.sn-chart-frame__grid(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])(?:stroke-dasharray\s*:|stroke\s*:\s*(?!\s|var\(--chart-grid\))|stroke-width\s*:\s*(?!\s|1\s*[;}]))[^;}]*|(?:^|[{}])[ \t]*[^{}\n]*\.sn-chart-frame__(?:tick|axis-title)(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])fill\s*:\s*(?!\s|var\(--chart-axis\))[^;}]*|(?:^|[{}])[ \t]*[^{}\n]*\.sn-chart-frame(?:__plot)?(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])border(?:-(?:top|right|bottom|left))?\s*:\s*(?!\s|0\s*[;}]|none\s*[;}])[^;}]*'
+
+# COL-126: ChartFrame and EnergyWave set --chart-surface to surface-1; the line end marker (.sn-chart-frame__dot) rings in var(--chart-surface) and every label background (__*label-bg) fills var(--chart-surface).
+COL-126:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\.sn-chart-frame\s*\{(?=[^}]*?--chart-surface:\s*var\(--surface-1\);))(?=.*?\.sn-energy-wave\s*\{(?=[^}]*?--chart-surface:\s*var\(--surface-1\);))(?=.*?\.sn-chart-frame__dot\s*\{(?=[^}]*?\bstroke:\s*var\(--chart-surface\);))(?=.*?\.sn-chart-frame__ref-label-bg[^{]*\{[^}]*\bfill:\s*var\(--chart-surface\);)'
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*__[\w-]*label-bg(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])(?:fill|background(?:-color)?)\s*:\s*(?!\s|var\(--chart-surface\))[^;}]*|(?:^|[{}])[ \t]*[^{}\n]*\.sn-chart-frame__dot(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])stroke\s*:\s*(?!\s|var\(--chart-surface\))[^;}]*'
+
+# COL-132: components/bundle.css styles .sn-pill[data-status] for exactly the seven statuses, each with its glyph (ok ●, fair ◐, warn ▲, bad ✕, info i, running ↻, idle –), and for no other value.
+COL-132:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\.sn-pill\[data-status="ok"\]\s*\{[^}]*--s-glyph:\s*"●";)(?=.*?\.sn-pill\[data-status="fair"\]\s*\{[^}]*--s-glyph:\s*"◐";)(?=.*?\.sn-pill\[data-status="warn"\]\s*\{[^}]*--s-glyph:\s*"▲";)(?=.*?\.sn-pill\[data-status="bad"\]\s*\{[^}]*--s-glyph:\s*"✕";)(?=.*?\.sn-pill\[data-status="info"\]\s*\{[^}]*--s-glyph:\s*"i";)(?=.*?\.sn-pill\[data-status="running"\]\s*\{[^}]*--s-glyph:\s*"↻";)(?=.*?\.sn-pill\[data-status="idle"\]\s*\{[^}]*--s-glyph:\s*"–";)'
+  mustNot: '\.sn-pill\[data-status(?:[~|^$*]?=\s*(?!\s|["\'']?(?:ok|fair|warn|bad|info|running|idle)["\'']?\])[^\]]*)\]'
+
+# COL-148: Banner: the base .sn-banner fills var(--s-bg), sets fg text and a 1px border of color-mix(in srgb, var(--s) 45%, transparent); ok, fair, warn and bad set --s-bg to their status-*-bg; the status colour (var(--s) or a status token) is painted only by .sn-banner__icon and inside that border mix (custom-property definitions aside).
+COL-148:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '(?s)\A(?=.*?\n\.sn-banner\s*\{(?=[^}]*?\bbackground:\s*var\(--s-bg\);)(?=[^}]*?(?<![-\w])color:\s*var\(--fg\);)(?=[^}]*?\bborder:\s*1px solid color-mix\(in srgb, var\(--s\) 45%, transparent\);))(?=.*?\.sn-banner__icon\s*\{(?=[^}]*?(?<![-\w])color:\s*var\(--s\);))(?=.*?\.sn-banner\[data-status="ok"\][^{]*\{[^}]*--s-bg:\s*var\(--status-ok-bg\);)(?=.*?\.sn-banner\[data-status="fair"\][^{]*\{[^}]*--s-bg:\s*var\(--status-fair-bg\);)(?=.*?\.sn-banner\[data-status="warn"\][^{]*\{[^}]*--s-bg:\s*var\(--status-warn-bg\);)(?=.*?\.sn-banner\[data-status="bad"\][^{]*\{[^}]*--s-bg:\s*var\(--status-bad-bg\);)'
+  mustNot: '(?:^|[{}])[ \t]*(?![^{}\n]*\.sn-banner__icon)[^{}\n]*\.sn-banner(?:__[\w-]+|--[\w-]+)?(?![-\w])[^{}\n]*\{[^}]*?(?<![-\w])(?!--)[a-z-]+\s*:\s*[^;}]*?(?<!srgb, )var\(--(?:s|status-(?:ok|fair|warn|bad|info))\)'
+
+# COL-149: The info Banner and the Banner with no data-status fill surface-2 with a line-strong border, and no rule for them sets another background or border colour.
+COL-149:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '\.sn-banner\[data-status="info"\],\s*\.sn-banner:not\(\[data-status\]\)\s*\{(?=[^}]*?\bbackground:\s*var\(--surface-2\);)(?=[^}]*?\bborder-color:\s*var\(--line-strong\);)'
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*\.sn-banner(?:\[data-status="info"\]|:not\(\[data-status\]\))[^{}\n]*\{[^}]*?(?<![-\w])(?:background(?:-color)?|border-color)\s*:\s*(?!\s|var\(--(?:surface-2|line-strong)\))[^;}]*'
+
+# COL-157: The graph canvas background is sunk: in the design system .sn-graph-styles sets --g-canvas: var(--sunk) and the canvas fills var(--g-canvas); in the app GraphVisualization.tsx reads the PIXI clear colour from tokenHex('sunk') into COLOR_SCHEMES.canvas, passes it as backgroundColor and to renderer.background.color on theme change, and its canvas host and fallback canvas use var(--sunk); no other value is given to a PIXI background.
+COL-157:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/components/GraphVisualization.tsx']
+  must: '(?s)\A(?:(?=.*?\.sn-graph-styles\s*\{(?=[^}]*?--g-canvas:\s*var\(--sunk\);))(?=.*?\.sn-graph-styles__canvas\s*\{(?=[^}]*?\bbackground:\s*var\(--g-canvas\);))|(?=.*?\bconst canvas = tokenHex\(''sunk''\);)(?=.*?\bbackgroundColor:\s*COLOR_SCHEMES\.canvas\b)(?=.*?\brenderer\.background\.color\s*=\s*COLOR_SCHEMES\.canvas\b)(?=.*?fallbackCanvas\.style\.backgroundColor = ''var\(--sunk\)'')(?=.*?overflow: ''hidden'', background: ''var\(--sunk\)''))'
+  mustNot: '\bbackgroundColor\s*:\s*(?!\s|COLOR_SCHEMES\.canvas\b)|\.background\.color\s*=\s*(?!\s|COLOR_SCHEMES\.canvas\b)|\bstyle\.backgroundColor\s*=\s*(?!\s|''var\(--sunk\)'')|(?:^|[{}])[ \t]*[^{}\n]*\.sn-graph-styles(?:__canvas)?(?![-\w])[^{}\n]*\{[^}]*?(?:--g-canvas\s*:\s*(?!\s|var\(--sunk\))|(?<![-\w])background(?:-color)?\s*:\s*(?!\s|var\(--g-canvas\)))[^;}]*'
+
+# COL lint train 2 (Opus-49-20261213-0651, decision D089): layer src checks on tokens, the design system CSS and the app graph and chart code.
+
+# COL-082: Categorical chart colours are chart-1 to chart-8 in index order: tokens.css declares --chart-1 .. --chart-8 in that order in the dark and light blocks (booth inherits them from :root) and no chart-0 or chart-9+; the app maps series index i to chart-(i+1) (graphColours chart array of 8, StatsPanel chartColour, GraphControlsDock key dots), and no app file builds a chart token from any other index expression. The Okabe-Ito values themselves are COL-084's check.
+COL-082:
+  layer: src
+  root: app
+  files: ['design-system/tokens.css', 'frontend/src/*.[tjc]s*', 'frontend/src/[!s]*/**/*.[tjc]s*', 'frontend/src/s[!t]*/**/*.[tjc]s*', 'frontend/src/st[!y]*/**/*.[tjc]s*', 'frontend/src/styles/*.[tjc]s*', 'frontend/src/styles/[!d]*/**/*.[tjc]s*']
+  must: '(?s)\A(?:(?=.*?\n[ \t]*--chart-1:)(?=.*?\[data-theme="dark"\][^{]*\{[^}]*?\n[ \t]*--chart-1:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-2:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-3:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-4:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-5:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-6:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-7:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-8:[ \t]*[^;\n]+;)(?=.*?\[data-theme="light"\][^{]*\{[^}]*?\n[ \t]*--chart-1:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-2:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-3:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-4:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-5:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-6:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-7:[ \t]*[^;\n]+;[^}]*?\n[ \t]*--chart-8:[ \t]*[^;\n]+;)|(?=.*?export function graphColours\()(?=.*?\bchart:\s*Array\.from\(\{\s*length:\s*8\s*\},\s*\(_,\s*i\)\s*=>\s*hex\(`chart-\$\{i \+ 1\}`\)\))|(?=.*?function chartColour\()(?=.*?`var\(--chart-\$\{\(i % 8\) \+ 1\}\)`)|(?=.*?className="sn-graph-controls__dot")(?=.*?tone\(`chart-\$\{i \+ 1\}`\))|(?!.*?(?:\n[ \t]*--chart-1:|export function graphColours\(|function chartColour\(|className="sn-graph-controls__dot")))'
+  mustNot: '--chart-(?:0|9|[1-9]\d)(?![-\w])|(?<![\w-])(?:--)?chart-\$\{(?!i \+ 1\}|\(i % 8\) \+ 1\})'
+
+# COL-089: Ordered classes use energy-1 to energy-10: the Energy bar's ten lit segments (nth-child N) and the EnergyBar legend and SetCard wave levels ([data-e="N"]) paint var(--energy-N) for level N; the filter-chip tiers Low, Building and High take energy-1/3/4, 5/6/7 and 8/9/10; no level or tier rule paints another colour, and no energy token outside 1 to 10 is named in the design system CSS or the app.
+COL-089:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/*.[tjc]s*', 'frontend/src/[!s]*/**/*.[tjc]s*', 'frontend/src/s[!t]*/**/*.[tjc]s*', 'frontend/src/st[!y]*/**/*.[tjc]s*', 'frontend/src/styles/*.[tjc]s*', 'frontend/src/styles/[!d]*/**/*.[tjc]s*']
+  must: '(?s)\A(?:(?=.*?\.sn-energy__bar i\.on:nth-child\(1\)\s*\{\s*background:\s*var\(--energy-1\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(2\)\s*\{\s*background:\s*var\(--energy-2\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(3\)\s*\{\s*background:\s*var\(--energy-3\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(4\)\s*\{\s*background:\s*var\(--energy-4\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(5\)\s*\{\s*background:\s*var\(--energy-5\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(6\)\s*\{\s*background:\s*var\(--energy-6\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(7\)\s*\{\s*background:\s*var\(--energy-7\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(8\)\s*\{\s*background:\s*var\(--energy-8\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(9\)\s*\{\s*background:\s*var\(--energy-9\);)(?=.*?\.sn-energy__bar i\.on:nth-child\(10\)\s*\{\s*background:\s*var\(--energy-10\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="1"\][^{]*\{\s*background:\s*var\(--energy-1\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="2"\][^{]*\{\s*background:\s*var\(--energy-2\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="3"\][^{]*\{\s*background:\s*var\(--energy-3\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="4"\][^{]*\{\s*background:\s*var\(--energy-4\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="5"\][^{]*\{\s*background:\s*var\(--energy-5\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="6"\][^{]*\{\s*background:\s*var\(--energy-6\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="7"\][^{]*\{\s*background:\s*var\(--energy-7\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="8"\][^{]*\{\s*background:\s*var\(--energy-8\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="9"\][^{]*\{\s*background:\s*var\(--energy-9\);)(?=.*?\.sn-energy-bar-legend__sw\[data-e="10"\][^{]*\{\s*background:\s*var\(--energy-10\);)(?=.*?\.sn-filter-chip\[data-tier="low"\]\s*\{\s*--sw1:\s*var\(--energy-1\);\s*--sw2:\s*var\(--energy-3\);\s*--sw3:\s*var\(--energy-4\);)(?=.*?\.sn-filter-chip\[data-tier="building"\]\s*\{\s*--sw1:\s*var\(--energy-5\);\s*--sw2:\s*var\(--energy-6\);\s*--sw3:\s*var\(--energy-7\);)(?=.*?\.sn-filter-chip\[data-tier="high"\]\s*\{\s*--sw1:\s*var\(--energy-8\);\s*--sw2:\s*var\(--energy-9\);\s*--sw3:\s*var\(--energy-10\);)|(?!.*?\.sn-energy__bar i\.on))'
+  mustNot: 'var\(--energy-(?:0|1[1-9]|[2-9]\d|\d{3,})\)|\[data-e="(\d+)"\][^{}\n]*\{[^{}]*?var\(--energy-(?!\1\))\d+\)|\.sn-energy__bar i\.on:nth-child\((\d+)\)\s*\{[^{}]*?var\(--energy-(?!\2\))\d+\)|(?:^|[{}])[ \t]*[^{}\n]*(?:\[data-e="\d+"\]|\.sn-energy__bar i\.on:nth-child\(\d+\))[^{}\n]*\{[^{}]*?(?<![-\w])(?:background(?:-color)?|fill|stroke|color)\s*:\s*(?!\s|var\(--energy-\d+\)\s*[;}])[^;}]*|\[data-tier="[a-z]+"\][^{}\n]*\{[^{}]*?--sw\d\s*:\s*(?!\s|var\(--energy-\d+\)\s*[;}])[^;}]*'
+
+# COL-100: The now marker is never used for selection: no rule whose selector names a selection state (::selection, [data-selected], [aria-selected], :checked, .is-selected, .selected, --selected, [aria-current], [aria-pressed="true"]) uses var(--now), in the design system CSS or the app CSS; the graph's selected node is brand and its now node is now. Anchors: ::selection, the selected table row and the selected DataTable row use brand-soft; a now table row uses var(--now).
+COL-100:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/lib/graphColours.ts', 'frontend/src/*.css', 'frontend/src/[!s]*/**/*.css', 'frontend/src/s[!t]*/**/*.css', 'frontend/src/st[!y]*/**/*.css', 'frontend/src/styles/*.css', 'frontend/src/styles/[!d]*/**/*.css']
+  must: '(?s)\A(?:(?=.*?\n::selection\s*\{\s*background:\s*var\(--brand-soft\);)(?=.*?\.sn-table tr\[aria-selected="true"\][^{]*\{\s*background:\s*var\(--brand-soft\);)(?=.*?\.sn-data-table tr\[data-selected\] td\s*\{\s*background:\s*var\(--brand-soft\);)(?=.*?\.sn-table tr\[data-now\][^{]*\{[^}]*var\(--now\))|(?=.*?\bselected:\s*hex\(''brand''\))(?=.*?\bnow:\s*hex\(''now''\))|(?!.*?(?:\n::selection\s*\{|hex\(''brand''\))))'
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*(?:::selection|\[data-selected\]|\[aria-selected(?:="true")?\]|:checked|\.is-selected(?![-\w])|\.selected(?![-\w])|--selected(?![-\w])|\[aria-current[^\]]*\]|\[aria-pressed="true"\])[^{}\n]*\{[^{}]*?var\(--now\)|\bselected:\s*hex\(''now''\)'
+
+# COL-119: svc-spotify, svc-tidal and on-svc-* are used only by the ServiceStatus Connect and Reconnect buttons (.sn-service-status__btn--spotify and --tidal, hover included): in the design system CSS and the app CSS no other rule names them, and no app script reads or writes an svc token. Anchors: each button fills its svc token with its on-svc text.
+COL-119:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/*.[tjc]s*', 'frontend/src/[!s]*/**/*.[tjc]s*', 'frontend/src/s[!t]*/**/*.[tjc]s*', 'frontend/src/st[!y]*/**/*.[tjc]s*', 'frontend/src/styles/*.[tjc]s*', 'frontend/src/styles/[!d]*/**/*.[tjc]s*']
+  must: '(?s)\A(?:(?=.*?\.sn-service-status__btn--spotify\s*\{[^}]*background:\s*var\(--svc-spotify\);[^}]*color:\s*var\(--on-svc-spotify\);)(?=.*?\.sn-service-status__btn--tidal\s*\{[^}]*background:\s*var\(--svc-tidal\);[^}]*color:\s*var\(--on-svc-tidal\);)|(?!.*?\.sn-service-status__btn--spotify\s*\{))'
+  mustNot: '(?:^|[{}])[ \t]*(?![ \t]*\.sn-service-status__btn--(?:spotify|tidal)(?::[\w-]+)*\s*\{)[^{}\n]*\{[^{}]*?var\(--(?:on-)?svc-|(?:tokenHex|hex|css|getPropertyValue|readToken)\(\s*[\''"`](?:--)?(?:on-)?svc-|[\''"`]var\(--(?:on-)?svc-'
+
+# COL-120: PIXI graph colours come from tokens at runtime: graphColours.ts reads each with getComputedStyle(document.documentElement).getPropertyValue(`--${n}`) and converts it to a number (parseInt base 16, or the rgb channels shifted into one), exporting tokenHex and graphColours; GraphVisualization.tsx imports them and builds its colour schemes from graphColours() and tokenHex(); no colour, fill, stroke, tint or backgroundColor in either file is given a number literal.
+COL-120:
+  layer: src
+  root: app
+  files: ['frontend/src/components/GraphVisualization.tsx', 'frontend/src/lib/graphColours.ts']
+  must: '(?s)\A(?:(?=.*?getComputedStyle\(document\.documentElement\)\.getPropertyValue\(`--\$\{n\}`\))(?=.*?parseInt\(h\.slice\(0, 6\), 16\))(?=.*?\(Number\(m\[1\]\) << 16\) \| \(Number\(m\[2\]\) << 8\) \| Number\(m\[3\]\))(?=.*?export function tokenHex\()(?=.*?export function graphColours\()|(?=.*?import \{[^}]*\bgraphColours\b[^}]*\btokenHex\b[^}]*\} from ''\.\./lib/graphColours'';)(?=.*?function buildColorSchemes\(\)[^{]*\{\s*const c = graphColours\(\);)(?=.*?\btokenHex\(''))'
+  mustNot: '(?<![-\w.])(?:color|fill|stroke|tint|backgroundColor)\s*[:=]\s*(?:0x[0-9a-fA-F]+|\d{4,})\b'
+
+# COL-121: Switching theme recolours the graph without reload: onThemeChange in graphColours.ts watches data-theme on documentElement and prefers-color-scheme and calls back with a fresh graphColours(); GraphVisualization.tsx subscribes with onThemeChange, rebuilds COLOR_SCHEMES and sets the PIXI renderer background from it. GraphVisualization.tsx holds no hex colour literal (#rgb to #rrggbbaa, or a 0x number); the one exception is PIXI's tint identity, const NO_TINT = 0xffffff, which means 'no tint' (D089).
+COL-121:
+  layer: src
+  root: app
+  files: ['frontend/src/components/GraphVisualization.tsx', 'frontend/src/lib/graphColours.ts']
+  flags: i
+  must: '(?s)\A(?:(?=.*?export function onThemeChange\()(?=.*?new MutationObserver\(\(\) => cb\(graphColours\(\)\)\))(?=.*?observe\(document\.documentElement, \{ attributes: true, attributeFilter: \[''data-theme''\] \}\))(?=.*?matchMedia\?\.\(''\(prefers-color-scheme: dark\)''\))|(?=.*?return onThemeChange\(\(\) => \{\s*COLOR_SCHEMES = buildColorSchemes\(\);)(?=.*?app\.renderer\.background\.color = COLOR_SCHEMES\.canvas;))'
+  mustNot: '(?<![&\w])#[0-9a-f]{3,8}\b|(?<!const NO_TINT = )\b0x[0-9a-f]+\b|\bconst NO_TINT = (?!0xffffff;)'
+
+# COL lint train 3 (Opus-19-20261213-0719, decision D090): layer src checks on the design system CSS and JS and the app.
+
+# COL-051: Inside a tonal card every part is a shade of the card's module hue: every rule whose selector names .sn-card--tonal (not inside :not()) gives colour properties (color, background, border, outline, fill, stroke, text-decoration, box-shadow, caret and accent colour) only var(--m) or var(--m-*) values (or transparent, currentColor, inherit, none); status pills (.sn-pill, .sn-status-pill) are the one exception. Checked in the design system CSS and the app CSS. Anchor: .sn-card--tonal fills m-bg, borders m-line, inks m-ink.
+COL-051:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/*.css', 'frontend/src/[!s]*/**/*.css', 'frontend/src/s[!t]*/**/*.css', 'frontend/src/st[!y]*/**/*.css', 'frontend/src/styles/*.css', 'frontend/src/styles/[!d]*/**/*.css']
+  must: '(?s)\A(?:(?=.*?\n\.sn-card--tonal \{ background: var\(--m-bg\); border-color: var\(--m-line\); color: var\(--m-ink\); \})(?=.*?\n\.sn-card--tonal \.sn-tag \{ background: var\(--m-raised\); color: var\(--m-ink\); \})|(?!.*?\.sn-card--tonal))'
+  mustNot: '(?:^|[{}])(?![^{}]*\.sn-(?:status-)?pill(?![-\w]))[^{}]*?(?<!:not\()\.sn-card--tonal(?![-\w])[^{}]*\{[^{}]*?(?<![-\w])(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?|outline(?:-color)?|fill|stroke|text-decoration(?:-color)?|box-shadow|caret-color|accent-color)\s*:\s*(?=[^;}]*?(?:var\(--(?!m(?:-[\w-]+)?\))[\w-]+|#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|color-mix|oklch|lab|lch)\(|\b(?:white|black|red|green|blue|gray|grey|orange|yellow)\b))[^;}]*'
+
+# COL-065: Energy check levels: SongNodes.energyStep (design-system source, built bundle and the app's synced copy) gives perfect for a hold, +1 and a drop of 2 to 4, compatible for a single -1, possible for a second -1 in a row, clash for +2 or more and a drop of 5 or more, and unknown when either energy is unknown; the set builder's TransitionNote items take their data-level from SN.energyStep verdicts.
+COL-065:
+  layer: src
+  root: app
+  files: ['design-system/source/bundle.src.js', 'design-system/components/bundle.js', 'frontend/src/styles/design-system/bundle.js', 'frontend/src/features/musicLibrary/SetBuilderPage.tsx']
+  must: '(?s)\A(?:(?=.*?function energyStep\(prev, next, before\) \{)(?=.*?if \(prev == null \|\| next == null\) return \{ level: "unknown")(?=.*?if \(n === 0\) return \{ level: "perfect", label: "energy hold")(?=.*?if \(n === 1\) return \{ level: "perfect", label: "energy \+1")(?=.*?if \(n >= 4\) return \{ level: "clash")(?=.*?if \(n >= 2\) return \{ level: "clash")(?=.*?if \(n === -1\) return b != null && roundHalfUp\(prev - b\) === -1 \? \{ level: "possible"[^}]*\} : \{ level: "compatible")(?=.*?if \(n >= -4\) return \{ level: "perfect")(?=.*?return \{ level: "clash", label: "drop −" \+ -n)|(?=.*?SN\.energyStep\()(?=.*?<span className="sn-transition-note__item" data-level=\{v\.level\}))'
+
+# COL-156: compat-* tokens only for compatibility and status: in the design system CSS and the app CSS, var(--compat-*) appears only in rules whose selector names a compatibility or status part (data-compat, data-level, a compat class, or a --perfect, --compatible, --possible or --clash modifier); in app scripts a compat token is read only into a compat-named key or variable (the graph's Camelot compatibility colours). Anchors: the compat pill and the TransitionNote levels.
+COL-156:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/*.[tjc]s*', 'frontend/src/[!s]*/**/*.[tjc]s*', 'frontend/src/s[!t]*/**/*.[tjc]s*', 'frontend/src/st[!y]*/**/*.[tjc]s*', 'frontend/src/styles/*.[tjc]s*', 'frontend/src/styles/[!d]*/**/*.[tjc]s*']
+  must: '(?s)\A(?:(?=.*?\.sn-pill\[data-compat="perfect"\]\s*\{\s*--s: var\(--compat-perfect\);)(?=.*?\.sn-transition-note__item\[data-level="clash"\] \{ --t: var\(--compat-clash\);)|(?!.*?\.sn-pill\[data-compat=))'
+  mustNot: '(?:^|[{}])(?![^{}]*(?:data-compat|data-level|compat|--(?:perfect|compatible|possible|clash)(?![-\w])))[^{}]*\{[^{}]*?var\(--compat-|^(?![^\n]*\b[Cc]ompat\w*\s*[:=(])[^\n]*(?:tokenHex|hex|getPropertyValue|readToken)\(\s*[\''"`](?:--)?compat-'
+
+# COL-159: MediaViewer keeps the theme's surfaces: every background or background-color in a .sn-media-viewer rule (the viewer and its parts) is var(--bg), var(--sunk) or var(--surface-1..3) (or transparent, none, inherit), in the design system CSS and the app CSS. Anchors: the viewer on sunk, the bar and caption on surface-1.
+COL-159:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/*.css', 'frontend/src/[!s]*/**/*.css', 'frontend/src/s[!t]*/**/*.css', 'frontend/src/st[!y]*/**/*.css', 'frontend/src/styles/*.css', 'frontend/src/styles/[!d]*/**/*.css']
+  must: '(?s)\A(?:(?=.*?\n\.sn-media-viewer \{[^}]*background: var\(--sunk\);)(?=.*?\n\.sn-media-viewer__bar \{[^}]*background: var\(--surface-1\);)(?=.*?\n\.sn-media-viewer__caption \{[^}]*background: var\(--surface-1\);)|(?!.*?\.sn-media-viewer \{))'
+  mustNot: '(?:^|[{}])[^{}]*\.sn-media-viewer[\w-]*[^{}]*\{[^{}]*?(?<![-\w])background(?:-color)?\s*:\s*(?!\s|(?:var\(--(?:bg|sunk|surface-[1-3])\)|transparent|none|inherit)\s*[;}])[^;}]*'
+
+# COL DOM train (Opus-19-20261213-0919 and -1030, decision D096): 15 layer ds checks over every component preview (anchors colLoad and
+# colStat above) in dark, light and booth, plus host-page checks for COL-125. The third do step (anchor colSent) adds
+# __by(tok): it sets one token to a sentinel colour (rgb(1, 2, 3)) on every preview's root, lists each visible element that then
+# paints with it (text colour on own text or svg text, background, a drawn border or outline, stroke, svg fill, box-shadow,
+# underline), and puts the token back, so a check finds what uses a token, not what happens to share its value. __hid leaves out
+# hidden, template, closed-dialog and .sn-sr content (aria-hidden marks stay in: these rules are about what is painted).
+# The 10 rules that fail on the current system (COL-015, 029, 064, 071, 101, 102, 135, 142, 164, 166) are drafted in
+# plan/agent-queue/reports/Opus-19-20261213-0919/work/pending-checks.yaml and wait on their fix tasks (Q020).
+
+# COL-050: on every *Page preview, the page's own module is the sn-m-* scope held by more than half of its scoped elements
+# (links and LauncherCards aside; a page with no such majority has no own module and is skipped). HomePage is left out: it is
+# the hub of every module, its LauncherCards are tonal tiles in their destination's colour (LauncherCard card). A token
+# --mod-<other> (or --mod-<other>-bg) paints only link text (a, .sn-link, not a button) or a LauncherCard icon.
+COL-050:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: &colSent |
+        (() => { const W = window;
+          W.__hid = (e) => !!e.closest('[hidden], template, dialog:not([open]), .sn-sr');
+          W.__cls = (e) => (typeof e.className === 'string' ? e.className : (e.className && e.className.baseVal) || '');
+          W.__own = (e) => Array.from(e.childNodes).some((t) => t.nodeType === 3 && t.textContent.trim());
+          W.__by = (tok, only) => { const S = 'rgb(1, 2, 3)', out = [];
+            for (const [n, d] of Object.entries(W.__d)) { if (only && !only.test(n)) continue; const w = d.defaultView; d.documentElement.style.setProperty('--' + tok, S);
+              for (const e of Array.from(d.body.querySelectorAll('*'))) { if (W.__hid(e) || !W.__vis(w, e)) continue; const cs = w.getComputedStyle(e), p = [], svg = e instanceof w.SVGElement;
+                if (cs.color === S && (W.__own(e) || /^(text|tspan)$/.test(e.tagName))) p.push('color');
+                if (cs.backgroundColor === S) p.push('background');
+                for (const s of ['Top', 'Right', 'Bottom', 'Left']) if (cs['border' + s + 'Color'] === S && cs['border' + s + 'Style'] !== 'none' && parseFloat(cs['border' + s + 'Width']) > 0) { p.push('border'); break; }
+                if (cs.outlineColor === S && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) p.push('outline');
+                if (svg && cs.stroke === S) p.push('stroke');
+                if (svg && cs.fill === S) p.push('fill');
+                if ((cs.boxShadow || '').includes(S)) p.push('shadow');
+                if (cs.textDecorationColor === S && cs.textDecorationLine.includes('underline') && W.__own(e)) p.push('underline');
+                if (p.length) out.push({ n, d, w, e, cs, p }); }
+              d.documentElement.style.removeProperty('--' + tok); }
+            return out; };
+          W.__nm = (n, e) => n + ': ' + e.tagName.toLowerCase() + (W.__cls(e).trim() ? '.' + W.__cls(e).trim().split(/\s+/).slice(0, 2).join('.') : '') + ' "' + (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 28) + '"';
+          W.__words = (e) => { if (!e) return ''; const o = [], t = e.ownerDocument.createTreeWalker(e, 4); while (t.nextNode()) o.push(t.currentNode.textContent); return ' ' + o.join(' ') + ' ' + (e.getAttribute ? (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '') : '') + ' '; };
+          W.__in = (x) => W.__nm(x.n, x.e) + ' [' + x.p.join(',') + ']'; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [], K = ['graph', 'library', 'sets', 'paths', 'harmony', 'sources', 'pipeline', 'services']; let pages = 0;
+          const own = {}, none = []; for (const [n, d] of Object.entries(W.__d)) { if (!/Page$/.test(n) || n === 'HomePage') continue; const c = {}; let t = 0;
+            for (const e of Array.from(d.querySelectorAll('[class*=sn-m-]'))) { if (e.closest('a, .sn-link, .sn-launcher-card')) continue; const m = /\bsn-m-([a-z]+)\b/.exec(W.__cls(e)); if (!m || !K.includes(m[1])) continue; c[m[1]] = (c[m[1]] || 0) + 1; t++; }
+            const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; if (top && top[1] * 2 > t) { own[n] = top[0]; pages++; } else none.push(n); }
+          for (const k of K) for (const t of ['mod-' + k, 'mod-' + k + '-bg']) for (const x of W.__by(t, /Page$/)) { if (!own[x.n] || own[x.n] === k) continue;
+            if (x.p.every((p) => p === 'color' || p === 'underline') && x.e.closest('a, .sn-link') && !x.e.closest('button, .sn-btn')) continue;
+            if (x.e.closest('.sn-launcher-card') && x.e.closest('svg, .sn-launcher-card__icon')) continue;
+            o.push(W.__in(x) + ' uses ' + t + ' on a ' + own[x.n] + ' page'); }
+          if (pages < 5) return 'only ' + pages + ' page previews have a main module (want 5 or more); none: ' + none.join(', ');
+          return W.__out(o); })()
+
+# COL-069 / COL-070 / COL-071: a StatusPill whose word (or count phrase ending in it) is one of the listed state words carries
+# the listed status, and each listed word is shown by at least one StatusPill somewhere in the previews.
+COL-069:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: "window.__M = { 'Normal': 'ok', 'Testing': 'warn', 'Paused after errors': 'bad' }"
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: &colMap |
+        ((M) => { const W = window, o = [], seen = {}; for (const x of W.__stat('.sn-pill')) for (const [wd, st] of Object.entries(M)) if (W.__word(x, [wd])) { seen[wd] = 1; if (x.s !== st) o.push(W.__lab(x) + ': "' + x.t + '" is ' + x.s + ', not ' + st); }
+          for (const wd of Object.keys(M)) if (!seen[wd]) o.push('no StatusPill shows "' + wd + '"'); return W.__out(o); })(window.__M || {})
+COL-070:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: "window.__M = { 'Healthy': 'ok', 'Degraded': 'warn', 'Failed': 'bad', 'Not tested': 'idle' }"
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: *colMap
+# COL-073: no part of a ProgressBar, a StagedProgress meter or a ProgressRing paints with a status colour (bad, warn, fair,
+# ok, info: health is never the bar colour; a StatusPill placed inside the bar's wrapper is the pill, not the bar), and at least one bar has a warn or bad StatusPill in its own container.
+COL-073:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [], B = '.sn-progress-bar, .sn-staged-progress__meter, .sn-progress-ring, .sn-file-drop__progress';
+          for (const s of ['bad', 'warn', 'fair', 'ok', 'info']) for (const t of ['status-' + s, 'status-' + s + '-bg']) for (const x of W.__by(t)) if (x.e.closest(B) && !x.e.closest('.sn-pill')) o.push(W.__in(x) + ' paints ' + t);
+          const bars = W.__stat('.sn-progress-bar'); const flagged = bars.filter((x) => x.e.parentElement && x.e.parentElement.querySelector('.sn-pill[data-status=bad], .sn-pill[data-status=warn]'));
+          if (bars.length < 3) o.push('only ' + bars.length + ' ProgressBars found'); if (!flagged.length) o.push('no ProgressBar has a bad or warn StatusPill beside it');
+          return W.__out(o); })()
+
+# COL-074: every visible neutral CategoryTag (.sn-tag.sn-category-tag) has radius-chip corners, a surface-2 fill and fg-2 text.
+# The rotation variants --high and --vault are left out: the rotation rule (rules.yaml, High as .sn-category-tag--high, Vault as
+# .sn-category-tag--vault, Standard neutral) is the more specific rule (as D081), and so is the tonal card rule (rules.yaml: a
+# tonal card's chips take --m-raised), so tags inside .sn-card--tonal are left out too.
+COL-074:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = []; const xs = W.__stat('.sn-tag.sn-category-tag:not(.sn-category-tag--high):not(.sn-category-tag--vault)').filter((x) => !x.e.closest('.sn-card--tonal'));
+          for (const x of xs) { const s2 = W.__tok(x.d, 'surface-2', 'backgroundColor'), f2 = W.__tok(x.d, 'fg-2'), r = W.__tok(x.d, 'radius-chip', 'borderTopLeftRadius');
+            if (x.cs.backgroundColor !== s2) o.push(W.__lab(x) + ': fill ' + x.cs.backgroundColor + ', not surface-2 ' + s2);
+            if (x.cs.color !== f2) o.push(W.__lab(x) + ': text ' + x.cs.color + ', not fg-2 ' + f2);
+            if (x.cs.borderTopLeftRadius !== r || x.cs.borderBottomRightRadius !== r) o.push(W.__lab(x) + ': radius ' + x.cs.borderTopLeftRadius + ', not radius-chip ' + r); }
+          if (xs.length < 20) return 'only ' + xs.length + ' neutral CategoryTags found (want 20 or more)'; return W.__out(o); })()
+
+# Charts (COL-083, 088, 094, 127, 164): series are found by token. __ser(f) sets --chart-1 .. --chart-8 to sentinels one at a
+# time and returns, for chart frame f, the series tokens its plot marks (svg shapes and keys) paint with.
+# COL-083: no chart frame paints more than 8 series tokens; a chart that uses chart-8 names it "Other" (the legend item holding
+# its chart-8 key, or a
+# direct label in the plot reads Other). Anchor: at least 3 charts paint series tokens.
+COL-083:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+    - js: &colSer |
+        (() => { const W = window; W.__ser = {}; W.__serEl = [];
+          for (let i = 1; i <= 8; i++) for (const x of W.__by('chart-' + i)) { const f = x.e.closest('.sn-chart-frame'); if (!f) continue; x.i = i; W.__serEl.push(x); const k = W.__ds(x.n, f) + '@' + Array.from(x.d.querySelectorAll('.sn-chart-frame')).indexOf(f); (W.__ser[k] = W.__ser[k] || { f, n: x.n, s: new Set() }).s.add(i); } })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [], cs = Object.entries(W.__ser);
+          for (const [k, v] of cs) { if (v.s.size > 8) o.push(k + ': ' + v.s.size + ' series colours');
+            if (v.s.has(8)) { const marks = W.__serEl.filter((x) => x.i === 8 && x.e.closest('.sn-chart-frame') === v.f); const named = marks.some((x) => { const li = x.e.closest('li'); return li && /\bOther\b/.test(W.__words(li)); }) || Array.from(v.f.querySelectorAll('.sn-chart-frame__plot text')).some((t) => /^\s*Other\b/.test(t.textContent || ''));
+              if (!named) o.push(k + ': uses chart-8 with no "Other" label'); } }
+          if (cs.length < 3) return 'only ' + cs.length + ' charts paint series tokens (want 3 or more)'; return W.__out(o); })()
+
+# COL-088: the rule is about line series ('at the line end'): series are the chart tokens that stroke a line, path or polyline;
+# bar and area charts are left out. A chart frame with more than 3 line series has a legend row (.sn-chart-frame__legend) before its plot with an item per
+# series; one with 1 to 3 series that has no legend labels each series directly (a text in the plot svg beside the mark).
+COL-088:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+    - js: *colSer
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [], cs = Object.entries(W.__ser);
+          for (const [k, v] of cs) { const leg = v.f.querySelector('.sn-chart-frame__legend'), plot = v.f.querySelector('.sn-chart-frame__plot'); const items = leg ? leg.querySelectorAll('li').length : 0;
+            v.s = new Set(W.__serEl.filter((x) => x.e.closest('.sn-chart-frame') === v.f && x.p.includes('stroke') && /^(line|path|polyline)$/.test(x.e.tagName)).map((x) => x.i)); if (!v.s.size) continue;
+            if (v.s.size > 3) { if (!leg) o.push(k + ': ' + v.s.size + ' series and no legend row'); else { if (items < v.s.size) o.push(k + ': ' + v.s.size + ' series, ' + items + ' legend items'); if (plot && !(leg.compareDocumentPosition(plot) & 4)) o.push(k + ': legend is not above the plot'); } }
+            else if (!leg) { const lab = Array.from(v.f.querySelectorAll('.sn-chart-frame__plot text')).filter((t) => !/tick|axis|now|sim|ref|value/.test(W.__cls(t)) && (t.textContent || '').trim()); if (lab.length < v.s.size) o.push(k + ': ' + v.s.size + ' series, ' + lab.length + ' direct series labels'); } }
+          if (cs.length < 3) return 'only ' + cs.length + ' charts paint series tokens (want 3 or more)'; return W.__out(o); })()
+
+# COL-094: no chart frame, plot or plot svg has a background of its own other than the surface it sits on, and no svg shape
+# in a plot fills the whole plot (a background panel). Anchor: at least 6 chart frames.
+COL-094:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = []; const fs = W.__stat('.sn-chart-frame');
+          for (const x of fs) for (const e of [x.e, ...Array.from(x.e.querySelectorAll('.sn-chart-frame__plot, .sn-chart-frame__plot > svg'))]) { const b = x.w.getComputedStyle(e).backgroundColor; if (b === 'rgba(0, 0, 0, 0)' || b === 'transparent') continue; const [pb] = e.parentElement ? W.__paint(x.w, e.parentElement) : [null]; if (b !== pb) o.push(W.__ds(x.n, e) + ': background ' + b + ' on ' + pb); }
+          for (const x of fs) for (const sv of Array.from(x.e.querySelectorAll('.sn-chart-frame__plot svg'))) { const R = sv.getBoundingClientRect(); if (!R.width) continue; for (const s of Array.from(sv.querySelectorAll('rect'))) { if (s.closest('pattern, defs, clipPath, mask')) continue; const r = s.getBoundingClientRect(), f = x.w.getComputedStyle(s).fill; if (r.width >= R.width * 0.98 && r.height >= R.height * 0.9 && f !== 'none' && !/url\(/.test(f) && x.w.getComputedStyle(s).fillOpacity !== '0') o.push(W.__ds(x.n, s) + ': fills the plot with ' + f); } }
+          if (fs.length < 6) return 'only ' + fs.length + ' chart frames found (want 6 or more)'; return W.__out(o); })()
+
+# COL-127: no text in a chart frame (svg text, legend and label text) paints with a series token chart-1 .. chart-8.
+COL-127:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+    - js: *colSer
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [];
+          for (const x of W.__serEl) if (/^(text|tspan)$/.test(x.e.tagName) || (x.p.includes('color') && W.__own(x.e))) o.push(W.__in(x) + ' text in chart-' + x.i);
+          const n = W.__stat('.sn-chart-frame text, .sn-chart-frame__legend li').length; if (n < 30) return 'only ' + n + ' chart texts found (want 30 or more)'; return W.__out(o); })()
+
+# COL-098: every ChartFrame now line (.sn-chart-frame__now) is stroked in the now token at 2px and has a now tag (a rect
+# filled with now and the text "Now") in the same chart; every now-token mark inside a Sparkline is 1px wide (a 1px stroke or a
+# 1px box) and the Sparkline holds no "Now" tag. Anchor: at least 2 ChartFrame now lines.
+COL-098:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = []; const ls = []; for (const [n, d] of Object.entries(W.__d)) for (const e of Array.from(d.querySelectorAll('.sn-chart-frame__now'))) if (!W.__hid(e) && (e.getBoundingClientRect().height > 0 || e.getBoundingClientRect().width > 0)) ls.push({ n, d, w: d.defaultView, e, cs: d.defaultView.getComputedStyle(e) });
+          for (const x of ls) { const nw = W.__tok(x.d, 'now'); if (x.cs.stroke !== nw) o.push(W.__lab(x) + ': stroke ' + x.cs.stroke + ', not now ' + nw); if (x.cs.strokeWidth !== '2px') o.push(W.__lab(x) + ': stroke width ' + x.cs.strokeWidth + ', not 2px');
+            const f = x.e.closest('.sn-chart-frame'); const tag = f && Array.from(f.querySelectorAll('rect')).find((r) => x.w.getComputedStyle(r).fill === nw); const txt = f && Array.from(f.querySelectorAll('text')).some((t) => (t.textContent || '').trim() === 'Now');
+            if (!tag || !txt) o.push(W.__lab(x) + ': no now tag reading "Now" in its chart'); }
+          for (const x of W.__by('now')) { const sp = x.e.closest('.sn-sparkline'); if (!sp) continue; const r = x.e.getBoundingClientRect(), sw = parseFloat(x.cs.strokeWidth);
+            if (!((x.p.includes('stroke') && Math.abs(sw - 1) < 0.01) || ((x.p.includes('background') || x.p.includes('fill')) && Math.min(r.width, r.height) <= 1.01))) o.push(W.__in(x) + ' in a Sparkline is not a 1px tick'); if (/\bNow\b/.test(W.__words(sp))) o.push(W.__ds(x.n, sp) + ': Sparkline shows a "Now" tag'); }
+          if (ls.length < 2) return 'only ' + ls.length + ' ChartFrame now lines found (want 2 or more)'; return W.__out(o); })()
+
+# COL-099: in every graph preview (GraphControls, GraphStyles, GraphExplorerPage) each now-playing ring (*__ring-now; a small
+# key in a legend is a key, not the node, and is left out) is
+# stroked in now at 3px with no fill, at r = its node's r + 4 (the node circle just before it), with one now tag (a 30 x 14 rect
+# filled with now) and a "Now" text in on-brand at weight 700 in the same svg; each svg has at most one ring; a pulse element
+# (*__pulse) runs a looping 1.8s animation while motion is on. Anchor: 2 or more rings.
+COL-099:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [], svgs = new Set(); let n = 0, pulses = 0;
+          for (const [nm, d] of Object.entries(W.__d)) { const w = d.defaultView, nw = W.__tok(d, 'now'), ob = W.__tok(d, 'on-brand');
+            for (const r of Array.from(d.querySelectorAll('circle[class*=__ring-now]'))) { if (W.__hid(r) || r.closest('[class*=__legend], li')) continue; n++; const cs = w.getComputedStyle(r), sv = r.ownerSVGElement;
+              if (cs.stroke !== nw || cs.strokeWidth !== '3px' || cs.fill !== 'none') o.push(W.__ds(nm, r) + ': stroke ' + cs.stroke + ' ' + cs.strokeWidth + ' fill ' + cs.fill);
+              let p = r.previousElementSibling; while (p && !/__node\b/.test(W.__cls(p))) p = p.previousElementSibling;
+              if (!p) o.push(W.__ds(nm, r) + ': no node circle before the ring'); else if (Math.abs(r.r.baseVal.value - p.r.baseVal.value - 4) > 0.01) o.push(W.__ds(nm, r) + ': ring r ' + r.r.baseVal.value + ', node r ' + p.r.baseVal.value);
+              if (svgs.has(sv)) o.push(W.__ds(nm, sv) + ': more than one now ring'); svgs.add(sv);
+              const tags = Array.from(sv.querySelectorAll('rect[class*=now-tag]')); if (tags.length !== 1) o.push(W.__ds(nm, sv) + ': ' + tags.length + ' now tags');
+              for (const t of tags) { const tc = w.getComputedStyle(t); if (+t.getAttribute('width') !== 30 || +t.getAttribute('height') !== 14 || tc.fill !== nw) o.push(W.__ds(nm, t) + ': tag ' + t.getAttribute('width') + ' x ' + t.getAttribute('height') + ' ' + tc.fill); }
+              const tx = Array.from(sv.querySelectorAll('text')).find((t) => (t.textContent || '').trim() === 'Now'); if (!tx) o.push(W.__ds(nm, sv) + ': no "Now" text'); else { const tc = w.getComputedStyle(tx); if (tc.fill !== ob || tc.fontWeight !== '700') o.push(W.__ds(nm, tx) + ': Now text ' + tc.fill + ' ' + tc.fontWeight); } }
+            for (const p of Array.from(d.querySelectorAll('[class*=__pulse]'))) { if (W.__hid(p)) continue; pulses++; const cs = w.getComputedStyle(p); if (cs.animationName === 'none' || cs.animationDuration !== '1.8s' || cs.animationIterationCount !== 'infinite') o.push(W.__ds(nm, p) + ': pulse ' + cs.animationName + ' ' + cs.animationDuration + ' ' + cs.animationIterationCount); } }
+          if (n < 2) return 'only ' + n + ' now rings found (want 2 or more)'; if (!pulses) o.push('no now pulse element found'); return W.__out(o); })()
+
+# COL-103: saved data carries no hatch: a chart frame that does not show "Preview" (its data is saved) fills nothing with a hatch
+# pattern and draws no sim-stroked hatch line. Anchor: 3 or more such charts with marks.
+COL-103:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+    - js: *colSent
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = []; let n = 0;
+          for (const x of W.__stat('.sn-chart-frame')) { if (/\bPreview\b/.test(W.__words(x.e))) continue; if (!x.e.querySelector('.sn-chart-frame__plot svg *')) continue; n++;
+            for (const u of Array.from(x.e.querySelectorAll('*'))) { if (u.closest('pattern, defs')) continue; const f = (u.getAttribute('fill') || '') + ' ' + x.w.getComputedStyle(u).fill; const pid = /url\(["']?#([^"')]+)/.exec(f);
+              if (pid) { const p = x.d.getElementById(pid[1]); if (p && p.querySelector('.sn-chart-frame__hatch')) o.push(W.__nm(x.n, u) + ' in ' + W.__ds(x.n, x.e) + ': saved chart hatched with #' + pid[1]); }
+              if (u.matches('.sn-chart-frame__hatch, .sn-chart-frame__sim-area')) o.push(W.__nm(x.n, u) + ' in ' + W.__ds(x.n, x.e) + ': sim mark in a saved chart'); } }
+          if (n < 3) return 'only ' + n + ' saved charts found (want 3 or more)'; return W.__out(o); })()
+
+# COL-125: on the host page, hovering a link Card in a module scope turns its border to that module's colour (sets and graph);
+# at rest it is not the module colour.
+COL-125:
+  layer: ds
+  themes: all
+  html: "<div style=\"padding: 24px; display: grid; gap: 24px; width: 420px\"><article class=\"sn-card sn-card--link sn-m-sets\" id=\"c1\"><h3 class=\"sn-title\">Friday set</h3><a class=\"sn-card__primary\" href=\"#a\">Open</a></article><article class=\"sn-card sn-card--link sn-m-graph\" id=\"c2\"><h3 class=\"sn-title\">Graph</h3><a class=\"sn-card__primary\" href=\"#b\">Open</a></article><span id=\"m1\" style=\"color: var(--mod-sets)\">s</span><span id=\"m2\" style=\"color: var(--mod-graph)\">g</span></div>"
+  do:
+    - js: "window.__rest = getComputedStyle(document.getElementById('c1')).borderTopColor"
+    - hover: "#c1"
+    - js: "window.__h1 = getComputedStyle(document.getElementById('c1')).borderTopColor"
+    - hover: "#c2"
+  expect:
+    - js: |
+        (() => { const f = [], c = (i) => getComputedStyle(document.getElementById(i)).color; const h2 = getComputedStyle(document.getElementById('c2')).borderTopColor;
+          if (window.__h1 !== c('m1')) f.push('hovered sets card border ' + window.__h1 + ', not mod-sets ' + c('m1'));
+          if (h2 !== c('m2')) f.push('hovered graph card border ' + h2 + ', not mod-graph ' + c('m2'));
+          if (window.__rest === c('m1')) f.push('the card border is the module colour at rest');
+          return f.length ? f.join('; ') : true; })()
+
+# COL-150: no visible source link (.sn-link--src) has surface-2 as its nearest painted background. Anchor: 8 or more.
+COL-150:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = [], xs = W.__stat('.sn-link--src');
+          for (const x of xs) { const [b, a] = W.__paint(x.w, x.e); if (b === W.__tok(x.d, 'surface-2', 'backgroundColor')) o.push(W.__lab(x) + ' on surface-2 ' + W.__ds(x.n, a)); }
+          if (xs.length < 8) return 'only ' + xs.length + ' source links found (want 8 or more)'; return W.__out(o); })()
+
+# COL-165: every StagedProgress step in the running state has aria-current="step" and a ring (box-shadow, border or outline)
+# in the now token on one of its parts. Anchor: 2 or more running steps.
+COL-165:
+  layer: ds
+  html: ''
+  themes: all
+  do:
+    - js: *colLoad
+    - js: *colStat
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const W = window, o = []; let n = 0;
+          for (const x of W.__stat('.sn-staged-progress__step')) { const run = x.e.getAttribute('data-state') === 'running', cur = x.e.getAttribute('aria-current');
+            if (!run) continue; n++;
+            if (cur !== 'step') o.push(W.__lab(x) + ': running step aria-current=' + cur); const nw = W.__tok(x.d, 'now');
+            const ring = [x.e, ...Array.from(x.e.querySelectorAll('*'))].some((e) => { const c = x.w.getComputedStyle(e); return (c.boxShadow || '').includes(nw) || (c.borderTopStyle !== 'none' && parseFloat(c.borderTopWidth) > 0 && c.borderTopColor === nw) || (c.outlineStyle !== 'none' && c.outlineColor === nw); });
+            if (!ring) o.push(W.__lab(x) + ': running step has no now ring'); }
+          if (n < 2) return 'only ' + n + ' running steps found (want 2 or more)'; return W.__out(o); })()

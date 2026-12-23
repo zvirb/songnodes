@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "39e648ad5815fb4ec13cc241c890d317a60b5cdc23855a36a9726fcdea9c2e9a",
+      "baseline": null
+    }
+  ],
+  "review": "Done: 23 COL rules now have executable src checks in tests/design-system/checks/COL.yaml. Nothing for Markus. Review per criterion: (1) read each rule statement and test in rules.yaml and followed docs/design-system/coverage-method.md section 4 (src layer, must anchor with mustNot): checked. (2) one check per rule keyed by id in rule-engine Check format; values pinned to the statements (hex per theme, overlay alphas, link mapping, chart lists, naming regexes; COL-105 narrowed to the statement's on-mod-<module>); COL-041..048 also require the bundle.css .sn-m-<key> scope to set --m and --m-bg; COL-085 accepts booth redeclaring the dark value or inheriting it from :root: checked by reading COL.yaml. (3) clean run passes (rule_lint 23 of 23, full 39 checked 0 failed) and 188 mutants all fail their rule, plus a real rule_lint run on a 4-mutant copy failing exactly COL-003, 044, 085, 108: passed. (4) no check failed on the current system: n/a. (5) coverage.py no longer lists the 23 (COL 130 -> 107); validate.py fails only its coverage line; verify (check_design_system --strict, tsc) passed. Not run: design-system Playwright suite (no ds-layer check added, no route change, Q031 n/a); Codex review (not in this VM). Method 2: independent CSS block parser with cascade agrees 23 of 23. Rollback: new file; apply journal backup.",
+  "reviewer": "Opus-19-int-20261212-1528",
+  "verification": {
+    "proposal": "b78eb90b515f4e16989347e1e0719e80",
+    "agent": "Opus-19-int-20261212-1528",
+    "claim": "04ae1699d23d4722a3f3a70ac4fbe622",
+    "tested": "2026-12-12T04:30:31.952755+00:00",
+    "sandbox": "/tmp/snq/a020bada27",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "39e648ad5815fb4ec13cc241c890d317a60b5cdc23855a36a9726fcdea9c2e9a",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T04:31:34.067277+00:00",
+  "deployed": false
+}

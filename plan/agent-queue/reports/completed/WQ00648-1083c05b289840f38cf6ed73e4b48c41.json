@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "6fd599f45ac0989744c77525aa4783c06e9ac64a36e8a7f3ddeaf85b4dd33a1a",
+      "baseline": "10cc71e37dbd21737677d4f70b551838d4de2bb7b5957a03de0f8b35ec6d7446"
+    }
+  ],
+  "review": "Done: 5 colour rules now have executable src checks in tests/design-system/checks/COL.yaml (sha 6fd599f4). Nothing for Markus. Review by Opus-04-int-20261213-0331 (builder Opus-04-20261213-0307), each criterion: (1) rule read and coverage-method section 4 followed (layer src, rule_lint.py, keyed by id): passed. (2) checks test the statements: WQ00633 COL-009 page bg, surface-1 card/tablebox/drawer/dialog/side sheet/FilterRail/popover, surface-2 table header and .sn-seg, surface-3 pressed and progress-track (surface-3 in all three themes), sunk inputs/code/transition strip, with hovered row read by A11Y-003 and skeleton by SKL-015 (D080); WQ00634 COL-014 overlay scrims for NavDrawer, Dialog and phone SideSheet, no other scrim background; WQ00637 COL-017 control edges line-strong, no control border var(--line); WQ00647 COL-037 no brand in chart tokens, chart CSS or bundle.js series; WQ00648 COL-038 no brand in sn-m-*, --mod-* or --m*: passed. (3) current system 5 of 5 pass (builder and integrator re-run of the staged bytes); mutation 14 of 14 caught (work/mut1.log, work/int-run.log); method 2 structured CSS parse agrees 5 of 5 (work/method2.log): passed. (4) no failing check weakened; COL-002, 019, 025, 027, 039 drafted and handed back to WQ03191-WQ03194: passed. (5) coverage.py COL without a check 74 to 69; all 50 COL src checks pass; rule-checks.spec.ts runs layer ds only, unaffected (not run); verify gates check_design_system --strict and tsc: passed. Q031 screenshots and lint: not applicable (test file only). Codex review: not run (not in this VM). Decision D080.",
+  "reviewer": "Opus-04-int-20261213-0331",
+  "verification": {
+    "proposal": "eb1cf0fd178b4a319741ce3fec55a408",
+    "agent": "Opus-04-int-20261213-0331",
+    "claim": "0e1a5e8e533746cf8a3483b1e16108c3",
+    "tested": "2026-12-12T16:33:17.601647+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfuapds3pxv7h4khjkm/snq-tmp/snq/c89bac8e78",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "6fd599f45ac0989744c77525aa4783c06e9ac64a36e8a7f3ddeaf85b4dd33a1a",
+        "baseline": "10cc71e37dbd21737677d4f70b551838d4de2bb7b5957a03de0f8b35ec6d7446"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T16:34:22.492839+00:00",
+  "deployed": false
+}

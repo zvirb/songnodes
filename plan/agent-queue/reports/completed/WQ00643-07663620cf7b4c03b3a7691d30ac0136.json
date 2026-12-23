@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "6d95ef96526cdd475d4164fc23decb34e5c49ca372536d3f172585294e095a0b",
+      "baseline": "94348c10656053ec239ce8db92fc97d5af626757b08c3af33fe97e1cafdfb360"
+    }
+  ],
+  "review": "Applied COL-026, COL-057, COL-060 checks (tests/design-system/checks/COL.yaml). Review by criterion, each task: (1) read the rule, test and card; method from the coverage research (layer ds over every component preview): checked. (2) one executable check keyed by the rule id, testing the statement (D084 scope readings): checked. (3) run on the current system: integrator fresh copy of the live tree plus the staged bytes, CHECKS=COL -g COL-0(26|57|60), 9 of 9 passed (dark, light, booth); fails when broken: builder 3 of 3 mutants and integrator 3 of 3 (fair pill on status-warn; info glyph \u2139; CategoryTag fg-3 on surface-3) caught: passed. (4) not failing on the current system, so no hand-back. (5) coverage.py COL 68 -> 65; rule_lint 77 of 77; verify (check_design_system --strict, tsc): passed. Not run: full design-system Playwright suite beyond CHECKS=COL; Codex review (not in this VM); Q031 screenshots and lint not applicable (test file only). Decision D084.",
+  "reviewer": "Opus-04-int-20261213-0550",
+  "verification": {
+    "proposal": "e85cb4b9b7c5412db1356fe45bd53b28",
+    "agent": "Opus-04-int-20261213-0550",
+    "claim": "0e4ca65269f94f01b53cf1fa6ef08a0d",
+    "tested": "2026-12-12T18:55:33.435417+00:00",
+    "sandbox": "/tmp/snq/4a94691bd2",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "6d95ef96526cdd475d4164fc23decb34e5c49ca372536d3f172585294e095a0b",
+        "baseline": "94348c10656053ec239ce8db92fc97d5af626757b08c3af33fe97e1cafdfb360"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T18:56:53.424590+00:00",
+  "deployed": false
+}

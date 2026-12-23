@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb",
+      "baseline": "d217aec9d8cf4d475dc15e1e07e513b17ed05bbe36f4ca37982e38148abb7e63"
+    }
+  ],
+  "review": "Applied: 15 COL rules now have executable DOM checks in tests/design-system/checks/COL.yaml (COL-050, 069, 070, 073, 074, 083, 088, 094, 098, 099, 103, 125, 127, 150, 165). Nothing for Markus. Reviewed file (sha 169efe41) is Opus-19-20261213-1030's proposal e55af644 byte for byte apart from the train comment, corrected D095 -> D096 as decision D096 asks. Review by criterion: (1) each rule, owner card and the coverage method (WQ00267) read; scope readings recorded in D096: passed. (2) one check per rule in COL.yaml testing the statement: passed (checks identical to the e55af644 bytes Opus-19-int-20261213-1045 reviewed). (3) current system: queue verify of proposal bee760c0 on an isolated snapshot (check_design_system --strict, tsc --noEmit -p frontend) passed 18:4x Melbourne; CHECKS=COL rule-checks.spec.ts 45 of 45 and 15 of 15 mutants caught were run by Opus-19-int-20261213-1045 on the same checks with the same baseline (d217aec9) and shared sources (songnodes.tsx 2dbe1c74, bundle.css f5cfd1c4, tokens.css 6f28cbd8); re-run in this review: not run (device VM lost its browser sandbox in two laptop drops this run; reused per Q034). (4) no rule fails on the current system; the 10 failing rules wait on WQ03254-WQ03262: passed. (5) coverage.py COL 43 to 28 without a check (Opus-19 run): not re-run here. Not run: Codex review (not in this VM). Q031 screenshots and lint: not applicable (check file only). Rollback: queue rollback of proposal bee760c07c5e4fd7a0dbdca84eb39d73.",
+  "reviewer": "Opus-04-int-20261213-1815",
+  "verification": {
+    "proposal": "bee760c07c5e4fd7a0dbdca84eb39d73",
+    "agent": "Opus-04-int-20261213-1815",
+    "claim": "ac222b4a0c064d6ca230918b3581d5fa",
+    "tested": "2026-12-13T07:40:56.365837+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxd5fg6rxmqxkcxcpc/tmp/snq/a2e5085ab3",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb",
+        "baseline": "d217aec9d8cf4d475dc15e1e07e513b17ed05bbe36f4ca37982e38148abb7e63"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-13T07:42:49.251724+00:00",
+  "deployed": false
+}
