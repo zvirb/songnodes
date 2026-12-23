@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "0ecab19a050a12d9cba4b2d635e00fdc56b8464c65b017113f8148950b546302",
+      "baseline": "69d722380683405dc5e01a5e88c0dd89c622c7158d5b5ced867d38b13e0aa713"
+    }
+  ],
+  "review": "Done: 5 accessibility rules now have executable checks in tests/design-system/checks/A11Y.yaml: A11Y-106 (paste allowed in SecretField and password inputs, no captcha on auth pages), A11Y-107 (Switch, SegmentedControl, Tabs, CamelotWheel name/role/state on 4 previews and 13 pages), A11Y-110 (a.sn-btn aria-disabled: role link, no href, reason), A11Y-112 (no a wraps a card holding controls; clickable card one title link), A11Y-116 (Checklist labels start with sn-sr). Nothing for Markus. Criteria review, each task: (1) rule, owner card and markup read: passed. (2) one check per rule in A11Y.yaml in rule-engine format, testing the statement: passed (decision D073 records the readings). (3) run on the current system: builder CHECKS=A11Y 42 of 42 passed (work/full.log); integrator re-run of the 5 from the staged bytes 5 of 5 passed (work/int-run.log); mutation 5 of 5 caught (paste prevented, aria-checked removed, href added, card wrapped in a, sn-sr removed; work/mut1.log): passed. (4) failing rules not weakened: 7 others failed and were released to fix tasks WQ03169-WQ03171 and question WQ03172: passed. (5) coverage.py A11Y 212 to 207, rule_lint 60 checked 0 failed: passed. Method 2 source scan agrees (no paste blocking, every static switch has aria-checked, one disabled link with describedby, one clickable card with one primary link, every checklist label template starts with sn-sr): passed. verify (check_design_system --strict, tsc): passed. Not run: Codex review (not in this VM); Q031 screenshots and lint not applicable (test file only). Rollback: apply journal of proposal 81c61f8eae1d4cd29fef20a651077ae1.",
+  "reviewer": "Opus-49-int-20261213-0026",
+  "verification": {
+    "proposal": "81c61f8eae1d4cd29fef20a651077ae1",
+    "agent": "Opus-49-int-20261213-0026",
+    "claim": "ead29e064c874fc99bb6a31742527be6",
+    "tested": "2026-12-12T13:28:03.188383+00:00",
+    "sandbox": "/tmp/snq/10d0e31bbf",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "0ecab19a050a12d9cba4b2d635e00fdc56b8464c65b017113f8148950b546302",
+        "baseline": "69d722380683405dc5e01a5e88c0dd89c622c7158d5b5ced867d38b13e0aa713"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T13:29:05.215689+00:00",
+  "deployed": false
+}

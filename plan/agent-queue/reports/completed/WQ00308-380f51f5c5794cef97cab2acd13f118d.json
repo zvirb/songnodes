@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "6104ac81d189b84eb92505d4c3dc1a342decb0cf5a21ce0e760f0384e4eef058",
+      "baseline": "5b850c48de17e081a3f2346b0f6b14afc2020da18845d13f3df8b3e5d769d2d9"
+    }
+  ],
+  "review": "Done: A11Y-054 now has an executable check in tests/design-system/checks/A11Y.yaml. Nothing for Markus. Review by criterion: (1) method followed: format of rule-engine.ts, keyed A11Y-054, ds layer on the blank host, as the coverage research and D061/D062 decided: passed. (2) tests the rule as stated: a refused save and a no-answer save (connection dropped), from a button and from a near element, must each put 'Couldn't save' in role=alert on .sn-inline-message or .sn-banner next to the control: passed by review. (3) runs on the current system: integrator re-run from the staged bytes (sha 6104ac81) 1 passed; builder CHECKS=A11Y 16 of 16 passed; broken copy (bundle.js failure line role=status) gives 4 findings: passed. Method 2: source scan of components/bundle.js (failure path say(o, true) builds p.sn-inline-message with role alert): agrees. (4) not failing, so no hand-back: n/a. (5) coverage.py no longer lists A11Y-054 (A11Y 229, was 230), rule_lint 40 checked 0 failed, verify (check_design_system --strict, tsc) passed. Not run: Q031 screenshots (no route change), Codex review (not in this VM), full design-system Playwright suite beyond rule-checks. Separately: the other 9 coverage tasks of this train wait on fix tasks WQ03141-WQ03145.",
+  "reviewer": "Opus-49-int-20261212-2040",
+  "verification": {
+    "proposal": "965b90ea41b64f83a80cfa040640eda9",
+    "agent": "Opus-49-int-20261212-2040",
+    "claim": "7873e87fbe2345e5886f57f3feb47ae1",
+    "tested": "2026-12-12T09:23:20.823134+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvwpxoozkkxkfksa5s/snq-tmp/snq/20cb78186a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "6104ac81d189b84eb92505d4c3dc1a342decb0cf5a21ce0e760f0384e4eef058",
+        "baseline": "5b850c48de17e081a3f2346b0f6b14afc2020da18845d13f3df8b3e5d769d2d9"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T09:24:33.639320+00:00",
+  "deployed": false
+}

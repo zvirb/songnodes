@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "69d722380683405dc5e01a5e88c0dd89c622c7158d5b5ced867d38b13e0aa713",
+      "baseline": "ab60a9cd682b15e469e3a153a835b979167ad278f84d9690d4ca23a86c69fa06"
+    }
+  ],
+  "review": "Applied: 6 A11Y rules now have executable checks (A11Y-083, 084, 087, 090, 092, 096). Nothing for Markus. Criteria review per task: (1) rule read: statement, test and owner card read for each; statement wins over test text (D061). (2) one check per rule in tests/design-system/checks/A11Y.yaml in the rule-engine format: verified by reading the staged bytes (sha 69d72238). (3) runs on the current system: integrator re-run of the 6 from the staged bytes 8 of 8 passed (work/int-run.log); fails when broken: builder mutation log shows all 6 fail under their mutants (work/mutant.log, mutant2.log), passed. (4) not applicable: none fail on the current system. (5) coverage.py no longer lists the 6 (A11Y without a check 218 to 212), whole CHECKS=A11Y run 37 of 37 passed, verify gates passed. Not run: Codex review (not in this VM); Q031 screenshots not applicable (test file only).",
+  "reviewer": "Opus-04-int-20261212-2335",
+  "verification": {
+    "proposal": "e3018bf6c1294aee92f308d44aeaf689",
+    "agent": "Opus-04-int-20261212-2335",
+    "claim": "b940748ccbb948dfacbe9e2ff245f287",
+    "tested": "2026-12-12T12:37:37.420472+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfxfg8ytvbvuuwosarz/tmp/snq/852ecbe7b6",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "69d722380683405dc5e01a5e88c0dd89c622c7158d5b5ced867d38b13e0aa713",
+        "baseline": "ab60a9cd682b15e469e3a153a835b979167ad278f84d9690d4ca23a86c69fa06"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T12:39:32.397851+00:00",
+  "deployed": false
+}

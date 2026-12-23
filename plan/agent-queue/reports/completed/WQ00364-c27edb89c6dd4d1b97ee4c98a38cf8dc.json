@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "7d080e36e0e0e1c87399578f5c37f4896ea24effc8a027d7d4ffb0ba8bb16171",
+      "baseline": "763d4f79379f4638dcb6c41b5a0962c5e961f51dddc3191c3ded472eaf680011"
+    }
+  ],
+  "review": "Nothing for Markus. 9 accessibility rules now have executable checks in tests/design-system/checks/A11Y.yaml (Done). Review by criterion, each task: (1) rule read in rules.yaml with its owner card (NavDrawer, Popover, RangeSlider, RowActions, SegmentedControl) and the coverage method: passed. (2) one check per rule keyed by its id in the rule-engine format, testing the statement: A11Y-129 panel role/modal/name and one Close navigation button on all 14 drawers; 130 closed drawers hidden with nothing visible or focusable inside, open ones after Close; 131 nav 'Main', every nav row one real link, group lists labelled by their h2; 132 every .sn-popover role dialog, not modal, named by its title, trigger with aria-controls, aria-expanded and aria-haspopup dialog (static DateRange sheet specimen has no trigger); 134 no menu roles in popovers; 135 min before max, Tab/Shift+Tab after End and Home; 136 removed saved filter named in the polite live region; 138 ask role group named by its question and live updates after confirm and a kebab action; 139 Tab and Shift+Tab land on the selected option, arrows select and wrap, Home/End, Space: passed. (3) run on the current system: builder 60 of 60 CHECKS=A11Y (work/full.log), integrator re-run of the 9 from the staged bytes 9 of 9 (work/int-run.log); mutation 9 of 9 caught (work/mut1.log): passed. (4) no check fails on the current system: passed (A11Y-133, 137, 140 were taken out and wait on WQ03182-WQ03184). (5) coverage.py A11Y without a check 198 -> 189; verify (check_design_system --strict, tsc) passed. Codex review: not run (not in this VM). Q031 screenshots and lint: not applicable (test file only). Decision D078.",
+  "reviewer": "Opus-04-int-20261213-0230",
+  "verification": {
+    "proposal": "23f255237a344b95a745354de9534743",
+    "agent": "Opus-04-int-20261213-0230",
+    "claim": "f27586646ee6477e99ce6ddc8d828976",
+    "tested": "2026-12-12T15:33:46.786952+00:00",
+    "sandbox": "/tmp/snq/3ae8760a89",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "7d080e36e0e0e1c87399578f5c37f4896ea24effc8a027d7d4ffb0ba8bb16171",
+        "baseline": "763d4f79379f4638dcb6c41b5a0962c5e961f51dddc3191c3ded472eaf680011"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T15:35:17.598723+00:00",
+  "deployed": false
+}

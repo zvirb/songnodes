@@ -1,0 +1,1667 @@
+# Executable checks for A11Y rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+
+# A11Y-026: inside tonal cards and on module fills the focus ring stays `focus` (brand), never the module hue.
+# must: the global ring is outline 2px solid var(--focus) (the ring tonal cards inherit).
+# mustNot: no outline / outline-color and no --focus redefinition anywhere in the bundle reads a module
+# custom property (--m, --m-ink, --m-line, --m-bg, --m-raised, --m-muted ...), so no scope can repaint the ring.
+A11Y-026:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  must: '^:focus-visible\s*\{\s*outline:\s*2px solid var\(--focus\)'
+  mustNot: '(?:outline(?:-color)?|--focus)\s*:[^;}]*var\(--m(?:-[a-z0-9-]+)?\s*[,)]'
+
+# Contrast checks (A11Y-002, A11Y-085, A11Y-088): layer ds on a blank host page per theme. The js resolves every token
+# through a probe element and a 1x1 canvas (so var(), color-mix and hex all resolve as the browser paints them) and
+# applies the pair list of the generator contrast report (design-system/source/build_tokens.py, the need() calls) at
+# the threshold the rule states. Translucent tokens are skipped as the report skips rgba. A missing token fails.
+
+# A11Y-002: booth --bg is pure black (rgb 0,0,0) and every text/interactive pair of the contrast report reaches 7:1 in booth.
+A11Y-002:
+  layer: ds
+  themes: [booth]
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const col = (n) => { const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove();
+            cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data;
+            return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          if (!MODS.length) out.push('no --mod-<key>-raised tokens found'); if (!STATUS.length) out.push('no --status-<key>-bg tokens found');
+          const pairs = [];
+          const need = (f, b, min) => pairs.push([f, b, min]);
+          const check = () => { for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+              if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+              if (x.a < 0.999 || y.a < 0.999) continue;
+              const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); } };
+          const textPairs = (T) => {
+            for (const f of ['fg', 'fg-2']) for (const b of ['bg', 'surface-1', 'surface-2']) need(f, b, T);
+            for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('fg-3', b, T);
+            need('fg', 'surface-3', T); need('fg', 'brand-soft', T);
+            need('brand', 'bg', T); need('link', 'surface-1', T); need('link', 'surface-2', T); need('on-brand', 'brand', T);
+            for (const k of MODS) { for (const b of ['bg', 'surface-1']) need('mod-' + k, b, T);
+              for (const b of ['mod-' + k + '-bg', 'mod-' + k + '-raised']) { need('mod-' + k + '-ink', b, T); need('mod-' + k + '-muted', b, T); }
+              need('on-mod-' + k, 'mod-' + k, T); }
+            for (const k of STATUS) for (const b of ['bg', 'surface-1', 'status-' + k + '-bg']) need('status-' + k, b, T);
+            need('on-status-bad', 'status-bad', T); need('on-now', 'now', T);
+            for (const q of ['queue-done', 'queue-ready', 'queue-running']) need('queue-tile-ink', q, T);
+          };
+          const bg = col('bg'); if (!bg || bg.a < 0.999 || bg.rgb.join(',') !== '0,0,0') out.push('booth --bg is not pure black: ' + JSON.stringify(bg));
+          textPairs(7);
+          check();
+          return out;
+        })()
+
+# A11Y-085: every text/background pair of the contrast report reaches 4.5:1 in dark, light and booth.
+A11Y-085:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const col = (n) => { const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove();
+            cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data;
+            return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          if (!MODS.length) out.push('no --mod-<key>-raised tokens found'); if (!STATUS.length) out.push('no --status-<key>-bg tokens found');
+          const pairs = [];
+          const need = (f, b, min) => pairs.push([f, b, min]);
+          const check = () => { for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+              if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+              if (x.a < 0.999 || y.a < 0.999) continue;
+              const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); } };
+          const textPairs = (T) => {
+            for (const f of ['fg', 'fg-2']) for (const b of ['bg', 'surface-1', 'surface-2']) need(f, b, T);
+            for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('fg-3', b, T);
+            need('fg', 'surface-3', T); need('fg', 'brand-soft', T);
+            need('brand', 'bg', T); need('link', 'surface-1', T); need('link', 'surface-2', T); need('on-brand', 'brand', T);
+            for (const k of MODS) { for (const b of ['bg', 'surface-1']) need('mod-' + k, b, T);
+              for (const b of ['mod-' + k + '-bg', 'mod-' + k + '-raised']) { need('mod-' + k + '-ink', b, T); need('mod-' + k + '-muted', b, T); }
+              need('on-mod-' + k, 'mod-' + k, T); }
+            for (const k of STATUS) for (const b of ['bg', 'surface-1', 'status-' + k + '-bg']) need('status-' + k, b, T);
+            need('on-status-bad', 'status-bad', T); need('on-now', 'now', T);
+            for (const q of ['queue-done', 'queue-ready', 'queue-running']) need('queue-tile-ink', q, T);
+          };
+          textPairs(4.5);
+          check();
+          return out;
+        })()
+
+# A11Y-088: control edges (line-strong), the focus ring (focus on bg, surface-1..3 and sunk), brand marks, now, queue
+# tiles, key colours and chart-1..8 reach 3:1 against their surface in every theme.
+A11Y-088:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const col = (n) => { const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove();
+            cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data;
+            return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          if (!MODS.length) out.push('no --mod-<key>-raised tokens found'); if (!STATUS.length) out.push('no --status-<key>-bg tokens found');
+          const pairs = [];
+          const need = (f, b, min) => pairs.push([f, b, min]);
+          const check = () => { for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+              if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+              if (x.a < 0.999 || y.a < 0.999) continue;
+              const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); } };
+          const textPairs = (T) => {
+            for (const f of ['fg', 'fg-2']) for (const b of ['bg', 'surface-1', 'surface-2']) need(f, b, T);
+            for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('fg-3', b, T);
+            need('fg', 'surface-3', T); need('fg', 'brand-soft', T);
+            need('brand', 'bg', T); need('link', 'surface-1', T); need('link', 'surface-2', T); need('on-brand', 'brand', T);
+            for (const k of MODS) { for (const b of ['bg', 'surface-1']) need('mod-' + k, b, T);
+              for (const b of ['mod-' + k + '-bg', 'mod-' + k + '-raised']) { need('mod-' + k + '-ink', b, T); need('mod-' + k + '-muted', b, T); }
+              need('on-mod-' + k, 'mod-' + k, T); }
+            for (const k of STATUS) for (const b of ['bg', 'surface-1', 'status-' + k + '-bg']) need('status-' + k, b, T);
+            need('on-status-bad', 'status-bad', T); need('on-now', 'now', T);
+            for (const q of ['queue-done', 'queue-ready', 'queue-running']) need('queue-tile-ink', q, T);
+          };
+          for (const b of ['bg', 'surface-1', 'surface-2']) { need('line-strong', b, 3); need('brand', b, 3); need('now', b, 3); }
+          for (const b of ['bg', 'surface-1', 'surface-2', 'surface-3', 'sunk']) need('focus', b, 3);
+          for (const n of keys(/^(chart-[0-9]+)$/)) need(n, 'surface-1', 3);
+          for (const q of ['queue-done', 'queue-ready', 'queue-running', 'queue-waiting']) need(q, 'surface-1', 3);
+          for (const n of keys(/^(key-[0-9]+[ab])$/)) need(n, 'surface-1', 3);
+          if (keys(/^(chart-[0-9]+)$/).length < 8) out.push('fewer than 8 --chart-n tokens');
+          if (keys(/^(key-[0-9]+[ab])$/).length < 24) out.push('fewer than 24 --key-<n><a|b> tokens');
+          check();
+          return out;
+        })()
+
+# A11Y-062: on a touch device (hover: none) DataTable row actions are visible at rest (effective opacity 1, visibility
+# visible, non-zero box), and with focus inside the actions cell they stay visible (focus-within).
+A11Y-062:
+  layer: ds
+  preview: DataTable
+  touch: true
+  themes: [dark]
+  widths: [960]
+  do:
+    - js: "window.__a11y062 = Array.from(document.querySelectorAll('.sn-data-table__actions button, .sn-data-table__actions a')).filter((e) => !e.closest('[hidden], [role=menu], .sn-overflow-menu__list')).map((e) => { let o = 1; for (let x = e; x; x = x.parentElement) o *= parseFloat(getComputedStyle(x).opacity); const r = e.getBoundingClientRect(); return { c: e.className, o, v: getComputedStyle(e).visibility, w: r.width }; })"
+    - focus: .sn-data-table__actions button
+  expect:
+    - count: { selector: '.sn-data-table__actions button', min: 1 }
+    - js: "window.__a11y062 && window.__a11y062.length > 0 && window.__a11y062.every((x) => x.o > 0.99 && x.v === 'visible' && x.w > 0) ? true : 'row actions hidden at rest on a hover-none device: ' + JSON.stringify((window.__a11y062 || []).filter((x) => !(x.o > 0.99 && x.v === 'visible' && x.w > 0)).slice(0, 4))"
+    - css: { selector: '.sn-data-table__actions button', prop: opacity, eq: 1 }
+    - css: { selector: '.sn-data-table__actions button', prop: visibility, eq: visible }
+
+# A11Y-067: no shake or swipe: no devicemotion/deviceorientation/accelerometer listener, no swipe code and no touch
+# coordinate tracking (touches[n] / changedTouches, which a swipe needs) in the design-system script or frontend/src.
+A11Y-067:
+  layer: src
+  root: app
+  files: [design-system/components/bundle.js, 'frontend/src/**/*.ts', 'frontend/src/**/*.tsx']
+  flags: i
+  mustNot: 'devicemotion|deviceorientation|accelerometer|swipe|onshake|(?<![a-z])shake(?![a-z])|touches\[\d\]|changedTouches'
+
+# A11Y-109: inside infoTips() the Escape keydown listener is registered in the capture phase (true), returns unless a tip
+# is open, and then calls preventDefault and stopPropagation before closing it.
+A11Y-109:
+  layer: src
+  root: ds
+  files: components/bundle.js
+  must: '\n  function infoTips\(\) \{(?:(?!\n  (?:function|var) )[\s\S])*?document\.addEventListener\("keydown", function \(e\) \{\s*if \(e\.key !== "Escape"\) return;(?:(?!\n  (?:function|var) |\}, true\);)[\s\S])*?if \(!open\) return;\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);(?:(?!\n  (?:function|var) |\n    \}[^\n]*\n)[\s\S])*?\n    \}, true\);'
+
+# A11Y-159: Disclosure adds no ARIA to native details/summary: no role, aria-expanded or aria-controls on .sn-disclosure
+# or its summary, before or after it is opened.
+A11Y-159:
+  layer: ds
+  preview: Disclosure
+  themes: [dark]
+  do:
+    - js: "window.__a11y159 = Array.from(document.querySelectorAll('.sn-disclosure, .sn-disclosure > summary')).flatMap((e) => ['role', 'aria-expanded', 'aria-controls'].filter((a) => e.hasAttribute(a)).map((a) => e.tagName + '.' + e.className + ' ' + a))"
+    - click: .sn-disclosure > summary
+    - wait: 100
+  expect:
+    - count: { selector: '.sn-disclosure > summary', min: 1 }
+    - js: "Array.isArray(window.__a11y159) && window.__a11y159.length === 0 ? true : 'before opening: ' + JSON.stringify(window.__a11y159)"
+    - attr: { selector: '.sn-disclosure, .sn-disclosure > summary', name: role, absent: true }
+    - attr: { selector: '.sn-disclosure, .sn-disclosure > summary', name: aria-expanded, absent: true }
+    - attr: { selector: '.sn-disclosure, .sn-disclosure > summary', name: aria-controls, absent: true }
+
+# DOM checks over every component preview (A11Y-016 onward). The first `do` step (anchor a11yLoad, reused below with
+# *a11yLoad) loads each components/*/preview.html into its own same-origin iframe on the blank host page (one theme,
+# 960 px), waits for SongNodes to start in it and keeps the documents in window.__d, so the expect steps can query every
+# rendered preview at once. window.__names narrows the list for interactive checks. SaveMark is left out of the full
+# list: its demo logs a deliberate refused save (fixtures.ts EXPECTED_DEMO_ERRORS), which the blank host cannot allow.
+# Helpers: __ds names an element, __off is true inside hidden or screen-reader-only markup, __ctl is the control
+# selector, __each collects findings per preview, __sel lists every selector in the host's style sheets.
+
+# A11Y-016: (1) every busy button in the previews (aria-busy="true") holds .sn-spinner and no other icon; a save control
+# reads exactly "Saving" or "Still saving" (no ellipsis), any other reads an -ing verb ending in an ellipsis ("Testing…").
+# (2) SongNodes.save on a host button: after 150 ms it reads "Saving" with .sn-spinner, aria-busy="true", the same width
+# as before and stays pressable (no disabled, no aria-disabled, pointer events on); after 1.3 s it reads "Still saving".
+A11Y-016:
+  layer: ds
+  html: ''
+  do:
+    - js: &a11yLoad "(async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; window.__ds = (n, e) => !e ? n + ': (none)' : n + ': ' + e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') + ' \"' + (e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28) + '\"'; window.__off = (e) => !!e.closest('[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'); window.__ctl = 'button, a[href], a.sn-btn, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=radio], [role=checkbox], [role=switch], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=slider], [role=spinbutton], [role=combobox]'; window.__each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + ' finding(s): ' + o.slice(0, 8).join(' | ') : true; }; window.__sel = () => { const out = []; const walk = (rs) => { for (const r of Array.from(rs)) { if (r.selectorText) r.selectorText.split(',').forEach((p) => out.push(p.trim())); if (r.cssRules) walk(r.cssRules); } }; for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules); } catch (e) {} } return out; }; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:960px;height:800px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()"
+    - js: |
+        (async () => {
+          const b = document.createElement('button'); b.className = 'sn-btn sn-btn--primary'; b.type = 'button'; b.textContent = 'Save set';
+          document.body.prepend(b); const w0 = b.offsetWidth;
+          const snap = () => ({ t: b.textContent.trim(), spin: !!b.querySelector('.sn-spinner'), busy: b.getAttribute('aria-busy'), w: b.offsetWidth, dis: b.disabled || b.getAttribute('aria-disabled') === 'true' || getComputedStyle(b).pointerEvents === 'none' });
+          window.SongNodes.save({ button: b, name: 'a11y-016', label: 'the set', run: () => new Promise(() => {}) });
+          await new Promise((r) => setTimeout(r, 150)); const a = snap();
+          await new Promise((r) => setTimeout(r, 1150)); const c = snap();
+          window.__a016 = { w0, a, c };
+        })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + d.querySelectorAll('button[aria-busy=true]').length, 0) >= 3 ? true : 'too few busy buttons found'"
+    - js: |
+        window.__each((n, d, o) => {
+          d.querySelectorAll('button[aria-busy=true], [role=button][aria-busy=true]').forEach((e) => {
+            if (window.__off(e)) return;
+            const t = Array.from(e.childNodes).filter((x) => !(x.nodeType === 1 && x.matches('.sn-sr'))).map((x) => x.textContent).join('').trim().replace(/\s+/g, ' ');
+            if (!e.querySelector('.sn-spinner')) o.push(window.__ds(n, e) + ' busy without .sn-spinner');
+            if (e.querySelectorAll('svg, img, .sn-icon').length) o.push(window.__ds(n, e) + ' busy button still shows an icon');
+            if (!(t === '' || t === 'Saving' || t === 'Still saving' || /^\S*[A-Za-z]+ing\b.*…$/.test(t))) o.push(window.__ds(n, e) + ' busy label "' + t + '"');
+          });
+        })
+    - js: "(() => { const x = window.__a016; if (!x) return 'save did not run'; const f = []; if (x.a.t !== 'Saving') f.push('first label ' + JSON.stringify(x.a.t)); if (!x.a.spin) f.push('no spinner'); if (x.a.busy !== 'true') f.push('aria-busy ' + x.a.busy); if (Math.abs(x.a.w - x.w0) > 1) f.push('width ' + x.w0 + ' -> ' + x.a.w); if (x.a.dis || x.c.dis) f.push('not pressable while saving'); if (x.c.t !== 'Still saving') f.push('after 1.3 s ' + JSON.stringify(x.c.t)); return f.length ? f.join('; ') : true; })()"
+
+# A11Y-020: in a plain .sn-table and a DataTable, a selected row (aria-selected="true", and data-selected for the
+# DataTable) and a current row (aria-current="true" with the data-now marker the system draws) each differ from a plain
+# row, and differ from each other in fill (cell background) and in marker (cell box-shadow, outline, border, weight).
+A11Y-020:
+  layer: ds
+  themes: all
+  html: |
+    <table class="sn-table" id="t1"><tbody><tr><td>Glue</td><td>Bicep</td></tr><tr aria-selected="true"><td>Glue</td><td>Bicep</td></tr><tr aria-current="true" data-now><td>Glue</td><td>Bicep</td></tr></tbody></table>
+    <div class="sn-data-table"><table class="sn-table" id="t2"><tbody><tr><td>Glue</td><td>Bicep</td></tr><tr aria-selected="true" data-selected><td>Glue</td><td>Bicep</td></tr><tr aria-current="true" data-now><td>Glue</td><td>Bicep</td></tr></tbody></table></div>
+  expect:
+    - count: { selector: '#t1 tr, #t2 tr', min: 6 }
+    - js: |
+        (() => {
+          const f = [];
+          for (const id of ['t1', 't2']) {
+            const rows = Array.from(document.querySelectorAll('#' + id + ' tr'));
+            const fill = (r) => Array.from(r.cells).map((c) => getComputedStyle(c).backgroundColor).join(',');
+            const mark = (r) => Array.from(r.cells).concat([r]).map((c) => { const s = getComputedStyle(c); return [s.boxShadow, s.outlineStyle + s.outlineWidth, s.borderLeftWidth + s.borderLeftStyle, s.fontWeight].join(' '); }).join(',');
+            const [p, s, c] = rows.map((r) => ({ f: fill(r), m: mark(r) }));
+            if (s.f === p.f && s.m === p.m) f.push(id + ': selected row looks like a plain row');
+            if (c.f === p.f && c.m === p.m) f.push(id + ': current row looks like a plain row');
+            if (s.f === c.f) f.push(id + ': selected and current share the fill ' + s.f.split(',')[0]);
+            if (s.m === c.m) f.push(id + ': selected and current share the marker');
+          }
+          return f.length ? f.join('; ') : true;
+        })()
+
+# A11Y-030: Dialog (native modal), SideSheet and NavDrawer previews, each closed by Escape and by its close control (and the
+# NavDrawer also by its scrim): after every close, focus is on the control that opened the layer (the iframe's
+# activeElement is the opener and the host page's focus is in that preview). Real key presses, so the native dialog's
+# cancel path runs.
+A11Y-030:
+  layer: ds
+  html: ''
+  do:
+    - js: "window.__names = ['Dialog', 'SideSheet', 'NavDrawer']"
+    - js: *a11yLoad
+    - js: "window.__a030 = []; window.__r030 = (what, d, o) => { const f = d.defaultView.frameElement; window.__a030.push({ what, ok: d.activeElement === o && document.activeElement === f, got: window.__ds('', d.activeElement) }); }; window.__o030 = (d, sel) => { const o = d.querySelector(sel); o.focus(); o.click(); return o; }"
+    - js: "(() => { const d = window.__d.Dialog; window.__x = window.__o030(d, '[data-open=m]'); })()"
+    - wait: 150
+    - press: Escape
+    - wait: 150
+    - js: "window.__r030('Dialog Escape', window.__d.Dialog, window.__x)"
+    - js: "(async () => { const d = window.__d.Dialog; const o = window.__o030(d, '[data-open=s]'); await new Promise((r) => setTimeout(r, 150)); d.querySelector('#dlg [data-close]').click(); await new Promise((r) => setTimeout(r, 150)); window.__r030('Dialog close button', d, o); })()"
+    - js: "(() => { const d = window.__d.SideSheet; window.__x = window.__o030(d, '[data-show=filters]'); })()"
+    - wait: 100
+    - press: Escape
+    - wait: 100
+    - js: "window.__r030('SideSheet Escape', window.__d.SideSheet, window.__x)"
+    - js: "(async () => { const d = window.__d.SideSheet; const o = window.__o030(d, '[data-show=track]'); await new Promise((r) => setTimeout(r, 100)); d.querySelector('#sheet [data-close]').click(); await new Promise((r) => setTimeout(r, 100)); window.__r030('SideSheet close button', d, o); })()"
+    - js: "(async () => { const d = window.__d.NavDrawer; d.querySelector('#nav .sn-nav-drawer__head [data-drawer-close]').click(); await new Promise((r) => setTimeout(r, 100)); window.__r030('NavDrawer close button (shown open on load)', d, d.getElementById('opener')); window.__x = window.__o030(d, '#opener'); })()"
+    - wait: 100
+    - press: Escape
+    - wait: 100
+    - js: "(async () => { const d = window.__d.NavDrawer; window.__r030('NavDrawer Escape', d, window.__x); const o = window.__o030(d, '#opener'); await new Promise((r) => setTimeout(r, 100)); d.querySelector('#nav .sn-nav-drawer__scrim').click(); await new Promise((r) => setTimeout(r, 100)); window.__r030('NavDrawer scrim', d, o); })()"
+  expect:
+    - js: "Object.keys(window.__d).length === 3 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "window.__a030.length === 7 ? true : 'only ' + window.__a030.length + ' of 7 closes ran: ' + JSON.stringify(window.__a030)"
+    - js: "(() => { const f = window.__a030.filter((x) => !x.ok); return f.length ? f.map((x) => x.what + ': focus on ' + x.got).join('; ') : true; })()"
+
+# A11Y-039: every shell page preview (an AppHeader, in a *Page preview or beside a main) has header.sn-app-header, a nav labelled "Main", exactly
+# one main, and every aside has an accessible name (FilterRail's panel "Filters"; the docked track panel "Track
+# detail"); a footer, where present, is a footer element at page level.
+A11Y-039:
+  layer: ds
+  html: ''
+  do:
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        window.__each((n, d, o) => {
+          if (!d.querySelector('.sn-app-header') || !(/Page$/.test(n) || d.querySelector('main'))) return;
+          const name = (e) => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(/\s+/).map((i) => { const x = i && d.getElementById(i); return x ? x.textContent : ''; }).join(' ')).trim().replace(/\s+/g, ' ');
+          if (!d.querySelector('header.sn-app-header')) o.push(n + ': AppHeader is not a header element');
+          if (!Array.from(d.querySelectorAll('nav')).some((e) => e.getAttribute('aria-label') === 'Main')) o.push(n + ': no nav labelled "Main"');
+          if (d.querySelectorAll('main, [role=main]').length !== 1) o.push(n + ': ' + d.querySelectorAll('main, [role=main]').length + ' main landmarks');
+          d.querySelectorAll('aside').forEach((a) => {
+            const l = name(a);
+            if (!l) o.push(window.__ds(n, a) + ' aside without a label');
+            else if (a.closest('.sn-filter-rail') && !/^Filters\b/.test(l)) o.push(window.__ds(n, a) + ' FilterRail aside labelled "' + l + '"');
+          });
+          d.querySelectorAll('.sn-filter-rail__panel').forEach((p) => { if (p.tagName !== 'ASIDE') o.push(window.__ds(n, p) + ' FilterRail panel is not an aside'); });
+        })
+
+# A11Y-054: a save failure is announced through role="alert" on an InlineMessage or Banner: a refused save and a save
+# with no answer before its timeout (the connection dropped), started from a button and from a `near` element, each put
+# "Couldn't save ..." in an element with role="alert" that is a .sn-inline-message or .sn-banner, next to that control.
+# The save queue's own diagnostics for these deliberate failures are kept off the console for the run (console.error
+# is restored after), because the blank host fails any test that logs an error.
+A11Y-054:
+  layer: ds
+  html: ''
+  do:
+    - js: |
+        (async () => {
+          const SN = window.SongNodes; const out = []; window.__a054 = out; const ce = console.error; console.error = () => {};
+          const mk = (t) => { const b = document.createElement(t === 'near' ? 'p' : 'button'); b.className = t === 'near' ? 'body-s' : 'sn-btn'; b.textContent = t; document.body.appendChild(b); return b; };
+          const cases = [['button refused', 'button', () => Promise.reject(Object.assign(new Error('no'), { refused: true })), 0], ['button no answer', 'button', () => new Promise(() => {}), 300], ['near refused', 'near', () => Promise.reject(Object.assign(new Error('no'), { refused: true })), 0], ['near no answer', 'near', () => new Promise(() => {}), 300]];
+          for (const [what, t, run, timeout] of cases) {
+            const a = mk(t); const o = { name: 'a11y-054', label: 'the set ' + out.length, run, lane: 'l' + out.length }; if (timeout) o.timeout = timeout; if (t === 'near') o.near = a; else o.button = a;
+            SN.save(o); await new Promise((r) => setTimeout(r, 1200));
+            const m = a.nextElementSibling; out.push({ what, ok: !!m && /Couldn.t save/.test(m.textContent) && m.getAttribute('role') === 'alert' && m.matches('.sn-inline-message, .sn-banner'), got: m ? m.outerHTML.replace(/<svg.*?<\/svg>/g, '').slice(0, 120) : '(nothing next to it)' });
+          }
+          console.error = ce;
+        })()
+  expect:
+    - js: "window.__a054 && window.__a054.length === 4 ? true : 'only ' + (window.__a054 || []).length + ' of 4 failures ran'"
+    - js: "(() => { const f = window.__a054.filter((x) => !x.ok); return f.length ? f.map((x) => x.what + ': ' + x.got).join('; ') : true; })()"
+
+# A11Y-061: row actions are in the DOM without hover and reachable by keyboard: each DataTable/SetSlot/crate row action
+# (icon actions and kebab) exists at rest, is not disabled, inert or display/visibility hidden, has tabIndex >= 0 and
+# takes focus; and pressing Tab from the control before the first row action lands on it.
+A11Y-061:
+  layer: ds
+  preview: DataTable
+  themes: [dark]
+  do:
+    - js: "window.__a061 = Array.from(document.querySelectorAll('.sn-data-table tbody .sn-ract-zone button, .sn-data-table tbody .sn-ract-zone a[href]')).filter((e) => !e.closest('[role=menu], [hidden]')).map((e) => { e.focus(); const st = getComputedStyle(e); return { n: (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30), f: document.activeElement === e, ti: e.tabIndex, dis: e.disabled || !!e.closest('[inert]'), d: st.display, v: st.visibility }; })"
+    - js: "(() => { const first = document.querySelector('.sn-data-table tbody .sn-ract-zone button'); const all = Array.from(document.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')).filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length); const i = all.indexOf(first); window.__a061first = first; (i > 0 ? all[i - 1] : document.body).focus(); })()"
+    - press: Tab
+  expect:
+    - count: { selector: '.sn-data-table tbody .sn-ract-zone', min: 1 }
+    - js: "window.__a061 && window.__a061.length >= 2 ? true : 'no row actions in the DOM at rest'"
+    - js: "(() => { const bad = window.__a061.filter((x) => !x.f || x.ti < 0 || x.dis || x.d === 'none' || x.v === 'hidden'); return bad.length ? 'row actions not reachable: ' + JSON.stringify(bad.slice(0, 4)) : true; })()"
+    - js: "document.activeElement === window.__a061first ? true : 'Tab did not reach the first row action; focus on ' + (document.activeElement && document.activeElement.outerHTML.slice(0, 80))"
+
+# A11Y-069: ShortcutSheet is the one keyboard help surface: on its preview ? (outside a text field) opens it (role=dialog)
+# and it lists every global shortcut: Ctrl/⌘ K, /, ?, [ and ], G then L / S / G, and Esc; the NavDrawer has a "Keyboard
+# shortcuts" row and the AppHeader More actions menu a "Keyboard shortcuts" item.
+A11Y-069:
+  layer: ds
+  html: ''
+  do:
+    - js: "window.__names = ['ShortcutSheet','NavDrawer','AppHeader']"
+    - js: *a11yLoad
+    - js: "(() => { const d = window.__d.ShortcutSheet; if (!d) return; const sc = d.querySelector('.sn-shortcut-sheet__scrim'); if (sc && !sc.hidden) d.getElementById('close').click(); window.__a069closed = !!(sc && sc.hidden); d.body.focus(); d.dispatchEvent(new d.defaultView.KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true })); })()"
+    - wait: 150
+  expect:
+    - js: "Object.keys(window.__d).length === 3 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "(() => { const d = window.__d.ShortcutSheet, s = d && d.querySelector('.sn-shortcut-sheet[role=dialog]'), sc = d && d.querySelector('.sn-shortcut-sheet__scrim'); return window.__a069closed && s && sc && !sc.hidden ? true : 'pressing ? did not open the ShortcutSheet (closed first: ' + window.__a069closed + ')'; })()"
+    - js: |
+        (() => { const s = window.__d.ShortcutSheet && window.__d.ShortcutSheet.querySelector('.sn-shortcut-sheet'); if (!s) return 'no sheet';
+          const rows = Array.from(s.querySelectorAll('tr')).map((r) => Array.from(r.querySelectorAll('kbd')).map((k) => k.textContent.trim()).join(' '));
+          const has = (re) => rows.some((t) => re.test(t));
+          const need = { 'Ctrl/⌘ K': /(Ctrl|⌘).*\bK\b/, '/': /(^| )\/( |$)/, '?': /(^| )\?( |$)/, '[': /\[/, ']': /\]/, 'G then L': /\bG L\b/, 'G then S': /\bG S\b/, 'G then G': /\bG G\b/, 'Esc': /\bEsc(ape)?\b/ };
+          const miss = Object.keys(need).filter((k) => !has(need[k]));
+          return miss.length ? 'ShortcutSheet does not list: ' + miss.join(', ') : true; })()
+    - js: "(() => { const f = []; const d = window.__d.NavDrawer; if (!d || !Array.from(d.querySelectorAll('.sn-nav-drawer__item .sn-nav-drawer__label')).some((e) => e.textContent.trim() === 'Keyboard shortcuts')) f.push('NavDrawer has no Keyboard shortcuts row'); const a = window.__d.AppHeader; if (!a || !Array.from(a.querySelectorAll('[role=menuitem], .sn-overflow-menu__item')).some((e) => /Keyboard shortcuts/.test(e.textContent))) f.push('AppHeader More actions has no Keyboard shortcuts item'); return f.length ? f.join('; ') : true; })()"
+
+# A11Y-079: PreferencesPanel has a switch named "Single-key shortcuts", on by default; turning it off sets
+# data-single-key="off" and makes SongNodes.prefs.singleKeyBlocked true for a plain key outside a text field (so / and ?
+# do nothing), and turning it on clears both again. Ctrl/⌘ shortcuts stay allowed.
+A11Y-079:
+  layer: ds
+  preview: PreferencesPanel
+  themes: [dark]
+  do:
+    - js: "localStorage.removeItem('sn-single-key'); document.documentElement.removeAttribute('data-single-key')"
+    - js: "window.__sw = Array.from(document.querySelectorAll('[role=switch]')).find((s) => { const l = s.getAttribute('aria-labelledby'); return l && (document.getElementById(l) || {}).textContent === 'Single-key shortcuts'; }); window.__kb = (o) => window.SongNodes.prefs.singleKeyBlocked(Object.assign({ key: '/', target: document.body }, o || {})); window.__a079 = [window.__sw && window.__sw.getAttribute('aria-checked'), window.__kb()]"
+    - js: "window.__sw && window.__sw.click(); window.__a079.push(window.__sw && window.__sw.getAttribute('aria-checked'), document.documentElement.getAttribute('data-single-key'), window.__kb(), window.__kb({ ctrlKey: true, key: 'k' }))"
+    - js: "window.__sw && window.__sw.click(); window.__a079.push(window.__sw && window.__sw.getAttribute('aria-checked'), document.documentElement.getAttribute('data-single-key'), window.__kb())"
+  expect:
+    - js: "window.__sw ? true : 'no switch labelled Single-key shortcuts'"
+    - js: "JSON.stringify(window.__a079) === JSON.stringify(['true', false, 'false', 'off', true, false, 'true', null, false]) ? true : 'switch on, blocked; after off: checked, attr, blocked, ctrl blocked; after on: checked, attr, blocked = ' + JSON.stringify(window.__a079)"
+
+# A11Y-081: over every component preview: (1) each icon (svg, .sn-icon) outside hidden markup is hidden (aria-hidden="true"
+# on it or an ancestor) or named (aria-label, aria-labelledby or a <title>); an unnamed, unhidden icon fails, also inside a
+# named button; (2) each chart (.sn-chart-frame, .sn-sparkline, .sn-heatmap, .sn-energy-wave, svg[role=img] drawing data)
+# has a text summary or table next to it: inside its figure or chart frame a table, a figcaption, a *summary element or
+# aria-describedby text, or a named role=img whose name states a number.
+A11Y-081:
+  layer: ds
+  html: ''
+  do:
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        window.__each((n, d, o) => d.querySelectorAll('svg, .sn-icon').forEach((e) => {
+          if (window.__off(e) || (e.parentElement && e.parentElement.closest('svg'))) return;
+          if (e.closest('[aria-hidden=true]') || (e.parentElement && e.parentElement.closest('[role=img][aria-label], [role=img][aria-labelledby]'))) return;
+          const lb = e.getAttribute('aria-labelledby');
+          const named = (e.getAttribute('aria-label') || '').trim() || (lb && lb.split(/\s+/).map((i) => (d.getElementById(i) || {}).textContent || '').join('').trim()) || (e.querySelector(':scope > title') || {}).textContent;
+          if (!named) o.push(window.__ds(n, e.closest('button, a, [role]') || e) + ' icon neither named nor hidden');
+        }))
+    - js: |
+        window.__each((n, d, o) => d.querySelectorAll('.sn-chart-frame, .sn-sparkline, .sn-heatmap, .sn-energy-wave').forEach((c) => {
+          if (window.__off(c) || c.parentElement.closest('.sn-chart-frame, .sn-sparkline, .sn-heatmap, .sn-energy-wave') || c.closest('[aria-busy=true]') || c.querySelector('[class*=skeleton], [aria-busy=true]')) return;
+          const box = c.closest('figure') || c;
+          const desc = Array.from(box.querySelectorAll('[aria-describedby]')).concat([c]).some((x) => (x.getAttribute('aria-describedby') || '').split(/\s+/).some((i) => i && ((d.getElementById(i) || {}).textContent || '').trim().length > 0));
+          const named = Array.from(box.querySelectorAll('[role=img][aria-label]')).concat(c.matches('[aria-label]') ? [c] : []).some((x) => /\d/.test(x.getAttribute('aria-label')));
+          if (!(box.querySelector('table, figcaption, [class*=summary]') || desc || named)) o.push(window.__ds(n, c) + ' chart without a text summary or table');
+        }))
+
+# Interaction-state checks (A11Y-003 to 008, 013): layer ds on a blank host page; the js walks the CSSOM of the loaded
+# bundle (rules nested in @media kept with their condition) and returns one message per breach.
+
+# A11Y-003 (lint, CSSOM of the loaded bundle): each component type the rule names has a hover rule, and every hover rule of
+# that type paints the rule's token: secondary Button surface-2, primary Button brand-strong, quiet Button, FilterChip
+# (.sn-chip), overflow/context menu items and DataTable rows (.sn-table / .sn-data-table tr) hover-bg (rows may opt out
+# with transparent, as skeleton rows do). :where/:not/:is groups are ignored when matching the component.
+A11Y-003:
+  layer: ds
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        const bg = (r) => v(r, 'background') || v(r, 'background-color');
+        const cats = [
+          ['secondary button', (n) => n === '.sn-btn:hover', (b) => b === 'var(--surface-2)'],
+          ['primary button', (n) => /(^| )\.sn-btn--primary:hover$/.test(n), (b) => b === 'var(--brand-strong)'],
+          ['quiet button', (n) => /(^| )\.sn-btn--quiet:hover$/.test(n), (b) => b === 'var(--hover-bg)'],
+          ['FilterChip', (n) => /(^| )\.sn-chip:hover$/.test(n), (b) => b === 'var(--hover-bg)'],
+          ['menu item', (n) => /\.sn-(overflow|context)-menu__item[^ ]*:hover/.test(n), (b) => b === 'var(--hover-bg)'],
+          ['DataTable row', (n) => /\.sn-(data-)?table\b.* tr[^ ]*:hover/.test(n), (b) => b === 'var(--hover-bg)' || b === 'transparent'],
+        ];
+        for (const [name, match, ok] of cats) {
+          const hits = hov.filter((h) => match(h.n));
+          if (!hits.length) out.push('no :hover rule for ' + name);
+          for (const h of hits) { const b = bg(h.r); if (!ok(b)) out.push(name + ' "' + h.it + '" background ' + (b || 'not set')); }
+        }
+        return out;
+        })()
+
+# A11Y-004 (lint, CSSOM plus one rendered hover): a:hover sets text-decoration-thickness 2px inside @media (hover: hover);
+# no hover rule sets any other underline thickness; a hovered .sn-link renders a 2px underline.
+A11Y-004:
+  layer: ds
+  html: '<p style="padding:24px"><a class="sn-link" href="#a11y-004">Probe link</a></p>'
+  do:
+    - hover: a.sn-link
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        if (!hov.some((h) => h.n === 'a:hover' && v(h.r, 'text-decoration-thickness') === '2px' && h.r.m.some((x) => /hover:\s*hover/.test(x)))) out.push('no a:hover { text-decoration-thickness: 2px } inside @media (hover: hover)');
+        for (const h of hov) { const t = v(h.r, 'text-decoration-thickness'); if (t && t !== '2px') out.push('"' + h.it + '" underline thickness ' + t); }
+        const a = document.querySelector('a.sn-link'); if (!a) out.push('probe link missing');
+        else { const t = getComputedStyle(a).textDecorationThickness; if (t !== '2px') out.push('hovered a.sn-link underline thickness ' + t); }
+        return out;
+        })()
+
+# A11Y-005 (lint, CSSOM): every :hover rule sits inside @media (hover: hover); every transition declared on a hover rule
+# or on the base rule of a hovered element (same selector without :hover) times its change with var(--duration-fast)
+# only (0s visibility delays allowed); the Button transition uses var(--duration-fast) (anchor).
+A11Y-005:
+  layer: ds
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        if (hov.length < 20) out.push('only ' + hov.length + ' :hover rules found');
+        for (const h of hov) if (!h.r.m.some((x) => /hover:\s*hover/.test(x))) out.push('"' + h.it + '" is not inside @media (hover: hover)');
+        const bad = (t) => { if (!t || /^(unset|none|initial|inherit|revert|revert-layer)$/.test(t)) return ''; const toks = t.match(/var\(--duration-[\w-]+\)|(?:^|[\s,])\d*\.?\d+m?s\b/g) || [];
+          const wrong = toks.map((x) => x.trim().replace(/^,/, '')).filter((x) => x !== 'var(--duration-fast)' && !/^0m?s$/.test(x) && !/^0\.0+\d*m?s$/.test(x)); return wrong.join(' '); };
+        const seen = new Set();
+        for (const h of hov) {
+          const base = h.n.replace(/:hover/g, '').trim();
+          for (const r of R) { if (isPrint(r) || /reduce/.test(r.m.join(' '))) continue; if (r !== h.r && !items(r).some((it) => strip(it) === base)) continue;
+            for (const p of ['transition', 'transition-duration']) { const t = v(r, p), w = bad(t); const k = r.sel + p; if (w && !seen.has(k)) { seen.add(k); out.push('"' + r.sel.slice(0, 80) + '" ' + p + ' uses ' + w); } } }
+        }
+        const btn = R.find((r) => items(r).includes('.sn-btn') && v(r, 'transition'));
+        if (!btn || !/var\(--duration-fast\)/.test(v(btn, 'transition'))) out.push('.sn-btn has no transition timed with var(--duration-fast)');
+        return out;
+        })()
+
+# A11Y-006 (lint, CSSOM plus a rendered keyboard focus in every theme): the global :focus-visible rule is
+# outline 2px solid var(--focus) with a 2px offset and booth raises the offset to 3px; every :focus-visible rule that sets
+# an outline keeps it solid, var(--focus) and at least 2px; an outline removed on :focus or :focus-visible needs a
+# replacement indicator drawn with var(--focus) in the same component block (:focus-visible, :focus-within, :has() or a
+# focus ring element: the same element on :focus-visible, an ancestor of that block on :focus-within or :has(<it>),
+# or a ring element of that block whose class names focus). Exempt: script-only focus targets with tabindex="-1" (.sn-popover__title, .sn-page__main).
+# Rendered: Tab to a Button; its outline is solid, var(--focus), at least 2px wide, with a 2px offset (booth 3px).
+A11Y-006:
+  layer: ds
+  themes: all
+  html: '<p style="padding:24px"><button class="sn-btn" type="button">Probe</button></p>'
+  do:
+    - press: Tab
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        const g = R.find((r) => !r.m.length && items(r).includes(':focus-visible'));
+        if (!g) out.push('no global :focus-visible rule');
+        else { if (v(g, 'outline') !== '2px solid var(--focus)') out.push(':focus-visible outline ' + v(g, 'outline')); if (v(g, 'outline-offset') !== '2px') out.push(':focus-visible outline-offset ' + v(g, 'outline-offset')); }
+        const bo = R.find((r) => items(r).includes('[data-theme="booth"] :focus-visible'));
+        if (!bo || v(bo, 'outline-offset') !== '3px') out.push('booth :focus-visible outline-offset ' + (bo ? v(bo, 'outline-offset') : 'not set') + ' (want 3px)');
+        const px = (s) => { const m = /(-?\d*\.?\d+)px/.exec(s || ''); return m ? parseFloat(m[1]) : NaN; };
+        const noneOf = (r) => v(r, 'outline-style') === 'none' || v(r, 'outline') === 'none' || /^0(px)?$/.test(v(r, 'outline-width'));
+        for (const r of R) { if (isPrint(r) || noneOf(r) || !items(r).some((it) => strip(it).includes(':focus-visible'))) continue;
+          const o = v(r, 'outline'), w = v(r, 'outline-width'), s = v(r, 'outline-style'), c = v(r, 'outline-color');
+          if (o && o !== 'none' && !/^\d*\.?\d+px solid var\(--focus\)$/.test(o)) out.push('"' + r.sel.slice(0, 80) + '" outline ' + o);
+          if (o && o !== 'none' && px(o) < 2) out.push('"' + r.sel.slice(0, 80) + '" outline thinner than 2px: ' + o);
+          if (w && !(px(w) >= 2)) out.push('"' + r.sel.slice(0, 80) + '" outline-width ' + w);
+          if (s && s !== 'solid' && s !== 'none') out.push('"' + r.sel.slice(0, 80) + '" outline-style ' + s);
+          if (c && c !== 'var(--focus)') out.push('"' + r.sel.slice(0, 80) + '" outline-color ' + c); }
+        const EX = ['.sn-popover__title', '.sn-page__main'];
+        for (const r of R) { if (isPrint(r) || !noneOf(r)) continue;
+          for (const it of items(r)) { const n = strip(it); if (!/:focus/.test(n)) continue;
+            const seg = n.split(' ').filter((x) => /:focus/.test(x)).pop() || ''; const cls = (seg.match(/\.sn-[\w-]+/g) || []).pop() || (n.match(/\.sn-[\w-]+/g) || []).pop();
+            if (!cls) { out.push('"' + it + '" removes the outline on an element with no sn- class'); continue; } if (EX.includes(cls)) continue;
+            const blk = cls.split(/__|--/)[0];
+            const rep = R.some((q) => q !== r && !isPrint(q) && !noneOf(q) && /var\(--focus\)/.test(q.st.cssText) && items(q).some((qi) => (qi.includes(cls + ':focus-visible') || qi.includes(cls + ' :focus-visible')) || (qi.includes(blk) && /:focus-within|:has\(/.test(qi) && (!/:has\(/.test(qi) || qi.includes(cls))) || (/\.sn-[\w-]*focus[\w-]*/.test(qi.replace(/:focus[\w-]*/g, '')) && qi.includes(blk) && !/:focus/.test(qi))));
+            if (!rep) out.push('"' + it + '" removes the outline with no var(--focus) replacement in ' + blk); } }
+        const el = document.activeElement, booth = document.documentElement.dataset.theme === 'booth';
+        if (!el || !el.matches('button.sn-btn')) out.push('Tab did not focus the probe button: ' + (el && el.tagName));
+        else { const cs = getComputedStyle(el); const p = document.createElement('span'); p.style.color = 'var(--focus)'; document.body.appendChild(p); const fc = getComputedStyle(p).color; p.remove();
+          if (!el.matches(':focus-visible')) out.push('probe button is not :focus-visible');
+          if (cs.outlineStyle !== 'solid') out.push('rendered outline-style ' + cs.outlineStyle);
+          if (cs.outlineColor !== fc) out.push('rendered outline-color ' + cs.outlineColor + ' != --focus ' + fc);
+          if (parseFloat(cs.outlineWidth) < 2) out.push('rendered outline-width ' + cs.outlineWidth);
+          if (cs.outlineOffset !== (booth ? '3px' : '2px')) out.push('rendered outline-offset ' + cs.outlineOffset + ' in ' + document.documentElement.dataset.theme); }
+        return out;
+        })()
+
+# A11Y-007 (lint, CSSOM): Button :active paints surface-3 (secondary) and brand-strong (primary); every other Button
+# :active rule that sets a background follows the same split; pressed toggles are styled on [aria-pressed="true"] with
+# surface-3 (at least one such Button toggle exists) and no rule keys a pressed look on a class (is-pressed, --pressed,
+# is-active, --active) instead of the attribute.
+A11Y-007:
+  layer: ds
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        const bg = (r) => v(r, 'background') || v(r, 'background-color');
+        const act = []; R.forEach((r) => items(r).forEach((it) => { const n = strip(it); if (/:active/.test(n) && /\.sn-btn\b|\.sn-btn--/.test(n)) act.push({ r, it, n }); }));
+        const sec = act.find((a) => a.n === '.sn-btn:active'), pri = act.find((a) => a.n === '.sn-btn--primary:active');
+        if (!sec || bg(sec.r) !== 'var(--surface-3)') out.push('.sn-btn:active background ' + (sec ? bg(sec.r) : 'no rule'));
+        if (!pri || bg(pri.r) !== 'var(--brand-strong)') out.push('.sn-btn--primary:active background ' + (pri ? bg(pri.r) : 'no rule'));
+        for (const a of act) { const b = bg(a.r); if (!b) continue; const want = /--primary/.test(a.n) ? 'var(--brand-strong)' : 'var(--surface-3)'; if (b !== want) out.push('"' + a.it + '" background ' + b + ' (want ' + want + ')'); }
+        const tog = []; R.forEach((r) => items(r).forEach((it) => { const n = strip(it); if (/\.sn-btn[\w-]*[^ ]*\[aria-pressed="true"\]$/.test(n)) tog.push({ r, it, n }); }));
+        if (!tog.length) out.push('no Button toggle styled on [aria-pressed="true"]');
+        for (const t of tog) { const b = bg(t.r); if (b && b !== (/--primary/.test(t.n) ? 'var(--brand-strong)' : 'var(--surface-3)')) out.push('"' + t.it + '" pressed background ' + b); }
+        R.forEach((r) => items(r).forEach((it) => { if (/\.(?:[\w-]*--(?:pressed|active)|is-(?:pressed|active))(?![\w-])/.test(it)) out.push('"' + it + '" keys a pressed look on a class, not aria-pressed'); }));
+        return out;
+        })()
+
+# A11Y-008 (lint, CSSOM): selected rows and options ([aria-selected="true"] on tr, *__option, *__row or role=option/row)
+# fill var(--brand-soft) and, where they set a text colour, var(--fg) (at least two such rules exist); selected chips
+# (.sn-chip*[aria-pressed="true"]) fill var(--fg) and .sn-chip[aria-pressed="true"]::before draws the check glyph.
+A11Y-008:
+  layer: ds
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        const bg = (r) => v(r, 'background') || v(r, 'background-color');
+        let rows = 0;
+        for (const r of R) for (const it of items(r)) { const n = strip(it); if (/::/.test(n) || !/\[aria-selected="true"\]/.test(n)) continue;
+          const seg = n.split(' ').filter((x) => /\[aria-selected="true"\]/.test(x)).pop();
+          if (!/^tr\b|__option|__row|\[role="(option|row)"\]/.test(seg)) continue;
+          const b = bg(r), c = v(r, 'color'); if (b) { rows++; if (b !== 'var(--brand-soft)') out.push('"' + it + '" selected fill ' + b); } if (c && c !== 'var(--fg)') out.push('"' + it + '" selected text ' + c); }
+        if (rows < 2) out.push('only ' + rows + ' selected row/option fill rules found');
+        let chips = 0;
+        for (const r of R) for (const it of items(r)) { const n = strip(it); if (/::/.test(n) || !/(^| )\.sn-chip[\w-]*[^ ]*\[aria-pressed="true"\]$/.test(n)) continue; const b = bg(r); if (b) { chips++; if (b !== 'var(--fg)') out.push('"' + it + '" pressed chip fill ' + b); } }
+        if (!chips) out.push('no selected chip fill rule');
+        const ck = R.find((r) => items(r).includes('.sn-chip[aria-pressed="true"]::before'));
+        if (!ck || !/✓/.test(v(ck, 'content'))) out.push('selected chip check glyph missing: ' + (ck ? v(ck, 'content') : 'no ::before rule'));
+        return out;
+        })()
+
+# A11Y-013 (lint, CSSOM): the disabled Button rule (.sn-btn[disabled], .sn-btn[aria-disabled="true"]) sets
+# opacity var(--opacity-disabled) (which resolves to 0.45), color var(--fg-disabled) and cursor not-allowed; every hover
+# rule on a Button excludes [disabled] and [aria-disabled="true"] in the hovered compound, so a disabled Button never
+# changes on hover.
+A11Y-013:
+  layer: ds
+  expect:
+    - js: |
+        (() => {
+        const R = [], out = [];
+        const walk = (l, m) => { for (const r of Array.from(l)) { if (r.type === 1) { R.push({ sel: r.selectorText, st: r.style, m }); if (r.cssRules && r.cssRules.length) walk(r.cssRules, m); } else if (r.cssRules) walk(r.cssRules, m.concat([r.conditionText || (r.media && r.media.mediaText) || ''])); } };
+        for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs, []); }
+        if (R.length < 500) out.push('bundle not loaded: ' + R.length + ' style rules');
+        const strip = (s) => { for (let i = 0; i < 3; i++) s = s.replace(/:(where|not|is)\((?:[^()]|\([^()]*\))*\)/g, ''); return s.replace(/\s+/g, ' ').trim(); };
+        const items = (r) => r.sel.split(/,(?![^()]*\))/).map((x) => x.trim());
+        const v = (r, p) => r.st.getPropertyValue(p).trim();
+        const isPrint = (r) => r.m.some((x) => /print/.test(x));
+        const hov = []; R.forEach((r) => items(r).forEach((it) => { if (/:hover/.test(strip(it))) hov.push({ r, it, n: strip(it) }); }));
+        const d = R.find((r) => { const i = items(r); return i.includes('.sn-btn[disabled]') && i.includes('.sn-btn[aria-disabled="true"]'); });
+        if (!d) out.push('no .sn-btn[disabled], .sn-btn[aria-disabled="true"] rule');
+        else { if (v(d, 'opacity') !== 'var(--opacity-disabled)') out.push('disabled opacity ' + v(d, 'opacity')); if (v(d, 'color') !== 'var(--fg-disabled)') out.push('disabled color ' + v(d, 'color')); if (v(d, 'cursor') !== 'not-allowed') out.push('disabled cursor ' + v(d, 'cursor')); }
+        const op = getComputedStyle(document.documentElement).getPropertyValue('--opacity-disabled').trim(); if (op !== '0.45') out.push('--opacity-disabled = ' + op);
+        let n = 0;
+        for (const h of hov) { const seg = h.it.split(/\s+(?![^()]*\))/).filter((x) => /:hover/.test(x)).pop() || '';
+          if (!/\.sn-btn(?![\w-])|\.sn-btn--/.test(seg)) continue; n++;
+          if (!seg.includes(':not([disabled])') || !seg.includes(':not([aria-disabled="true"])')) out.push('"' + h.it + '" can change a disabled Button on hover'); }
+        if (n < 3) out.push('only ' + n + ' Button hover rules found');
+        return out;
+        })()
+
+# Page-level checks (A11Y-083, A11Y-086, A11Y-087, A11Y-089, A11Y-096) load every page preview into iframes of a set size on a
+# blank host page in the same theme, then measure each frame's document. Pages: the 13 *Page previews in design-system/components.
+# Text "loss" (A11Y-086, A11Y-089): an element with its own text whose overflow is hidden or clip and whose content is larger than
+# its box; an ellipsis truncation counts as no loss only when the full text is in a title or aria-label on it or an ancestor
+# (the DATA-380 pattern). Off-canvas parts (visibility hidden, display none) are skipped.
+
+# A11Y-083: every page works in portrait (390 x 844) and landscape (844 x 390): no sideways page scroll, nothing pushed off the
+# viewport, its h1 or main region shown, no orientation media query in any stylesheet and no screen.orientation.lock in bundle.js.
+A11Y-083:
+  layer: ds
+  do:
+    - js: &a11yPages "window.__load = async (P, S) => { const th = new URLSearchParams(location.search).get('theme') || 'dark'; window.__fr = []; await Promise.all(P.flatMap((p) => S.map(async ([w, h]) => { const f = document.createElement('iframe'); f.title = p; f.style.cssText = 'width:' + w + 'px;height:' + h + 'px;border:0;display:block'; f.src = '/preview/' + p + '.html?theme=' + th; document.body.appendChild(f); await new Promise((r) => f.addEventListener('load', r)); const t0 = Date.now(); while (!f.contentWindow.SongNodes && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50)); await f.contentDocument.fonts.ready; window.__fr.push({ p, w, h, f, ok: !!f.contentWindow.SongNodes }); }))); window.__fr.sort((a, b) => (a.p + a.w).localeCompare(b.p + b.w)); await new Promise((r) => setTimeout(r, 400)); }; window.__pages = ['AuthCallbackPage', 'DailyViewPage', 'ErrorPage', 'GraphExplorerPage', 'HomePage', 'LibraryPage', 'LogPage', 'MatrixPage', 'MonitoringPage', 'SetBuilderPage', 'SettingsPage', 'TrackDetailPage', 'WeeklyGridPage']; window.__off = (x) => { const d = x.f.contentDocument, w = x.f.contentWindow, cw = d.documentElement.clientWidth; return Array.from(d.body.querySelectorAll('*')).filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || (r.right <= cw + 1 && r.left >= -1)) return false; if (w.getComputedStyle(e).visibility === 'hidden') return false; for (let a = e.parentElement; a && a !== d.documentElement; a = a.parentElement) if (w.getComputedStyle(a).overflowX !== 'visible') return false; return true; }).slice(0, 3).map((e) => x.p + '@' + x.w + ' ' + String(e.className || e.tagName).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().left) + '..' + Math.round(e.getBoundingClientRect().right)); }; window.__loss = (x) => { const d = x.f.contentDocument, w = x.f.contentWindow; return Array.from(d.body.querySelectorAll('*')).filter((e) => { if (!e.getClientRects().length || e.closest('.sn-sr, [aria-hidden=true], svg')) return false; const cs = w.getComputedStyle(e); if (cs.visibility === 'hidden' || !/hidden|clip/.test(cs.overflowX + cs.overflowY)) return false; if (!Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())) return false; if (e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1) return false; const full = e.textContent.replace(/\\s+/g, ' ').trim(); for (let a = e; a && a !== d.body; a = a.parentElement) { const t = ((a.getAttribute('title') || '') + ' ' + (a.getAttribute('aria-label') || '')).replace(/\\s+/g, ' '); if (cs.textOverflow === 'ellipsis' && t.includes(full)) return false; } return true; }).slice(0, 4).map((e) => x.p + ' ' + String(e.className || e.tagName).split(' ')[0] + ' ' + JSON.stringify(e.textContent.trim().slice(0, 24)) + ' ' + e.scrollWidth + '/' + e.clientWidth + 'x' + e.scrollHeight + '/' + e.clientHeight); }"
+    - js: "window.__load(window.__pages, [[390, 844], [844, 390]])"
+  expect:
+    - js: "window.__fr.length === 26 && window.__fr.every((x) => x.ok) ? true : 'pages not loaded: ' + window.__fr.filter((x) => !x.ok).map((x) => x.p).join(', ') + ' of ' + window.__fr.length"
+    - js: "(() => { const bad = window.__fr.filter((x) => { const de = x.f.contentDocument.documentElement; return de.scrollWidth > de.clientWidth; }).map((x) => x.p + '@' + x.w + 'x' + x.h); return bad.length ? 'sideways page scroll: ' + bad.join(', ') : true; })()"
+    - js: "(() => { const bad = window.__fr.flatMap(window.__off); return bad.length ? 'off the viewport: ' + bad.slice(0, 6).join('; ') : true; })()"
+    - js: "(() => { const bad = window.__fr.filter((x) => { const e = x.f.contentDocument.querySelector('main, h1'); const r = e && e.getBoundingClientRect(); return !r || !r.width || !r.height; }).map((x) => x.p + '@' + x.w + 'x' + x.h); return bad.length ? 'no main or h1 shown: ' + bad.join(', ') : true; })()"
+    - js: "(() => { const bad = []; for (const x of window.__fr) for (const sh of Array.from(x.f.contentDocument.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } const walk = (l) => { for (const r of Array.from(l)) { if (r.media && /orientation/i.test(r.media.mediaText)) bad.push(x.p + ': @media ' + r.media.mediaText); if (r.cssRules) walk(r.cssRules); } }; walk(rs); } const q = new XMLHttpRequest(); q.open('GET', '/ds/components/bundle.js', false); q.send(); if (q.status !== 200 || q.responseText.length < 1000) bad.push('bundle.js not read'); else if (/orientation\\.lock\\s*\\(/.test(q.responseText)) bad.push('bundle.js calls screen.orientation.lock'); return bad.length ? 'orientation lock: ' + [...new Set(bad)].slice(0, 4).join('; ') : true; })()"
+
+# A11Y-084: colour meanings carry a glyph or word in every theme: on the StatusPill, CompatibilityBadge, KeyBadge and EnergyBar
+# previews every status, compatibility, key and energy mark shows visible text (not .sn-sr text; aria-hidden text such as the
+# unknown "–" still counts, as it is seen; font size at least 8px, not transparent) or a visible icon glyph.
+A11Y-084:
+  layer: ds
+  themes: all
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['StatusPill', 'CompatibilityBadge', 'KeyBadge', 'EnergyBar'], [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 4 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded: ' + window.__fr.filter((x) => !x.ok).map((x) => x.p).join(', ')"
+    - js: "(() => { const sel = { StatusPill: '.sn-status-pill', CompatibilityBadge: '.sn-compatibility-badge', KeyBadge: '.sn-key', EnergyBar: '.sn-energy' }; const bad = [], seen = {}; for (const x of window.__fr) { const d = x.f.contentDocument, w = x.f.contentWindow; const marks = Array.from(d.querySelectorAll(sel[x.p])).filter((e) => e.getClientRects().length && w.getComputedStyle(e).visibility !== 'hidden'); seen[x.p] = marks.length; for (const m of marks) { const tw = d.createTreeWalker(m, NodeFilter.SHOW_TEXT); let ok = false, n; while (!ok && (n = tw.nextNode())) { const p = n.parentElement; if (!n.textContent.trim() || p.closest('.sn-sr')) continue; const cs = w.getComputedStyle(p); const a = (cs.color.match(/[\\d.]+/g) || []); ok = p.getClientRects().length > 0 && parseFloat(cs.fontSize) >= 8 && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0 && (a.length < 4 || +a[3] > 0); } if (!ok) ok = Array.from(m.querySelectorAll('svg')).some((s) => { const r = s.getBoundingClientRect(); return r.width >= 6 && r.height >= 6 && w.getComputedStyle(s).visibility !== 'hidden'; }); if (!ok) bad.push(x.p + ' ' + m.outerHTML.slice(0, 90)); } } const none = Object.keys(sel).filter((k) => !seen[k]); return none.length ? 'no marks on ' + none.join(', ') : bad.length ? 'colour without glyph or word: ' + bad.slice(0, 4).join(' || ') : true; })()"
+
+# A11Y-087: every page reflows at 320 x 800: page scrollWidth <= clientWidth and nothing shown off the viewport outside a scroll
+# or clip container (data tables and tab strips that scroll inside their own box are allowed, WCAG 1.4.10).
+A11Y-087:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(window.__pages, [[320, 800]])"
+  expect:
+    - js: "window.__fr.length === 13 && window.__fr.every((x) => x.ok) ? true : 'pages not loaded: ' + window.__fr.filter((x) => !x.ok).map((x) => x.p).join(', ')"
+    - js: "(() => { const bad = window.__fr.filter((x) => { const de = x.f.contentDocument.documentElement; return de.scrollWidth > de.clientWidth; }).map((x) => x.p + ' ' + x.f.contentDocument.documentElement.scrollWidth); return bad.length ? 'sideways page scroll at 320: ' + bad.join(', ') : true; })()"
+    - js: "(() => { const bad = window.__fr.flatMap(window.__off); return bad.length ? 'off the viewport at 320: ' + bad.slice(0, 6).join('; ') : true; })()"
+
+# A11Y-090: InfoTip tooltips and popovers are hoverable, persistent and dismissible: the tooltip (tip-crate) shows on hover, stays
+# while the pointer is on it for 1.5 s, and Esc hides it; the popover (tip-build) opens on click, stays 1.5 s with the pointer on
+# it, and Esc closes it.
+A11Y-090:
+  layer: ds
+  preview: InfoTip
+  do:
+    - js: "window.__a090 = {}; window.__shown = (id) => { const t = document.getElementById(id); return !!t && !t.hidden && t.getClientRects().length > 0 && getComputedStyle(t).visibility !== 'hidden'; }"
+    - hover: '.sn-infotip__btn[aria-controls="tip-crate"]'
+    - wait: 800
+    - js: "window.__a090.tipHover = window.__shown('tip-crate')"
+    - hover: '#tip-crate'
+    - wait: 1500
+    - js: "window.__a090.tipOnTip = window.__shown('tip-crate')"
+    - press: Escape
+    - wait: 100
+    - js: "window.__a090.tipEsc = !window.__shown('tip-crate')"
+    - click: '.sn-infotip__btn[aria-controls="tip-build"]'
+    - wait: 300
+    - js: "window.__a090.popOpen = window.__shown('tip-build')"
+    - hover: '#tip-build'
+    - wait: 1500
+    - js: "window.__a090.popOnPop = window.__shown('tip-build')"
+    - press: Escape
+    - wait: 100
+    - js: "window.__a090.popEsc = !window.__shown('tip-build')"
+  expect:
+    - count: { selector: '.sn-infotip__btn[aria-controls="tip-crate"]', min: 1 }
+    - count: { selector: '.sn-infotip__btn[aria-controls="tip-build"][aria-haspopup="dialog"]', min: 1 }
+    - js: "(() => { const a = window.__a090, need = ['tipHover', 'tipOnTip', 'tipEsc', 'popOpen', 'popOnPop', 'popEsc']; const bad = need.filter((k) => a[k] !== true); return bad.length ? 'tooltip or popover not hoverable, persistent and dismissible: ' + JSON.stringify(a) : true; })()"
+
+# A11Y-092: on the Tooltip preview's live row the tooltip shows on hover, stays while the pointer moves onto it, hides within 50 ms
+# when the pointer leaves both (from the tooltip and straight from the trigger), shows on keyboard focus and hides within 50 ms when focus leaves the trigger.
+A11Y-092:
+  layer: ds
+  preview: Tooltip
+  do:
+    - js: "window.__a092 = {}; window.__tv = () => { const t = document.getElementById('tip'); return !!t && !t.hidden && t.getClientRects().length > 0; }"
+    - hover: '#live [data-tip="Lock slot 3"]'
+    - wait: 800
+    - js: "window.__a092.hover = window.__tv()"
+    - hover: '#tip'
+    - wait: 400
+    - js: "window.__a092.onTip = window.__tv()"
+    - hover: '.sn-preview__label'
+    - wait: 50
+    - js: "window.__a092.leaveTip = !window.__tv()"
+    - hover: '#live [data-tip="Lock slot 3"]'
+    - wait: 800
+    - js: "window.__a092.hover2 = window.__tv()"
+    - hover: '.sn-preview__label'
+    - wait: 50
+    - js: "window.__a092.leave = !window.__tv()"
+    - js: "document.querySelector('#live [data-tip=\"Lock slot 3\"]').focus()"
+    - press: Tab
+    - wait: 50
+    - js: "window.__a092.focus = window.__tv() && document.activeElement.getAttribute('data-tip') === 'Move up'"
+    - js: "document.activeElement.blur()"
+    - wait: 50
+    - js: "window.__a092.blur = !window.__tv()"
+  expect:
+    - count: { selector: '#live [data-tip]', min: 2 }
+    - js: "(() => { const a = window.__a092, need = ['hover', 'onTip', 'leaveTip', 'hover2', 'leave', 'focus', 'blur']; const bad = need.filter((k) => a[k] !== true); return bad.length ? 'tooltip timing wrong: ' + JSON.stringify(a) : true; })()"
+
+# A11Y-096: focus order matches visual order on every page at 1280 px: no positive tabindex, and for each pair of focusable controls
+# next in Tab order that sit on one line (tops and bottoms within 4 px), the later one is not to the left (left-to-right reading).
+A11Y-096:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(window.__pages, [[1280, 800]])"
+  expect:
+    - js: "window.__fr.length === 13 && window.__fr.every((x) => x.ok) ? true : 'pages not loaded'"
+    - js: "(() => { const bad = []; let n = 0; for (const x of window.__fr) { const d = x.f.contentDocument, w = x.f.contentWindow; const foc = Array.from(d.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')).filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length && w.getComputedStyle(e).visibility !== 'hidden' && !e.closest('[inert], [hidden]')); n += foc.length; for (const e of foc) if (e.tabIndex > 0) bad.push(x.p + ' tabindex=' + e.tabIndex + ' ' + e.outerHTML.slice(0, 60)); for (let i = 1; i < foc.length; i++) { const a = foc[i - 1], b = foc[i]; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); if (Math.abs(ra.top - rb.top) > 4 || Math.abs(ra.bottom - rb.bottom) > 4) continue; if (rb.left < ra.left - 1) bad.push(x.p + ' ' + (a.getAttribute('aria-label') || a.textContent).trim().slice(0, 20) + ' then ' + (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 20) + ' runs right to left'); } } return n < 100 ? 'too few focusable controls found: ' + n : bad.length ? 'focus order differs from visual order: ' + bad.slice(0, 5).join('; ') : true; })()"
+
+# A11Y-106: paste is allowed in every SecretField and password input (a cancelable paste event is not prevented, no onpaste handler
+# attribute), and the sign-in pages carry no cognitive test (no captcha, puzzle or memory challenge markup).
+A11Y-106:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['SecretField', 'SettingsPage', 'AuthCallbackPage'], [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 3 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const x of window.__fr) { const d = x.f.contentDocument, w = x.f.contentWindow;
+            for (const i of d.querySelectorAll('input[type=password], [class*="sn-secret"] input, [class*="sn-secret"] textarea')) { n++;
+              const dt = new w.DataTransfer(); dt.setData('text/plain', 'sk-test-1234');
+              const ev = new w.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); i.dispatchEvent(ev);
+              if (ev.defaultPrevented) bad.push(x.p + ' #' + i.id + ': paste is prevented');
+              for (let a = i; a; a = a.parentElement) if (a.hasAttribute && a.hasAttribute('onpaste')) bad.push(x.p + ' #' + i.id + ': onpaste on ' + a.tagName); }
+            const t = (d.body.innerText + ' ' + Array.from(d.querySelectorAll('[class], [id], iframe[src]')).map((e) => e.className + ' ' + e.id + ' ' + (e.getAttribute('src') || '')).join(' '));
+            if (/captcha|puzzle|recaptcha|hcaptcha|turnstile|security question|type the characters|memorable word/i.test(t)) bad.push(x.p + ': cognitive test markup or text'); }
+          if (n < 3) bad.push('only ' + n + ' secret inputs found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-107: every Switch, SegmentedControl, Tabs and CamelotWheel in their previews and the 13 page previews exposes a valid role,
+# a non-empty accessible name and its state: switch aria-checked true/false; radiogroup with radios, exactly one aria-checked true;
+# tablist with tabs, exactly one aria-selected true, aria-controls naming a tabpanel; the wheel a named group whose segments are
+# named buttons with aria-pressed true/false. A wheel drawn as a picture only (TrackDetailPage aside) is not a widget: it must be a
+# named role=img whose segments carry no role, tabindex or aria-pressed.
+A11Y-107:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Switch', 'SegmentedControl', 'Tabs', 'CamelotWheel'].concat(window.__pages), [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 17 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = [], c = { sw: 0, seg: 0, tab: 0, wh: 0 };
+          for (const x of window.__fr) { const d = x.f.contentDocument;
+            const name = (e) => { const l = e.getAttribute('aria-labelledby'); const t = l ? l.split(/\s+/).map((id) => (d.getElementById(id) || {}).textContent || '').join(' ') : (e.getAttribute('aria-label') || e.textContent); return (t || '').replace(/\s+/g, ' ').trim(); };
+            const tf = (v) => v === 'true' || v === 'false', who = (e) => x.p + ' ' + (e.id || e.className || e.tagName).toString().split(' ')[0];
+            for (const e of d.querySelectorAll('.sn-switch__control, [role=switch]')) { c.sw++; if (e.getAttribute('role') !== 'switch' || !tf(e.getAttribute('aria-checked')) || !name(e)) bad.push(who(e) + ': switch role, aria-checked or name missing'); }
+            for (const g of d.querySelectorAll('.sn-segmented-control')) { c.seg++; const r = Array.from(g.querySelectorAll('button'));
+              if (g.getAttribute('role') !== 'radiogroup' || !name(g)) bad.push(who(g) + ': segmented control is not a named radiogroup');
+              if (!r.length || r.some((b) => b.getAttribute('role') !== 'radio' || !tf(b.getAttribute('aria-checked')) || !name(b)) || r.filter((b) => b.getAttribute('aria-checked') === 'true').length !== 1) bad.push(who(g) + ': segments not named radios with one checked'); }
+            for (const l of d.querySelectorAll('.sn-tabs')) { c.tab++; const t = Array.from(l.querySelectorAll('.sn-tab, [role=tab]'));
+              if (l.getAttribute('role') !== 'tablist' || !name(l)) bad.push(who(l) + ': tabs are not a named tablist');
+              if (!t.length || t.some((b) => b.getAttribute('role') !== 'tab' || !tf(b.getAttribute('aria-selected')) || !name(b) || !(d.getElementById(b.getAttribute('aria-controls') || '') || { matches: () => false }).matches('[role=tabpanel]')) || t.filter((b) => b.getAttribute('aria-selected') === 'true').length !== 1) bad.push(who(l) + ': tabs not named, one selected, each controlling a tabpanel'); }
+            for (const s of d.querySelectorAll('.sn-camelot-wheel__svg')) { c.wh++; const g = Array.from(s.querySelectorAll('.sn-camelot-wheel__seg'));
+              if (s.getAttribute('role') === 'img') { if (!name(s) || s.querySelector('[role], [tabindex], [aria-pressed]')) bad.push(who(s) + ': picture wheel is not a named img with plain segments'); continue; }
+              if (s.getAttribute('role') !== 'group' || !name(s)) bad.push(who(s) + ': wheel is not a named group');
+              if (g.length !== 24 || g.some((e) => e.getAttribute('role') !== 'button' || !tf(e.getAttribute('aria-pressed')) || !(e.getAttribute('aria-label') || '').trim())) bad.push(who(s) + ': wheel segments not 24 named buttons with aria-pressed'); } }
+          for (const [k, v] of Object.entries(c)) if (!v) bad.push('no ' + k + ' widget found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-110: every link drawn as a button that cannot be followed (a.sn-btn[aria-disabled="true"]) has role=link, no href, and its
+# reason in words: an aria-describedby target with text, or visible text in the element right beside it. Scope: Button, OrderList
+# and the 13 page previews.
+A11Y-110:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Button', 'OrderList'].concat(window.__pages), [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 15 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const x of window.__fr) { const d = x.f.contentDocument;
+            for (const a of d.querySelectorAll('a.sn-btn[aria-disabled="true"]')) { n++; const who = x.p + ' ' + JSON.stringify(a.textContent.trim().slice(0, 24));
+              if (a.getAttribute('role') !== 'link') bad.push(who + ': role is not link'); if (a.hasAttribute('href')) bad.push(who + ': still has href');
+              const ids = (a.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean), why = ids.map((id) => (d.getElementById(id) || {}).textContent || '').join(' ').trim();
+              const sib = a.nextElementSibling, beside = sib && sib.getClientRects().length && !sib.matches('a, button') ? sib.textContent.trim() : '';
+              if (!why && !beside) bad.push(who + ': no reason in aria-describedby or beside it'); } }
+          if (!n) bad.push('no a.sn-btn[aria-disabled=true] found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-112: no a element is, or wraps, a Card that holds other links or buttons; every clickable Card (sn-card--link) has exactly one
+# a.sn-card__primary, inside its title (heading or .sn-title), and its other controls are raised (sn-card__raise). Scope as A11Y-111.
+A11Y-112:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: &cardPreviews "window.__load(Array.from(new Set(['AuthCallbackPage', 'Banner', 'Card', 'CardFlag', 'CategoryTag', 'ChartFrame', 'Checklist', 'CopyButton', 'DecisionViews', 'Diagnostics', 'DragDrop', 'EmptyState', 'EnergyWave', 'FilterRail', 'Heatmap', 'HomePage', 'InfoTip', 'InlineMessage', 'KeyValueGrid', 'LauncherCard', 'LiveChange', 'MatrixPage', 'MonitoringPage', 'PhotoCapture', 'ProgressBar', 'ProgressRing', 'QuickSave', 'RetiredPageNotice', 'RowActions', 'SecretField', 'SetBuilderPage', 'SetCard', 'SettingsPage', 'Skeleton', 'SourceBadge', 'Sparkline', 'StagedProgress', 'Switch', 'TextLink', 'TrackDetailPage', 'WaveformStrip', 'WeeklyGridPage', 'WorkQueue'].concat(window.__pages))), [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 48 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const x of window.__fr) { const d = x.f.contentDocument;
+            for (const a of d.querySelectorAll('a')) { const cards = (a.classList.contains('sn-card') ? [a] : []).concat(Array.from(a.querySelectorAll('.sn-card')));
+              for (const c of cards) if (Array.from(c.querySelectorAll('a, button')).some((e) => e !== a)) bad.push(x.p + ': a wraps a card holding other controls'); }
+            for (const c of d.querySelectorAll('.sn-card--link')) { n++; const p = c.querySelectorAll('a.sn-card__primary');
+              if (p.length !== 1 || !p[0].closest('h1, h2, h3, h4, h5, h6, .sn-title')) bad.push(x.p + ': clickable card has ' + p.length + ' title links' + (p.length === 1 ? ', not inside its title' : ''));
+              for (const e of c.querySelectorAll('a, button')) if (!e.classList.contains('sn-card__primary') && !e.closest('.sn-card__raise')) bad.push(x.p + ': clickable card control ' + JSON.stringify(e.textContent.trim().slice(0, 20)) + ' is not raised'); } }
+          if (!n) bad.push('no clickable card found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-116: every Checklist label (.sn-checklist__label) starts with a hidden status word: its first non-blank child is an .sn-sr
+# element with text. Scope: Checklist, MonitoringPage and WorkQueue previews.
+A11Y-116:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Checklist', 'MonitoringPage', 'WorkQueue'], [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 3 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const x of window.__fr) for (const l of x.f.contentDocument.querySelectorAll('.sn-checklist__label')) { n++;
+            const first = Array.from(l.childNodes).find((c) => c.nodeType === 1 || (c.nodeType === 3 && c.textContent.trim()));
+            if (!first || first.nodeType !== 1 || !first.classList.contains('sn-sr') || !first.textContent.trim()) bad.push(x.p + ' ' + JSON.stringify(l.textContent.trim().slice(0, 30)) + ': label does not start with an sn-sr status word'); }
+          if (n < 5) bad.push('only ' + n + ' checklist labels found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-117: every ContextMenu target carries sn-context-menu__target and is focusable (tabindex 0 or natively focusable), and
+# every element that opens a ContextMenu on right-click (graph canvas, node, edge, table row) is such a target.
+A11Y-117:
+  layer: ds
+  preview: ContextMenu
+  expect:
+    - js: |-
+        (() => { const bad = [], cm = document.getElementById('cm'), T = Array.from(document.querySelectorAll('.sn-context-menu__target'));
+          const nat = (e) => e.matches('a[href], button, input, select, textarea, summary');
+          for (const e of T) if (!(nat(e) || e.getAttribute('tabindex') === '0') || e.tabIndex < 0) bad.push((e.getAttribute('aria-label') || e.tagName).slice(0, 30) + ': target not focusable');
+          const subj = new Set(); let opened = 0;
+          for (const e of Array.from(document.querySelectorAll('#stage svg, #stage svg *, #stage tr, #stage td'))) { const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue;
+            cm.hidden = true; document.querySelectorAll('[data-on]').forEach((x) => x.removeAttribute('data-on'));
+            e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+            if (cm.hidden) continue; opened++;
+            const t = document.querySelector('#stage [data-on]') || (cm.dataset.kind === 'canvas' ? e.closest('svg') : null);
+            if (!t) { bad.push('menu opened with no highlighted target'); continue; } subj.add(t);
+            if (!t.classList.contains('sn-context-menu__target')) bad.push((t.getAttribute('aria-label') || t.tagName).slice(0, 30) + ': opens a ContextMenu but lacks sn-context-menu__target'); }
+          cm.hidden = true; document.querySelectorAll('[data-on]').forEach((x) => x.removeAttribute('data-on'));
+          if (T.length < 4 || subj.size < 4) bad.push(T.length + ' targets, ' + subj.size + ' distinct menu subjects (' + opened + ' opens)');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-118: Shift+F10 (real key presses) on a focused node, edge, table row and the empty canvas opens the ContextMenu with focus
+# on its first enabled item (the first visible menuitem that is not aria-disabled).
+A11Y-118:
+  layer: ds
+  preview: ContextMenu
+  do:
+    - js: &a118rec "window.__a118 = window.__a118 || []; window.__a118rec = () => { const cm = document.getElementById('cm'); const it = Array.from(cm.querySelectorAll('[role^=menuitem]')).filter((e) => e.getClientRects().length && e.getAttribute('aria-disabled') !== 'true'); const a = document.activeElement; window.__a118.push({ kind: cm.hidden ? 'closed' : cm.dataset.kind, first: it[0] ? it[0].textContent.trim().slice(0, 30) : null, active: a ? (a.textContent || a.getAttribute('aria-label') || a.tagName).trim().slice(0, 30) : null, ok: !cm.hidden && !!it[0] && a === it[0] }); }"
+    - focus: '#stage .node'
+    - press: Shift+F10
+    - js: "window.__a118rec()"
+    - press: Escape
+    - focus: '#stage .edge'
+    - press: Shift+F10
+    - js: "window.__a118rec()"
+    - press: Escape
+    - focus: '#stage tr.sn-context-menu__target'
+    - press: Shift+F10
+    - js: "window.__a118rec()"
+    - press: Escape
+    - focus: '#svg'
+    - press: Shift+F10
+    - js: "window.__a118rec()"
+  expect:
+    - js: "(() => { const r = window.__a118 || []; const kinds = r.map((x) => x.kind).join(','); if (kinds !== 'node,edge,row,canvas') return 'menus opened: ' + kinds; const bad = r.filter((x) => !x.ok); return bad.length ? 'focus not on the first enabled item: ' + JSON.stringify(bad) : true; })()"
+
+# A11Y-119: every ContextMenu (the one open at load and one per target kind) is a role=menu named "Actions for <target>", where
+# <target> is the name in its title row.
+A11Y-119:
+  layer: ds
+  preview: ContextMenu
+  expect:
+    - js: |-
+        (() => { const bad = [], cm = document.getElementById('cm'), seen = [];
+          const chk = (why) => { const m = cm.querySelector('[role=menu]'); if (!m || cm.hidden) { bad.push(why + ': no open menu'); return; }
+            const ttl = m.querySelector('.sn-overflow-menu__title'), name = ttl ? (ttl.firstChild && ttl.firstChild.nodeType === 3 ? ttl.firstChild.textContent : ttl.textContent).trim() : '';
+            const l = (m.getAttribute('aria-label') || '').trim(); seen.push(cm.dataset.kind);
+            if (!/^Actions for \S/.test(l)) bad.push(why + ': menu named ' + JSON.stringify(l)); else if (!name || l !== 'Actions for ' + name) bad.push(why + ': name ' + JSON.stringify(l) + ' does not match the title ' + JSON.stringify(name)); };
+          chk('at load');
+          for (const sel of ['#stage .node', '#stage .edge', '#stage tr.sn-context-menu__target', '#svg']) { const e = document.querySelector(sel); if (!e) { bad.push(sel + ' missing'); continue; }
+            const r = e.getBoundingClientRect(); cm.hidden = true;
+            e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 4, clientY: r.top + 4 })); chk(sel); }
+          if (seen.slice(1).join(',') !== 'node,edge,row,canvas') bad.push('kinds opened: ' + seen.join(','));
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-120: choosing a ContextMenu action (one per target kind) updates a role=status message with the result.
+A11Y-120:
+  layer: ds
+  preview: ContextMenu
+  do:
+    - js: |-
+        (async () => { const cm = document.getElementById('cm'), live = document.querySelector('[role=status]'); window.__a120 = [];
+          for (const [sel, id] of [['#stage .node', 'start'], ['#stage .edge', 'hideone'], ['#stage tr.sn-context-menu__target', 'info'], ['#svg', 'fit']]) {
+            const e = document.querySelector(sel); const r = e.getBoundingClientRect(); cm.hidden = true;
+            e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 4, clientY: r.top + 4 }));
+            const before = live ? live.textContent : null, it = cm.querySelector('[data-id="' + id + '"]');
+            if (!it) { window.__a120.push({ sel, id, err: 'no item' }); continue; }
+            const label = it.textContent.trim(); it.click(); await new Promise((res) => setTimeout(res, 150));
+            window.__a120.push({ sel, id, label, before, after: live ? live.textContent.trim() : null, closed: cm.hidden }); } })()
+  expect:
+    - count: { selector: '[role=status]', min: 1 }
+    - js: "(() => { const r = window.__a120 || []; if (r.length !== 4) return 'actions run: ' + r.length; const bad = r.filter((x) => x.err || !x.after || x.after === x.before && x.id !== 'info'); return bad.length ? 'no status message after the action: ' + JSON.stringify(bad) : true; })()"
+    - js: "(() => { const r = window.__a120 || [], s = r.find((x) => x.id === 'start'); return s && /Glue|Bicep|–|-/.test(s.after) && /^Start/.test(s.after) ? true : 'start action status does not name the result: ' + JSON.stringify(s); })()"
+
+# A11Y-121: in every EnergyBar (EnergyBar card, SetBuilderPage, SetSlot and TrackDetailPage previews) the 10 segments sit in an
+# aria-hidden .sn-energy__bar, and the visible .sn-energy__n holds the value as a bare number equal to the lit segments, not hidden
+# from assistive tech; an unknown energy lights no segment and says so in .sn-sr words.
+A11Y-121:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['EnergyBar', 'SetBuilderPage', 'SetSlot', 'TrackDetailPage'], [[960, 800]])"
+  expect:
+    - js: "window.__fr.length === 4 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = [], c = {}; let n = 0;
+          for (const x of window.__fr) { c[x.p] = 0;
+            for (const b of x.f.contentDocument.querySelectorAll('.sn-energy-bar')) { n++; c[x.p]++; const who = x.p + ' bar ' + c[x.p];
+              const seg = b.querySelector('.sn-energy__bar'), num = b.querySelector('.sn-energy__n');
+              if (!seg || seg.getAttribute('aria-hidden') !== 'true') { bad.push(who + ': segments not aria-hidden'); continue; }
+              if (seg.querySelectorAll('i').length !== 10) bad.push(who + ': ' + seg.querySelectorAll('i').length + ' segments');
+              const on = seg.querySelectorAll('i.on').length;
+              if (!num || !num.getClientRects().length) { bad.push(who + ': no visible number'); continue; }
+              const t = num.textContent.trim();
+              if (b.classList.contains('sn-energy-bar--unknown')) { const sr = Array.from(b.querySelectorAll('.sn-sr')).map((e) => e.textContent).join(' ').trim(); if (on || !sr) bad.push(who + ': unknown energy lights segments or has no words'); continue; }
+              if (!/^(10|[1-9])$/.test(t)) bad.push(who + ': number reads ' + JSON.stringify(t)); else if (+t !== on) bad.push(who + ': number ' + t + ' but ' + on + ' segments lit');
+              if (num.closest('[aria-hidden=true]')) bad.push(who + ': number hidden from assistive tech'); } }
+          for (const [p, k] of Object.entries(c)) if (!k) bad.push(p + ': no EnergyBar found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-125: every Heatmap (Heatmap card and MatrixPage) is an svg role=grid of role=row groups holding role=gridcell cells, with
+# exactly one cell at tabindex 0 and the rest -1; ArrowRight, ArrowDown, Home, End and ArrowLeft move that single tabindex 0 (and
+# focus) by one cell, to the row start and to the row end.
+A11Y-125:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Heatmap', 'MatrixPage'], [[1280, 800]])"
+    - js: &heatOpen "(async () => { for (const x of window.__fr) { const t = x.f.contentDocument.getElementById('t-key'); if (t) t.click(); } await new Promise((r) => setTimeout(r, 400)); })()"
+    - js: |-
+        (() => { window.__a125 = [];
+          for (const x of window.__fr) { const d = x.f.contentDocument, w = x.f.contentWindow;
+            for (const svg of d.querySelectorAll('.sn-heatmap .sn-chart-frame__plot svg, .sn-heatmap svg[role=grid]')) { const r = { p: x.p, role: svg.getAttribute('role'), bad: [] }; window.__a125.push(r);
+              const G = Array.from(svg.querySelectorAll('[role=row]')).map((row) => Array.from(row.querySelectorAll('[role=gridcell]'))).filter((a) => a.length), all = G.flat();
+              r.rows = G.length; r.cells = all.length; const z = all.filter((c) => c.getAttribute('tabindex') === '0');
+              r.zero = z.length; r.minus = all.filter((c) => c.getAttribute('tabindex') === '-1').length;
+              r.other = Array.from(svg.querySelectorAll('*')).filter((e) => e.tabIndex >= 0 && !all.includes(e)).length;
+              if (z.length !== 1) continue;
+              const pos = () => { const c = all.find((e) => e.getAttribute('tabindex') === '0'); const ri = G.findIndex((a) => a.includes(c)); return [ri, G[ri].indexOf(c), d.activeElement === c, all.filter((e) => e.getAttribute('tabindex') === '0').length]; };
+              const key = (k) => { d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); return pos(); };
+              z[0].focus(); const p0 = pos(); r.p0 = p0;
+              const s = []; s.push(['Home', key('Home'), [p0[0], 0]]); s.push(['ArrowRight', key('ArrowRight'), [p0[0], 1]]);
+              const last = G[p0[0]].length - 1; s.push(['End', key('End'), [p0[0], last]]); s.push(['ArrowLeft', key('ArrowLeft'), [p0[0], last - 1]]);
+              const down = Math.min(p0[0] + 1, G.length - 1); s.push(['ArrowDown', key('ArrowDown'), [down, last - 1]]);
+              for (const [k, got, want] of s) if (got[0] !== want[0] || got[1] !== want[1] || !got[2] || got[3] !== 1) r.bad.push(k + ': at ' + got.slice(0, 2) + ' focus ' + got[2] + ' zeros ' + got[3] + ', want ' + want);
+              d.activeElement.blur(); } } })()
+  expect:
+    - js: "window.__fr.length === 2 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = [], R = window.__a125 || [], ps = new Set(R.map((r) => r.p));
+          for (const p of ['Heatmap', 'MatrixPage']) if (!ps.has(p)) bad.push(p + ': no heatmap found');
+          for (const r of R) { const who = r.p + ' grid ' + R.indexOf(r);
+            if (r.role !== 'grid') bad.push(who + ': svg role ' + r.role);
+            if (r.rows < 2 || r.zero !== 1 || r.zero + r.minus !== r.cells || r.other) bad.push(who + ': ' + r.rows + ' rows, ' + r.cells + ' cells, ' + r.zero + ' at tabindex 0, ' + r.minus + ' at -1, ' + r.other + ' other tab stops');
+            for (const b of r.bad) bad.push(who + ' ' + b); }
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-126: every Heatmap cell (Heatmap card and MatrixPage) has an aria-label naming its row (the row header's name, or the full
+# date in a calendar) and column (the column header's name where each column has one) and the count or state in words (a number,
+# "no ...", "not ..."), and focusing the cell puts the same words into the visible .sn-heatmap__readout line.
+A11Y-126:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Heatmap', 'MatrixPage'], [[1280, 800]])"
+    - js: *heatOpen
+    - js: |-
+        (() => { window.__a126 = { n: 0, bad: [], ps: [] }; const W = (s) => (s.toLowerCase().match(/[a-z0-9]+/g) || []);
+          for (const x of window.__fr) { const d = x.f.contentDocument;
+            for (const svg of d.querySelectorAll('.sn-heatmap svg[role=grid]')) { const fig = svg.closest('.sn-heatmap'), read = fig.querySelector('.sn-heatmap__readout'); window.__a126.ps.push(x.p);
+              const hr = Array.from(svg.querySelectorAll('[role=row]')).find((r) => r.querySelector('[role=columnheader]')), heads = hr ? Array.from(hr.querySelectorAll('[role=columnheader]')).map((h) => h.getAttribute('aria-label') || h.textContent.trim()) : [];
+              for (const row of svg.querySelectorAll('[role=row]')) { const cells = Array.from(row.querySelectorAll('[role=gridcell]')); if (!cells.length) continue;
+                const rh = row.querySelector('[role=rowheader]'), rn = rh ? (rh.getAttribute('aria-label') || rh.textContent).trim() : '';
+                cells.forEach((c, j) => { window.__a126.n++; const l = (c.getAttribute('aria-label') || '').trim(), who = x.p + ' ' + JSON.stringify(l.slice(0, 40) || '#' + j);
+                  if (!l) { window.__a126.bad.push(who + ': no aria-label'); return; }
+                  const date = /\b\d{1,2} [A-Z][a-z]{2} \d{4}\b/.test(l), lw = l.toLowerCase();
+                  if (!(rn && lw.includes(rn.toLowerCase())) && !date) window.__a126.bad.push(who + ': row ' + JSON.stringify(rn) + ' not named');
+                  if (heads.length === cells.length + 1 && !lw.includes(heads[j + 1].toLowerCase()) && !date) window.__a126.bad.push(who + ': column ' + JSON.stringify(heads[j + 1]) + ' not named');
+                  if (!/\d+ \S|\bno\b|\bnot\b/i.test(l.replace(/^[^:]*:/, ''))) window.__a126.bad.push(who + ': no count in words');
+                  if (!read) return; c.focus(); const rt = read.textContent, vis = read.getClientRects().length && !read.closest('.sn-sr');
+                  const miss = W(l).filter((t) => !W(rt).includes(t)); if (!vis || miss.length) window.__a126.bad.push(who + ': readout ' + JSON.stringify(rt.slice(0, 60)) + (vis ? ' lacks ' + miss.join(' ') : ' not visible')); });
+                if (window.__a126.bad.length > 12) break; } if (!read) window.__a126.bad.push(x.p + ': heatmap has no readout line'); } }
+          for (const x of window.__fr) { const a = x.f.contentDocument.activeElement; if (a && a.blur) a.blur(); } })()
+  expect:
+    - js: "window.__fr.length === 2 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: "(() => { const r = window.__a126, bad = r.bad.slice(); for (const p of ['Heatmap', 'MatrixPage']) if (!r.ps.includes(p)) bad.push(p + ': no heatmap grid'); if (r.n < 100) bad.push('only ' + r.n + ' cells'); return bad.length ? bad.slice(0, 8).join(' ;; ') + (bad.length > 8 ? ' ;; +' + (bad.length - 8) + ' more' : '') : true; })()"
+
+# A11Y-127: every Heatmap ramp (Heatmap card and MatrixPage) has an aria-label holding its visible min and max numbers and, where
+# the key shows a no-data or not-measured entry, that entry's meaning in words.
+A11Y-127:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Heatmap', 'MatrixPage'], [[1280, 800]])"
+    - js: *heatOpen
+  expect:
+    - js: "window.__fr.length === 2 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = [], ps = new Set();
+          for (const x of window.__fr) for (const r of x.f.contentDocument.querySelectorAll('.sn-heatmap__ramp')) { ps.add(x.p);
+            const l = (r.getAttribute('aria-label') || '').trim(), who = x.p + ' ramp ' + JSON.stringify(r.textContent.trim().slice(0, 30));
+            if (!l) { bad.push(who + ': no aria-label'); continue; }
+            const nums = Array.from(r.children).map((e) => e.textContent.trim()).filter((t) => /^[\d,.]+$/.test(t)), lw = ' ' + l.toLowerCase() + ' ';
+            if (nums.length < 2) bad.push(who + ': no visible min and max');
+            for (const v of [nums[0], nums[nums.length - 1]]) if (v && !new RegExp('[^\\d]' + v.replace(/[.,]/g, '\\$&') + '[^\\d]').test(lw)) bad.push(who + ': label ' + JSON.stringify(l) + ' lacks ' + v);
+            for (const s of r.querySelectorAll('.sn-heatmap__ramp-none, .sn-heatmap__ramp-unmeasured')) if (!lw.includes(s.textContent.trim().toLowerCase())) bad.push(who + ': label lacks ' + JSON.stringify(s.textContent.trim())); }
+          for (const p of ['Heatmap', 'MatrixPage']) if (!ps.has(p)) bad.push(p + ': no ramp');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-128: no not-measured state is given only in a title attribute: every [data-unmeasured] element and every element whose title
+# says "not measured" carries those words in its aria-label or its own text. Scope: every component card and the 13 page previews.
+A11Y-128:
+  layer: ds
+  do:
+    - js: *a11yPages
+    - js: "window.__load(['Heatmap'].concat(window.__pages), [[1280, 800]])"
+  expect:
+    - js: "window.__fr.length === 14 && window.__fr.every((x) => x.ok) ? true : 'previews not loaded'"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const x of window.__fr) { const d = x.f.contentDocument;
+            for (const e of d.querySelectorAll('[data-unmeasured], [title]')) { const t = e.getAttribute('title') || ''; if (!e.hasAttribute('data-unmeasured') && !/not measured/i.test(t)) continue; n++;
+              const own = ((e.getAttribute('aria-label') || '') + ' ' + (e.textContent || '')).toLowerCase();
+              if (!own.includes('not measured')) bad.push(x.p + ' ' + (e.tagName + '.' + (e.getAttribute('class') || '')).slice(0, 40) + ': not measured only in title ' + JSON.stringify(t.slice(0, 40))); } }
+          if (!n) bad.push('no not-measured element found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-129: every NavDrawer (the card and the 13 previews that draw one) has one panel with role="dialog", aria-modal="true"
+# and the accessible name "Site navigation", holding exactly one real button named "Close navigation".
+A11Y-129:
+  layer: ds
+  do:
+    - js: "window.__names = ['AppHeader', 'DailyViewPage', 'GraphExplorerPage', 'HomePage', 'LibraryPage', 'LogPage', 'MatrixPage', 'MonitoringPage', 'NavDrawer', 'RetiredPageNotice', 'SetBuilderPage', 'SettingsPage', 'TrackDetailPage', 'WeeklyGridPage']"
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length === 14 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const [p, d] of Object.entries(window.__d)) for (const dr of d.querySelectorAll('.sn-nav-drawer')) { n++;
+            const who = p + ' #' + (dr.id || '?'), pn = dr.querySelectorAll(':scope > .sn-nav-drawer__panel');
+            if (pn.length !== 1) { bad.push(who + ': ' + pn.length + ' panels'); continue; }
+            const x = pn[0], lb = x.getAttribute('aria-labelledby');
+            if (x.getAttribute('role') !== 'dialog') bad.push(who + ': panel role ' + x.getAttribute('role'));
+            if (x.getAttribute('aria-modal') !== 'true') bad.push(who + ': aria-modal ' + x.getAttribute('aria-modal'));
+            const nm = (lb ? lb.split(/\s+/).map((i) => (d.getElementById(i) || {}).textContent || '').join(' ') : x.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+            if (nm !== 'Site navigation') bad.push(who + ': name ' + JSON.stringify(nm));
+            const cl = Array.from(x.querySelectorAll('button, [role=button], a')).filter((b) => (b.getAttribute('aria-label') || b.textContent).replace(/\s+/g, ' ').trim() === 'Close navigation');
+            if (cl.length !== 1) bad.push(who + ': ' + cl.length + ' controls named Close navigation'); else if (cl[0].tagName !== 'BUTTON') bad.push(who + ': Close navigation is a ' + cl[0].tagName); }
+          if (n < 14) bad.push('only ' + n + ' drawers found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-130: a NavDrawer without data-open (each drawer drawn closed, and each open one after its Close navigation button is
+# pressed) computes visibility hidden on the drawer and on every element inside, and nothing inside can take focus.
+A11Y-130:
+  layer: ds
+  do:
+    - js: "window.__names = ['AppHeader', 'DailyViewPage', 'GraphExplorerPage', 'HomePage', 'LibraryPage', 'LogPage', 'MatrixPage', 'MonitoringPage', 'NavDrawer', 'RetiredPageNotice', 'SetBuilderPage', 'SettingsPage', 'TrackDetailPage', 'WeeklyGridPage']"
+    - js: *a11yLoad
+    - js: |-
+        (async () => { window.__a130 = 0;
+          for (const d of Object.values(window.__d)) for (const dr of d.querySelectorAll('.sn-nav-drawer[data-open]')) { const c = dr.querySelector('[data-drawer-close], [aria-label="Close navigation"]'); if (c) { c.click(); window.__a130++; } }
+          await new Promise((r) => setTimeout(r, 900)); })()
+  expect:
+    - js: "Object.keys(window.__d).length === 14 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { const bad = []; let n = 0;
+          for (const [p, d] of Object.entries(window.__d)) { const w = d.defaultView;
+            for (const dr of d.querySelectorAll('.sn-nav-drawer')) { const who = p + ' #' + (dr.id || '?');
+              if (dr.hasAttribute('data-open')) { bad.push(who + ': still open after Close navigation'); continue; } n++;
+              if (w.getComputedStyle(dr).visibility !== 'hidden') bad.push(who + ': visibility ' + w.getComputedStyle(dr).visibility);
+              const shown = Array.from(dr.querySelectorAll('*')).filter((e) => w.getComputedStyle(e).visibility === 'visible');
+              if (shown.length) bad.push(who + ': ' + shown.length + ' visible inside, first ' + window.__ds(p, shown[0]));
+              for (const e of dr.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')) { e.focus(); if (d.activeElement === e) { bad.push(who + ': focusable ' + window.__ds(p, e)); e.blur(); } } } }
+          if (n < 14) bad.push('only ' + n + ' closed drawers checked');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-131: in every NavDrawer the rows (.sn-nav-drawer__item) are a elements with an href inside one nav labelled "Main",
+# and every list inside a .sn-nav-drawer__group is aria-labelledby that group's heading (an h2-h6 with that id and text).
+A11Y-131:
+  layer: ds
+  do:
+    - js: "window.__names = ['AppHeader', 'DailyViewPage', 'GraphExplorerPage', 'HomePage', 'LibraryPage', 'LogPage', 'MatrixPage', 'MonitoringPage', 'NavDrawer', 'RetiredPageNotice', 'SetBuilderPage', 'SettingsPage', 'TrackDetailPage', 'WeeklyGridPage']"
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length === 14 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { const bad = []; let n = 0, g = 0;
+          for (const [p, d] of Object.entries(window.__d)) for (const dr of d.querySelectorAll('.sn-nav-drawer')) { const who = p + ' #' + (dr.id || '?');
+            const navs = dr.querySelectorAll('nav'); if (navs.length !== 1) { bad.push(who + ': ' + navs.length + ' nav elements'); continue; }
+            const nav = navs[0]; if ((nav.getAttribute('aria-label') || '').trim() !== 'Main') bad.push(who + ': nav aria-label ' + JSON.stringify(nav.getAttribute('aria-label')));
+            const rows = nav.querySelectorAll('li'); if (rows.length < 5) bad.push(who + ': ' + rows.length + ' rows');
+            for (const r of rows) { n++; const c = r.querySelectorAll('a, button, [role=button], [role=link], [tabindex]'); if (c.length !== 1 || c[0].tagName !== 'A' || !c[0].getAttribute('href')) bad.push(who + ': row ' + window.__ds(p, r) + ' is not one real link'); }
+            for (const r of nav.querySelectorAll('.sn-nav-drawer__item')) if (r.tagName !== 'A' || !r.getAttribute('href')) bad.push(who + ': nav row ' + window.__ds(p, r) + ' is not a link');
+            for (const grp of dr.querySelectorAll('.sn-nav-drawer__group')) for (const ul of grp.querySelectorAll('ul, ol')) { g++;
+              const id = ul.getAttribute('aria-labelledby'), h = id && d.getElementById(id);
+              if (!h || !/^H[2-6]$/.test(h.tagName) || !grp.contains(h) || !h.textContent.trim()) bad.push(who + ': group list labelled by ' + JSON.stringify(id) + ' -> ' + (h ? h.tagName : 'none')); } }
+          if (n < 70 || g < 14) bad.push('too few rows (' + n + ') or group lists (' + g + ')');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-132: every Popover (.sn-popover in any card: Popover, DateField, DateRange, InfoTip panels) is role="dialog" without
+# aria-modal="true", its accessible name is its title's text (.sn-popover__title), and the control that opens it carries
+# aria-controls pointing at it, aria-expanded true or false and aria-haspopup="dialog".
+A11Y-132:
+  layer: ds
+  do:
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { const bad = []; let n = 0; const t = (s) => (s || '').replace(/\s+/g, ' ').trim();
+          for (const [p, d] of Object.entries(window.__d)) for (const x of d.querySelectorAll('.sn-popover')) { n++;
+            const who = p + ' #' + (x.id || '?'), lb = x.getAttribute('aria-labelledby'), ti = x.querySelector('.sn-popover__title');
+            if (x.getAttribute('role') !== 'dialog') bad.push(who + ': role ' + x.getAttribute('role'));
+            if (x.getAttribute('aria-modal') === 'true') bad.push(who + ': aria-modal true');
+            const nm = t(lb ? lb.split(/\s+/).map((i) => (d.getElementById(i) || {}).textContent || '').join(' ') : x.getAttribute('aria-label'));
+            if (!ti) bad.push(who + ': no .sn-popover__title'); else if (!nm || nm !== t(ti.textContent)) bad.push(who + ': name ' + JSON.stringify(nm) + ' is not the title ' + JSON.stringify(t(ti.textContent)));
+            const tr = x.id ? d.querySelectorAll('[aria-controls~="' + x.id + '"]') : [];
+            if (!tr.length && !x.matches('.sn-date-range--static')) bad.push(who + ': no trigger with aria-controls');
+            for (const b of tr) { if (!/^(true|false)$/.test(b.getAttribute('aria-expanded') || '')) bad.push(who + ': trigger aria-expanded ' + b.getAttribute('aria-expanded')); if (b.getAttribute('aria-haspopup') !== 'dialog') bad.push(who + ': trigger aria-haspopup ' + b.getAttribute('aria-haspopup')); } }
+          if (n < 6) bad.push('only ' + n + ' popovers found');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-134: no Popover in any card holds role menu, menuitem, menuitemcheckbox or menuitemradio; its controls are real buttons,
+# checkbox inputs or links (anchor: at least one popover holds a button and one a checkbox).
+A11Y-134:
+  layer: ds
+  do:
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { const bad = []; let n = 0, b = 0, c = 0;
+          for (const [p, d] of Object.entries(window.__d)) for (const x of d.querySelectorAll('.sn-popover')) { n++;
+            for (const e of x.querySelectorAll('[role^=menu]')) bad.push(window.__ds(p, e) + ' role ' + e.getAttribute('role'));
+            for (const e of x.querySelectorAll('[role=button], [role=checkbox], [role=switch], [onclick]')) bad.push(window.__ds(p, e) + ' is not a real button or checkbox');
+            b += x.querySelectorAll('button').length; c += x.querySelectorAll('input[type=checkbox]').length; }
+          if (n < 6 || !b || !c) bad.push('anchor: ' + n + ' popovers, ' + b + ' buttons, ' + c + ' checkboxes');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-135: on the RangeSlider card, in every two-thumb slider the minimum thumb comes before the maximum thumb in the DOM, no
+# tabindex is above 0, and after the minimum thumb is moved onto the maximum (End) Tab goes from the minimum to the maximum thumb
+# and Shift+Tab back; after the maximum thumb is moved onto the minimum (Home) the same holds.
+A11Y-135:
+  layer: ds
+  preview: RangeSlider
+  do:
+    - js: "window.__r135 = []; window.__s135 = (k) => { const a = document.activeElement; window.__r135.push({ k, s: a && a.closest('.sn-range-slider') ? a.closest('.sn-range-slider').id : '', i: a ? a.getAttribute('data-i') : null, thumb: !!(a && a.matches('.sn-range-slider__thumb')), v: Array.from(document.querySelectorAll('#bpm .sn-range-slider__thumb, #year .sn-range-slider__thumb')).map((t) => t.getAttribute('aria-valuenow')).join(',') }); }"
+    - focus: "#bpm .sn-range-slider__thumb[data-i='0']"
+    - press: End
+    - js: "window.__s135('bpm-end')"
+    - press: Tab
+    - js: "window.__s135('bpm-tab')"
+    - press: Shift+Tab
+    - js: "window.__s135('bpm-back')"
+    - focus: "#year .sn-range-slider__thumb[data-i='1']"
+    - press: Home
+    - focus: "#year .sn-range-slider__thumb[data-i='0']"
+    - js: "window.__s135('year-home')"
+    - press: Tab
+    - js: "window.__s135('year-tab')"
+  expect:
+    - js: |-
+        (() => { const bad = [], r = window.__r135, g = (k) => r.find((x) => x.k === k) || {};
+          const dual = Array.from(document.querySelectorAll('.sn-range-slider')).filter((s) => s.querySelectorAll('.sn-range-slider__thumb').length === 2);
+          if (dual.length < 2) bad.push('only ' + dual.length + ' two-thumb sliders');
+          for (const s of dual) { const t = s.querySelectorAll('.sn-range-slider__thumb'); if (t[0].getAttribute('data-i') !== '0' || !/min|earliest/i.test(t[0].getAttribute('aria-label') || '')) bad.push(s.id + ': first thumb is ' + t[0].getAttribute('aria-label')); }
+          for (const e of document.querySelectorAll('[tabindex]')) if (+e.getAttribute('tabindex') > 0) bad.push('tabindex ' + e.getAttribute('tabindex') + ' on ' + e.className);
+          const e1 = g('bpm-end').v.split(',');
+          if (e1[0] !== e1[1]) bad.push('bpm minimum did not reach the maximum: ' + g('bpm-end').v);
+          if (g('bpm-tab').s !== 'bpm' || g('bpm-tab').i !== '1' || !g('bpm-tab').thumb) bad.push('Tab from the moved minimum went to ' + JSON.stringify(g('bpm-tab')));
+          if (g('bpm-back').s !== 'bpm' || g('bpm-back').i !== '0' || !g('bpm-back').thumb) bad.push('Shift+Tab went to ' + JSON.stringify(g('bpm-back')));
+          const e2 = g('year-home').v.split(','); if (e2[2] !== e2[3]) bad.push('year maximum did not reach the minimum: ' + g('year-home').v);
+          if (g('year-tab').s !== 'year' || g('year-tab').i !== '1' || !g('year-tab').thumb) bad.push('year Tab went to ' + JSON.stringify(g('year-tab')));
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-136: on the RowActions card, removing a saved filter (kebab, Remove..., the in-row ask's Remove filter) takes the row out and
+# a polite live region (aria-live="polite" or role="status") then names the removed row and says it was removed.
+A11Y-136:
+  layer: ds
+  preview: RowActions
+  do:
+    - js: "window.__n136 = document.querySelectorAll('#pv-filters tr').length"
+    - click: "#pv-f0-kb"
+    - click: "#pv-f0-menu [data-act=remove]"
+    - click: ".sn-rask [data-rask=yes]"
+    - wait: 300
+  expect:
+    - js: |-
+        (() => { const bad = [], name = 'Garage 128–134';
+          if (document.querySelectorAll('#pv-filters tr').length !== window.__n136 - 1 || document.querySelector('#pv-filters').textContent.includes(name)) bad.push('row not removed');
+          const lr = Array.from(document.querySelectorAll('[aria-live], [role=status]')).filter((e) => (e.getAttribute('aria-live') || 'polite') === 'polite' && !e.closest('[aria-hidden=true]'));
+          if (!lr.some((e) => e.textContent.includes(name) && /removed/i.test(e.textContent))) bad.push('no polite live region names the removed row: ' + lr.map((e) => JSON.stringify(e.textContent.trim().slice(0, 50))).join(', '));
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-138: on the RowActions card the in-row ask is role="group" named by its question, and the result of a row action is
+# announced in a polite live region: confirming the ask (Remove filter) and choosing a kebab item (Find similar tracks) each
+# change the polite live text.
+A11Y-138:
+  layer: ds
+  preview: RowActions
+  do:
+    - js: "window.__r138 = {}; window.__live138 = () => Array.from(document.querySelectorAll('[aria-live], [role=status]')).filter((e) => (e.getAttribute('aria-live') || 'polite') === 'polite').map((e) => e.textContent.trim()).join(' | ')"
+    - click: "#pv-f1-kb"
+    - click: "#pv-f1-menu [data-act=remove]"
+    - js: "(() => { const a = document.querySelector('.sn-rask'); window.__r138.ask = a ? { role: a.getAttribute('role'), name: (a.getAttribute('aria-label') || '').trim(), q: (a.querySelector('.sn-rask__q') || {}).textContent } : null; window.__r138.l0 = window.__live138(); })()"
+    - click: ".sn-rask [data-rask=yes]"
+    - wait: 300
+    - js: "window.__r138.l1 = window.__live138()"
+    - js: "(() => { const kb = document.getElementById('pv-crate-kb'); if (kb.getAttribute('aria-expanded') !== 'true') kb.click(); })()"
+    - click: "#pv-crate-menu [data-act=similar]"
+    - wait: 300
+    - js: "window.__r138.l2 = window.__live138()"
+  expect:
+    - js: |-
+        (() => { const r = window.__r138, bad = [];
+          if (!r.ask) bad.push('no in-row ask opened'); else { if (r.ask.role !== 'group') bad.push('ask role ' + r.ask.role); if (!r.ask.name || r.ask.name !== (r.ask.q || '').trim()) bad.push('ask name ' + JSON.stringify(r.ask.name) + ' is not its question ' + JSON.stringify(r.ask.q)); }
+          if (!r.l1 || r.l1 === r.l0) bad.push('confirming the ask announced nothing (' + JSON.stringify(r.l1) + ')');
+          if (!r.l2 || r.l2 === r.l1) bad.push('choosing a kebab action announced nothing (' + JSON.stringify(r.l2) + ')');
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-139: on the SegmentedControl card, Tab (and Shift+Tab) enters the Time scale control on its selected option; Right and Down
+# move to and select the next option and wrap from the last to the first, Left wraps from the first to the last, Home and End
+# select the first and last, and Space selects the focused option (aria-checked on exactly the selected one, focus on it).
+A11Y-139:
+  layer: ds
+  preview: SegmentedControl
+  do:
+    - js: "window.__g139 = document.querySelector('[role=radiogroup][aria-label=\"Time scale\"]'); window.__r139 = []; window.__s139 = (k) => { const a = document.activeElement, g = window.__g139, c = Array.from(g.querySelectorAll('[aria-checked=true]')).map((x) => x.getAttribute('data-value')); window.__r139.push({ k, a: a && g.contains(a) ? a.getAttribute('data-value') : '(outside)', c: c.join(',') }); }"
+    - js: "document.querySelector('[role=radiogroup][aria-label=\"Key & mood view\"] [aria-checked=true]').focus()"
+    - press: Tab
+    - js: "window.__s139('tab-in')"
+    - press: ArrowRight
+    - js: "window.__s139('right')"
+    - press: ArrowDown
+    - js: "window.__s139('down-wrap')"
+    - press: ArrowLeft
+    - js: "window.__s139('left-wrap')"
+    - press: Home
+    - js: "window.__s139('home')"
+    - press: End
+    - js: "window.__s139('end')"
+    - js: "window.__g139.querySelector('[data-value=week]').focus()"
+    - press: Space
+    - js: "window.__s139('space')"
+    - press: Tab
+    - press: Shift+Tab
+    - js: "window.__s139('shift-tab-in')"
+  expect:
+    - js: |-
+        (() => { const want = { 'tab-in': ['week', 'week'], right: ['month', 'month'], 'down-wrap': ['day', 'day'], 'left-wrap': ['month', 'month'], home: ['day', 'day'], end: ['month', 'month'], space: ['week', 'week'], 'shift-tab-in': ['week', 'week'] };
+          const bad = Object.entries(want).map(([k, [a, c]]) => { const x = window.__r139.find((y) => y.k === k); return !x ? k + ': not run' : x.a !== a || x.c !== c ? k + ': focus ' + x.a + ', checked ' + x.c + ' (want ' + a + ')' : null; }).filter(Boolean);
+          return bad.length ? bad.join(' ;; ') : true; })()
+
+# A11Y-141: on the SideSheet card at 1280 px (desktop) the sheet is an `aside` named by its title through aria-labelledby, with no
+# dialog role, no aria-modal, no scrim and the page behind it not inert; Tab from the sheet's last control and Shift+Tab from its
+# first control both leave the sheet (no focus trap); Escape with focus inside the sheet closes it. (Decision D079.)
+A11Y-141:
+  layer: ds
+  preview: SideSheet
+  widths: [1280]
+  do:
+    - js: "window.__r141 = {}; window.__in141 = () => { const a = document.activeElement; return !!(a && a !== document.body && document.getElementById('sheet').contains(a)); }; window.__tab141 = () => Array.from(document.getElementById('sheet').querySelectorAll('button, [href], input, select, textarea, [tabindex]')).filter((e) => e.tabIndex >= 0 && !e.disabled && e.getBoundingClientRect().width > 0)"
+    - js: "(() => { const s = document.getElementById('sheet'), t = document.getElementById(s.getAttribute('aria-labelledby') || '-'), m = document.getElementById('main'); window.__r141.a = { tag: s.tagName.toLowerCase(), hidden: s.hidden, title: t && s.contains(t) ? t.textContent.trim() : '', role: s.getAttribute('role'), modal: s.getAttribute('aria-modal'), inert: !!(m && m.inert), scrim: !document.getElementById('scrim').hidden }; window.__tab141()[0].focus(); })()"
+    - press: Shift+Tab
+    - js: "window.__r141.back = { inside: window.__in141(), to: document.activeElement ? document.activeElement.textContent.trim().slice(0, 30) : '' }; const l141 = window.__tab141(); l141[l141.length - 1].focus()"
+    - press: Tab
+    - js: "window.__r141.fwd = { inside: window.__in141() }; document.querySelector('#sheet .sn-side-sheet__body a, #sheet .sn-side-sheet__foot button').focus(); window.__r141.focusIn = window.__in141()"
+    - press: Escape
+    - wait: 100
+    - js: "window.__r141.esc = document.getElementById('sheet').hidden"
+  expect:
+    - js: |-
+        (() => { const r = window.__r141, a = r.a || {}, bad = [];
+          if (a.tag !== 'aside') bad.push('sheet is <' + a.tag + '>, want aside');
+          if (a.hidden) bad.push('sheet not open at start');
+          if (!a.title) bad.push('aria-labelledby does not name the sheet by a title inside it');
+          if (a.role === 'dialog' || a.role === 'alertdialog' || a.modal === 'true') bad.push('desktop sheet is modal: role ' + a.role + ', aria-modal ' + a.modal);
+          if (a.inert) bad.push('page behind the sheet is inert');
+          if (a.scrim) bad.push('scrim shown on desktop');
+          if (!r.back || r.back.inside) bad.push('Shift+Tab from the first control stayed in the sheet (focus trap)');
+          if (!r.fwd || r.fwd.inside) bad.push('Tab from the last control stayed in the sheet (focus trap)');
+          if (!r.focusIn) bad.push('could not focus a control inside the sheet');
+          if (!r.esc) bad.push('Escape with focus inside did not close the sheet');
+          return bad.length ? bad.join('; ') : true; })()
+
+# A11Y-142: on the SideSheet card at 390 px (phone) and 1280 px (desktop), in every state the card draws (track details, filters,
+# opened from its buttons), every grab handle is aria-hidden="true" with no role, name or tab stop, and a visible button named
+# "Close ..." sits in the sheet. (Decision D079.)
+A11Y-142:
+  layer: ds
+  preview: SideSheet
+  widths: [390, 1280]
+  do:
+    - js: |-
+        (() => { const out = window.__r142 = [], s = document.getElementById('sheet');
+          const snap = (st) => { const h = Array.from(s.querySelectorAll('.sn-side-sheet__handle'));
+            const cl = Array.from(s.querySelectorAll('button')).filter((b) => /^close\b/i.test((b.getAttribute('aria-label') || b.textContent || '').trim()) && b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== 'hidden');
+            out.push({ st, open: !s.hidden, handles: h.length, badHandle: h.filter((e) => e.getAttribute('aria-hidden') !== 'true' || e.hasAttribute('role') || e.hasAttribute('aria-label') || e.hasAttribute('tabindex')).length, close: cl.length }); };
+          snap('start');
+          for (const v of ['track', 'filters', 'track']) { const c = s.querySelector('[data-close]'); if (c && !s.hidden) c.click(); document.querySelector('[data-show=' + v + ']').click(); snap(v); } })()
+  expect:
+    - js: |-
+        (() => { const r = window.__r142 || [], bad = [];
+          if (r.length < 4) bad.push('only ' + r.length + ' states');
+          for (const x of r) { if (!x.open) bad.push(x.st + ': sheet not open'); if (!x.handles) bad.push(x.st + ': no grab handle drawn');
+            if (x.badHandle) bad.push(x.st + ': ' + x.badHandle + ' handle(s) not decorative (aria-hidden="true", no role, name or tabindex)');
+            if (x.close < 1) bad.push(x.st + ': no visible Close button'); }
+          return bad.length ? bad.join('; ') : true; })()
+
+# A11Y-144: on every card and page preview (and the Tooltip card's live row), each control that has a tooltip ([data-tip], a
+# control linked to a role=tooltip or .sn-tooltip by aria-describedby or aria-labelledby, or a control followed by its .sn-tooltip)
+# has a name of its own: a non-empty aria-label, or visible text (outside .sn-sr and aria-hidden), or a <label>; a name that comes
+# only from the tooltip (aria-labelledby to it) fails. Inert specimens and hidden content are skipped. (Decision D079.)
+A11Y-144:
+  layer: ds
+  touch: true
+  do:
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { let n = 0; const bad = [];
+          const isTip = (t) => !!t && (t.getAttribute('role') === 'tooltip' || t.classList.contains('sn-tooltip'));
+          const vtext = (e) => { let s = ''; const walk = (x) => { for (const c of x.childNodes) { if (c.nodeType === 3) s += c.textContent; else if (c.nodeType === 1 && !c.matches('.sn-sr, [aria-hidden=true], svg, .sn-tooltip, [role=tooltip]')) walk(c); } }; walk(e); return s.trim(); };
+          for (const [p, d] of Object.entries(window.__d)) {
+            const set = new Set(d.querySelectorAll('[data-tip]'));
+            for (const e of d.querySelectorAll('[aria-describedby], [aria-labelledby]')) for (const id of ((e.getAttribute('aria-describedby') || '') + ' ' + (e.getAttribute('aria-labelledby') || '')).split(/\s+/).filter(Boolean)) if (isTip(d.getElementById(id))) set.add(e);
+            for (const t of d.querySelectorAll('.sn-tooltip:not(.sn-tooltip--static), [role=tooltip]')) { const c = t.previousElementSibling; if (c && c.matches(window.__ctl)) set.add(c); }
+            for (const e of set) { if (e.closest('[inert]') || window.__off(e)) continue; n++;
+              const lb = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map((id) => d.getElementById(id));
+              if (lb.some(isTip)) { bad.push(window.__ds(p, e) + ' is named by its tooltip (aria-labelledby)'); continue; }
+              const own = (e.getAttribute('aria-label') || '').trim() || vtext(e) || lb.map((x) => (x ? x.textContent.trim() : '')).join('') || (e.id && d.querySelector('label[for="' + e.id + '"]') ? 'label' : '') || (e.closest('label') ? 'label' : '');
+              if (!own) bad.push(window.__ds(p, e) + ' has no name but its tooltip'); } }
+          if (n < 20) bad.push('anchor: only ' + n + ' tooltip triggers');
+          return bad.length ? bad.length + ' finding(s): ' + bad.slice(0, 6).join(' | ') : true; })()
+
+# A11Y-145: on the Tooltip card's live row, Tab reaches each tooltip trigger in turn; its tooltip shows on keyboard focus, and
+# Escape then hides it while focus stays on the same trigger. (Decision D079.)
+A11Y-145:
+  layer: ds
+  preview: Tooltip
+  do:
+    - js: "window.__r145 = []; window.__s145 = (k) => { const a = document.activeElement, t = document.getElementById('tip'); window.__r145.push({ k, a, tip: a ? a.getAttribute('data-tip') : null, shown: !!t && !t.hidden && t.getBoundingClientRect().width > 0 }); }; if (document.activeElement) document.activeElement.blur()"
+    - press: Tab
+    - js: "window.__s145('pre')"
+    - press: Escape
+    - js: "window.__s145('post')"
+    - press: Tab
+    - js: "window.__s145('pre')"
+    - press: Escape
+    - js: "window.__s145('post')"
+    - press: Tab
+    - js: "window.__s145('pre')"
+    - press: Escape
+    - js: "window.__s145('post')"
+    - press: Tab
+    - js: "window.__s145('pre')"
+    - press: Escape
+    - js: "window.__s145('post')"
+    - press: Tab
+    - js: "window.__s145('pre')"
+    - press: Escape
+    - js: "window.__s145('post')"
+  expect:
+    - js: |-
+        (() => { const r = window.__r145 || [], bad = [], seen = new Set();
+          for (let i = 0; i + 1 < r.length; i += 2) { const a = r[i], b = r[i + 1], n = a.tip || (a.a ? a.a.tagName : 'none');
+            if (!a.tip) { bad.push('Tab ' + (i / 2 + 1) + ' reached an element without a tooltip'); continue; } seen.add(a.a);
+            if (!a.shown) bad.push(n + ': tooltip not shown on keyboard focus');
+            if (b.shown) bad.push(n + ': Escape did not hide the tooltip');
+            if (b.a !== a.a) bad.push(n + ': Escape moved focus'); }
+          if (seen.size < 5) bad.push('only ' + seen.size + ' distinct triggers reached, want 5');
+          return bad.length ? bad.join('; ') : true; })()
+
+# A11Y-146: (1) on the Tooltip card the tooltip is role="tooltip"; while shown on keyboard focus, a key or time trigger (supplementary
+# text) is linked to it by aria-describedby, and an icon button (named by aria-label) is not linked to it; (2) on every card and
+# page preview, every .sn-tooltip other than the static specimens is role="tooltip", and no icon button with an aria-label is
+# linked by aria-describedby to a tooltip holding the same words as that label (shortcut key hint ignored). (Decision D079.)
+A11Y-146:
+  layer: ds
+  preview: Tooltip
+  do:
+    - js: "window.__r146 = []; window.__s146 = () => { const a = document.activeElement, t = document.getElementById('tip'); window.__r146.push({ tip: a ? a.getAttribute('data-tip') : null, icon: !!(a && a.hasAttribute('aria-label')), desc: a ? a.getAttribute('aria-describedby') : null, shown: !!t && !t.hidden, role: t ? t.getAttribute('role') : null }); }; if (document.activeElement) document.activeElement.blur()"
+    - press: Tab
+    - js: "window.__s146()"
+    - press: Tab
+    - js: "window.__s146()"
+    - press: Tab
+    - js: "window.__s146()"
+    - press: Tab
+    - js: "window.__s146()"
+    - press: Tab
+    - js: "window.__s146()"
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { const r = (window.__r146 || []).filter((x) => x.tip), bad = [];
+          if (r.length < 5) bad.push('only ' + r.length + ' triggers reached');
+          const ic = r.filter((x) => x.icon), sp = r.filter((x) => !x.icon);
+          if (!ic.length || !sp.length) bad.push('anchor: ' + ic.length + ' icon buttons, ' + sp.length + ' keys or times');
+          for (const x of r) { if (!x.shown) bad.push(x.tip + ': not shown'); else if (x.role !== 'tooltip') bad.push('tooltip role ' + x.role);
+            if (x.icon && x.desc) bad.push(x.tip + ': icon button also linked by aria-describedby="' + x.desc + '"');
+            if (!x.icon && x.desc !== 'tip') bad.push(x.tip + ': supplementary text not linked (aria-describedby ' + x.desc + ')'); }
+          return bad.length ? bad.join('; ') : true; })()
+    - js: |-
+        (() => { const bad = []; let n = 0, l = 0; const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          for (const [p, d] of Object.entries(window.__d)) {
+            for (const t of d.querySelectorAll('.sn-tooltip:not(.sn-tooltip--static)')) { n++; if (t.getAttribute('role') !== 'tooltip') bad.push(window.__ds(p, t) + ' role ' + t.getAttribute('role')); }
+            for (const e of d.querySelectorAll('[aria-label][aria-describedby]')) for (const id of e.getAttribute('aria-describedby').split(/\s+/)) { const t = d.getElementById(id);
+              if (!t || !(t.getAttribute('role') === 'tooltip' || t.classList.contains('sn-tooltip'))) continue; l++;
+              const c = t.cloneNode(true); c.querySelectorAll('.sn-tooltip__kbd').forEach((k) => k.remove());
+              if (norm(c.textContent) === norm(e.getAttribute('aria-label'))) bad.push(window.__ds(p, e) + ' aria-label and its linked tooltip say the same "' + e.getAttribute('aria-label') + '"'); } }
+          if (n < 10 || l < 5) bad.push('anchor: ' + n + ' tooltips, ' + l + ' labelled controls linked to one');
+          return bad.length ? bad.length + ' finding(s): ' + bad.slice(0, 6).join(' | ') : true; })()
+
+# A11Y-147: on every card and page preview, each tooltip trigger ([data-tip], a control linked to a tooltip by aria-describedby or
+# aria-labelledby, or a control followed by its .sn-tooltip) is in the tab order: not disabled, tabIndex 0 or more, and a key
+# (.sn-key) or time (time, .sn-dim, .sn-mono and other non-control elements) carries tabindex="0". A cell or item of a composite
+# widget (grid, listbox, toolbar ...) with roving tabindex="-1" counts as focusable when the widget holds a tabindex="0" stop, as
+# arrow keys reach it. Inert specimens are skipped. (Decision D079.)
+A11Y-147:
+  layer: ds
+  do:
+    - js: *a11yLoad
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |-
+        (() => { let n = 0, k = 0, r = 0; const bad = [], nat = 'button, a[href], input:not([type=hidden]), select, textarea, summary';
+          const isTip = (t) => !!t && (t.getAttribute('role') === 'tooltip' || t.classList.contains('sn-tooltip'));
+          for (const [p, d] of Object.entries(window.__d)) {
+            const set = new Set(d.querySelectorAll('[data-tip]'));
+            for (const e of d.querySelectorAll('[aria-describedby], [aria-labelledby]')) for (const id of ((e.getAttribute('aria-describedby') || '') + ' ' + (e.getAttribute('aria-labelledby') || '')).split(/\s+/).filter(Boolean)) if (isTip(d.getElementById(id))) set.add(e);
+            for (const t of d.querySelectorAll('.sn-tooltip:not(.sn-tooltip--static), [role=tooltip]')) { const c = t.previousElementSibling; if (c && c.matches(window.__ctl)) set.add(c); }
+            for (const e of set) { if (e.closest('[inert]') || window.__off(e)) continue; n++;
+              if (e.disabled) { bad.push(window.__ds(p, e) + ' is disabled'); continue; }
+              const w = e.closest('[role=grid], [role=treegrid], [role=listbox], [role=toolbar], [role=tablist], [role=radiogroup], [role=menu], [role=menubar], [role=tree]');
+              if (w && e.getAttribute('tabindex') === '-1' && w.querySelector('[tabindex="0"]')) { r++; continue; }
+              if (e.matches(nat)) { if (e.tabIndex < 0) bad.push(window.__ds(p, e) + ' tabindex ' + e.getAttribute('tabindex')); continue; }
+              k++; if (e.getAttribute('tabindex') !== '0') bad.push(window.__ds(p, e) + ' has a tooltip but tabindex ' + e.getAttribute('tabindex')); } }
+          if (n < 20 || k < 2) bad.push('anchor: ' + n + ' triggers, ' + k + ' keys or times');
+          return bad.length ? bad.length + ' finding(s): ' + bad.slice(0, 6).join(' | ') : true; })()
+
+# A11Y-149: on the CamelotWheel card (now playing 8A), focusing segment 9A draws one focus ring path 3px wide in the focus colour
+# (stroke resolved from var(--focus)), and the hub shows the focused code 9A and its move "◐ +1 key from 8A". (Decision D079.)
+A11Y-149:
+  layer: ds
+  preview: CamelotWheel
+  do:
+    - focus: "[data-key='9A']"
+    - wait: 100
+  expect:
+    - js: |-
+        (() => { const bad = [], f = Array.from(document.querySelectorAll('.sn-camelot-wheel__focus'));
+          const probe = document.createElement('span'); probe.style.color = 'var(--focus)'; document.body.appendChild(probe); const fc = getComputedStyle(probe).color; probe.remove();
+          if (f.length !== 1) bad.push(f.length + ' focus rings drawn, want 1');
+          for (const r of f) { const s = getComputedStyle(r); if (s.strokeWidth !== '3px') bad.push('focus ring stroke-width ' + s.strokeWidth); if (s.stroke !== fc) bad.push('focus ring stroke ' + s.stroke + ', focus is ' + fc); if (s.display === 'none' || s.visibility === 'hidden') bad.push('focus ring hidden'); }
+          const t = (c) => { const e = document.querySelector('.sn-camelot-wheel__' + c); return e ? e.textContent.trim() : '(none)'; };
+          if (t('hub-code') !== '9A') bad.push('hub code ' + JSON.stringify(t('hub-code')));
+          if (t('hub-meta') !== '◐ +1 key from 8A') bad.push('hub move ' + JSON.stringify(t('hub-meta')) + ', want "◐ +1 key from 8A"');
+          if (!document.activeElement || document.activeElement.getAttribute('data-key') !== '9A') bad.push('focus not on 9A');
+          return bad.length ? bad.join('; ') : true; })()
+
+# A11Y-150: on the CamelotWheel card, focus starts on the wheel's one tab stop, the now key 8A; Right four times reaches 12A (clockwise); from 12A
+# Right moves focus to 1A (wrapping 12 to 1), Up to 1B (ring B), Down back to 1A (ring A), Left to 12A (anticlockwise, wrapping 1 to
+# 12) and Left again to 11A. After every move exactly one segment has tabindex 0, the focused one. (Decision D079.)
+A11Y-150:
+  layer: ds
+  preview: CamelotWheel
+  do:
+    - js: "window.__r150 = []; window.__s150 = () => { const a = document.activeElement; window.__r150.push({ k: a ? a.getAttribute('data-key') : null, t0: Array.from(document.querySelectorAll('.sn-camelot-wheel__seg[tabindex=\"0\"]')).map((e) => e.getAttribute('data-key')).join(',') }); }"
+    - focus: "[data-key='8A']"
+    - js: "window.__s150()"
+    - press: ArrowRight
+    - press: ArrowRight
+    - press: ArrowRight
+    - press: ArrowRight
+    - js: "window.__s150()"
+    - press: ArrowRight
+    - js: "window.__s150()"
+    - press: ArrowUp
+    - js: "window.__s150()"
+    - press: ArrowDown
+    - js: "window.__s150()"
+    - press: ArrowLeft
+    - js: "window.__s150()"
+    - press: ArrowLeft
+    - js: "window.__s150()"
+  expect:
+    - js: |-
+        (() => { const r = window.__r150 || [], want = ['8A', '12A', '1A', '1B', '1A', '12A', '11A'], bad = [];
+          want.forEach((w, i) => { const x = r[i] || {}; if (x.k !== w) bad.push('step ' + (i + 1) + ': focus on ' + x.k + ', want ' + w); else if (x.t0 !== w) bad.push('step ' + (i + 1) + ': tabindex 0 on ' + x.t0 + ', want only ' + w); });
+          return bad.length ? bad.join('; ') : true; })()
+
+# A11Y-151: on the CamelotWheel card, after Clear selection, selecting 9A and 10A with the keyboard (Enter) puts "Filtering the
+# library to ● 9A, ● 10A · N tracks" (the ● key glyph is drawn by the key chip's CSS, so it may be absent from the text) in exactly
+# one polite live region, N being the two segments' track counts summed from their
+# names (82 + 77 = 159); a visible "Clear selection" button then clears every selection and the live text names no key. (D079.)
+A11Y-151:
+  layer: ds
+  preview: CamelotWheel
+  do:
+    - js: "window.__r151 = {}; window.__live151 = () => Array.from(document.querySelectorAll('[aria-live], [role=status]')).filter((e) => (e.getAttribute('aria-live') || 'polite') === 'polite').map((e) => e.textContent.trim().replace(/\\s+/g, ' '))"
+    - click: "#clear"
+    - focus: "[data-key='9A']"
+    - press: Enter
+    - press: ArrowRight
+    - press: Enter
+    - wait: 100
+    - js: "window.__r151.sel = window.__live151(); window.__r151.pressed = Array.from(document.querySelectorAll('.sn-camelot-wheel__seg[aria-pressed=\"true\"]')).map((e) => e.getAttribute('data-key')).sort().join(','); window.__r151.sum = ['9A', '10A'].reduce((s, k) => { const m = (document.querySelector('[data-key=\"' + k + '\"]').getAttribute('aria-label') || '').match(/([\\d,]+) tracks/); return s + (m ? +m[1].replace(/,/g, '') : NaN); }, 0); window.__r151.btn = Array.from(document.querySelectorAll('button')).filter((b) => b.textContent.trim() === 'Clear selection' && b.getBoundingClientRect().width > 0).length"
+    - click: "button:has-text('Clear selection')"
+    - wait: 100
+    - js: "window.__r151.after = window.__live151(); window.__r151.pressed2 = document.querySelectorAll('.sn-camelot-wheel__seg[aria-pressed=\"true\"]').length"
+  expect:
+    - js: |-
+        (() => { const r = window.__r151 || {}, bad = [];
+          if (r.pressed !== '10A,9A') bad.push('selected ' + r.pressed + ', want 9A and 10A');
+          const hit = (r.sel || []).filter((t) => /^Filtering the library to /.test(t));
+          if (hit.length !== 1) bad.push(hit.length + ' polite regions hold the selection summary, want 1: ' + JSON.stringify(r.sel));
+          else { const m = hit[0].match(/^Filtering the library to (?:● ?)?9A, (?:● ?)?10A · ([\d,]+) tracks$/); if (!m) bad.push('summary ' + JSON.stringify(hit[0]));
+            else if (+m[1].replace(/,/g, '') !== r.sum) bad.push('summary count ' + m[1] + ', segment names sum to ' + r.sum); }
+          if (r.btn !== 1) bad.push(r.btn + ' visible Clear selection buttons');
+          if (r.pressed2 !== 0) bad.push(r.pressed2 + ' keys still selected after Clear selection');
+          if ((r.after || []).some((t) => /\b\d{1,2}[AB]\b/.test(t))) bad.push('after Clear selection the live text still names a key: ' + JSON.stringify(r.after));
+          return bad.length ? bad.join('; ') : true; })()
+
+# A11Y-152: on the CamelotWheel card (counts shown, now 8A), each of the 24 segments' aria-label starts with its code and holds its key
+# name (SongNodes.keyName) and "N tracks" equal to the count drawn on the segment; the now-playing segment adds "now playing"; each
+# segment drawn with the compatible mark (nearest segment to each .sn-camelot-wheel__compat path) adds compatibility words
+# ("mixes cleanly"); no other segment carries those state words. (Decision D079.)
+A11Y-152:
+  layer: ds
+  preview: CamelotWheel
+  expect:
+    - js: |-
+        (() => { const bad = [], S = window.SongNodes, segs = Array.from(document.querySelectorAll('.sn-camelot-wheel__seg'));
+          const now = ((document.querySelector('.sn-camelot-wheel__svg') || {}).getAttribute ? document.querySelector('.sn-camelot-wheel__svg').getAttribute('aria-label') : '').match(/Now playing (\d{1,2}[AB])/);
+          if (segs.length !== 24) bad.push(segs.length + ' segments'); if (!now) return 'now key not found';
+          const ctr = (e) => { const b = e.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+          const near = (e) => { const c = ctr(e); let best = null, bd = 1e9; for (const s of segs) { const p = ctr(s), dd = Math.hypot(p[0] - c[0], p[1] - c[1]); if (dd < bd) { bd = dd; best = s; } } return best; };
+          const compat = new Set(Array.from(document.querySelectorAll('.sn-camelot-wheel__compat')).map(near));
+          const counts = {}; for (const t of document.querySelectorAll('.sn-camelot-wheel__code')) { const n = t.nextElementSibling; if (n && n.classList.contains('sn-camelot-wheel__count')) counts[t.textContent.trim()] = n.textContent.trim(); }
+          if (compat.size < 2) bad.push('anchor: ' + compat.size + ' compatible segments');
+          for (const s of segs) { const k = s.getAttribute('data-key'), l = s.getAttribute('aria-label') || '';
+            if (!l.startsWith(k + ',')) bad.push(k + ': name does not start with its code: ' + JSON.stringify(l));
+            if (!l.includes(S.keyName(k))) bad.push(k + ': no key name ' + S.keyName(k));
+            if (!counts[k] || !l.includes(counts[k] + ' tracks')) bad.push(k + ': count ' + counts[k] + ' not in ' + JSON.stringify(l));
+            const isNow = k === now[1], isC = compat.has(s), sNow = /now playing/i.test(l), sC = /mix(es)? cleanly|compatible/i.test(l);
+            if (isNow !== sNow) bad.push(k + (isNow ? ': now segment lacks "now playing"' : ': "now playing" on a segment that is not playing'));
+            if (isC !== sC) bad.push(k + (isC ? ': compatible segment lacks compatibility words' : ': compatibility words on a segment not drawn compatible')); }
+          return bad.length ? bad.length + ' finding(s): ' + bad.slice(0, 6).join(' | ') : true; })()

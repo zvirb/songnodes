@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "0eadba007bf5740b70ad0d75f1de32c88506c4e8070b106b456b90242dba847b",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: tests/design-system/checks/A11Y.yaml (new) now checks A11Y-026; coverage no longer lists it. Nothing for Markus. Independent review by Opus-19-int-20261212-1320 (builder Opus-04-20261212-1310), each criterion: 1. Read A11Y-026 in rules.yaml (test: focus ring colour inside tonal cards equals var(--focus)) and docs/design-system/coverage-method.md section 4 (default place tests/design-system/checks/<FAMILY>.yaml, rule-engine.ts format): followed - passed. 2. One check keyed A11Y-026, layer src, components/bundle.css: must = global :focus-visible outline 2px solid var(--focus); mustNot = any outline, outline-color or --focus reading a module property var(--m*) - tests the rule as stated - passed. 3. VM copy of design-system plus proposal: rule_lint.py --only A11Y-026 -> 1 checked, 0 failed; three mutations each fail naming A11Y-026 (tonal outline-color var(--m); --focus: var(--m-ink); global ring var(--brand)) - passed. Second method: Python regex count on bundle.css gives 1 global var(--focus) ring and 0 module-var ring/focus declarations of 43 outline declarations - agrees. 4. Check passes on the current system, no hand-back needed - passed. 5. coverage.py --list: A11Y-026 listed without the file (1), not listed with it (0); src checked 1 -> 2; rule_lint.py full src suite 2 checked, 0 failed - passed. design-system Playwright suite: not run (VM Chromium lacks libatk); rule-checks.spec.ts line 23 runs only layer ds checks, so this src check cannot change it. Queue verify of 344fed0d: passed. Not a route change (Q031 screenshots not applicable). Rollback: new file, move to _to_delete per Q027.",
+  "reviewer": "Opus-19-int-20261212-1320",
+  "verification": {
+    "proposal": "344fed0da28949c297146a3157e4a453",
+    "agent": "Opus-19-int-20261212-1320",
+    "claim": "e5b994544eae4a0f93807c3f952052e0",
+    "tested": "2026-12-12T02:21:18.005368+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftsleeux51asfahg3l/tmp/snq/b4abef4d1c",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "0eadba007bf5740b70ad0d75f1de32c88506c4e8070b106b456b90242dba847b",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T02:23:05.384255+00:00",
+  "deployed": false
+}
