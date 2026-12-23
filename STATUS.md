@@ -4231,6 +4231,8 @@ For Markus: merge the PR from branch laptop-backlog-20261223 when the cloud thre
 - Scope: branch `laptop-backlog-20261223` holds the queue work applied on the laptop since 7 Dec 2026, merged with `origin/main` (`e34c2181`, design system 2.1.0).
 - Merge: 36 conflicts. `design-system/` keeps the laptop's 2.7.0, which contains the 2.1.0 patterns under renumbered rule ids; `design-system/CHANGELOG.md` and `design-system/linters/check_control_borders.py` are main's. The frontend copy was re-synced from 2.7.0. Both sides of `STATUS.md` are kept.
 - Test change: `PathfinderPage.test.tsx` and `CrateFilterRail.test.tsx` now click an option, because A11Y-068 made the search field choose on release.
-- Unresolved: design-system browser checks A11Y-003, A11Y-007, A11Y-008, A11Y-013 and A11Y-016 fail; `check_feature_imports.py` reports 12 cross-feature imports (1 on `main`); `comment-ratchet` also fails.
+- Fixes after the first push: the set builder's cue sheet, key clash and energy wave files moved into `features/musicLibrary` (conformance passes); A11Y-003, A11Y-007, A11Y-008, A11Y-013 and A11Y-016 pass again; comments added since `main` moved to ADR-093; two CodeQL causes fixed; Gitleaks runs 8.28.0, because 8.24.3 ignores the allowlists in `.gitleaks.toml` (its 809 findings are all sha256 file hashes).
+- Checks: `tsc`, `oxlint`, `vite build`, 844 frontend tests, and the design-system rule, helper and preview tests pass. Not run: Docker e2e, Python service tests, migrations, the full axe suite.
+- Unresolved: `comment-ratchet` and the `unit` test that runs it fail on comments that `main` already has, plus queue `_archive` copies. `npm audit` fails on es-toolkit 1.39.10, the same version as `main`.
 - Next task: review the pull request, then close WQ03333 on the laptop with its link.
 <!-- SLOT:WQ03333 END -->
