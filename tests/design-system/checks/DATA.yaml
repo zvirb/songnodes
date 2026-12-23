@@ -1,0 +1,547 @@
+# Executable checks for DATA rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Loader: every component and page preview (111) opens in its own 1440 x 900 iframe on the blank host; window.__H holds the
+# helpers (off: inside hidden or screen-reader-only markup; cols: the non-empty body cells under a header; leaf: visible text
+# elements outside previews' own labels). Scope readings: decision D085 in plan/agent-queue/DECISIONS.md (Opus-19-20261213-0522; earlier
+# notes cite it as D084). DATA-028, 029, 043, 047 and 049 (DOM train 3): decision D098 (Opus-04-20261213-1205 and -1234); its
+# drafts for DATA-034, 035, 037, 041, 042, 044 and 050 wait on fix tasks in plan/agent-queue/reports/Opus-04-20261213-1205/work/pending-checks.yaml.
+# Checks for DATA-003 to DATA-006, DATA-014, DATA-017, DATA-021, DATA-022 and DATA-026 fail on the current system and wait on
+# linked fix tasks; their drafts are in plan/agent-queue/reports/Opus-19-20261213-0522/work/pending-checks.yaml.
+
+# DATA-024: in every preview, an artist part with more than one artist (TrackCell artist, an "Artists –" span, or a whole
+# "Artists – Title" line that is not a sentence) reads "A, B & C": comma-space between names and " & " before the last;
+# "and", "x", "vs", "/", ";" and "+" fail. At least one multi-artist string must be found.
+DATA-024:
+  layer: ds
+  html: ''
+  themes:
+  - dark
+  do:
+  - js: (async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:' + (window.__fw || 1440) + 'px;height:900px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()
+  - js: '(() => { const H = window.__H = {};
+
+      H.off = (e) => !!e.closest(''[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'');
+
+      H.vis = (e) => !H.off(e) && e.checkVisibility({ visibilityProperty: true });
+
+      H.t = (e) => (e.innerText || e.textContent || '''').replace(/\s+/g, '' '').trim();
+
+      H.ds = (n, e) => n + '': '' + e.tagName.toLowerCase() + (typeof e.className === ''string'' && e.className.trim() ? ''.'' + e.className.trim().split(/\s+/).slice(0, 2).join(''.'') : '''') + '' "'' + H.t(e).slice(0, 40) + ''"'';
+
+      H.each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + '' finding(s): '' + o.slice(0, window.__full ? 9999 : 8).join('' | '') : true; };
+
+      H.count = (sel) => Object.values(window.__d).reduce((s, d) => s + Array.from(d.querySelectorAll(sel)).filter(H.vis).length, 0);
+
+      H.cols = (d, re) => { const out = []; for (const tb of d.querySelectorAll(''table'')) { if (!H.vis(tb)) continue; const ths = Array.from(tb.querySelectorAll(''thead tr:last-child > th, thead tr:last-child > td'')); ths.forEach((th, i) => { const h = H.t(th).replace(/[↕↑↓▲▼]/g, '''').trim(); if (!re.test(h)) return; for (const tr of tb.querySelectorAll(''tbody tr'')) { if (tr.classList.contains(''sn-group'') || !H.vis(tr)) continue; const c = tr.children[i]; if (c && !(c.colSpan > 1) && Array.from(tr.children).every((x) => !(x.colSpan > 1)) && H.t(c) && !c.querySelector(''.sn-skeleton'')) out.push(c); } }); } return out; };
+
+      H.kv = (d, re) => { const out = []; for (const k of d.querySelectorAll(''dt, th[scope=row]'')) { if (!H.vis(k) || !re.test(H.t(k))) continue; const v = k.nextElementSibling; if (v && H.t(v)) out.push(v); } return out; };
+
+      H.leaf = (d, re, skip) => { const o = []; const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const s = x.nodeValue.trim(); if (!s || !re.test(s)) continue; const p = x.parentElement; if (!p || p.closest(''script, style, svg, textarea, input, pre, code, .sn-preview__label, .sn-preview__note'') || (skip && p.closest(skip)) || !H.vis(p)) continue; o.push(p); } return o; };
+
+      })()'
+  expect:
+  - js: 'Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : ''previews not loaded: '' + window.__miss.join('', '') + '' ('' + Object.keys(window.__d).length + '')'''
+  - js: 'window.__H.each((n, d, o) => { const ok = /^[^,&]+(, [^,&]+)* & [^,&]+$/; const art = []; for (const e of d.querySelectorAll(''.sn-track-cell__artist'')) art.push([e, window.__H.t(e).replace(/\s*–\s*$/, '''')]); for (const p of window.__H.leaf(d, /–/, ''.sn-track-cell, .sn-sr, textarea'')) { const own = Array.from(p.childNodes).filter((x) => x.nodeType === 3).map((x) => x.nodeValue).join('' '').replace(/\s+/g, '' '').trim(); const full = window.__H.t(p); let a = null; if (/^[^–]{2,80} –$/.test(own)) a = own.replace(/\s*–$/, ''''); else { const m = /^([^–·:;.!?]{2,80}) – [^–·]{1,100}$/.exec(full); if (m && !/\b(of|to|after|before|from|in|on|with|the|and then|slot|plays?|tracks?)\b/i.test(m[1].replace(/ and /i, '' ''))) a = m[1]; } if (a) art.push([p, a.trim()]); } for (const [e, s] of art) { if (!window.__H.vis(e)) continue; window.__a024 = (window.__a024 || 0) + (/,|&| and | x |\//i.test(s) ? 1 : 0); if (/ and | x | vs\.? |\/|;| \+ /i.test(s)) o.push(window.__H.ds(n, e) + '' joins artists with another separator''); else if (/,|&/.test(s) && !ok.test(s)) o.push(window.__H.ds(n, e) + '' artists not joined as "A, B & C"''); } })'
+  - js: '(window.__a024 || 0) >= 1 ? true : ''no multi-artist string found: '' + (window.__a024 || 0)'
+
+# Lint train (layer src, run by design-system/tests/rule_lint.py; Opus-49-20261213-0750, decision D092): DATA-033, 038, 048 and 051.
+# Files: design-system/components/bundle.css or bundle.js, and the app under frontend/src except the synced styles/design-system copy.
+# Checks for DATA-027, 045, 046, 052, 054 and 055 fail on the current system and wait on linked fix tasks; drafts in
+# plan/agent-queue/reports/Opus-49-20261213-0750/work/pending-checks.yaml.
+
+# DATA-033: unlit EnergyBar segments (.sn-energy__bar i without .on) fill var(--surface-3) in the design system CSS, and no design-system or app CSS rule gives an unlit segment another background; the unknown state (.sn-energy-bar--unknown, outlined segments) is DATA-211 and is left out.
+DATA-033:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  must: (?s)\A(?:(?=.*?^\.sn-energy__bar i\s*\{[^}]*(?<![-\w])background:\s*var\(--surface-3\)\s*[;}])|(?!.*?^\.sn-energy__bar i\s*\{))
+  mustNot: (?:^|[{}])[ \t]*(?:[^{}\n]*,\s*)?(?![^{},\n]*sn-energy-bar--unknown)[^{},\n]*\.sn-energy__bar\s*>?\s*i(?![\w-])(?![^\s{},]*(?<!:not\()\.on(?![\w-]))[^\s{},]*\s*(?:,[^{}]*)?\{[^}]*?(?<![-\w])background(?:-color)?:\s*(?![ \t]|var\(--surface-3\)\s*[;}])
+
+# DATA-038: no CSS color declaration and no app style or colour prop takes an energy token (var(--energy-N)) or getEnergyColor(); energy colours stay on marks (background, fill, stroke). Anchor: lit segment 1 fills var(--energy-1).
+DATA-038:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=.*?\.sn-energy__bar i\.on:nth-child\(1\)\s*\{\s*background:\s*var\(--energy-1\))|(?!.*?^\.sn-energy__bar i\s*\{))
+  mustNot: (?<![-\w])color\s*[:=]\s*\{?\s*[^;{}\n,]*?(?:--energy-|getEnergyColor\()
+
+# DATA-048: the KeyBadge code text (.sn-key) is the data style, 400 0.8125rem in var(--font-data) (the statement glosses the style as monospace), and no design-system or app rule on the badge itself sets another font family; .sn-key__name (the key name, body font) and the ::before dot are not the code text.
+DATA-048:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  must: (?s)\A(?:(?=.*?^\.sn-key\s*\{[^}]*(?<![-\w])font:\s*(?:400|var\(--fw-data\))\s+(?:0\.8125rem|var\(--fs-data\))(?:\s*/\s*[\w.()-]+)?\s+var\(--font-data\)\s*[;}])|(?!.*?^\.sn-key\s*\{))
+  mustNot: (?:^|[{}])[ \t]*(?:[^{}\n]*,\s*)?[^{},\n]*\.sn-key(?![\w-])(?:\[[^\]]*\]|:[\w-]+(?:\([^)]*\))?)*\s*(?:,[^{}]*)?\{[^}]*?(?:font-family:\s*(?![ \t]|var\(--font-data\))|(?<![-\w])font:\s*(?![ \t]|[^;}]*var\(--font-data\)))
+
+# DATA-051: each [data-key="<code>"] rule sets --key to var(--key-<code in lowercase>) for all 24 Camelot codes, and no CSS rule or app key table pairs a code with another code's key token.
+DATA-051:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  flags: i
+  must: (?s)\A(?:(?=.*?^\[data-key="1A"\]\s*\{\s*--key:\s*var\(--key-1a\);\s*\})(?=.*?^\[data-key="2A"\]\s*\{\s*--key:\s*var\(--key-2a\);\s*\})(?=.*?^\[data-key="3A"\]\s*\{\s*--key:\s*var\(--key-3a\);\s*\})(?=.*?^\[data-key="4A"\]\s*\{\s*--key:\s*var\(--key-4a\);\s*\})(?=.*?^\[data-key="5A"\]\s*\{\s*--key:\s*var\(--key-5a\);\s*\})(?=.*?^\[data-key="6A"\]\s*\{\s*--key:\s*var\(--key-6a\);\s*\})(?=.*?^\[data-key="7A"\]\s*\{\s*--key:\s*var\(--key-7a\);\s*\})(?=.*?^\[data-key="8A"\]\s*\{\s*--key:\s*var\(--key-8a\);\s*\})(?=.*?^\[data-key="9A"\]\s*\{\s*--key:\s*var\(--key-9a\);\s*\})(?=.*?^\[data-key="10A"\]\s*\{\s*--key:\s*var\(--key-10a\);\s*\})(?=.*?^\[data-key="11A"\]\s*\{\s*--key:\s*var\(--key-11a\);\s*\})(?=.*?^\[data-key="12A"\]\s*\{\s*--key:\s*var\(--key-12a\);\s*\})(?=.*?^\[data-key="1B"\]\s*\{\s*--key:\s*var\(--key-1b\);\s*\})(?=.*?^\[data-key="2B"\]\s*\{\s*--key:\s*var\(--key-2b\);\s*\})(?=.*?^\[data-key="3B"\]\s*\{\s*--key:\s*var\(--key-3b\);\s*\})(?=.*?^\[data-key="4B"\]\s*\{\s*--key:\s*var\(--key-4b\);\s*\})(?=.*?^\[data-key="5B"\]\s*\{\s*--key:\s*var\(--key-5b\);\s*\})(?=.*?^\[data-key="6B"\]\s*\{\s*--key:\s*var\(--key-6b\);\s*\})(?=.*?^\[data-key="7B"\]\s*\{\s*--key:\s*var\(--key-7b\);\s*\})(?=.*?^\[data-key="8B"\]\s*\{\s*--key:\s*var\(--key-8b\);\s*\})(?=.*?^\[data-key="9B"\]\s*\{\s*--key:\s*var\(--key-9b\);\s*\})(?=.*?^\[data-key="10B"\]\s*\{\s*--key:\s*var\(--key-10b\);\s*\})(?=.*?^\[data-key="11B"\]\s*\{\s*--key:\s*var\(--key-11b\);\s*\})(?=.*?^\[data-key="12B"\]\s*\{\s*--key:\s*var\(--key-12b\);\s*\})|(?!.*?^\[data-key="1A"\]))
+  mustNot: \[data-key=["\']?(1[0-2]|[1-9])([ab])["\']?\][^{,\n]*\{[^}]*?--key:\s*var\(--key-(?!\1\2\))|\bid:\s*[\'"](1[0-2]|[1-9])([ab])[\'"][^}\n]*?var\(--key-(?!\3\4\))|[\'"](1[0-2]|[1-9])([ab])[\'"]\s*:\s*[\'"`]var\(--key-(?!\5\6\))
+
+# Lint train 2 (layer src, run by design-system/tests/rule_lint.py; Opus-49-20261213-0850, decision D094): DATA-072, 074 and 085.
+# Checks for DATA-063, 065, 066, 071, 083, 084 and 087 fail on the current system and wait on linked fix tasks; drafts in
+# plan/agent-queue/reports/Opus-49-20261213-0850/work/pending-checks.yaml.
+
+# DATA-072: format.span in bundle.js rounds to whole minutes and writes "1 h 52 min", "2 h" or "52 min"; no app display code, bundle.js or test-free line builds hour-and-minute text by hand (template, JSX or string concatenation). Inputs in minutes and the figure-page minutes form are not hand-built hour text and pass.
+DATA-072:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.js
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!et]*/**/*.ts
+  - frontend/src/se[!r]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!et]*/**/*.tsx
+  - frontend/src/se[!r]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: '(?s)\A(?:(?=.*?\bspan:\s*function\s*\(sec\)\s*\{\s*var m = Math\.round\(sec / 60\), h = Math\.floor\(m / 60\);\s*return h \? h \+ " h" \+ \(m % 60 \? " " \+ \(m % 60\) \+ " min" : ""\) : m \+ " min";\s*\})|(?!.*?\bspan:\s*function\b))'
+  mustNot: ^(?![^\n]*\b(?:expect|toBe|toEqual|toMatch|toContain|toHaveTextContent)\()(?![^\n]*\bspan:\s*function\b)[^\n]*?(?:\$\{[^{}\n]*\}\s?(?:h|hr|hrs|hours?)\b[^\n]{0,24}?\$\{[^{}\n]*\}\s?(?:m|mins?|minutes?)\b|\{[^{}\n]*\}\s?(?:h|hr|hrs|hours?)\s+\{[^{}\n]*\}\s?(?:m|mins?|minutes?)\b|\+\s*[\'"]\s?(?:h|hr|hrs|hours?)\b[^\'"\n]*[\'"]\s*\+[^\n]*?[\'"]\s?(?:m|mins?|minutes?)\b)
+
+# DATA-074: the SourceBadge preview prints first.name as given (S.esc only); no design-system or app CSS rule on .sn-source-badge* sets text-transform, no source-badge line or sourceName() changes a name's case, and no count in a source badge is written "xN", "Nx", "N×" or "(N)" ("+N" more sources is DATA-400 and DATA-402).
+DATA-074:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/*/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=.*?var h = \'<span class="sn-source-badge"><span class="sn-source-badge__name"[^\n]*\+ S\.esc\(first\.name\) \+)|(?!.*?var h = \'<span class="sn-source-badge">))
+  mustNot: (?:^|[{}])[ \t]*(?:[^{}\n]*,\s*)?[^{},\n]*\.sn-source-badge(?:__[\w-]+)?(?![\w-])[^\s{},]*\s*(?:,[^{}]*)?\{[^}]*?text-transform:\s*(?!none\b)|^[^\n]*sn-source-badge[^\n]*?(?:(?<![\w-])x\s?(?:\{|\$\{|[\'"]\s*\+)|\}\s?[x×](?![\w])|\(\s*\{[^{}\n]*\}\s*\)|[\'"]\s*\+\s*[\w.]+\s*\+\s*[\'"]\s?[x×][\'"<])|^[^\n]*(?:sn-source-badge|srcLabel)[^\n]*?\.to(?:Locale)?(?:Upper|Lower)Case\(|function sourceName\b[^\n]*\n(?:[^\n]*\n){0,8}?[^\n]*\.to(?:Locale)?(?:Upper|Lower)Case\(
+
+# DATA-085: the genre edge is solid at the band width: base .sn-graph-styles__edge takes stroke-width var(--g-w), bands b1 to b4 set --g-w to graph-edge-w-1 to 4, no rule on .sn-graph-styles__edge--genre sets a dash or width; in the app resolveScreenEdgeStyle lists genre among the solid types (dashScreen null) at input.bandWidth (neighbourhood) or the band step width (Whole library), and no genre branch gets a dash.
+DATA-085:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/GraphStyles/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: '(?s)\A(?:(?=.*?^\.sn-graph-styles__edge\s*\{[^}]*(?<![-\w])stroke-width:\s*var\(--g-w\)\s*[;}])(?=.*?^\.sn-graph-styles__edge--b1(?:,[^{]*)?\s*\{\s*--g-w:\s*var\(--graph-edge-w-1\);)(?=.*?^\.sn-graph-styles__edge--b2(?:,[^{]*)?\s*\{\s*--g-w:\s*var\(--graph-edge-w-2\);)(?=.*?^\.sn-graph-styles__edge--b3(?:,[^{]*)?\s*\{\s*--g-w:\s*var\(--graph-edge-w-3\);)(?=.*?^\.sn-graph-styles__edge--b4(?:,[^{]*)?\s*\{\s*--g-w:\s*var\(--graph-edge-w-4\);)|(?!.*?^\.sn-graph-styles__edge\s*\{))(?:(?=.*?const screenWidth = isPath \? Math\.max\(3, input\.bandWidth\) : input\.bandWidth;)(?=.*?const solid = [^;\n]*input\.edgeType === \''genre\'')(?=.*?dashScreen: solid \? null : \[)(?=.*?const baseW = [^;\n]*bandStep)|(?!.*?export function resolveScreenEdgeStyle))'
+  mustNot: (?:^|[{}])[ \t]*(?:[^{}\n]*,\s*)?[^{},\n]*\.sn-graph-styles__edge--genre(?![\w-])[^\s{},]*\s*(?:,[^{}]*)?\{[^}]*?(?:stroke-dasharray|stroke-width|--g-w)\s*:|edgeType === \'genre\'\)?\s*(?:return|\{)[^\n]*?dashScreen:\s*\[|edge--genre"[^>\n]*stroke-dasharray
+
+# Lint train 3 (layer src, run by design-system/tests/rule_lint.py; Opus-49-20261213-0949): DATA-131, 248, 366, 373, 389, 405 and 411.
+# The DATA-385 check fails on the current system and waits on fix task WQ03249; draft in
+# plan/agent-queue/reports/Opus-49-20261213-0949/work/pending-checks.yaml.
+
+# DATA-131: bundle.css draws .sn-heatmap__cell at surface-2 (step 0), steps 1 to 5 as color-mix(in oklab, chart-1 18/34/50/66/83%, surface-2) and step 6 at chart-1; no cell rule in the design system or app CSS fills a cell with anything else (transparent no-data, none, and the chart-surface not-measured cell of FIG-035 excepted).
+DATA-131:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/Heatmap/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\s*\{[^}]*?(?<![\w-])fill:\s*var\(--surface-2\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\[data-step="1"\]\s*\{[^}]*?(?<![\w-])fill:\s*color-mix\(in oklab, var\(--chart-1\) 18%, var\(--surface-2\)\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\[data-step="2"\]\s*\{[^}]*?(?<![\w-])fill:\s*color-mix\(in oklab, var\(--chart-1\) 34%, var\(--surface-2\)\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\[data-step="3"\]\s*\{[^}]*?(?<![\w-])fill:\s*color-mix\(in oklab, var\(--chart-1\) 50%, var\(--surface-2\)\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\[data-step="4"\]\s*\{[^}]*?(?<![\w-])fill:\s*color-mix\(in oklab, var\(--chart-1\) 66%, var\(--surface-2\)\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\[data-step="5"\]\s*\{[^}]*?(?<![\w-])fill:\s*color-mix\(in oklab, var\(--chart-1\) 83%, var\(--surface-2\)\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-heatmap__cell\[data-step="6"\]\s*\{[^}]*?(?<![\w-])fill:\s*var\(--chart-1\)\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: (?:^|[{}])[ \t]*[^{}\n]*?\.sn-heatmap__cell(?:\[[^\]]*\])*(?![\w-])[^{}\n]*\{[^}]*?(?<![\w-])fill\s*:[ \t]*(?![ \t])(?!(?:var\(--surface-2\)|var\(--chart-1\)|color-mix\(in oklab, var\(--chart-1\) 18%, var\(--surface-2\)\)|color-mix\(in oklab, var\(--chart-1\) 34%, var\(--surface-2\)\)|color-mix\(in oklab, var\(--chart-1\) 50%, var\(--surface-2\)\)|color-mix\(in oklab, var\(--chart-1\) 66%, var\(--surface-2\)\)|color-mix\(in oklab, var\(--chart-1\) 83%, var\(--surface-2\)\)|transparent|none|var\(--chart-surface\))\s*[;}])
+
+# DATA-248: bundle.css gives .sn-disclosure a 1px line bottom border and only .sn-disclosure:first-of-type a top border; no other rule on a plain .sn-disclosure (the boxed variant aside) and no inline style on a sn-disclosure element sets a top border.
+DATA-248:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/Disclosure/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-disclosure\s*\{[^}]*?(?<![\w-])border-bottom:\s*1px solid var\(--line\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-disclosure:first-of-type\s*\{[^}]*?(?<![\w-])border-top:\s*1px solid var\(--line\)\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: '(?:^|[{}])[ \t]*(?:[^{}\n]*,\s*)?[^{},\n]*?\.sn-disclosure(?![\w-])(?!:first-of-type)[^{},\n]*(?:,[^{}]*)?\{[^}]*?(?<![\w-])border(?:-top)?\s*:|className="sn-disclosure(?:\s[^"]*)?"[^>\n]*\bstyle=\{\{[^}\n]*\bborder(?:Top)?\s*:'
+
+# DATA-366: bundle.css transforms .sn-media-viewer__media with translate(var(--x, 0px), var(--y, 0px)) scale(var(--z, 1)); no other rule, script or inline style sets the media transform directly.
+DATA-366:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/bundle.js
+  - design-system/components/MediaViewer/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-media-viewer__media\s*\{[^}]*?(?<![\w-])transform:\s*translate\(var\(--x, 0px\), var\(--y, 0px\)\) scale\(var\(--z, 1\)\)\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*?\.sn-media-viewer__media(?![\w-])[^{}\n]*\{[^}]*?(?<![\w-])transform\s*:[ \t]*(?![ \t])(?!(?:translate\(var\(--x, 0px\), var\(--y, 0px\)\) scale\(var\(--z, 1\)\)|none)\s*[;}])|\b(?:media|viewer)\w*\.style\.transform\s*=|sn-media-viewer__media[^\n]*\bstyle=\{\{[^}\n]*\btransform\s*:'
+
+# DATA-373: ProgressBar track heights: default 8px, --sm 4px, --lg 12px in bundle.css; any app or design-system rule on the track keeps the height of its size.
+DATA-373:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/ProgressBar/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-progress-bar__track\s*\{[^}]*?(?<![\w-])height:\s*8px\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-progress-bar--sm \.sn-progress-bar__track\s*\{[^}]*?(?<![\w-])height:\s*4px\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-progress-bar--lg \.sn-progress-bar__track\s*\{[^}]*?(?<![\w-])height:\s*12px\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: (?:^|[{}])[ \t]*(?![^{}]*--(?:sm|lg)\b)[^{}\n]*?\.sn-progress-bar__track(?![\w-])[^{}\n]*\{[^}]*?(?<![\w-])height\s*:[ \t]*(?![ \t])(?!(?:8px)\s*[;}])|(?:^|[{}])[ \t]*[^{}\n]*--sm\b[^{}\n]*?\.sn-progress-bar__track(?![\w-])[^{}\n]*\{[^}]*?(?<![\w-])height\s*:[ \t]*(?![ \t])(?!(?:4px)\s*[;}])|(?:^|[{}])[ \t]*[^{}\n]*--lg\b[^{}\n]*?\.sn-progress-bar__track(?![\w-])[^{}\n]*\{[^}]*?(?<![\w-])height\s*:[ \t]*(?![ \t])(?!(?:12px)\s*[;}])
+
+# DATA-389: .sn-category-tag--data sets font-family var(--font-data) (the mono stack); no rule or inline style gives the --data tag another family.
+DATA-389:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/CategoryTag/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-category-tag--data\s*\{[^}]*?(?<![\w-])font-family:\s*var\(--font-data\)\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: '(?:^|[{}])[ \t]*[^{}\n]*?\.sn-category-tag--data(?![\w-])[^{}\n]*\{[^}]*?(?:(?<![\w-])font-family\s*:[ \t]*(?![ \t])(?!var\(--font-data\)\s*[;}])|(?<![\w-])font\s*:[ \t]*(?![ \t])(?![^;}]*var\(--font-data\)\s*[;}]))|sn-category-tag--data[^\n]*\bstyle=\{\{[^}\n]*\bfontFamily\s*:'
+
+# DATA-405: .sn-sparkline__line is fill none, stroke fg-3, stroke-width 1.5, round join and cap in bundle.css; no rule changes them and no sparkline axis, grid, area, fill or band element exists.
+DATA-405:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/bundle.js
+  - design-system/components/Sparkline/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])fill:\s*none\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])stroke:\s*var\(--fg-3\)\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])stroke-width:\s*1\.5\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])stroke-linejoin:\s*round\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])stroke-linecap:\s*round\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: (?:^|[{}])[ \t]*[^{}\n]*?\.sn-sparkline__line(?![\w-])[^{}\n]*\{(?:[^}]*?(?<![\w-])fill\s*:[ \t]*(?![ \t])(?!(?:none)\s*[;}])|[^}]*?(?<![\w-])stroke\s*:[ \t]*(?![ \t])(?!(?:var\(--fg-3\))\s*[;}])|[^}]*?(?<![\w-])stroke-width\s*:[ \t]*(?![ \t])(?!(?:1\.5(?:px)?)\s*[;}])|[^}]*?(?<![\w-])stroke-linejoin\s*:[ \t]*(?![ \t])(?!(?:round)\s*[;}])|[^}]*?(?<![\w-])stroke-linecap\s*:[ \t]*(?![ \t])(?!(?:round)\s*[;}]))|sn-sparkline__(?:axis|grid|area|fill|band)\b
+
+# DATA-411: no sparkline rule uses a status, compat, energy or module token, green, red or a hex colour, or an animation; the line has no transition; no sparkline area or fill element and no SVG animate.
+DATA-411:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/bundle.js
+  - design-system/components/Sparkline/preview.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=/\* SongNodes component styles )(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])fill:\s*none\s*;)(?=.*?(?:^|[{}])[ \t]*\.sn-sparkline__line\s*\{[^}]*?(?<![\w-])stroke:\s*var\(--fg-3\)\s*;)|(?!/\* SongNodes component styles ))
+  mustNot: (?:^|[{}])[ \t]*[^{}\n]*?\.sn-sparkline(?:__[\w-]+)?(?![\w-])[^{}\n]*\{[^}]*?(?:(?<![\w-])animation(?:-name)?\s*:[ \t]*(?![ \t])(?!none\s*[;}])|var\(--(?:status|compat|energy|mod)-[\w-]*\)|\b(?:green|red)\b|#[0-9a-fA-F]{3,8}\b)|(?:^|[{}])[ \t]*[^{}\n]*?\.sn-sparkline__line(?![\w-])[^{}\n]*\{[^}]*?(?<![\w-])transition\s*:|class="sn-sparkline[^"]*"[^>\n]*>[^\n]*<animate|sn-sparkline__(?:area|fill)\b
+
+# DATA-028: in every preview, each TrackCell name (.sn-track-cell__name) holds the artist then the title on one ellipsising line; squeezed to the
+# artist's width + 24px, the line overflows (the title is cut) while the artist part stays whole. At least 5 TrackCells tested.
+DATA-028:
+  layer: ds
+  html: ''
+  themes:
+  - dark
+  do:
+  - js: (async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:' + (window.__fw || 1440) + 'px;height:900px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()
+  - js: '(() => { const H = window.__H = {};
+
+      H.off = (e) => !!e.closest(''[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'');
+
+      H.vis = (e) => !H.off(e) && e.checkVisibility({ visibilityProperty: true });
+
+      H.t = (e) => (e.innerText || e.textContent || '''').replace(/\s+/g, '' '').trim();
+
+      H.ds = (n, e) => n + '': '' + e.tagName.toLowerCase() + (typeof e.className === ''string'' && e.className.trim() ? ''.'' + e.className.trim().split(/\s+/).slice(0, 2).join(''.'') : '''') + '' "'' + H.t(e).slice(0, 40) + ''"'';
+
+      H.each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + '' finding(s): '' + o.slice(0, window.__full ? 9999 : 8).join('' | '') : true; };
+
+      H.count = (sel) => Object.values(window.__d).reduce((s, d) => s + Array.from(d.querySelectorAll(sel)).filter(H.vis).length, 0);
+
+      H.cols = (d, re) => { const out = []; for (const tb of d.querySelectorAll(''table'')) { if (!H.vis(tb)) continue; const ths = Array.from(tb.querySelectorAll(''thead tr:last-child > th, thead tr:last-child > td'')); ths.forEach((th, i) => { const h = H.t(th).replace(/[↕↑↓▲▼]/g, '''').trim(); if (!re.test(h)) return; for (const tr of tb.querySelectorAll(''tbody tr'')) { if (tr.classList.contains(''sn-group'') || !H.vis(tr)) continue; const c = tr.children[i]; if (c && !(c.colSpan > 1) && Array.from(tr.children).every((x) => !(x.colSpan > 1)) && H.t(c) && !c.querySelector(''.sn-skeleton'')) out.push(c); } }); } return out; };
+
+      H.kv = (d, re) => { const out = []; for (const k of d.querySelectorAll(''dt, th[scope=row]'')) { if (!H.vis(k) || !re.test(H.t(k))) continue; const v = k.nextElementSibling; if (v && H.t(v)) out.push(v); } return out; };
+
+      H.leaf = (d, re, skip) => { const o = []; const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const s = x.nodeValue.trim(); if (!s || !re.test(s)) continue; const p = x.parentElement; if (!p || p.closest(''script, style, svg, textarea, input, pre, code, .sn-preview__label, .sn-preview__note'') || (skip && p.closest(skip)) || !H.vis(p)) continue; o.push(p); } return o; };
+
+      })()'
+  expect:
+  - js: 'Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : ''previews not loaded: '' + window.__miss.join('', '') + '' ('' + Object.keys(window.__d).length + '')'''
+  - js: window.__H.each((n, d, o) => { const H = window.__H; for (const nm of d.querySelectorAll('.sn-track-cell__name')) { if (!H.vis(nm)) continue; const a = nm.querySelector('.sn-track-cell__artist'); if (!a) continue; window.__c028 = (window.__c028 || 0) + 1; const cs = getComputedStyle(nm); if (cs.textOverflow !== 'ellipsis' || cs.whiteSpace !== 'nowrap' || !/hidden|clip/.test(cs.overflowX)) { o.push(H.ds(n, nm) + ' name does not ellipsise (' + cs.textOverflow + ', ' + cs.whiteSpace + ', ' + cs.overflowX + ')'); continue; } const after = Array.from(nm.childNodes).slice(Array.from(nm.childNodes).indexOf(a) + 1).map((x) => x.textContent).join('').trim(); if (!after) { o.push(H.ds(n, nm) + ' title does not follow the artist'); continue; } const old = nm.getAttribute('style'); const aw = a.getBoundingClientRect().width; nm.style.maxWidth = Math.ceil(aw + 24) + 'px'; nm.style.flex = 'none'; const r = nm.getBoundingClientRect(), ra = a.getBoundingClientRect(); const cut = nm.scrollWidth > nm.clientWidth + 1; const artOk = ra.right <= r.right + 0.5 && ra.width >= aw - 0.5; if (old === null) nm.removeAttribute('style'); else nm.setAttribute('style', old); if (!cut) o.push(H.ds(n, nm) + ' title not truncated at artist width + 24px'); else if (!artOk) o.push(H.ds(n, nm) + ' artist cut before the title'); } })
+  - js: '(window.__c028 || 0) >= 5 ? true : ''too few TrackCell names tested: '' + (window.__c028 || 0)'
+
+# DATA-029: a track title link (an internal link inside or around a TrackCell name, or to a track URL) is a.sn-link.sn-m-library and is not inside
+# a row or element that is itself a click target (onclick, data-href, a button/link/option/menuitem role, tabindex, pointer cursor). At least 3 found.
+DATA-029:
+  layer: ds
+  html: ''
+  themes:
+  - dark
+  do:
+  - js: (async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:' + (window.__fw || 1440) + 'px;height:900px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()
+  - js: '(() => { const H = window.__H = {};
+
+      H.off = (e) => !!e.closest(''[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'');
+
+      H.vis = (e) => !H.off(e) && e.checkVisibility({ visibilityProperty: true });
+
+      H.t = (e) => (e.innerText || e.textContent || '''').replace(/\s+/g, '' '').trim();
+
+      H.ds = (n, e) => n + '': '' + e.tagName.toLowerCase() + (typeof e.className === ''string'' && e.className.trim() ? ''.'' + e.className.trim().split(/\s+/).slice(0, 2).join(''.'') : '''') + '' "'' + H.t(e).slice(0, 40) + ''"'';
+
+      H.each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + '' finding(s): '' + o.slice(0, window.__full ? 9999 : 8).join('' | '') : true; };
+
+      H.count = (sel) => Object.values(window.__d).reduce((s, d) => s + Array.from(d.querySelectorAll(sel)).filter(H.vis).length, 0);
+
+      H.cols = (d, re) => { const out = []; for (const tb of d.querySelectorAll(''table'')) { if (!H.vis(tb)) continue; const ths = Array.from(tb.querySelectorAll(''thead tr:last-child > th, thead tr:last-child > td'')); ths.forEach((th, i) => { const h = H.t(th).replace(/[↕↑↓▲▼]/g, '''').trim(); if (!re.test(h)) return; for (const tr of tb.querySelectorAll(''tbody tr'')) { if (tr.classList.contains(''sn-group'') || !H.vis(tr)) continue; const c = tr.children[i]; if (c && !(c.colSpan > 1) && Array.from(tr.children).every((x) => !(x.colSpan > 1)) && H.t(c) && !c.querySelector(''.sn-skeleton'')) out.push(c); } }); } return out; };
+
+      H.kv = (d, re) => { const out = []; for (const k of d.querySelectorAll(''dt, th[scope=row]'')) { if (!H.vis(k) || !re.test(H.t(k))) continue; const v = k.nextElementSibling; if (v && H.t(v)) out.push(v); } return out; };
+
+      H.leaf = (d, re, skip) => { const o = []; const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const s = x.nodeValue.trim(); if (!s || !re.test(s)) continue; const p = x.parentElement; if (!p || p.closest(''script, style, svg, textarea, input, pre, code, .sn-preview__label, .sn-preview__note'') || (skip && p.closest(skip)) || !H.vis(p)) continue; o.push(p); } return o; };
+
+      })()'
+  expect:
+  - js: 'Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : ''previews not loaded: '' + window.__miss.join('', '') + '' ('' + Object.keys(window.__d).length + '')'''
+  - js: 'window.__H.each((n, d, o) => { const H = window.__H; const ROW = ''tr, li, [role=row], [role=option], [role=listitem], .sn-row''; const click = (r) => r.matches(''[onclick], [data-href], [role=button], [role=link], [role=option], [role=menuitem], [role=treeitem]'') || (r.hasAttribute(''tabindex'') && r.tabIndex >= 0) || getComputedStyle(r).cursor === ''pointer'' || !!r.querySelector('':scope > a[class*=stretch], :scope [class*=stretched]''); for (const a of d.querySelectorAll(''a[href]'')) { if (!H.vis(a) || a.classList.contains(''sn-link--ext'')) continue; const h = a.getAttribute(''href'') || ''''; const t = a.closest(''.sn-track-cell__name'') || a.querySelector(''.sn-track-cell__name, .sn-track-cell__artist'') || /(^|[#\/?&])track(s?\/|=|$)/i.test(h); if (!t) continue; window.__c029 = (window.__c029 || 0) + 1; if (!a.classList.contains(''sn-link'') || !a.classList.contains(''sn-m-library'')) o.push(H.ds(n, a) + '' title link is not .sn-link.sn-m-library''); const row = a.parentElement && a.parentElement.closest(ROW); if (row && click(row)) o.push(H.ds(n, a) + '' title link inside a clickable row ('' + row.tagName.toLowerCase() + (row.getAttribute(''role'') ? '' role='' + row.getAttribute(''role'') : '''') + '', cursor '' + getComputedStyle(row).cursor + '')''); const own = a.parentElement && a.parentElement.closest(''button, [role=button], [onclick]''); if (own) o.push(H.ds(n, a) + '' title link inside another click target''); } })'
+  - js: '(window.__c029 || 0) >= 3 ? true : ''too few track title links found: '' + (window.__c029 || 0)'
+
+# DATA-043: SongNodes.html.energy(1 | 6 | 10) with no scale shows the integer with that many segments lit and no converted mark.
+DATA-043:
+  layer: ds
+  html: ''
+  themes:
+  - dark
+  do:
+  - js: '(() => { window.__en = (v, sc) => { const x = document.createElement(''div''); x.style.cssText = ''position:absolute;left:0;top:0''; x.innerHTML = sc === undefined ? window.SongNodes.html.energy(v) : window.SongNodes.html.energy(v, sc); document.body.appendChild(x); const e = x.querySelector(''.sn-energy''); const n = x.querySelector(''.sn-energy__n''); const r = { text: x.textContent.replace(/\s+/g, '' '').trim(), none: !!x.querySelector(''.sn-none''), bar: !!x.querySelector(''.sn-energy__bar''), n: n ? n.textContent.trim() : null, lit: x.querySelectorAll(''.sn-energy__bar > i.on'').length, titles: Array.from(x.querySelectorAll(''[title], [aria-label]'')).map((y) => (y.getAttribute(''title'') || '''') + '' '' + (y.getAttribute(''aria-label'') || '''')).join('' | ''), dotted: Array.from(x.querySelectorAll(''*'')).concat([x]).some((y) => { const c = getComputedStyle(y); return (/underline/.test(c.textDecorationLine) && c.textDecorationStyle === ''dotted'') || (c.borderBottomStyle === ''dotted'' && parseFloat(c.borderBottomWidth) > 0); }) }; x.remove(); return r; }; })()'
+  expect:
+  - js: '(() => { const bad = []; for (const v of [1, 6, 10]) { const r = window.__en(v); if (r.n !== String(v) || r.lit !== v || r.none) bad.push(v + '' shows '' + JSON.stringify(r.n) + '' ('' + r.lit + '' lit)''); else if (r.dotted || /Converted from/.test(r.titles)) bad.push(v + '' marked as converted''); } return bad.length ? ''unscaled integer energy: '' + bad.join(''; '') : true; })()'
+
+# DATA-047: every visible .sn-key[data-key] has a 9px x 9px ::before dot whose colour is var(--key-<code>), and neither the badge text nor its
+# children take that colour. At least 20 badges.
+DATA-047:
+  layer: ds
+  html: ''
+  themes:
+  - dark
+  do:
+  - js: (async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:' + (window.__fw || 1440) + 'px;height:900px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()
+  - js: '(() => { const H = window.__H = {};
+
+      H.off = (e) => !!e.closest(''[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'');
+
+      H.vis = (e) => !H.off(e) && e.checkVisibility({ visibilityProperty: true });
+
+      H.t = (e) => (e.innerText || e.textContent || '''').replace(/\s+/g, '' '').trim();
+
+      H.ds = (n, e) => n + '': '' + e.tagName.toLowerCase() + (typeof e.className === ''string'' && e.className.trim() ? ''.'' + e.className.trim().split(/\s+/).slice(0, 2).join(''.'') : '''') + '' "'' + H.t(e).slice(0, 40) + ''"'';
+
+      H.each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + '' finding(s): '' + o.slice(0, window.__full ? 9999 : 8).join('' | '') : true; };
+
+      H.count = (sel) => Object.values(window.__d).reduce((s, d) => s + Array.from(d.querySelectorAll(sel)).filter(H.vis).length, 0);
+
+      H.cols = (d, re) => { const out = []; for (const tb of d.querySelectorAll(''table'')) { if (!H.vis(tb)) continue; const ths = Array.from(tb.querySelectorAll(''thead tr:last-child > th, thead tr:last-child > td'')); ths.forEach((th, i) => { const h = H.t(th).replace(/[↕↑↓▲▼]/g, '''').trim(); if (!re.test(h)) return; for (const tr of tb.querySelectorAll(''tbody tr'')) { if (tr.classList.contains(''sn-group'') || !H.vis(tr)) continue; const c = tr.children[i]; if (c && !(c.colSpan > 1) && Array.from(tr.children).every((x) => !(x.colSpan > 1)) && H.t(c) && !c.querySelector(''.sn-skeleton'')) out.push(c); } }); } return out; };
+
+      H.kv = (d, re) => { const out = []; for (const k of d.querySelectorAll(''dt, th[scope=row]'')) { if (!H.vis(k) || !re.test(H.t(k))) continue; const v = k.nextElementSibling; if (v && H.t(v)) out.push(v); } return out; };
+
+      H.leaf = (d, re, skip) => { const o = []; const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const s = x.nodeValue.trim(); if (!s || !re.test(s)) continue; const p = x.parentElement; if (!p || p.closest(''script, style, svg, textarea, input, pre, code, .sn-preview__label, .sn-preview__note'') || (skip && p.closest(skip)) || !H.vis(p)) continue; o.push(p); } return o; };
+
+      })()'
+  expect:
+  - js: 'Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : ''previews not loaded: '' + window.__miss.join('', '') + '' ('' + Object.keys(window.__d).length + '')'''
+  - js: 'window.__H.each((n, d, o) => { const H = window.__H; const pc = {}; const probe = (code) => { if (pc[code]) return pc[code]; const s = d.createElement(''span''); s.style.cssText = ''background-color: var(--key-'' + code.toLowerCase() + '')''; d.body.appendChild(s); const v = getComputedStyle(s).backgroundColor; s.remove(); return (pc[code] = v); }; for (const e of d.querySelectorAll(''.sn-key[data-key]'')) { if (!H.vis(e)) continue; window.__c047 = (window.__c047 || 0) + 1; const code = e.getAttribute(''data-key''); const want = probe(code); const b = getComputedStyle(e, ''::before''); if (b.content === ''none'' || b.display === ''none'') { o.push(H.ds(n, e) + '' has no dot''); continue; } const lg = e.classList.contains(''sn-key-badge--lg''); const px = parseFloat(b.width); if (b.width !== b.height || (lg ? px < 9 : b.width !== ''9px'')) o.push(H.ds(n, e) + '' dot '' + b.width + '' x '' + b.height); if (want === ''rgba(0, 0, 0, 0)'' || b.backgroundColor !== want) o.push(H.ds(n, e) + '' dot '' + b.backgroundColor + '', not key-'' + code.toLowerCase() + '' '' + want); for (const t of [e].concat(Array.from(e.querySelectorAll(''*'')))) { if (t.closest(''.sn-sr'') || !t.textContent.trim()) continue; if (getComputedStyle(t).color === want) { o.push(H.ds(n, t) + '' text coloured by key''); break; } } } })'
+  - js: '(window.__c047 || 0) >= 20 ? true : ''too few key badges: '' + (window.__c047 || 0)'
+
+# DATA-049: outside the TrackDetailPage and CamelotWheel previews, no visible text names a key ('A minor', 'E♭ major'); the name inside a
+# KeyBadge (.sn-key__name, the detail variant DATA-277 allows) and tooltips (title attributes) are allowed.
+DATA-049:
+  layer: ds
+  html: ''
+  themes:
+  - dark
+  do:
+  - js: (async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:' + (window.__fw || 1440) + 'px;height:900px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()
+  - js: '(() => { const H = window.__H = {};
+
+      H.off = (e) => !!e.closest(''[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'');
+
+      H.vis = (e) => !H.off(e) && e.checkVisibility({ visibilityProperty: true });
+
+      H.t = (e) => (e.innerText || e.textContent || '''').replace(/\s+/g, '' '').trim();
+
+      H.ds = (n, e) => n + '': '' + e.tagName.toLowerCase() + (typeof e.className === ''string'' && e.className.trim() ? ''.'' + e.className.trim().split(/\s+/).slice(0, 2).join(''.'') : '''') + '' "'' + H.t(e).slice(0, 40) + ''"'';
+
+      H.each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + '' finding(s): '' + o.slice(0, window.__full ? 9999 : 8).join('' | '') : true; };
+
+      H.count = (sel) => Object.values(window.__d).reduce((s, d) => s + Array.from(d.querySelectorAll(sel)).filter(H.vis).length, 0);
+
+      H.cols = (d, re) => { const out = []; for (const tb of d.querySelectorAll(''table'')) { if (!H.vis(tb)) continue; const ths = Array.from(tb.querySelectorAll(''thead tr:last-child > th, thead tr:last-child > td'')); ths.forEach((th, i) => { const h = H.t(th).replace(/[↕↑↓▲▼]/g, '''').trim(); if (!re.test(h)) return; for (const tr of tb.querySelectorAll(''tbody tr'')) { if (tr.classList.contains(''sn-group'') || !H.vis(tr)) continue; const c = tr.children[i]; if (c && !(c.colSpan > 1) && Array.from(tr.children).every((x) => !(x.colSpan > 1)) && H.t(c) && !c.querySelector(''.sn-skeleton'')) out.push(c); } }); } return out; };
+
+      H.kv = (d, re) => { const out = []; for (const k of d.querySelectorAll(''dt, th[scope=row]'')) { if (!H.vis(k) || !re.test(H.t(k))) continue; const v = k.nextElementSibling; if (v && H.t(v)) out.push(v); } return out; };
+
+      H.leaf = (d, re, skip) => { const o = []; const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const s = x.nodeValue.trim(); if (!s || !re.test(s)) continue; const p = x.parentElement; if (!p || p.closest(''script, style, svg, textarea, input, pre, code, .sn-preview__label, .sn-preview__note'') || (skip && p.closest(skip)) || !H.vis(p)) continue; o.push(p); } return o; };
+
+      })()'
+  expect:
+  - js: 'Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : ''previews not loaded: '' + window.__miss.join('', '') + '' ('' + Object.keys(window.__d).length + '')'''
+  - js: window.__H.each((n, d, o) => { if (n === 'TrackDetailPage' || n === 'CamelotWheel' || n === 'PrintSheet') return; const H = window.__H; for (const p of H.leaf(d, /(^|[^\w])[A-G][♭♯b#]? ?(major|minor)\b/, '.sn-key__name, .sn-key-picker__tip, .sn-tooltip, [role=tooltip], .sn-popover, .sn-page-print')) o.push(H.ds(n, p) + ' shows a key name'); })

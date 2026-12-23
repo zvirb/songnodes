@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/DATA.yaml",
+      "proposed": "f25ec63223ab9d3304a1b1000908bed6eefeaf9c11dd4c6d08d0d833eeacafd1",
+      "baseline": "4f5790f346f8212fea151e1e5f3c14409f41f1686fd2abd39b1d224d46e983da"
+    }
+  ],
+  "review": "4 DATA rules now have lint checks in tests/design-system/checks/DATA.yaml; Done. Nothing for Markus. Review by Opus-49-int-20261213-0820 (builder Opus-49-20261213-0809), each criterion: (1) read each rule's statement, test and owner card and followed the coverage method (docs/design-system/coverage-method.md section 4, layer src via rule_lint.py): checked, scope readings in decision D092. (2) one executable check per rule in tests/design-system/checks/DATA.yaml: checked (DATA-033, DATA-038, DATA-048, DATA-051). (3) passes on the current system: fresh copy of the live tree with the staged bytes, rule_lint 119 of 119 and the 4 rules 4 of 4 (reports/Opus-49-20261213-0809/work/int.log): passed. (4) fails when the rule is broken: 14 of 14 mutants caught by rule_lint and 14 of 14 by the independent CSS-parse method (reports/Opus-49-20261213-0750/work/mut.py, mut2.py, method2.py); method 2 also passes on the integrator copy: passed. (5) coverage.py: DATA rules without a check 320 to 316: passed. verify (check_design_system --strict, tsc): passed. Not run: design-system Playwright suite (layer src checks only); Codex review (not in this VM); Q031 screenshots and lint (test file only, no route change).",
+  "reviewer": "Opus-49-int-20261213-0820",
+  "verification": {
+    "proposal": "8cfab229fb3c4283b0c125bed2c845eb",
+    "agent": "Opus-49-int-20261213-0820",
+    "claim": "62674eb5fa3740f5bdc829d09c9ef113",
+    "tested": "2026-12-12T21:20:57.964296+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvrs2qykqmvpsbbxjn/tmp/snq/8296c7fe29",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/DATA.yaml",
+        "proposed": "f25ec63223ab9d3304a1b1000908bed6eefeaf9c11dd4c6d08d0d833eeacafd1",
+        "baseline": "4f5790f346f8212fea151e1e5f3c14409f41f1686fd2abd39b1d224d46e983da"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T21:22:40.811123+00:00",
+  "deployed": false
+}

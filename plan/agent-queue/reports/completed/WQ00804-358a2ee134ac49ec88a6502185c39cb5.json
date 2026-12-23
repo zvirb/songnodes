@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/DATA.yaml",
+      "proposed": "e2aa841c0c75367b604293d07bec2ebb87368fecea73bb0fed282a720a7281e3",
+      "baseline": "f25ec63223ab9d3304a1b1000908bed6eefeaf9c11dd4c6d08d0d833eeacafd1"
+    }
+  ],
+  "review": "Applied: DATA-072, 074 and 085 now have executable lint checks in tests/design-system/checks/DATA.yaml. Nothing for Markus. Review by criterion: (1) read each rule, owner card and the coverage method (WQ00267): done, scope readings in D094. (2) one check per rule in DATA.yaml, testing the statement (format.span form and no hand-built hour-minute text; source names unaltered and counts as xN; genre edge solid at band width in CSS and in resolveScreenEdgeStyle): passed. (3) current system: rule_lint 130 of 130 on a fresh copy of the live tree with the staged bytes (reports/Opus-49-20261213-0850/work/int.log): passed; broken copies: 18 of 18 mutants caught by rule_lint and by the independent method2.py: passed. (4) no rule fails on the current system: passed. (5) coverage.py DATA 316 to 313, verify (check_design_system --strict, tsc): passed. Not run: design-system Playwright suite (layer src checks only), Codex review (not in this VM). Q031 screenshots and lint: not applicable (test file only). Rollback: queue rollback of proposal ca01d413.",
+  "reviewer": "Opus-49-int-20261213-0930",
+  "verification": {
+    "proposal": "ca01d413c8e64d38abcc16e3caa0cdf8",
+    "agent": "Opus-49-int-20261213-0930",
+    "claim": "c7b91ed909f34035a5eaa064b11ee6cf",
+    "tested": "2026-12-12T22:13:06.834572+00:00",
+    "sandbox": "/tmp/snq/6bd769ac94",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/DATA.yaml",
+        "proposed": "e2aa841c0c75367b604293d07bec2ebb87368fecea73bb0fed282a720a7281e3",
+        "baseline": "f25ec63223ab9d3304a1b1000908bed6eefeaf9c11dd4c6d08d0d833eeacafd1"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T22:14:18.347074+00:00",
+  "deployed": false
+}
