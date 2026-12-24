@@ -1,22 +1,12 @@
-/* SongNodes 2.4.0 (19 Dec 2026), ported from Bean Alliance InfoTip v1.6 (ITP-092): SongNodes.tipHold keeps an open InfoTip whole when its
-   button sits in a box that cuts or scrolls what it holds, such as a DataTable's scrolling box (FBK-232). There an InfoTip's tooltip or
-   panel would be cut off, or would give the box a scroll bar of its own. At 768px and wider the tip is then held by the window instead
-   (data-held, placed by --sn-tip-x and --sn-tip-y): under its button, between the box's left and right edges, over the box's lower edge
-   when it must be, above the button when the window has no room below, and it moves with its button as the page or the box scrolls.
-   CardFlag and icon-action tips are held by the window already (SUG-026); a tip in a Dialog or SideSheet stays in that box (FBK-089);
-   under 768px every tip sits at the foot of the screen (FBK-162). No network, no storage. SongNodes.tipHold.place(tip) places one now.
-   2.6.0 (20 Dec 2026), ported from Bean Alliance InfoTip v1.7 (ITP-093): SongNodes.tipHold 1.1.0 also keeps a short tip between the left and
-   right edges of its Card or page column (.sn-page__cols) when that box cuts nothing, and never lets a tip make its table wider (FBK-233):
-   a tip that would run past them is held by the window the same way. A tip wider than its box stays inside the screen. */
+// See ADR-093: when an open InfoTip is held by the window
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.tipHold || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   var TIP = '.sn-infotip > .sn-infotip__tip, .sn-infotip > .sn-infotip__panel', EDGE = 8, GAP = 4;
-  var FRAME = '.sn-card, .sn-page__cols > *', MODAL = 'dialog, .sn-dialog, .sn-side-sheet, [role="dialog"]';   /* 1.1.0 (FBK-233) */
+  var FRAME = '.sn-card, .sn-page__cols > *', MODAL = 'dialog, .sn-dialog, .sn-side-sheet, [role="dialog"]';
   function phone() { return !!(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches); }
   function ours(t) { return t && t.matches && t.matches(TIP) && !t.matches('.sn-cflag__tip, .sn-infotip__tip--static, .sn-infotip__panel--static'); }
   function free(t) { if (!t.hasAttribute('data-held')) return; t.removeAttribute('data-held'); ['--sn-tip-x', '--sn-tip-y', '--sn-tip-w'].forEach(function (k) { t.style.removeProperty(k); }); if (!t.getAttribute('style')) t.removeAttribute('style'); }
-  /* the nearest box above the InfoTip that cuts or scrolls its content; none when a Dialog or SideSheet comes first */
   function boxOf(w) {
     for (var a = w.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       if (a.matches('dialog, .sn-dialog, .sn-side-sheet, [role="dialog"]')) return null;
@@ -24,7 +14,6 @@
     }
     return null;
   }
-  /* 1.1.0 (FBK-233): the Card or page column around the InfoTip; none inside a Dialog or SideSheet, which keeps its own tips (FBK-089) */
   function frameOf(w) { return w.closest(MODAL) ? null : w.closest(FRAME); }
   function place(t) {
     if (!ours(t)) return false;
@@ -45,7 +34,6 @@
     if (wd > R - L) { L = EDGE; R = window.innerWidth - EDGE; }
     x = Math.max(L, Math.min(g.left, R - wd));
     y = g.bottom + GAP + r.height > window.innerHeight - EDGE && g.top - GAP - r.height >= EDGE ? g.top - GAP - r.height : g.bottom + GAP;
-    /* relative to where it is drawn at 0,0, so a transformed parent's own corner is allowed for */
     t.style.setProperty('--sn-tip-x', (x - r.left) + 'px'); t.style.setProperty('--sn-tip-y', (y - r.top) + 'px');
     return true;
   }

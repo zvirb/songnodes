@@ -3,6 +3,7 @@
  * label neighbours, the "Now" tag offset and the timing helpers that keep D3 zoom out of React's render cycle.
  * Pure: no PIXI, React or DOM, so a later renderer (GX9) can reuse it unchanged.
  */
+// See ADR-093: ring guide geometry and dashes
 
 export interface Point { x: number; y: number }
 
@@ -152,20 +153,12 @@ export function due(lastAt: number | null, now: number, everyMs: number): boolea
   return lastAt === null || now - lastAt >= everyMs;
 }
 
-/** One Neighbourhood ring guide: an ellipse round the anchor's seat (GraphStyles DATA-169, DATA-338). */
 export interface RingGuide { ring: number; rx: number; ry: number }
 
-/** Ring guide dash in screen px: `sn-graph-styles__ring-guide` strokes `line` at 1 px, dashed 2 4 (DATA-347). */
 export const RING_GUIDE_DASH = { on: 2, off: 4, width: 1 } as const;
 
-/** Most dashes drawn on one ring; past it the pattern stretches so a deep zoom stays cheap. */
 export const RING_GUIDE_MAX_DASHES = 1500;
 
-/**
- * The ring guides for the seats in view: one per link step that holds a track, centred on the anchor's seat (ring 0).
- * Ring n has vertical radius first + (n - 1) * step and horizontal radius × aspect, the radii SN.ringLayout seats on.
- * Whole library draws none (DATA-169).
- */
 export function ringGuides(
   seats: Iterable<{ x: number; y: number; ring: number } | null | undefined>,
   view: 'neighbourhood' | 'library',
@@ -189,15 +182,10 @@ export function ringGuides(
   return { centre, rings };
 }
 
-/**
- * Dashes along an ellipse, starting at 12 o'clock and running clockwise: each dash `on` long with `off` between, both in
- * the ellipse's own units (world units = screen px / zoom). Returns [start, end] point pairs for straight strokes.
- */
 export function ellipseDashes(
   centre: Point, rx: number, ry: number, on: number, off: number, maxDashes: number = RING_GUIDE_MAX_DASHES,
 ): Array<[Point, Point]> {
   if (!(rx > 0) || !(ry > 0) || !(on > 0) || !(off >= 0)) return [];
-  // Perimeter by Ramanujan's second approximation; the walk below measures it again from the samples.
   const h = ((rx - ry) / (rx + ry)) ** 2;
   const perimeter = Math.PI * (rx + ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
   let period = on + off;
@@ -205,7 +193,6 @@ export function ellipseDashes(
   const samples = Math.min(20000, Math.max(96, Math.ceil(perimeter / (Math.min(on, Math.max(off, on)) / 2))));
   const at = (t: number): Point => ({ x: centre.x + rx * Math.cos(t), y: centre.y + ry * Math.sin(t) });
   const out: Array<[Point, Point]> = [];
-  // phase: distance walked into the current dash period, reset exactly at each boundary so long rings cannot drift.
   let prev = at(-Math.PI / 2), phase = 0, dashStart: Point | null = prev;
   for (let i = 1; i <= samples; i++) {
     const next = at(-Math.PI / 2 + (2 * Math.PI * i) / samples);

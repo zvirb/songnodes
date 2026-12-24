@@ -1,21 +1,4 @@
-/* SongNodes 2.3.0 (19 Dec 2026), ported from Bean Alliance LS_TREE 1.0.0: SongNodes.tree draws TreeTable, a DataTable whose rows
-   have sub-items (a track and its versions, a release and its tracks), as banded groups, and its card view (DATA-436 to DATA-453).
-   No styles of its own (bundle.css, 69-tree-one-box.css), no network. Kept on this device (localStorage "sn-tree:<data-tree>"): the view and
-   what is closed.
-
-   <div class="sn-treeview" data-tree="library-versions" data-unit="version|versions">
-     .sn-seg[data-tree-view] > button[data-view=table|cards]   the Table / Cards switch, when the page offers Cards
-     button[data-tree-act=expand|collapse]                     Expand all, Collapse all
-     .sn-tablebox.sn-data-table__box > table.sn-table.sn-table--tree   one tbody a top-level item; its rows carry data-level 0, 1, 2,
-                                                               data-id and data-name; the first cell is a th holding the name only
-       thead th[data-card="1"]  a key field of the item's card   [data-card="2"]  also of its sub-items   [data-card="act"]  row actions
-   The script adds the toggle, the count, the indent, the parent path, the scopes and the cards; the page writes none of them.
-
-   SongNodes.tree.filter(table, fn)   show the rows fn(tr) accepts, with their parents, opened; null shows all; returns { shown, total }
-   SongNodes.tree.sort(table, cmp)    cmp(trA, trB), within each level; kept when the page redraws its rows
-   SongNodes.tree.all(table, open)    Expand all (true) or Collapse all (false)
-   SongNodes.tree.view(table, name)   'table' or 'cards'; without a name, the view shown now
-   SongNodes.tree.draw(table)         draw now; rows the page adds, removes or redraws are drawn by themselves */
+// See ADR-093: TreeTable markup contract and API
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.tree || typeof document === 'undefined') return;
@@ -30,7 +13,7 @@
   function hide(e, on) { if (e.hidden !== on) e.hidden = on; }
   function make(tag, cls, s) { var e = document.createElement(tag); if (cls) e.className = cls; if (s) e.textContent = s; return e; }
   function wrapOf(t) { return t.closest('.sn-treeview'); }
-  function ours(tr) { return tr.classList.contains('sn-data-table__detail'); }   /* SongNodes.tableFit's detail row */
+  function ours(tr) { return tr.classList.contains('sn-data-table__detail'); }
 
   function st(t) {
     var s = state.get(t), w, k, got = null;
@@ -41,9 +24,8 @@
     s = { key: k, view: got.view === 'cards' ? 'cards' : 'table', closed: new Set(got.closed || []), open: new Set(got.open || []), fn: null, flip: new Set(), cmp: null };
     state.set(t, s); return s;
   }
-  function save(s) { if (s.key) try { localStorage.setItem(KEY + s.key, JSON.stringify({ view: s.view, closed: Array.from(s.closed), open: Array.from(s.open) })); } catch (e) { /* not kept on this device: the page still works */ } }
+  function save(s) { if (s.key) try { localStorage.setItem(KEY + s.key, JSON.stringify({ view: s.view, closed: Array.from(s.closed), open: Array.from(s.open) })); } catch (e) { } }
 
-  /* every row as an item with its parent and sub-items; a row is never more than one level below the row above it */
   function items(t) {
     var list = [];
     each(t.tBodies, function (b) {
@@ -74,7 +56,7 @@
     var c = it.tr.cells[0], line = c.firstElementChild, n, slot, b, e;
     if (!line || !line.classList.contains('sn-tree__line')) {
       n = make('span', 'sn-tree__name'); e = make('span', 'sn-tree__label'); while (c.firstChild) e.appendChild(c.firstChild); n.appendChild(e);
-      each(e.querySelectorAll(':scope > .sn-data-table__more'), function (m) { n.appendChild(m); });   /* SongNodes.tableFit's More stays after the name */
+      each(e.querySelectorAll(':scope > .sn-data-table__more'), function (m) { n.appendChild(m); });
       line = make('span', 'sn-tree__line'); line.appendChild(make('span', 'sn-tree__slot')); line.appendChild(n); c.appendChild(line);
     }
     slot = line.firstElementChild; n = slot.nextElementSibling; b = slot.firstElementChild;
@@ -142,14 +124,13 @@
       each(w.querySelectorAll('.sn-seg[data-tree-view] > button[data-view]'), function (b) { set(b, 'aria-pressed', b.getAttribute('data-view') === s.view); });
       cards(t, w, list);
     }
-    if (mo) mo.takeRecords();   /* our own writes never ask for another drawing */
+    if (mo) mo.takeRecords();
     return res;
   }
 
-  /* ---- the card view: built from the table's rows, so both views always hold the same data */
   function copy(from, into) {
     var c = from.cloneNode(true), was = from.querySelectorAll('button');
-    each(c.querySelectorAll('button'), function (b, i) { b.addEventListener('click', function (ev) { ev.stopPropagation(); if (was[i]) was[i].click(); }); });   /* the row's own button does the work */
+    each(c.querySelectorAll('button'), function (b, i) { b.addEventListener('click', function (ev) { ev.stopPropagation(); if (was[i]) was[i].click(); }); });
     each(c.querySelectorAll('.sn-tree__path, .sn-tree__count, .sn-tree__of, .sn-data-table__more, .sn-infotip, .sn-sugact__tip, .sn-ract-menu'), function (x) { x.remove(); });
     each(c.querySelectorAll('[id]'), function (x) { x.removeAttribute('id'); });
     each(c.querySelectorAll('[aria-describedby]'), function (x) { x.removeAttribute('aria-describedby'); });
@@ -223,7 +204,7 @@
     return small.matches ? 'cards' : s.view;
   }
 
-  function fitted(n) { return n.nodeType === 1 && n.matches('.sn-data-table__more, .sn-data-table__detail'); }   /* SongNodes.tableFit's own rows and buttons */
+  function fitted(n) { return n.nodeType === 1 && n.matches('.sn-data-table__more, .sn-data-table__detail'); }
   function seen(recs) {
     recs.forEach(function (r) {
       var e = r.target.nodeType === 1 ? r.target : r.target.parentElement, t = e && e.closest(T_SEL);

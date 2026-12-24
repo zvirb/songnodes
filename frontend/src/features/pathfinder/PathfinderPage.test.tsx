@@ -105,7 +105,7 @@ describe('PathfinderPage', () => {
     expect(options).toHaveLength(1);
     expect(options[0].textContent).toContain('Artist 1 – Track 1');
     expect(options[0].textContent).toContain('8A');
-    fireEvent.mouseDown(options[0]);
+    fireEvent.click(options[0]);
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ type: 'SET_END_TRACK', track: expect.objectContaining({ id: '1' }) }));
   });
 
@@ -126,7 +126,7 @@ describe('PathfinderPage', () => {
     const input = screen.getByRole('combobox', { name: 'End track (optional)' });
     fireEvent.change(input, { target: { value: 'Track' } });
     const options = screen.getAllByRole('option');
-    fireEvent.mouseDown(options[0]);
+    fireEvent.click(options[0]);
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
       type: 'SET_END_TRACK',
       track: expect.objectContaining({ id: 'song_1', name: 'Track 1' }),
@@ -140,7 +140,7 @@ describe('PathfinderPage', () => {
     const input = screen.getByRole('combobox', { name: 'End track (optional)' });
     fireEvent.change(input, { target: { value: 'Track' } });
     const options = screen.getAllByRole('option');
-    fireEvent.mouseDown(options[0]);
+    fireEvent.click(options[0]);
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
       type: 'SET_END_TRACK',
       track: expect.objectContaining({ id: 'song_1', track_id: '1', name: 'Track 1', artist: 'Artist 1' }),

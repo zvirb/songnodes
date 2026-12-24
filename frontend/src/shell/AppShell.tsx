@@ -2,6 +2,7 @@
  * App shell: AppHeader + NavDrawer + page outlet (design-system AppHeader, NavDrawer).
  * Markup and classes follow design-system/components/AppHeader and NavDrawer exactly.
  */
+// See ADR-093: Motion choices and the search shortcut
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SN, SnIcon, MODULE_ROUTES, MOTION_CHOICES, moduleOf, type ModuleKey, type MotionChoice } from '../lib/songnodes';
@@ -42,7 +43,6 @@ const HEADER_ACTIONS: OverflowItem[] = [
   { id: 'display', label: 'Display preferences', icon: SlidersHorizontal, group: 'View' },
 ];
 
-/** More menu items: Display preferences, then the three Motion choices as menuitemradio, the current one checked (AppHeader card, NAV-237). */
 export const headerMenuItems = (motion: MotionChoice): OverflowItem[] => [
   ...HEADER_ACTIONS,
   ...MOTION_CHOICES.map((m) => ({ id: `motion-${m.value}`, label: m.label, checked: motion === m.value, group: 'Motion' })),
@@ -138,9 +138,10 @@ const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderS
   );
 };
 
-const CONNECTION_LABEL: Record<Exclude<ConnectionState, 'live'>, string> = {
-  partial: 'SongNodes API unreachable',
-  offline: 'Offline',
+const CONNECTION: Record<ConnectionState, { status: string; label: string }> = {
+  live: { status: 'ok', label: 'Live' },
+  partial: { status: 'warn', label: 'SongNodes API unreachable' },
+  offline: { status: 'bad', label: 'Offline' },
 };
 
 const SIGNED_OUT_PATHS = new Set(['/login']);
@@ -167,7 +168,6 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
     setMotion(choice.value);
     setAnnounce(choice.announce);
   };
-  // Settings and PreferencesPanel change motion too: follow html[data-motion] so the check stays on the current choice.
   useEffect(() => {
     const sync = () => setMotion(SN.prefs.get().motion);
     const mo = new MutationObserver(sync);
@@ -194,16 +194,9 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
               <time dateTime={stamp.toISOString()} title={`Updated ${SN.format.stamp(stamp)}`}>{SN.format.relative(stamp)}</time>
             </span>
           ) : null}
-          {connection !== 'live' ? (
-            <span
-              className="sn-connection-status sn-app-header__conn"
-              data-state={connection}
-              role="status"
-              title={CONNECTION_LABEL[connection]}
-            >
-              <span className="sn-app-header__conn-text">{CONNECTION_LABEL[connection]}</span>
-            </span>
-          ) : null}
+          <span className="sn-pill sn-app-header__conn" data-status={CONNECTION[connection].status} role="status" title={CONNECTION[connection].label}>
+            <span className="sn-app-header__conn-text">{CONNECTION[connection].label}</span>
+          </span>
           <button className="sn-btn sn-btn--sm sn-app-header__search" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => navigate('/library?focus=search')}>
             <SnIcon name="search" size={16} />
             <span className="sn-app-header__search-label">Search</span>
@@ -241,7 +234,6 @@ export const AppShell: React.FC = () => {
     return installFetchObserver();
   }, []);
 
-  // Ctrl/⌘ K, and / outside text fields while Single-key shortcuts is on, jump to search (AppHeader contract, A11Y-079).
   useEffect(() => {
     if (signedOut) return undefined;
     const onKey = (e: KeyboardEvent) => {

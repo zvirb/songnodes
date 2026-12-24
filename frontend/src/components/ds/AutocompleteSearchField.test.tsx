@@ -116,7 +116,6 @@ describe('AutocompleteSearchField', () => {
     fireEvent.focus(input());
     fireEvent.change(input(), { target: { value: 'ov' } });
     const option = screen.getByRole('option');
-    // Mouse down only keeps focus in the field; moving away before release cancels the choice.
     expect(fireEvent.mouseDown(option)).toBe(false);
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(option);

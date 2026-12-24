@@ -1,11 +1,3 @@
-/**
- * Feature check WQ03096 (SR5b; SUG-001, RAC-069, RAC-071): set slots show Remove from the set as an icon action
- * with a Tooltip and Replace…, Find similar tracks and Copy artist and title in a kebab; removing a slot acts at once
- * with Undo.
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack.
- */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { useLibraryFixture as installLibraryFixture } from '../libraryApi';

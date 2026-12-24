@@ -1,3 +1,4 @@
+// See ADR-093: ring guides, seats and shortcuts
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import * as PIXI from 'pixi.js';
 import {
@@ -717,7 +718,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   const [layoutPaused, setLayoutPaused] = useState(false);
   const layoutPausedRef = useRef(false);
   const [announcement, setAnnouncement] = useState('');
-  // GraphControls → View (DATA-178): the anchor's neighbourhood (default) or the whole library, remembered per device.
   const [graphView, setGraphView] = useState<GraphView>(readGraphView);
   // Colour by (GraphControls): held here so the canvas and the dock legend follow the same mode; the dock remembers it per device.
   const [colourMode, setColourMode] = useState<GraphColourMode>(readGraphColourMode);
@@ -740,7 +740,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   const trailIdsSet = useMemo(() => new Set(activeTrail.map((s) => s.id)), [activeTrail]);
   const onTrackSelectRef = useRef(onTrackSelect), onAnchorTrailStepRef = useRef(onAnchorTrailStep);
   useEffect(() => { onTrackSelectRef.current = onTrackSelect; onAnchorTrailStepRef.current = onAnchorTrailStep; }, [onTrackSelect, onAnchorTrailStep]);
-  // Neighbourhood ring guides (GraphStyles DATA-169): one Graphics under every link, redrawn only when its key changes.
   const ringGuideGfxRef = useRef<PIXI.Graphics | null>(null), ringGuideKeyRef = useRef('');
   const historyGraphicsRef = useRef<PIXI.Graphics | null>(null), pulseGraphicsRef = useRef<PIXI.Graphics | null>(null);
   const pulseRef = useRef<{ pulse: TraversalPulse; edge: EnhancedGraphEdge } | null>(null);
@@ -1134,7 +1133,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     background.fill(COLOR_SCHEMES.canvas); // Canvas ground: design-system `sunk`
     background.label = 'canvas-background';
     app.stage.addChildAt(background, 0); // Add as first child (bottom layer)
-    // Ring guides sit on the canvas ground, under links and nodes, and take no pointer events (DATA-169, DATA-347).
     const ringGuideGfx = new PIXI.Graphics();
     ringGuideGfx.label = 'sn-graph-styles__ring-guide';
     ringGuideGfx.eventMode = 'none';
@@ -1299,7 +1297,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, [simulation]);
 
   // Layout: tracks are seated on rings around one anchor (design-system GraphStyles, "Layout: rings around one
-  // track", DATA-171, DATA-172), not pulled apart by forces. The d3 simulation only carries the seats to the renderer: every
   // node is pinned (fx/fy) to its seat and there are no forces.
   const initializeSimulation = useCallback(() => {
     const sim = forceSimulation<EnhancedGraphNode, EnhancedGraphEdge>();
@@ -2422,8 +2419,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
   // "Now" tag above the now-playing track (GraphStyles, Node states): 30 x 14, `now` fill, `on-brand` 700 text,
   // drawn in the labels layer above every node. No pulse (MOT-010).
-  // Neighbourhood ring guides (GraphStyles DATA-169, DATA-338, DATA-347): one faint dashed ellipse per link step that
-  // holds a seated track, round the anchor's seat, stroked `line` 1 px dashed 2 4 on screen; none in Whole library.
   const updateRingGuides = useCallback(() => {
     const g = ringGuideGfxRef.current;
     if (!g || g.destroyed) return;
@@ -3435,7 +3430,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       });
     }
 
-    // Seat the tracks on rings (GraphStyles, DATA-171, DATA-172). Seats already taken are kept; new tracks take free seats.
     const nodes = Array.from(nodeMap.values());
     // While the layout is paused every seat holds and new tracks wait; a graph with no seats yet is always seated.
     if (!layoutPausedRef.current || !nodes.some(n => n.seat)) applySeats(nowPlayingRef.current);
@@ -3753,7 +3747,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   // Enhanced keyboard navigation and debugging (2025 best practices)
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // A11Y-078: no graph shortcut while typing or inside a dialog.
       const focused = event.target instanceof Element ? event.target : null;
       if (focused?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [role="alertdialog"]')) {
         return;
@@ -3772,7 +3765,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
       switch (event.key.toLowerCase()) {
         case 'd':
-          // A11Y-258: the D debug toggle exists only in development builds; never with a modifier (A11Y-076).
           if (!import.meta.env.DEV || event.ctrlKey || event.metaKey || event.altKey) break;
           setShowDebugInfo(prev => {
             const newValue = !prev;
@@ -3800,7 +3792,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           graph.clearSelection?.();
           break;
 
-        // A11Y-076: Ctrl/Cmd A and Tab are left to the browser (no select-all or Tab override here).
 
         case 'enter':
           // Enter - open track modal for focused node

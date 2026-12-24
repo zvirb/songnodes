@@ -4,6 +4,7 @@
  * duration-slow (320ms); with reduced motion they jump". 08-motion: graph camera moves use duration-slow and
  * ease-standard and cut under reduced motion. Pure: no PIXI, React or DOM, so a later renderer (GX9) can reuse it.
  */
+// See ADR-093: who carries the Previous anchor ring
 import type { GraphSeat } from '../styles/design-system/index';
 import { interpolateSeats, type FitTransform } from './graphLayout';
 import type { GraphView } from './graphView';
@@ -84,10 +85,6 @@ export function travelCamera(
   return { x: 0, y: 0, k: Math.min(range.max, Math.max(range.min, k)) };
 }
 
-/**
- * Who carries the Previous anchor ring after a re-seat (GraphStyles DATA-170): the former anchor once the anchor
- * changes, kept until the anchor changes again; a re-seat that keeps the anchor (or the first anchor) changes nothing.
- */
 export function previousAnchorAfter(prev: string | null, oldAnchor: string | null, anchor: string | null): string | null {
   return anchor !== oldAnchor && oldAnchor !== null ? oldAnchor : prev;
 }

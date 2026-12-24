@@ -316,7 +316,6 @@ export const usePipelineTelemetry = (): UsePipelineTelemetryResult => {
 
     const isStale = () => !isMounted.current || gen !== fetchGenRef.current;
 
-    // Settle each endpoint independently so slow outbox reconciliation never blocks run history.
     const jobsPromise = api.get('/jobs?limit=200').then(
       (jobsRes) => {
         if (isStale()) return;

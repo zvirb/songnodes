@@ -1,3 +1,4 @@
+// See ADR-093: row actions of a filled slot
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
@@ -15,17 +16,16 @@ import { bannerKey, downloadJson, lsGet, lsSet, melbourneStamp, normaliseTracks,
 import { InlineMessage } from '../aiSetlists/components/ui';
 import { Banner, ConfirmDialog, CopyButton, NumberField, OverflowMenu, Switch, TrackCell, copyText, useAnnouncer, useToaster } from './components/ui';
 import { EnergyWave, type WaveSlot } from './components/EnergyWave';
-import { EnergyWaveTarget } from '../setBuilder/EnergyWaveTarget';
+import { EnergyWaveTarget } from './EnergyWaveTarget';
 import { findCompatibleTracks } from '../setBuilder/transitions';
 import { ExportDialog } from '../setBuilder/ExportDialog';
-import { KeyClashPanel } from '../setBuilder/KeyClashPanel';
-import { clashSwaps, slotClash } from '../setBuilder/keyClash';
+import { KeyClashPanel } from './KeyClashPanel';
+import { clashSwaps, slotClash } from './keyClash';
 import { SendToTidalDialog } from '../setBuilder/SendToTidalDialog';
 import { reorderTracks } from '../setBuilder/reorder';
 import type { SongNodesFlagsApi, SongNodesHelpers } from '../../styles/design-system/index';
 import './musicLibrary.css';
 
-// SongNodes.rowActions and rowMenus are in the design-system bundle but not in its SongNodesHelpers type.
 interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
 type RowApi = SongNodesHelpers & SongNodesFlagsApi & {
   rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
@@ -284,9 +284,6 @@ const SetBuilderPage: React.FC = () => {
     if (el && !(el as HTMLButtonElement).disabled) el.focus();
   });
 
-  // RAC-050, RAC-071, SUG-001: a filled slot's row actions are drawn by SongNodes.rowActions: Remove from the set as an
-  // icon action with a Tooltip (it acts at once with Undo), then Replace…, Find similar tracks and Copy artist and title in
-  // the kebab. Lock and move stay the slot's own controls (RAC-051). One delegated listener runs them (RAC-069 layout is CSS).
   const slotActionsHtml = (i: number, t: LibraryTrack, locked: boolean) => ROW_API().rowActions([
     locked
       ? { id: 'rm', name: 'Remove from the set', icon: 'x', state: 'unavailable', tip: `Slot ${i + 1} is locked. Unlock it to remove the track.` }

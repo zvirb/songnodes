@@ -1512,13 +1512,13 @@ window.SN_LIVE = (function () {
     var icon = b.classList.contains('sn-btn--icon');
     if (state) {
       if (b._snTick) unsaved(b);
-      if (b._snLabel == null) { b._snLabel = b.innerHTML; b._snN = 0; b.style.minWidth = b.offsetWidth + 'px'; }
+      if (b._snLabel == null) { b._snLabel = b.innerHTML; b._snN = 0; b.style.minWidth = b.offsetWidth + 'px'; b.style.paddingInline = 'var(--space-1)'; }
       if (state === true) b._snN += 1;
       b.setAttribute('aria-busy', 'true');
       b.innerHTML = '<span class="sn-spinner" aria-hidden="true"></span>' + (icon ? '' : state === 'waiting' ? 'Still saving' : 'Saving');
     } else if (b._snLabel != null) {
       b._snN -= 1;
-      if (b._snN <= 0) { b.innerHTML = b._snLabel; b._snLabel = null; b.removeAttribute('aria-busy'); b.style.minWidth = ''; }
+      if (b._snN <= 0) { b.innerHTML = b._snLabel; b._snLabel = null; b.removeAttribute('aria-busy'); b.style.minWidth = ''; b.style.paddingInline = ''; }
     }
   }
 
@@ -1545,7 +1545,9 @@ window.SN_LIVE = (function () {
 
   function uid() {
     try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch (e) {  }
-    return 'sn-' + Date.now().toString(36) + '-' + (seq + 1).toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var tail = '';
+    try { tail = '-' + window.crypto.getRandomValues(new Uint32Array(1))[0].toString(36); } catch (e) {  }
+    return 'sn-' + Date.now().toString(36) + '-' + (seq + 1).toString(36) + tail;
   }
   function laneOf(o) { return o && o.lane != null && o.lane !== '' ? String(o.lane) : 'api'; }
   function backoff(n) { var d = Math.min(BACKOFF_CAP, BACKOFF * Math.pow(2, n - 1)); return d / 2 + Math.random() * d / 2; }
@@ -2291,10 +2293,7 @@ window.SN_LIVE = (function () {
   S.suggestionActions = suggestionActions; S.suggestionTips = suggestionTips;
 })();
 
-/* SongNodes 2.2.0 (19 Dec 2026), ported from Bean Alliance LS_TABLE 1.0.1, LS_FIT 1.0.0 and LS_ARRIVE 1.0.0;
-   2.3.0 (19 Dec 2026, from Bean Alliance LS_TABLE 1.1.0): SongNodes.tableFit 1.1.0, whose row opener reads More in a TreeTable.
-   SongNodes.tableFit (DataTable --fit), SongNodes.fit (popovers kept in their frame), SongNodes.arrive (ArrivalHighlight)
-   and the in-step start of the CardFlag --ask fade. No styles of their own (bundle.css, 68-fit-arrive.css), no network, no storage. */
+// See ADR-093: tableFit, fit and arrive contracts
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.tableFit || typeof document === 'undefined') return;
@@ -2309,13 +2308,6 @@ window.SN_LIVE = (function () {
   }
   function say(t) { if (S.say) S.say(t); }
 
-  /* ---- SongNodes.tableFit: DataTable --fit (DATA-428 to DATA-435) ------------------------------------------------------
-     table.sn-table.sn-table--fit is found by itself, also when the page draws it later.
-       thead th[data-p]     1 (or none) never steps out; a higher number steps out sooner; on a tie the rightmost goes first
-       a select, track, flags or actions cell, a column holding a control, and a column the person hid never step out
-       table[data-detail="page"]  the page shows the stepped-out columns itself (a SideSheet); no row opener is added
-     A --stack DataTable under 600px is drawn as cards by bundle.css and shows every field: nothing steps out there.
-     A table with a cell across part of the columns, or down several rows, is never changed (skipped: true). */
   var T_SEL = 'table.sn-table.sn-table--fit', PHONE = '(max-width: 599px)', SLACK = 1;
   var KEEP_CELL = '.sn-data-table__sel, .sn-data-table__track, .sn-data-table__actions, .sn-cflags-cell';
   var KEEP_CTL = 'input:not([type=hidden]), select, textarea, button, [role="button"]';
@@ -2351,7 +2343,7 @@ window.SN_LIVE = (function () {
       });
     });
     return Array.prototype.map.call(ths, function (th, i) {
-      if (i === 0 || keep[i] || th.matches(KEEP_CELL) || !width(th)) return 1;   /* width 0: the person hid it with Choose columns */
+      if (i === 0 || keep[i] || th.matches(KEEP_CELL) || !width(th)) return 1;
       return Math.max(1, parseInt(th.getAttribute('data-p'), 10) || 1);
     });
   }
@@ -2377,7 +2369,7 @@ window.SN_LIVE = (function () {
     });
   }
   function rowName(tr) {
-    if (tr.closest('.sn-table--tree') && tr.getAttribute('data-name')) return tr.getAttribute('data-name');   /* 2.3.0: a TreeTable row (DATA-454) */
+    if (tr.closest('.sn-table--tree') && tr.getAttribute('data-name')) return tr.getAttribute('data-name');
     var c = tr.querySelector('.sn-data-table__track') || tr.cells[1] || tr.cells[0];
     var x = c.cloneNode(true); each(x.querySelectorAll('.sn-sr, .sn-tooltip, .sn-cflags, button'), function (e) { e.remove(); });
     return words(x) || 'this row';
@@ -2390,7 +2382,6 @@ window.SN_LIVE = (function () {
       if (!want || page || !host || tr.cells.length === 1) { if (b) { dropDetail(tr); b.remove(); } return; }
       if (b) { if (open) drawDetail(t, tr); return; }
       var tree = t.classList.contains('sn-table--tree'), nm = tree && tr.cells[0].querySelector('.sn-tree__name');
-      /* 2.3.0 (DATA-454): in a TreeTable the opener reads More and sits after the row's name, so a row never shows two chevrons */
       if (tree) host = tr.cells[0];
       b = document.createElement('button'); b.type = 'button'; b.className = tree ? 'sn-btn sn-btn--sm sn-btn--quiet sn-data-table__more' : 'sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-data-table__more';
       b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about ' + rowName(tr));
@@ -2432,7 +2423,7 @@ window.SN_LIVE = (function () {
     return fit(t);
   }
   function fit(t, resized) {
-    var y = window.scrollY, r = fitNow(t, resized);   /* measuring changes the page height for a moment: keep the reader's place */
+    var y = window.scrollY, r = fitNow(t, resized);
     if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
     return r;
   }
@@ -2442,7 +2433,7 @@ window.SN_LIVE = (function () {
     ths = h.cells; n = ths.length;
     if (ro && s.box !== t.parentElement) { if (s.box) ro.unobserve(s.box); s.box = t.parentElement; ro.observe(s.box); }
     if (!plain(t, n)) { quiet(); return result(t, true); }
-    box = room(t); if (box <= 0) return { out: s.out.slice(), stacked: false, fits: true, skipped: true };   /* not shown yet: fitted when it is */
+    box = room(t); if (box <= 0) return { out: s.out.slice(), stacked: false, fits: true, skipped: true };
     if (resized === true && s.w && !s.all && !stackedNow(t) && choose(s, box).sort(function (a, b) { return a - b; }).join() === s.out.join() && width(t) <= box + SLACK) return result(t);
     s.w = null; setOut(t, n, []); t.classList.toggle('sn-table--all', s.all);
     if (!s.all && !stackedNow(t)) {
@@ -2490,11 +2481,10 @@ window.SN_LIVE = (function () {
     each(document.querySelectorAll(T_SEL), function (t) { fit(t); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
     if (window.matchMedia) { var mq = window.matchMedia(PHONE); if (mq.addEventListener) mq.addEventListener('change', again); }
-    var size = look();   /* Text size and Density change every column's width */
+    var size = look();
     new MutationObserver(function () { var x = look(); if (x !== size) { size = x; again(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-text-size', 'data-density'] });
   }
 
-  /* ---- SongNodes.fit: an open popover stays inside the screen and inside the dialog or side sheet that holds it (LAY-204) */
   var F_SEL = ['.sn-popover', '.sn-overflow-menu__menu', '.sn-context-menu', '.sn-data-table__chooser-pop'];
   var fpend = 0, fmo = null;
   function gutter() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-4')); return isFinite(v) ? v : 16; }
@@ -2512,7 +2502,7 @@ window.SN_LIVE = (function () {
   function place(el) {
     if (!shown(el)) return 0;
     var pos = getComputedStyle(el).position;
-    if (pos === 'fixed' && el.closest('.sn-date-range')) return 0;   /* a bottom sheet on a phone: placed by its own rules */
+    if (pos === 'fixed' && el.closest('.sn-date-range')) return 0;
     el.style.translate = ''; el.style.maxHeight = '';
     var f = frame(el), r = el.getBoundingClientRect(), dx = 0;
     if (r.right > f.right) dx = f.right - r.right;
@@ -2535,7 +2525,6 @@ window.SN_LIVE = (function () {
     window.addEventListener('resize', soon); soon();
   }
 
-  /* ---- SongNodes.arrive: ArrivalHighlight (NAV-238 to NAV-247) ---------------------------------------------------------- */
   var PARAM = 'item', HOLD = 1000, FADE = 3000, PAD = 60;
   var STUCK = '[data-focus-stuck], .sn-app-header, .sn-table thead';
   var stats = { arrivals: 0, found: 0, missing: 0, interrupted: 0, activeId: null }, active = { el: null, holdT: 0, fadeT: 0, addedTab: false }, seq = 0;
@@ -2580,7 +2569,7 @@ window.SN_LIVE = (function () {
       var c = chain[i];
       if (c.tagName === 'DETAILS' && !c.open) c.open = true;
       if (c.hidden && (c.getAttribute('role') === 'tabpanel' || c.hasAttribute('data-arrive-reveal'))) {
-        var tab = c.id ? document.querySelector('[aria-controls="' + c.id.replace(/"/g, '\\"') + '"]') : null;
+        var tab = c.id ? document.querySelector('[aria-controls="' + CSS.escape(c.id) + '"]') : null;
         if (tab && tab.getAttribute('aria-selected') !== 'true' && tab.getAttribute('aria-pressed') !== 'true') { try { tab.click(); } catch (e) {} }
         if (c.hidden) c.hidden = false;
       }
@@ -2708,7 +2697,6 @@ window.SN_LIVE = (function () {
     };
   }
 
-  /* ---- CardFlag --ask: every decision flag fades in step, whenever it was drawn or shown again (CFL-035) ---------------- */
   function startAsk() {
     document.addEventListener('animationstart', function (e) {
       if (e.animationName !== 'sn-ask' || !e.target.getAnimations) return;
@@ -2724,24 +2712,7 @@ window.SN_LIVE = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* SongNodes 2.3.0 (19 Dec 2026), ported from Bean Alliance LS_TREE 1.0.0: SongNodes.tree draws TreeTable, a DataTable whose rows
-   have sub-items (a track and its versions, a release and its tracks), as banded groups, and its card view (DATA-436 to DATA-453).
-   No styles of its own (bundle.css, 69-tree-one-box.css), no network. Kept on this device (localStorage "sn-tree:<data-tree>"): the view and
-   what is closed.
-
-   <div class="sn-treeview" data-tree="library-versions" data-unit="version|versions">
-     .sn-seg[data-tree-view] > button[data-view=table|cards]   the Table / Cards switch, when the page offers Cards
-     button[data-tree-act=expand|collapse]                     Expand all, Collapse all
-     .sn-tablebox.sn-data-table__box > table.sn-table.sn-table--tree   one tbody a top-level item; its rows carry data-level 0, 1, 2,
-                                                               data-id and data-name; the first cell is a th holding the name only
-       thead th[data-card="1"]  a key field of the item's card   [data-card="2"]  also of its sub-items   [data-card="act"]  row actions
-   The script adds the toggle, the count, the indent, the parent path, the scopes and the cards; the page writes none of them.
-
-   SongNodes.tree.filter(table, fn)   show the rows fn(tr) accepts, with their parents, opened; null shows all; returns { shown, total }
-   SongNodes.tree.sort(table, cmp)    cmp(trA, trB), within each level; kept when the page redraws its rows
-   SongNodes.tree.all(table, open)    Expand all (true) or Collapse all (false)
-   SongNodes.tree.view(table, name)   'table' or 'cards'; without a name, the view shown now
-   SongNodes.tree.draw(table)         draw now; rows the page adds, removes or redraws are drawn by themselves */
+// See ADR-093: TreeTable markup contract and API
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.tree || typeof document === 'undefined') return;
@@ -2756,7 +2727,7 @@ window.SN_LIVE = (function () {
   function hide(e, on) { if (e.hidden !== on) e.hidden = on; }
   function make(tag, cls, s) { var e = document.createElement(tag); if (cls) e.className = cls; if (s) e.textContent = s; return e; }
   function wrapOf(t) { return t.closest('.sn-treeview'); }
-  function ours(tr) { return tr.classList.contains('sn-data-table__detail'); }   /* SongNodes.tableFit's detail row */
+  function ours(tr) { return tr.classList.contains('sn-data-table__detail'); }
 
   function st(t) {
     var s = state.get(t), w, k, got = null;
@@ -2767,9 +2738,8 @@ window.SN_LIVE = (function () {
     s = { key: k, view: got.view === 'cards' ? 'cards' : 'table', closed: new Set(got.closed || []), open: new Set(got.open || []), fn: null, flip: new Set(), cmp: null };
     state.set(t, s); return s;
   }
-  function save(s) { if (s.key) try { localStorage.setItem(KEY + s.key, JSON.stringify({ view: s.view, closed: Array.from(s.closed), open: Array.from(s.open) })); } catch (e) { /* not kept on this device: the page still works */ } }
+  function save(s) { if (s.key) try { localStorage.setItem(KEY + s.key, JSON.stringify({ view: s.view, closed: Array.from(s.closed), open: Array.from(s.open) })); } catch (e) { } }
 
-  /* every row as an item with its parent and sub-items; a row is never more than one level below the row above it */
   function items(t) {
     var list = [];
     each(t.tBodies, function (b) {
@@ -2800,7 +2770,7 @@ window.SN_LIVE = (function () {
     var c = it.tr.cells[0], line = c.firstElementChild, n, slot, b, e;
     if (!line || !line.classList.contains('sn-tree__line')) {
       n = make('span', 'sn-tree__name'); e = make('span', 'sn-tree__label'); while (c.firstChild) e.appendChild(c.firstChild); n.appendChild(e);
-      each(e.querySelectorAll(':scope > .sn-data-table__more'), function (m) { n.appendChild(m); });   /* SongNodes.tableFit's More stays after the name */
+      each(e.querySelectorAll(':scope > .sn-data-table__more'), function (m) { n.appendChild(m); });
       line = make('span', 'sn-tree__line'); line.appendChild(make('span', 'sn-tree__slot')); line.appendChild(n); c.appendChild(line);
     }
     slot = line.firstElementChild; n = slot.nextElementSibling; b = slot.firstElementChild;
@@ -2868,14 +2838,13 @@ window.SN_LIVE = (function () {
       each(w.querySelectorAll('.sn-seg[data-tree-view] > button[data-view]'), function (b) { set(b, 'aria-pressed', b.getAttribute('data-view') === s.view); });
       cards(t, w, list);
     }
-    if (mo) mo.takeRecords();   /* our own writes never ask for another drawing */
+    if (mo) mo.takeRecords();
     return res;
   }
 
-  /* ---- the card view: built from the table's rows, so both views always hold the same data */
   function copy(from, into) {
     var c = from.cloneNode(true), was = from.querySelectorAll('button');
-    each(c.querySelectorAll('button'), function (b, i) { b.addEventListener('click', function (ev) { ev.stopPropagation(); if (was[i]) was[i].click(); }); });   /* the row's own button does the work */
+    each(c.querySelectorAll('button'), function (b, i) { b.addEventListener('click', function (ev) { ev.stopPropagation(); if (was[i]) was[i].click(); }); });
     each(c.querySelectorAll('.sn-tree__path, .sn-tree__count, .sn-tree__of, .sn-data-table__more, .sn-infotip, .sn-sugact__tip, .sn-ract-menu'), function (x) { x.remove(); });
     each(c.querySelectorAll('[id]'), function (x) { x.removeAttribute('id'); });
     each(c.querySelectorAll('[aria-describedby]'), function (x) { x.removeAttribute('aria-describedby'); });
@@ -2949,7 +2918,7 @@ window.SN_LIVE = (function () {
     return small.matches ? 'cards' : s.view;
   }
 
-  function fitted(n) { return n.nodeType === 1 && n.matches('.sn-data-table__more, .sn-data-table__detail'); }   /* SongNodes.tableFit's own rows and buttons */
+  function fitted(n) { return n.nodeType === 1 && n.matches('.sn-data-table__more, .sn-data-table__detail'); }
   function seen(recs) {
     recs.forEach(function (r) {
       var e = r.target.nodeType === 1 ? r.target : r.target.parentElement, t = e && e.closest(T_SEL);
@@ -2976,11 +2945,7 @@ window.SN_LIVE = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* SongNodes 2.3.0 (19 Dec 2026), ported from Bean Alliance InfoTip v1.5 (ITP-091): SongNodes.oneBox, one hover shows one box (FBK-230, FBK-231).
-   The browser draws its own small box from a title attribute, on top of a tip, also from a title further up the page. When the pointer or
-   keyboard focus reaches a control with its own tip (an InfoTip or CardFlag button, an icon action), its title goes: words the tip does not
-   have move into the tip, the name stays in (or moves to) aria-label, and an empty title on the control's wrapper stops one further up.
-   No styles, no network, no storage. SongNodes.oneBox.quiet(control) does the same at once; linters/check_hover.js finds the rest. */
+// See ADR-093: one hover shows one box
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.oneBox || typeof document === 'undefined') return;
@@ -3013,44 +2978,12 @@ window.SN_LIVE = (function () {
   S.oneBox = { version: '1.0.0', quiet: quiet };
 })();
 
-/* SongNodes 2.4.0 (19 Dec 2026), ported from Bean Alliance LS_LIST 1.0.0: SongNodes.listEditor, the one editor of a short list that other
-   pages choose from (genres, mood words, skip reasons), and the functions every reading page uses on the same file (INP-482 to INP-518).
-   2.6.0 (20 Dec 2026), ported from Bean Alliance LS_LIST 1.1.0 (LED-038): SongNodes.listEditor 1.1.0, a field may carry p, its column's
-   data-p for SongNodes.tableFit (INP-521): 1 keeps it on a narrow screen, a higher number steps it out sooner; left out, it stays 2.
-   No styles of its own (bundle.css, 70-list-editor.css), no network, no storage: the page reads and writes the file.
-
-   THE FILE  { v: 1, rows: [{ id, name, retired, into, aka, locked, def, ...the page's own fields }], log: [{ at, by, type, id, name, was, now, why }] }
-     rows are in the list's order; id never changes; retired keeps a row for old records; into is the id a merged row now reads as;
-     aka holds earlier names, so a record that stored a name still finds its row; locked: a row the software acts on (renamed, never retired
-     or merged), true or the reason in words; def: a setting's default values ({ value: 30 }).
-   FOR A READING PAGE (no DOM)
-     SongNodes.listEditor.seed(list)            the file made from a list that was in code: ['UK garage', …] or [{ id, name, … }, …]
-     SongNodes.listEditor.choices(file, held)   the rows to offer, in order; held = the value a record holds, offered too when it is retired
-     SongNodes.listEditor.find(file, value)     the row a stored id or name means today, after renames and merges; null when unknown
-     SongNodes.listEditor.label(file, value)    its name, else the stored value itself
-     SongNodes.listEditor.apply(file, event)    the file with one change made; throws an Error with .code (duplicate, gone, last, locked, empty)
-   FOR THE OWNER PAGE
-     SongNodes.listEditor.mount(host, o) -> { draw(file), file(), el }    o:
-       noun, nouns      'genre', 'genres'
-       file             the file read, or seed(...) when there is none yet
-       person()         the signed-in person's name; '' when nobody is signed in (then nothing can be saved)
-       canEdit          false for someone who may not change the list (a viewer with a shared link): no button is drawn
-       onSave(event)    read the file again, apply(thatFile, event), write it, and return it (or a Promise of it). A throw or a rejection
-                        keeps the dialog open with its words; an error from apply is said in words
-       fields           [{ key, label, type: 'text' | 'number' | 'select' | 'check', options: [[value, words]], unit, min, max, required, tip, p }]
-                        p: the column's data-p for SongNodes.tableFit (1 never steps out; left out, 2) (INP-521)
-       uses(row)        how many records use the row (a number), or words; left out, no Used by column
-       unit             'track|tracks', the records uses() counts; 'record|records' when left out
-       usesTip          words for an InfoTip after the Used by header
-       order            false when the list's order means nothing: no Move up, Move down
-       fixed            true for a table of settings: rows are changed and put back to their default (row.def), never added, moved or retired
-       now()            the time as an ISO string; left out, the device's clock */
+// See ADR-093: ListEditor file format and API
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.listEditor) return;
   var VERSION = '1.1.0', KNOWN = { duplicate: 1, gone: 1, last: 1, locked: 1, empty: 1 };
 
-  /* ---- the file: pure functions, the same on every page ---- */
   function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function same(a, b) { return norm(a).toLowerCase() === norm(b).toLowerCase(); }
   function copy(x) { return JSON.parse(JSON.stringify(x)); }
@@ -3085,7 +3018,6 @@ window.SN_LIVE = (function () {
     var out = live(file || { rows: [] }), k = held == null || held === '' ? null : find(file, held);
     return k && out.indexOf(k) < 0 ? out.concat([k]) : out;
   }
-  /* a name another row has, or had: records that stored it would move to the new row */
   function taken(file, name, id) {
     var t = file.rows.filter(function (r) { return r.id !== id && same(r.name, name); })[0];
     if (t) return q(t.name) + ' is in the list already' + (t.into ? ', merged into ' + q(label(file, t.into)) : t.retired ? ', retired. Show the retired ones and put it back instead' : '') + '.';
@@ -3137,7 +3069,6 @@ window.SN_LIVE = (function () {
     return f;
   }
 
-  /* ---- the owner page ---- */
   var esc = S.esc, uid = 0;
   function icon(n) { try { return S.icon(n, { size: 16 }); } catch (e) { return ''; } }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -3159,7 +3090,7 @@ window.SN_LIVE = (function () {
     }
     function words(e) { return e && KNOWN[e.code] ? e.message : 'This could not be saved. Nothing was changed and what you typed is kept. Try again.'; }
     function field(k) { return fields.filter(function (x) { return x.key === k; })[0]; }
-    function plain(x, v) {   /* a field's value in words; '' when it is not set */
+    function plain(x, v) {
       var p;
       if (x.type === 'check') return v ? 'Yes' : 'No';
       if (v == null || v === '') return '';
@@ -3169,7 +3100,6 @@ window.SN_LIVE = (function () {
     function last(row) { var l = (file.log || []).filter(function (x) { return x.id === row.id; }); return l[l.length - 1]; }
     function reasonOff(row, n) { return row.locked ? (typeof row.locked === 'string' ? row.locked : 'SongNodes needs this one.') : row.retired ? 'It is retired. Put it back first.' : n < 2 ? 'It is the last one in use.' : ''; }
 
-    /* Move up and Move down are the row's own controls, not row actions (RAC-051); the rest come from SongNodes.rowActions (RAC-050) */
     function mover(row, i, n) {
       if (o.fixed || o.order === false || row.retired) return o.fixed || o.order === false ? '' : '<span class="sn-list-editor__move" aria-hidden="true"></span>';
       function b(act, ic, name, off) {
@@ -3220,7 +3150,6 @@ window.SN_LIVE = (function () {
       if (keep) back(keep[0], keep[1]);
     }
     function failed(t) { var m = host.querySelector('.sn-list-editor__msg'); if (m) m.innerHTML = t ? '<p class="sn-inline-message" data-status="bad">' + esc(t) + '</p>' : ''; }
-    /* focus goes back to the same control of the same row, else the row's first live control, else the bar (INP-508) */
     function back(id, act) {
       var tr = id ? [].filter.call(host.querySelectorAll('tr[data-id]'), function (r) { return r.getAttribute('data-id') === id; })[0] : null;
       var live1 = ':not([aria-disabled="true"]):not([disabled])', b = null;
@@ -3231,7 +3160,6 @@ window.SN_LIVE = (function () {
       if (b) b.focus();
     }
 
-    /* one dialog for every change: its fields, the reason, the history; what was typed stays when the save fails (INP-503 to INP-509) */
     function form(p) {
       var hid = 'le-d' + (++uid), d = document.createElement('dialog'), sending = false, rowId = p.row && p.row.id, done = false;
       d.className = 'sn-dialog ' + (p.small ? 'sn-dialog--s' : 'sn-dialog--m') + ' sn-list-editor__dialog'; d.setAttribute('aria-labelledby', hid + '-t');
@@ -3254,7 +3182,7 @@ window.SN_LIVE = (function () {
         [].forEach.call(f.elements, function (y) { if (y.hasAttribute('aria-invalid')) { y.removeAttribute('aria-invalid'); y.setAttribute('aria-describedby', (y.getAttribute('aria-describedby') || '').replace(/\s*\S+-err$/, '')); if (!y.getAttribute('aria-describedby')) y.removeAttribute('aria-describedby'); } });
         msg.innerHTML = '';
       }
-      function bad(x, t) {   /* the field's error under the field, focus on it (FBK-114) */
+      function bad(x, t) {
         var e = document.createElement('span'); e.className = 'sn-field__error'; e.id = x.id + '-err'; e.textContent = t; x.parentNode.appendChild(e);
         x.setAttribute('aria-invalid', 'true'); x.setAttribute('aria-describedby', ((x.getAttribute('aria-describedby') || '') + ' ' + e.id).trim()); x.focus();
       }
@@ -3289,7 +3217,6 @@ window.SN_LIVE = (function () {
       else h = '<input class="sn-input' + (x.type === 'number' ? ' sn-input--data' : '') + '" ' + at + ' type="' + (x.type === 'number' ? 'number" step="any" inputmode="decimal' : 'text') + '" autocomplete="off" value="' + esc(v) + '"' + (x.min != null ? ' min="' + x.min + '"' : '') + (x.max != null ? ' max="' + x.max + '"' : '') + req + by + '>';
       return '<div class="sn-field' + (x.key === 'name' ? ' sn-list-editor__wide' : '') + '"><div class="sn-field__head"><label class="sn-field__label" for="' + id + '">' + esc(x.label + (x.unit ? ' (' + x.unit + ')' : '')) + '</label>' + tip + '</div>' + h + '</div>';
     }
-    /* what the dialog changes: every field for a new row, only the changed ones otherwise */
     function read(f, row) {
       var v = {};
       (o.fixed ? [] : [NAME]).concat(fields).forEach(function (x) {
@@ -3308,7 +3235,6 @@ window.SN_LIVE = (function () {
         return '<li>' + icon('history') + '<div><b>' + esc(DID[x.type] || x.type) + '</b> \u00b7 ' + esc(when(x.at)) + (x.by ? ' \u00b7 ' + esc(x.by) : '') + (d ? '<br>' + esc(cap(d)) : '') + (x.why ? '<br>Why: ' + esc(x.why) : '') + '</div></li>';
       }).join('') + '</ol>' : '<p class="sn-list-editor__none">No change since it was first set up.</p>');
     }
-    /* who uses the row, in words: "The 23 tracks with “Bassline”" */
     function users(row) {
       var u = o.uses ? o.uses(row) : null, plural = units[1] || units[0];
       if (typeof u === 'number') return 'The ' + count(u) + ' with ' + q(row.name) + (u === 1 ? ' keeps' : ' keep');
@@ -3335,7 +3261,6 @@ window.SN_LIVE = (function () {
           event: function (f) { return { type: 'merge', id: r.id, into: f.elements.into.value }; }, said: function (e) { return 'Merged ' + q(r.name) + ' into ' + q(label(file, e.into)); } });
       }
     };
-    /* a move, Put back and the default need no dialog: one press, saved and said; the opposite press undoes it (INP-506) */
     function quick(ev, row, act, said) {
       if (busy) return; busy = true; failed('');
       send(ev).then(function (f) { busy = false; back(row.id, act); said(f); }, function (e) { busy = false; failed(words(e)); back(row.id, act); });
@@ -3367,25 +3292,15 @@ window.SN_LIVE = (function () {
   S.listEditor = { version: VERSION, seed: seed, choices: choices, find: find, label: label, apply: apply, mount: mount };
 })();
 
-/* SongNodes 2.4.0 (19 Dec 2026), ported from Bean Alliance InfoTip v1.6 (ITP-092): SongNodes.tipHold keeps an open InfoTip whole when its
-   button sits in a box that cuts or scrolls what it holds, such as a DataTable's scrolling box (FBK-232). There an InfoTip's tooltip or
-   panel would be cut off, or would give the box a scroll bar of its own. At 768px and wider the tip is then held by the window instead
-   (data-held, placed by --sn-tip-x and --sn-tip-y): under its button, between the box's left and right edges, over the box's lower edge
-   when it must be, above the button when the window has no room below, and it moves with its button as the page or the box scrolls.
-   CardFlag and icon-action tips are held by the window already (SUG-026); a tip in a Dialog or SideSheet stays in that box (FBK-089);
-   under 768px every tip sits at the foot of the screen (FBK-162). No network, no storage. SongNodes.tipHold.place(tip) places one now.
-   2.6.0 (20 Dec 2026), ported from Bean Alliance InfoTip v1.7 (ITP-093): SongNodes.tipHold 1.1.0 also keeps a short tip between the left and
-   right edges of its Card or page column (.sn-page__cols) when that box cuts nothing, and never lets a tip make its table wider (FBK-233):
-   a tip that would run past them is held by the window the same way. A tip wider than its box stays inside the screen. */
+// See ADR-093: when an open InfoTip is held by the window
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.tipHold || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   var TIP = '.sn-infotip > .sn-infotip__tip, .sn-infotip > .sn-infotip__panel', EDGE = 8, GAP = 4;
-  var FRAME = '.sn-card, .sn-page__cols > *', MODAL = 'dialog, .sn-dialog, .sn-side-sheet, [role="dialog"]';   /* 1.1.0 (FBK-233) */
+  var FRAME = '.sn-card, .sn-page__cols > *', MODAL = 'dialog, .sn-dialog, .sn-side-sheet, [role="dialog"]';
   function phone() { return !!(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches); }
   function ours(t) { return t && t.matches && t.matches(TIP) && !t.matches('.sn-cflag__tip, .sn-infotip__tip--static, .sn-infotip__panel--static'); }
   function free(t) { if (!t.hasAttribute('data-held')) return; t.removeAttribute('data-held'); ['--sn-tip-x', '--sn-tip-y', '--sn-tip-w'].forEach(function (k) { t.style.removeProperty(k); }); if (!t.getAttribute('style')) t.removeAttribute('style'); }
-  /* the nearest box above the InfoTip that cuts or scrolls its content; none when a Dialog or SideSheet comes first */
   function boxOf(w) {
     for (var a = w.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       if (a.matches('dialog, .sn-dialog, .sn-side-sheet, [role="dialog"]')) return null;
@@ -3393,7 +3308,6 @@ window.SN_LIVE = (function () {
     }
     return null;
   }
-  /* 1.1.0 (FBK-233): the Card or page column around the InfoTip; none inside a Dialog or SideSheet, which keeps its own tips (FBK-089) */
   function frameOf(w) { return w.closest(MODAL) ? null : w.closest(FRAME); }
   function place(t) {
     if (!ours(t)) return false;
@@ -3414,7 +3328,6 @@ window.SN_LIVE = (function () {
     if (wd > R - L) { L = EDGE; R = window.innerWidth - EDGE; }
     x = Math.max(L, Math.min(g.left, R - wd));
     y = g.bottom + GAP + r.height > window.innerHeight - EDGE && g.top - GAP - r.height >= EDGE ? g.top - GAP - r.height : g.bottom + GAP;
-    /* relative to where it is drawn at 0,0, so a transformed parent's own corner is allowed for */
     t.style.setProperty('--sn-tip-x', (x - r.left) + 'px'); t.style.setProperty('--sn-tip-y', (y - r.top) + 'px');
     return true;
   }
@@ -3429,13 +3342,7 @@ window.SN_LIVE = (function () {
   S.tipHold = { version: '1.1.0', place: place };
 })();
 
-/* SongNodes 2.5.0 (20 Dec 2026), ported from Bean Alliance LS_FIT 1.2.0 (FLD-030, FLD-031): SongNodes.selectFull shows a SelectField's
-   chosen option in full when the select is narrower than it, such as a long crate or playlist name in a SelectField on a phone or in
-   sn-select-field__narrow (INP-519, INP-520). The select keeps its place and width; the option's full words stand on a
-   span.sn-select-field__full line right after it, aria-hidden because a screen reader reads them from the select. The line comes and
-   goes as the choice, the width, the text size and the fonts change; the inline toolbar variant (sn-select-field--inline) sizes to its
-   options and is left alone. No network, no storage. SongNodes.selectFull.measure() measures every select again now: call it after a
-   script sets a select's value with nothing else changing on the page. */
+// See ADR-093: full option text under a narrow select
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.selectFull || typeof document === 'undefined') return;
@@ -3443,7 +3350,6 @@ window.SN_LIVE = (function () {
   var pen = null, pending = 0, mo = null;
   function shown(e) { return !!(e.offsetParent || e.getClientRects().length); }
   function line(s) { var n = s.nextElementSibling; return n && n.classList.contains(LINE) ? n : null; }
-  /* the chosen option's text when the select cannot show all of it, else '' */
   function cut(s) {
     var o = s.options[s.selectedIndex]; if (!o || s.size > 1 || !shown(s)) return '';
     var c = getComputedStyle(s), text = (o.text || '').replace(/\s+/g, ' ').trim(); if (!text) return '';

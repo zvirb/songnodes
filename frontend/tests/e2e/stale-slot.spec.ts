@@ -1,14 +1,8 @@
+// See ADR-093: how the held answer works
 import type { Page, Route } from '@playwright/test';
 import { test, expect, openRoute } from './fixtures';
 
-/**
- * WQ03099 (SR8; RSP-004, RSP-005, RSP-060): when a person's own press reloads data that is on screen, the old
- * content stays in place as a stale slot (.sn-stale, aria-busy="true", a 'Stale' mark, no presses) until the
- * answer lands. Each test holds the API answer open, checks the mark, then releases it and checks the mark goes.
- * API answers come from the fixtures below (page.route); no mock data in source.
- */
 
-/** A held answer: requests wait until release() is called; before hold() they answer at once. */
 function gate() {
   let held = false;
   let open: (() => void) | null = null;
@@ -20,7 +14,6 @@ function gate() {
   };
 }
 
-/** The slot turns stale (RSP-004, RSP-005, RSP-060), then, once the answer is released, returns to normal. */
 async function expectStaleCycle(stale: ReturnType<Page['locator']>, release: () => void) {
   await expect(stale).toHaveCount(1);
   await expect(stale).toHaveAttribute('aria-busy', 'true');

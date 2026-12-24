@@ -1,6 +1,5 @@
 import { test, expect, openPreview, openBlank, readDs, THEMES } from './fixtures';
 
-/* A SelectField's chosen option shown in full under a select narrower than it (SongNodes.selectFull, check_fit INP-519), 2.5.0. */
 
 const CRATE = 'Late-night deep house, vinyl rips and white-label edits';
 

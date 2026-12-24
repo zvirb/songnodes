@@ -447,8 +447,6 @@ export function sanitiseDraft(raw: unknown): Draft {
 export interface TracklistTrack { artist: string; title: string; dur: number; key: string | null; bpm: number | null }
 export type TracklistWriter = (name: string, tracks: TracklistTrack[]) => string;
 
-// See PRT-067, PRT-069: the filled slots in running order, each timed by its mixed play time (playSecs, the
-// same time the page sums as "about N mixed"), so SongNodes.tracklistText writes the cumulative start times.
 export function tracklistTracks(d: Draft, byId: Map<string, LibraryTrack>): TracklistTrack[] {
   return d.slots.flatMap((s) => {
     const t = byId.get(s.id ?? '');
@@ -456,7 +454,6 @@ export function tracklistTracks(d: Draft, byId: Map<string, LibraryTrack>): Trac
   });
 }
 
-// See PRT-069: Copy tracklist copies exactly what the design system's tracklistText writer returns.
 export function tracklistText(d: Draft, byId: Map<string, LibraryTrack>, write: TracklistWriter): string {
   return write(d.name.trim() || 'Untitled set', tracklistTracks(d, byId));
 }

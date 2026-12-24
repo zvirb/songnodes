@@ -149,12 +149,10 @@ export function loadLibrary(forceRefresh = false): Promise<LibraryFile> {
   return cache;
 }
 
-/** Single source of truth for tracks flagged for metadata/energy review across Home, Library and Review queue. */
 export function getReviewTracks(tracks: LibraryTrack[]): LibraryTrack[] {
   return tracks.filter((t) => t.rev);
 }
 
-/** Single count shared by Library, Home and Review queue. */
 export function countTracksNeedingReview(tracks: LibraryTrack[]): number {
   return getReviewTracks(tracks).length;
 }

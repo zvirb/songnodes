@@ -24,6 +24,13 @@ describe('AppShell More menu Motion choices and single-key shortcuts (NAV-237, A
   beforeEach(() => { localStorage.clear(); SN.prefs.setMotion('system'); SN.prefs.setSingleKey(true); });
   afterEach(() => { cleanup(); localStorage.clear(); });
 
+  it('the header shows the connection as a pill with its word, also when live (FBK-072, FBK-226)', () => {
+    mount();
+    const pill = document.querySelector('header .sn-pill.sn-app-header__conn');
+    expect(pill?.getAttribute('data-status')).toBe('ok');
+    expect(pill?.textContent).toBe('Live');
+  });
+
   it('headerMenuItems lists the three Motion choices, only the current one checked', () => {
     const items = headerMenuItems('reduce');
     const motion = items.filter((i) => i.group === 'Motion');

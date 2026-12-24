@@ -1,15 +1,12 @@
+// See ADR-093: option meanings
 
-/** 2.2.0 (19 Dec 2026), ported from Bean Alliance: DataTable --fit, layout fit and ArrivalHighlight. */
 export interface TableFitResult { out: number[]; stacked: boolean; fits: boolean; skipped: boolean; }
 
 export interface ArrivalOptions {
-  /** wait for ready() before looking up the item named in the URL */
   wait?: boolean;
-  /** URL parameter names to read, `item` first */
   params?: string[];
   id?: string;
   find?(id: string): HTMLElement | null;
-  /** open the tab, filter, Disclosure or SideSheet that hides the item; resolve with the item or nothing */
   reveal?(id: string, h: { find(id?: string): HTMLElement | null; open(el: HTMLElement): void }): Promise<HTMLElement | void> | HTMLElement | void;
   getName?(el: HTMLElement): string;
   missingMessage?(id: string): string;

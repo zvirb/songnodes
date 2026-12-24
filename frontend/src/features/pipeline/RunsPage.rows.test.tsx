@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// WQ03097 (SR5c): run rows show their action as an icon action with a Tooltip (SongNodes.rowActions; RAC-050, SUG-001).
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

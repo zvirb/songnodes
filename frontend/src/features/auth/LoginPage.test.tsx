@@ -345,7 +345,7 @@ describe('AppShell on the signed-out sign-in page (IR9, PAT-081)', () => {
     expect(within(header).getByText('SongNodes')).toBeDefined();
     expect(within(header).queryAllByRole('button')).toHaveLength(0);
     expect(header.querySelector('.sn-app-header__title')).toBeNull();
-    expect(header.querySelector('.sn-connection-status')).toBeNull();
+    expect(header.querySelector('.sn-app-header__conn')).toBeNull();
     expect(header.querySelector('.sn-app-header__search')).toBeNull();
     expect(container.ownerDocument.getElementById('sn-nav')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
@@ -357,7 +357,7 @@ describe('AppShell on the signed-out sign-in page (IR9, PAT-081)', () => {
     expect(within(header).getByRole('button', { name: 'Open navigation' })).toBeDefined();
     expect(within(header).getByRole('button', { name: 'More actions' })).toBeDefined();
     expect(header.querySelector('.sn-app-header__title')).not.toBeNull();
-    expect(header.querySelector('.sn-connection-status')).not.toBeNull();
+    expect(header.querySelector('.sn-pill.sn-app-header__conn')).not.toBeNull();
     expect(container.ownerDocument.getElementById('sn-nav')).not.toBeNull();
   });
 });

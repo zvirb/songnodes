@@ -4231,3 +4231,26 @@ Nothing for Markus.
 3. Checks: 9 new tests, the draft A11Y-094 check and precheck passed. Full design-system suite failed 6 of 1,238, the same 6 on the untouched copy. npm run lint, verify and apply not run. Report: plan/agent-queue/reports/Opus-04-20261224-1604/REPORT.md.
 4. Next: `queue.py next` offers it as VERIFY; afterwards add the two README table rows named in the report and sync the frontend copy.
 <!-- SLOT:OPUS-04-20261224-1604 END -->
+
+<!-- SLOT:DS21 BEGIN -->
+### DS21 — Design system 2.1.0 (2026-12-17)
+- Scope: Release the SongNodes design system as 2.1.0. Touch-safe hover, manifest paths that exist, origin-traceable motion for side sheets, dialogs and detail, the approved library patterns (save truth, ActionBar, one header pill, floating layers, skeletons, one-at-a-time review, one view switch, row flags, long-word wrap, figures, empty why), a choosing-components guide, and a 3:1 control-border check. Desktop music library only.
+- Owned paths: `design-system/**`, the synced copy `frontend/src/styles/design-system/**`, and this slot.
+- Checks passed: `python3 source/build_tokens.py`, `python3 source/build_bundle.py`, `python3 source/build_docs.py`, `python3 source/check_hover.py`, `python3 linters/check_control_borders.py` (all from `design-system/`). Playwright (`PW_CHROMIUM=/opt/google/chrome/chrome`, workers 1): `release-210`, `tokens`, `save-resp` 54/54; `previews`, `contrast`, `a11y`, `helpers`, `motion-live`, `settled-rules`, `rule-checks` 848/848. `bash scripts/sync-design-system.sh --check` in sync at 2.1.0.
+- CI fix on the same branch: `:not()` now sits on the file input, before `::file-selector-button`, so Lightning CSS can minify the bundle. New prose comments were removed from `spatial_motion.js` and `check_hover.py`.
+- Unresolved: `python3 design-system/source/validate.py` exits 1 because `tests/coverage.py` reports 2,823 pre-existing automatable rules with no check (the same 2,823 on `main` before this release). None of the rules added in 2.1.0 are in that list. `comment-ratchet` and the feature-import step of `conformance` also fail on `origin/main` (`GraphVisualization.tsx`, missing `design-system/source/previews`, and `SetBuilderPage.tsx` importing `EnergyWaveTarget`). Frontend `npm` type-check was not run (no `frontend/node_modules` in this environment). App E2E was not run here; CI builds the frontend image.
+- Next task: Review the 2.1.0 pull request. Wiring the new patterns into React pages is a follow-up.
+<!-- SLOT:DS21 END -->
+
+<!-- SLOT:WQ03333 BEGIN -->
+### WQ03333 — Laptop backlog brought to GitHub (2026-12-23)
+- Scope: branch `laptop-backlog-20261223` holds the queue work applied on the laptop since 7 Dec 2026, merged with `origin/main` (`e34c2181`, design system 2.1.0).
+- Merge: 36 conflicts. `design-system/` keeps the laptop's 2.7.0, which contains the 2.1.0 patterns under renumbered rule ids; `design-system/CHANGELOG.md` and `design-system/linters/check_control_borders.py` are main's. The frontend copy was re-synced from 2.7.0. Both sides of `STATUS.md` are kept.
+- Test change: `PathfinderPage.test.tsx` and `CrateFilterRail.test.tsx` now click an option, because A11Y-068 made the search field choose on release.
+- Fixes after the first push: the set builder's cue sheet, key clash and energy wave files moved into `features/musicLibrary` (conformance passes); A11Y-003, A11Y-007, A11Y-008, A11Y-013 and A11Y-016 pass again; comments added since `main` moved to ADR-093; two CodeQL causes fixed; Gitleaks runs 8.28.0, because 8.24.3 ignores the allowlists in `.gitleaks.toml` (its 809 findings are all sha256 file hashes).
+- End-to-end: CI had 103 failures on `39260e1`; 37 of them also fail on a `main`-based run. Two real faults fixed: the header shows its connection pill in every state, "Live" included (FBK-072, FBK-226; WQ00230 had hidden it when healthy), and the graph keeps zoom levels below 10%, so Whole library shows its true zoom and Zoom out stops at the fitted view.
+- Checks: `tsc`, `oxlint`, `vite build`, 846 frontend tests, and the design-system rule, helper and preview tests pass. Not run: Docker e2e, Python service tests, migrations, the full axe suite.
+- Unresolved: `comment-ratchet` and the `unit` test that runs it fail on comments that `main` already has, plus queue `_archive` copies. `npm audit` fails on es-toolkit 1.39.10, the same version as `main`.
+- End-to-end specs still behind deliberate changes: row action names (WQ03095 to WQ03097), the 35-link neighbourhood (D047, WQ00229), "Tracks in view" (WQ03104), singular counts on the home cards, the wordmark-only sign-in header (WQ00241), and the visual snapshots. WQ00170 owns that baseline.
+- Next task: review the pull request, then close WQ03333 on the laptop with its link.
+<!-- SLOT:WQ03333 END -->

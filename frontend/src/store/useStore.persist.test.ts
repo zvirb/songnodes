@@ -11,6 +11,11 @@ describe('useStore persistence of the graph camera', () => {
     expect(stored.viewState.zoom).toBe(1);
   });
 
+  it('keeps a whole-library zoom below 10%, so the zoom label and the Zoom out limit are true', () => {
+    useStore.getState().view.updateViewport(0.067, { x: 0, y: 0 });
+    expect(useStore.getState().viewState.zoom).toBe(0.067);
+  });
+
   it('drops a camera stored by an older version without a warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     localStorage.setItem('songnodes-store', JSON.stringify({

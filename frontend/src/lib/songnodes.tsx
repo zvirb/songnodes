@@ -77,7 +77,6 @@ export const CompatPill: React.FC<{ level: CompatLevel; label?: string }> = ({ l
 
 export type MotionChoice = 'system' | 'reduce' | 'full';
 
-/** The three Motion choices shared by PreferencesPanel and the AppHeader More menu (PLT-089, NAV-237). */
 export const MOTION_CHOICES: { value: MotionChoice; label: string; announce: string }[] = [
   { value: 'system', label: 'Follow this device’s setting', announce: 'Motion follows this device' },
   { value: 'reduce', label: 'Reduce motion', announce: 'Motion reduced' },

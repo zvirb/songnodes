@@ -19,7 +19,7 @@ ver = json.load(open('tokens.json', encoding='utf-8')).get('version')
 if man.get('version') != ver:
     fail.append(f'manifest version {man.get("version")} != tokens.json {ver}')
 ds = json.load(open('design-system.json', encoding='utf-8'))
-if ds.get('version', ver) != ver:   # the claude.ai artifact's file has no version key
+if ds.get('version', ver) != ver:
     fail.append(f'design-system.json version {ds.get("version")} != tokens.json {ver}')
 
 rules = yaml.safe_load(open('rules/rules.yaml', encoding='utf-8'))

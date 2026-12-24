@@ -1,13 +1,9 @@
+// See ADR-093: which spares are offered
 import React from 'react';
 import { KeyBadge } from '../../lib/songnodes';
-import type { LibraryTrack } from '../musicLibrary/data';
+import type { LibraryTrack } from './data';
 import type { SlotClash } from './keyClash';
 
-/**
- * The Spares row of a slot that clashes with a neighbour (WQ00169): it names each clash in words and
- * offers up to three library swaps that clash with neither neighbour (SetSlot __spares, DATA-138, DATA-274,
- * INP-245: a spare swaps into the slot on click).
- */
 export const KeyClashPanel: React.FC<{ n: number; count: number; clash: SlotClash; swaps: LibraryTrack[]; onSwap: (t: LibraryTrack) => void }> = ({ n, count, clash, swaps, onSwap }) => {
   const parts = [
     ...(clash.prev ? [`slot ${n - 1} (${clash.prev.labels.join(', ')})`] : []),

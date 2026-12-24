@@ -1,3 +1,4 @@
+// See ADR-093: Decision views, stale slot and row actions
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
@@ -22,7 +23,6 @@ import {
 } from './rotation';
 import './musicLibrary.css';
 
-// SongNodes.rowActions and rowMenus are in the design-system bundle but not in its SongNodesHelpers type.
 interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string; reason?: string }
 type RowApi = SongNodesHelpers & SongNodesFlagsApi & {
   rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
@@ -36,7 +36,6 @@ const PHONE_FIRST_BATCH = 20;
 const PHONE_NEXT_BATCH = 25;
 const STACK_BREAKPOINT_QUERY = '(max-width: 599px)';
 const DV_PAGE = 'library';
-// Decision views (COG-117), named as on the DecisionViews card for the library; Everything is added last by the helper.
 const CRATE_VIEWS: ReadonlyArray<{ id: string; label: string; hide: CrateColId[] }> = [
   { id: 'mix', label: 'Mix the next track', hide: ['last', 'idle', 'sources'] },
   { id: 'dig', label: 'Dig for new tracks', hide: ['e', 'bpm', 'k'] },
@@ -102,7 +101,6 @@ const VALID_COL_IDS: Readonly<Record<string, CrateColId>> = {
   preview: 'preview',
 };
 
-// The view SongNodes.decisionViews remembered for this page (sn-view:library), read before the first paint (COG-118).
 function storedHiddenCols(): CrateColId[] {
   const saved = lsGet<{ view?: unknown; hidden?: unknown } | null>(`sn-view:${DV_PAGE}`, null);
   if (saved && saved.view === 'custom' && Array.isArray(saved.hidden)) {
@@ -172,7 +170,6 @@ const LibraryPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  // RSP-060: while a reload the person started (import, Try again) is out, the crate on screen stays as a stale slot.
   const [reloading, setReloading] = useState(false);
   const crateSlotRef = useRef<HTMLDivElement>(null);
 
@@ -188,7 +185,6 @@ const LibraryPage: React.FC = () => {
     }
     return stored?.sort && SORTABLE_COL_KEYS[stored.sort.key] ? stored.sort : DEFAULT_SORT;
   });
-  // Decision views (COG-117, COG-118): a view only hides columns; hidden cells keep their place in the DOM.
   const [hiddenColIds, setHiddenColIds] = useState<CrateColId[]>(storedHiddenCols);
   const viewsHostRef = useRef<HTMLDivElement>(null);
   const [isPhone, setIsPhone] = useState(isStackedCardsViewport);
@@ -358,7 +354,6 @@ const LibraryPage: React.FC = () => {
 
   const unified = useUnifiedTracks();
   const { targetTracks } = unified;
-  // Match existing targets by id, then by artist and title (as TargetActionButton does, ADR-080).
   const isTarget = (t: LibraryTrack) => targetTracks.some((x) => x.id === t.id
     || (x.artist.toLowerCase() === t.a.toLowerCase() && x.title.toLowerCase() === t.t.toLowerCase()));
   const addTarget = async (t: LibraryTrack) => {
@@ -390,8 +385,6 @@ const LibraryPage: React.FC = () => {
     else toast(<>The browser refused to copy. Select the name in the row to copy it.</>);
   };
 
-  // RAC-050, RAC-070, SUG-001, SUG-009: SongNodes.rowActions draws up to four icon actions with Tooltips
-  // ("Add to set" first) and the rest in a kebab; one delegated handler on the tbody runs them.
   const draftName = readDraft().name || 'Untitled set';
   const crateRowActionsHtml = (t: LibraryTrack, i: number) => ROW_API().rowActions([
     { id: 'add', name: 'Add to set', icon: 'plus', tip: `Adds it to the end of ${draftName}.` },
@@ -415,7 +408,6 @@ const LibraryPage: React.FC = () => {
   const runRowActionRef = useRef(runRowAction);
   useEffect(() => { runRowActionRef.current = runRowAction; });
   useEffect(() => {
-    // Icon actions: one delegated listener on the tbody (the buttons are drawn by SongNodes.rowActions).
     const body = tbodyRef.current;
     const onClick = (e: MouseEvent) => {
       const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act]') : null;
@@ -437,7 +429,6 @@ const LibraryPage: React.FC = () => {
     rowIds: visible.map((t) => t.id),
     activeId,
     onActiveChange: setActiveId,
-    // DataTable keyboard table: Enter opens the active track, T adds it to target tracks, A adds it to the set.
     onOpen: (id) => { runRowActionRef.current('open', id); },
     shortcuts: {
       t: (id) => { runRowActionRef.current('target', id); },
@@ -510,7 +501,6 @@ const LibraryPage: React.FC = () => {
     switch (c.id) {
       case 'e': return <td key={c.id} {...partProps(c.id)} data-label={c.label}><EnergyBar value={t.e} /></td>;
       case 'track': return <td key={c.id} {...partProps(c.id)} className="sn-data-table__track"><TrackCell t={t} flag={false} /></td>;
-      // CFL-015, DATA-122: the row's flags sit in one Flags cell; the TrackCell carries none.
       case 'flags': return <td key={c.id} {...partProps(c.id)} className="sn-cflags-cell" data-label={c.label} dangerouslySetInnerHTML={{ __html: trackFlagsHtml(t, 'lib') }} />;
       case 'bpm': return <td key={c.id} {...partProps(c.id)} className="num" data-label={c.label}><Bpm value={t.bpm} /></td>;
       case 'k': return <td key={c.id} {...partProps(c.id)} data-label={c.label}><KeyBadge value={t.k} /></td>;

@@ -1,41 +1,9 @@
-/* SongNodes 2.4.0 (19 Dec 2026), ported from Bean Alliance LS_LIST 1.0.0: SongNodes.listEditor, the one editor of a short list that other
-   pages choose from (genres, mood words, skip reasons), and the functions every reading page uses on the same file (INP-482 to INP-518).
-   2.6.0 (20 Dec 2026), ported from Bean Alliance LS_LIST 1.1.0 (LED-038): SongNodes.listEditor 1.1.0, a field may carry p, its column's
-   data-p for SongNodes.tableFit (INP-521): 1 keeps it on a narrow screen, a higher number steps it out sooner; left out, it stays 2.
-   No styles of its own (bundle.css, 70-list-editor.css), no network, no storage: the page reads and writes the file.
-
-   THE FILE  { v: 1, rows: [{ id, name, retired, into, aka, locked, def, ...the page's own fields }], log: [{ at, by, type, id, name, was, now, why }] }
-     rows are in the list's order; id never changes; retired keeps a row for old records; into is the id a merged row now reads as;
-     aka holds earlier names, so a record that stored a name still finds its row; locked: a row the software acts on (renamed, never retired
-     or merged), true or the reason in words; def: a setting's default values ({ value: 30 }).
-   FOR A READING PAGE (no DOM)
-     SongNodes.listEditor.seed(list)            the file made from a list that was in code: ['UK garage', …] or [{ id, name, … }, …]
-     SongNodes.listEditor.choices(file, held)   the rows to offer, in order; held = the value a record holds, offered too when it is retired
-     SongNodes.listEditor.find(file, value)     the row a stored id or name means today, after renames and merges; null when unknown
-     SongNodes.listEditor.label(file, value)    its name, else the stored value itself
-     SongNodes.listEditor.apply(file, event)    the file with one change made; throws an Error with .code (duplicate, gone, last, locked, empty)
-   FOR THE OWNER PAGE
-     SongNodes.listEditor.mount(host, o) -> { draw(file), file(), el }    o:
-       noun, nouns      'genre', 'genres'
-       file             the file read, or seed(...) when there is none yet
-       person()         the signed-in person's name; '' when nobody is signed in (then nothing can be saved)
-       canEdit          false for someone who may not change the list (a viewer with a shared link): no button is drawn
-       onSave(event)    read the file again, apply(thatFile, event), write it, and return it (or a Promise of it). A throw or a rejection
-                        keeps the dialog open with its words; an error from apply is said in words
-       fields           [{ key, label, type: 'text' | 'number' | 'select' | 'check', options: [[value, words]], unit, min, max, required, tip, p }]
-                        p: the column's data-p for SongNodes.tableFit (1 never steps out; left out, 2) (INP-521)
-       uses(row)        how many records use the row (a number), or words; left out, no Used by column
-       unit             'track|tracks', the records uses() counts; 'record|records' when left out
-       usesTip          words for an InfoTip after the Used by header
-       order            false when the list's order means nothing: no Move up, Move down
-       fixed            true for a table of settings: rows are changed and put back to their default (row.def), never added, moved or retired
-       now()            the time as an ISO string; left out, the device's clock */
+// See ADR-093: ListEditor file format and API
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.listEditor) return;
   var VERSION = '1.1.0', KNOWN = { duplicate: 1, gone: 1, last: 1, locked: 1, empty: 1 };
 
-  /* ---- the file: pure functions, the same on every page ---- */
   function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function same(a, b) { return norm(a).toLowerCase() === norm(b).toLowerCase(); }
   function copy(x) { return JSON.parse(JSON.stringify(x)); }
@@ -70,7 +38,6 @@
     var out = live(file || { rows: [] }), k = held == null || held === '' ? null : find(file, held);
     return k && out.indexOf(k) < 0 ? out.concat([k]) : out;
   }
-  /* a name another row has, or had: records that stored it would move to the new row */
   function taken(file, name, id) {
     var t = file.rows.filter(function (r) { return r.id !== id && same(r.name, name); })[0];
     if (t) return q(t.name) + ' is in the list already' + (t.into ? ', merged into ' + q(label(file, t.into)) : t.retired ? ', retired. Show the retired ones and put it back instead' : '') + '.';
@@ -122,7 +89,6 @@
     return f;
   }
 
-  /* ---- the owner page ---- */
   var esc = S.esc, uid = 0;
   function icon(n) { try { return S.icon(n, { size: 16 }); } catch (e) { return ''; } }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -144,7 +110,7 @@
     }
     function words(e) { return e && KNOWN[e.code] ? e.message : 'This could not be saved. Nothing was changed and what you typed is kept. Try again.'; }
     function field(k) { return fields.filter(function (x) { return x.key === k; })[0]; }
-    function plain(x, v) {   /* a field's value in words; '' when it is not set */
+    function plain(x, v) {
       var p;
       if (x.type === 'check') return v ? 'Yes' : 'No';
       if (v == null || v === '') return '';
@@ -154,7 +120,6 @@
     function last(row) { var l = (file.log || []).filter(function (x) { return x.id === row.id; }); return l[l.length - 1]; }
     function reasonOff(row, n) { return row.locked ? (typeof row.locked === 'string' ? row.locked : 'SongNodes needs this one.') : row.retired ? 'It is retired. Put it back first.' : n < 2 ? 'It is the last one in use.' : ''; }
 
-    /* Move up and Move down are the row's own controls, not row actions (RAC-051); the rest come from SongNodes.rowActions (RAC-050) */
     function mover(row, i, n) {
       if (o.fixed || o.order === false || row.retired) return o.fixed || o.order === false ? '' : '<span class="sn-list-editor__move" aria-hidden="true"></span>';
       function b(act, ic, name, off) {
@@ -205,7 +170,6 @@
       if (keep) back(keep[0], keep[1]);
     }
     function failed(t) { var m = host.querySelector('.sn-list-editor__msg'); if (m) m.innerHTML = t ? '<p class="sn-inline-message" data-status="bad">' + esc(t) + '</p>' : ''; }
-    /* focus goes back to the same control of the same row, else the row's first live control, else the bar (INP-508) */
     function back(id, act) {
       var tr = id ? [].filter.call(host.querySelectorAll('tr[data-id]'), function (r) { return r.getAttribute('data-id') === id; })[0] : null;
       var live1 = ':not([aria-disabled="true"]):not([disabled])', b = null;
@@ -216,7 +180,6 @@
       if (b) b.focus();
     }
 
-    /* one dialog for every change: its fields, the reason, the history; what was typed stays when the save fails (INP-503 to INP-509) */
     function form(p) {
       var hid = 'le-d' + (++uid), d = document.createElement('dialog'), sending = false, rowId = p.row && p.row.id, done = false;
       d.className = 'sn-dialog ' + (p.small ? 'sn-dialog--s' : 'sn-dialog--m') + ' sn-list-editor__dialog'; d.setAttribute('aria-labelledby', hid + '-t');
@@ -239,7 +202,7 @@
         [].forEach.call(f.elements, function (y) { if (y.hasAttribute('aria-invalid')) { y.removeAttribute('aria-invalid'); y.setAttribute('aria-describedby', (y.getAttribute('aria-describedby') || '').replace(/\s*\S+-err$/, '')); if (!y.getAttribute('aria-describedby')) y.removeAttribute('aria-describedby'); } });
         msg.innerHTML = '';
       }
-      function bad(x, t) {   /* the field's error under the field, focus on it (FBK-114) */
+      function bad(x, t) {
         var e = document.createElement('span'); e.className = 'sn-field__error'; e.id = x.id + '-err'; e.textContent = t; x.parentNode.appendChild(e);
         x.setAttribute('aria-invalid', 'true'); x.setAttribute('aria-describedby', ((x.getAttribute('aria-describedby') || '') + ' ' + e.id).trim()); x.focus();
       }
@@ -274,7 +237,6 @@
       else h = '<input class="sn-input' + (x.type === 'number' ? ' sn-input--data' : '') + '" ' + at + ' type="' + (x.type === 'number' ? 'number" step="any" inputmode="decimal' : 'text') + '" autocomplete="off" value="' + esc(v) + '"' + (x.min != null ? ' min="' + x.min + '"' : '') + (x.max != null ? ' max="' + x.max + '"' : '') + req + by + '>';
       return '<div class="sn-field' + (x.key === 'name' ? ' sn-list-editor__wide' : '') + '"><div class="sn-field__head"><label class="sn-field__label" for="' + id + '">' + esc(x.label + (x.unit ? ' (' + x.unit + ')' : '')) + '</label>' + tip + '</div>' + h + '</div>';
     }
-    /* what the dialog changes: every field for a new row, only the changed ones otherwise */
     function read(f, row) {
       var v = {};
       (o.fixed ? [] : [NAME]).concat(fields).forEach(function (x) {
@@ -293,7 +255,6 @@
         return '<li>' + icon('history') + '<div><b>' + esc(DID[x.type] || x.type) + '</b> \u00b7 ' + esc(when(x.at)) + (x.by ? ' \u00b7 ' + esc(x.by) : '') + (d ? '<br>' + esc(cap(d)) : '') + (x.why ? '<br>Why: ' + esc(x.why) : '') + '</div></li>';
       }).join('') + '</ol>' : '<p class="sn-list-editor__none">No change since it was first set up.</p>');
     }
-    /* who uses the row, in words: "The 23 tracks with “Bassline”" */
     function users(row) {
       var u = o.uses ? o.uses(row) : null, plural = units[1] || units[0];
       if (typeof u === 'number') return 'The ' + count(u) + ' with ' + q(row.name) + (u === 1 ? ' keeps' : ' keep');
@@ -320,7 +281,6 @@
           event: function (f) { return { type: 'merge', id: r.id, into: f.elements.into.value }; }, said: function (e) { return 'Merged ' + q(r.name) + ' into ' + q(label(file, e.into)); } });
       }
     };
-    /* a move, Put back and the default need no dialog: one press, saved and said; the opposite press undoes it (INP-506) */
     function quick(ev, row, act, said) {
       if (busy) return; busy = true; failed('');
       send(ev).then(function (f) { busy = false; back(row.id, act); said(f); }, function (e) { busy = false; failed(words(e)); back(row.id, act); });

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { LibraryTrack, SavedSet } from '../musicLibrary/data';
-import { mixedSecs, playSecs } from '../musicLibrary/setBuilder';
+import type { LibraryTrack, SavedSet } from './data';
+import { mixedSecs, playSecs } from './setBuilder';
 import { cueHead, cueRows, pageCount, partText, type CueHelpers } from './cueSheet';
 
 let h: CueHelpers;

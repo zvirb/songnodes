@@ -1,3 +1,4 @@
+// See ADR-093: row actions and where the raw ID goes
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import { useTargetSuggestions, type TargetSuggestion } from '../hooks/useTargetSuggestions';
@@ -10,7 +11,6 @@ import { targetSearchStatus, isPendingSearch, type TargetSearchJobs } from './ta
 import type { SongNodesResp } from '../styles/design-system/index';
 import './TargetTracksManager.css';
 
-// SongNodes.rowActions, rowMenus and suggestionTips are in the design-system bundle but not in its SongNodesHelpers type (ADR-064 cast).
 interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
 interface RowApi {
   rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
@@ -19,8 +19,6 @@ interface RowApi {
 }
 const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
 const domId = (v: string) => v.replace(/[^\w-]/g, '');
-// The raw ID stays off the row (DATA-165) and is copied from More actions (WRT-071 "Copy <identifier>"); the result is
-// announced in the polite Toast region (A11Y-195). Where the browser refuses the clipboard the Toast carries the ID.
 const copyTargetId = async (trackId: string) => {
   const ok = await copyToClipboard(trackId);
   showToast(ok ? 'ID copied' : `Copy isn’t allowed in this browser. ID: ${trackId}`);
@@ -54,7 +52,6 @@ export interface SuggestionDisplayItem {
   duplicateIds: string[];
 }
 
-// SUG-001, SUG-009: a suggestion card's actions are icon actions with Tooltips, add first and dismiss last.
 const suggestionActionsHtml = (entry: SuggestionDisplayItem) => ROW_API().rowActions([
   { id: 'promote', name: 'Add to target tracks', icon: 'plus', tip: 'SongNodes starts hunting for it in tracklists.' },
   { id: 'dismiss', name: 'Dismiss', icon: 'x', tip: 'Hides this suggestion.' },
@@ -138,7 +135,6 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
 
   const [tracks, setTracks] = useState<TargetTrack[]>([]);
   const [loading, setLoading] = useState(true);
-  // RSP-060: a reload after the person's own change keeps the list on screen as a stale slot instead of blanking it.
   const [reloading, setReloading] = useState(false);
   const listSlotRef = useRef<HTMLDivElement>(null);
   const tracksOnScreenRef = useRef(0);
@@ -554,8 +550,6 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     }
   };
 
-  // RAC-050, SUG-001: target track rows and suggestion cards draw their actions with SongNodes.rowActions
-  // (icon actions with Tooltips, the rest in a kebab); one delegated listener runs them.
   const targetRowActionsHtml = (track: TargetTrack, id: string, name: string) => {
     const search = targetSearchStatus(track);
     const inFlight = search.kind === 'queued' || search.kind === 'running';

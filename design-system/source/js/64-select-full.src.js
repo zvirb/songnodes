@@ -1,10 +1,4 @@
-/* SongNodes 2.5.0 (20 Dec 2026), ported from Bean Alliance LS_FIT 1.2.0 (FLD-030, FLD-031): SongNodes.selectFull shows a SelectField's
-   chosen option in full when the select is narrower than it, such as a long crate or playlist name in a SelectField on a phone or in
-   sn-select-field__narrow (INP-519, INP-520). The select keeps its place and width; the option's full words stand on a
-   span.sn-select-field__full line right after it, aria-hidden because a screen reader reads them from the select. The line comes and
-   goes as the choice, the width, the text size and the fonts change; the inline toolbar variant (sn-select-field--inline) sizes to its
-   options and is left alone. No network, no storage. SongNodes.selectFull.measure() measures every select again now: call it after a
-   script sets a select's value with nothing else changing on the page. */
+// See ADR-093: full option text under a narrow select
 (function () {
   'use strict';
   var S = window.SongNodes; if (!S || S.selectFull || typeof document === 'undefined') return;
@@ -12,7 +6,6 @@
   var pen = null, pending = 0, mo = null;
   function shown(e) { return !!(e.offsetParent || e.getClientRects().length); }
   function line(s) { var n = s.nextElementSibling; return n && n.classList.contains(LINE) ? n : null; }
-  /* the chosen option's text when the select cannot show all of it, else '' */
   function cut(s) {
     var o = s.options[s.selectedIndex]; if (!o || s.size > 1 || !shown(s)) return '';
     var c = getComputedStyle(s), text = (o.text || '').replace(/\s+/g, ' ').trim(); if (!text) return '';

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// WQ03092 (SR2: energy-check CardFlag in the Flags cell) and WQ03095 (SR5a: crate-row icon actions and kebab).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

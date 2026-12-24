@@ -85,8 +85,6 @@ def list_of_figures(FG, mode):
     return out
 
 
-# The print sheet loads bundle.js like every page (BRD-001, BRD-048) but stays a light, compact PrintSheet (PAT-080):
-# after the user's preferences are applied, its own theme and density are set back.
 PRINT_PIN = ' document.documentElement.setAttribute("data-theme", "light"); document.documentElement.setAttribute("data-density", "compact");'
 
 

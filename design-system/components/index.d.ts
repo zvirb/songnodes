@@ -2546,7 +2546,6 @@ export interface CardFlagProps {
 
   words?: boolean;
 
-  /** 2.2.0: a choice only a person can make is waiting on this page (CFL-033) */
   ask?: boolean;
 }
 
@@ -2723,17 +2722,13 @@ export interface SongNodesHelpers {
 }
 declare global { interface Window { SongNodes: SongNodesHelpers } }
 
-/** 2.2.0 (19 Dec 2026), ported from Bean Alliance: DataTable --fit, layout fit and ArrivalHighlight. */
 export interface TableFitResult { out: number[]; stacked: boolean; fits: boolean; skipped: boolean; }
 
 export interface ArrivalOptions {
-  /** wait for ready() before looking up the item named in the URL */
   wait?: boolean;
-  /** URL parameter names to read, `item` first */
   params?: string[];
   id?: string;
   find?(id: string): HTMLElement | null;
-  /** open the tab, filter, Disclosure or SideSheet that hides the item; resolve with the item or nothing */
   reveal?(id: string, h: { find(id?: string): HTMLElement | null; open(el: HTMLElement): void }): Promise<HTMLElement | void> | HTMLElement | void;
   getName?(el: HTMLElement): string;
   missingMessage?(id: string): string;
@@ -2759,44 +2754,30 @@ export interface SongNodesFitApi {
   };
 }
 
-/** 2.3.0 (19 Dec 2026), ported from Bean Alliance: TreeTable (SongNodes.tree), the More opener of a fitted TreeTable (SongNodes.tableFit 1.1.0) and one hover, one box (SongNodes.oneBox). */
 export interface TreeFilterResult { shown: number; total: number; }
 
 export interface SongNodesTreeApi {
   tree: {
     version: string;
-    /** draw now; rows the page adds, removes or redraws are drawn by themselves */
     draw(table: HTMLTableElement): TreeFilterResult;
-    /** show the rows fn accepts, with their parents, opened; null shows all */
     filter(table: HTMLTableElement, fn: ((tr: HTMLTableRowElement) => boolean) | null): TreeFilterResult;
-    /** order the items within each level; kept when the page redraws its rows */
     sort(table: HTMLTableElement, cmp: ((a: HTMLTableRowElement, b: HTMLTableRowElement) => number) | null): void;
-    /** Expand all (true) or Collapse all (false) */
     all(table: HTMLTableElement, open: boolean): void;
-    /** "table" or "cards"; with no name, the view shown now */
     view(table: HTMLTableElement, name?: "table" | "cards"): "table" | "cards";
   };
   oneBox: {
     version: string;
-    /** take the title off the control with its own tip that holds el (an InfoTip, CardFlag or icon action); false when el is none of them */
     quiet(el: Element): boolean;
   };
 }
 
-/** 2.4.0 (19 Dec 2026), ported from Bean Alliance: ListEditor (SongNodes.listEditor) and an InfoTip held by the window inside a box that cuts or scrolls (SongNodes.tipHold). 2.6.0 (20 Dec 2026): ListField.p (INP-521); tipHold also keeps a tip inside its Card or page column (FBK-233). */
 export interface ListRow {
-  /** Never changes and is never used again; records store it. */
   id: string;
   name: string;
-  /** No longer offered; records that use it keep it. */
   retired?: boolean;
-  /** The id a merged row now reads as. */
   into?: string;
-  /** Earlier names, so a record that stored a name still finds its row. */
   aka?: string[];
-  /** A row the software acts on: renamed, never retired or merged. A string is the reason shown. */
   locked?: boolean | string;
-  /** A setting's default values, for Put back the default. */
   def?: Record<string, unknown>;
   [field: string]: unknown;
 }
@@ -2804,28 +2785,19 @@ export interface ListLogEntry { at: string; by: string; type: ListChangeType; id
 export interface ListFile { v: 1; rows: ListRow[]; log: ListLogEntry[]; }
 export type ListChangeType = "add" | "edit" | "retire" | "restore" | "merge" | "move" | "default";
 export interface ListChange { type: ListChangeType; id?: string; values?: Record<string, unknown>; into?: string; dir?: -1 | 1; newId?: string; why?: string; by?: string; at?: string; }
-export interface ListField { key: string; label: string; type?: "text" | "number" | "select" | "check"; options?: Array<[string | number, string]>; unit?: string; min?: number; max?: number; required?: boolean; tip?: string; /** The column's data-p for SongNodes.tableFit: 1 never steps out; left out, 2 (INP-521). */ p?: number; }
+export interface ListField { key: string; label: string; type?: "text" | "number" | "select" | "check"; options?: Array<[string | number, string]>; unit?: string; min?: number; max?: number; required?: boolean; tip?: string;  p?: number; }
 export interface ListEditorOptions {
-  /** "genre"; the plural is noun + "s" unless nouns is given. */
   noun: string;
   nouns?: string;
   file: ListFile;
-  /** The signed-in person's name; "" when nobody is signed in. */
   person: () => string;
-  /** false for someone who may not change the list: no button is drawn. */
   canEdit?: boolean;
-  /** Read the file again, apply the change to it, write it and return it. A throw keeps the dialog open. */
   onSave: (change: ListChange) => ListFile | Promise<ListFile>;
   fields?: ListField[];
-  /** How many records use the row, or words; left out, no Used by column. */
   uses?: (row: ListRow) => number | string;
-  /** "track|tracks"; "record|records" when left out. */
   unit?: string;
-  /** Words for an InfoTip after the Used by header. */
   usesTip?: string;
-  /** false when the order means nothing: no Move up, Move down. */
   order?: boolean;
-  /** A table of settings: changed and put back to the default only. */
   fixed?: boolean;
   now?: () => string;
 }
@@ -2835,13 +2807,11 @@ export interface SongNodesListEditor {
   choices(file: ListFile, held?: string): ListRow[];
   find(file: ListFile, value: string): ListRow | null;
   label(file: ListFile, value: string): string;
-  /** Throws an Error with code "duplicate", "gone", "last", "locked" or "empty". */
   apply(file: ListFile, change: ListChange): ListFile;
   mount(host: HTMLElement, options: ListEditorOptions): { draw(file?: ListFile): void; file(): ListFile; el: HTMLElement };
 }
-export interface SongNodesTipHold { version: string; /** Place one open InfoTip now; true when it is held by the window. */ place(tip: HTMLElement): boolean; }
+export interface SongNodesTipHold { version: string;  place(tip: HTMLElement): boolean; }
 export interface SongNodesListApi { listEditor: SongNodesListEditor; tipHold: SongNodesTipHold; }
 
-/** 2.5.0 (20 Dec 2026), ported from Bean Alliance LS_FIT 1.2.0: a SelectField's chosen option shown in full under a select that is narrower than it (SongNodes.selectFull, INP-519, INP-520). */
-export interface SongNodesSelectFull { version: string; /** Measure every SelectField again now; call it after a script sets a select's value with nothing else changing. */ measure(): void; }
+export interface SongNodesSelectFull { version: string;  measure(): void; }
 export interface SongNodesSelectFullApi { selectFull: SongNodesSelectFull; }
