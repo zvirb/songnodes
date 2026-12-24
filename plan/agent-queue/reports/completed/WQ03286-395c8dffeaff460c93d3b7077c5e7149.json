@@ -1,0 +1,12 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "agy-tufboi-sn-build-20261216",
+  "builder_session": "agy-sn-builder-sess-20261216",
+  "reviewer": "agy-tufboi-sn-verify-20261216",
+  "reviewer_session": "agy-sn-verifier-sess-20261216",
+  "reviewer_host": "Tuf-Boi",
+  "review": "Nothing for Markus. Evidence: pytest -o addopts= --noconftest tests/test_agent_queue.py 178 passed 6 skipped, scripts.check_comments diff check 0 violations, validate/rule --check/git-check/export clean, report plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03286-REPORT.md. Rollback: plan/agent-queue/_archive/20261216-1044-WQ03286/. Review: (1) plan/agent-queue/config.json stale_seconds is 1800; (2) tools/queue.py housekeep releases active claims silent over 1800 s back to Ready with note 'stopped: no heartbeat', fences the old token so heartbeat, release, claim --add-paths, precheck, stage, verify and apply are refused afterwards, and writes nothing on no-op (Q034); (3) rule Q045 added via tools/queue.py rule --partly-supersedes Q005 (GOVERNANCE.md, CURRENT-RULES.md, DECISIONS.md D106) and RUN-GUIDE.md updated; (4) tests/test_agent_queue.py passes with test_housekeep_30min_watchdog_keeps_29min_releases_31min_and_fences_token covering a 29-min live claim kept, 31-min silent claims released to Ready and fenced-token rejection, and validate is clean.",
+  "applied": "2026-12-15T23:54:56.723367+00:00",
+  "deployed": false
+}

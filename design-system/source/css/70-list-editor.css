@@ -1,0 +1,33 @@
+/* -- 2.4.0, ported from Bean Alliance (19 Dec 2026): ListEditor, the one editor of a short list other pages choose from (INP-482 to INP-518);
+   behaviour: SongNodes.listEditor. And an InfoTip held by the window inside a box that cuts or scrolls (FBK-232); behaviour: SongNodes.tipHold. */
+.sn-list-editor { display: grid; gap: var(--space-3); min-width: 0; }
+.sn-list-editor__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sn-list-editor__note { margin: 0; color: var(--fg-2); font-size: var(--fs-body-s); line-height: var(--lh-body-s); }
+.sn-list-editor__msg:empty { display: none; }
+.sn-list-editor__msg > .sn-inline-message { margin: 0; }
+.sn-list-editor__table > tbody > tr > th { overflow-wrap: anywhere; }
+.sn-list-editor__table > tbody > tr.sn-list-editor__old > :is(th, td) { color: var(--fg-2); }
+.sn-list-editor__tag { display: inline-block; margin-left: var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-chip); background: transparent; color: var(--fg-2); font: var(--fw-caption) var(--fs-caption)/var(--lh-caption) var(--font-body); white-space: nowrap; vertical-align: baseline; }
+.sn-list-editor__none { color: var(--fg-3); }
+.sn-list-editor__acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.sn-list-editor__move { display: inline-flex; gap: var(--space-1); min-width: calc(2 * var(--control-sm) + var(--space-1)); }
+.sn-list-editor__acts > .sn-ract-zone { min-width: calc(2 * var(--control-sm) + var(--space-2)); justify-content: flex-start; }
+/* the dialogs */
+.sn-list-editor__lede { margin: 0; color: var(--fg); }
+.sn-list-editor__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.sn-list-editor__wide { grid-column: 1 / -1; }
+.sn-list-editor__form { display: grid; gap: var(--space-4); align-content: start; }
+.sn-list-editor__who { margin-right: auto; color: var(--fg-3); font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.sn-list-editor__hh { margin: var(--space-2) 0 0; }
+.sn-list-editor__history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; color: var(--fg-2); font-size: var(--fs-body-s); line-height: var(--lh-body-s); }
+.sn-list-editor__history > li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.sn-list-editor__history > li > .sn-icon { flex: none; margin-top: 0.125rem; color: var(--fg-3); }
+.sn-list-editor__history b { color: var(--fg); font-weight: var(--fw-body-strong); }
+@media (max-width: 767.98px) {
+  .sn-list-editor__fields { grid-template-columns: minmax(0, 1fr); }
+  .sn-list-editor__bar > .sn-btn { flex: 1 1 auto; }
+  .sn-list-editor__who { flex-basis: 100%; }
+}
+@media print { .sn-list-editor__bar, .sn-list-editor__acts, .sn-list-editor .sn-data-table__actions { display: none; } }
+/* FBK-232: an InfoTip whose button sits in a box that cuts or scrolls is held by the window, under its button */
+.sn-infotip > .sn-infotip__tip[data-held], .sn-infotip > .sn-popover.sn-infotip__panel[data-held] { position: fixed; top: var(--sn-tip-y, 0); left: var(--sn-tip-x, 0); right: auto; bottom: auto; width: var(--sn-tip-w, max-content); }

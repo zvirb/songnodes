@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/data.test.ts",
+      "proposed": "990c1aff99490b76a7d6543689756ee3c40e1b327896c11340e5f92a31ffc89d",
+      "baseline": "d769f2a1d370279c436f62acb7dd0972088872eed4ff30b28341d09832847ac6"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/data.ts",
+      "proposed": "ba1969f9361e81f63893894e15b863a7d8900874a1e97f2b4aea3e10b23d9a92",
+      "baseline": "b27773eac9f84f7de56b39ad7b70396b5b5611b73da815429a8e7df9a4e11d9f"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+      "proposed": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d",
+      "baseline": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b"
+    }
+  ],
+  "review": "Nothing for Markus. Applied WQ00249-01944eb7b56e4c018739e16b015cafca to data.ts, ReviewQueuePage.tsx, and data.test.ts after independent verify. (1) Design system: verified DATA-165 and 21-figure-pages.md; check_design_system.py --check --strict passed (exit 0); removed constant defaults 6/House/Standard on row cells and replaced SnIcon as any with lucide-react icons. (2) Single source: loadReviewQueue derives from loadLibrary() getReviewTracks (t.rev) matching LibraryPage and HomePage (38 flagged tracks). (3) Empty state: ReviewQueuePage shows Review queue is clear only when items.length === 0. (4) Unit test: data.test.ts covers 38/413 flagged tracks agreement, 0 flagged empty state, and DATA-165 unset values. (5) Q031 and verify: inspected plan/agent-queue/reports/agy-b-wq00249-20261207/shots/library-390.png, library-1440.png, review-390.png, and review-1440.png (38 flagged, clean layout, no overflow); verify passed (check_design_system exit 0, tsc --noEmit exit 0); oxlint on 3 proposal files 1 warning 0 errors; post-apply lint, vitest, and type-check follow.",
+  "reviewer": "agy-i-wq00249-20261207",
+  "verification": {
+    "proposal": "4464084c56bf47c2a9b80133c665a7d9",
+    "agent": "agy-i-wq00249-20261207",
+    "claim": "97e5c76a4ee44e4e93cc0ca07d97431b",
+    "tested": "2026-12-07T08:35:57.560939+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\ebe028026c",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/data.test.ts",
+        "proposed": "990c1aff99490b76a7d6543689756ee3c40e1b327896c11340e5f92a31ffc89d",
+        "baseline": "d769f2a1d370279c436f62acb7dd0972088872eed4ff30b28341d09832847ac6"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/data.ts",
+        "proposed": "ba1969f9361e81f63893894e15b863a7d8900874a1e97f2b4aea3e10b23d9a92",
+        "baseline": "b27773eac9f84f7de56b39ad7b70396b5b5611b73da815429a8e7df9a4e11d9f"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+        "proposed": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d",
+        "baseline": "66657cabe780b11598c080c6f28df829668f75847e64a6a4f312cc1fa6b1714b"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T08:36:47.610007+00:00",
+  "deployed": false
+}

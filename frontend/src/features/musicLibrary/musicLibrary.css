@@ -16,7 +16,7 @@
 .sn-ml-sets .sn-ml-slot-bk { display: inline-flex; align-items: center; gap: var(--space-2); }
 .sn-ml-sets .sn-set-slot__data .sn-btn { margin-left: calc(-1 * var(--space-2)); }
 
-/* Crate Preview cell (PV2): keep standard DataTable 8px inline cell padding (DR-050) and drop the
+/* Crate Preview cell (PV2): keep standard DataTable 8px inline cell padding (GOV-045) and drop the
    progress track at table widths so Play + time fit alongside Track without squeezing titles. */
 @media (min-width: 600px) {
   .sn-page-library__crate .sn-table td.sn-ml-preview .sn-mini-preview__track { display: none; }

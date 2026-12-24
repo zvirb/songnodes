@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/DATA.yaml",
+      "proposed": "7094c794a7c300d318aa7227329e5264cbbb8e0f4c23638bd124ddeb42c264d2",
+      "baseline": "1fec293424913a59fc8ea820483ac08ab61de172a08be0b1c18c2d1b650c5898"
+    }
+  ],
+  "review": "Done: DATA-028, 029, 043, 047, 049 now have executable checks in tests/design-system/checks/DATA.yaml (proposal d444a1b5, built by Opus-04-20261213-1234); nothing for Markus. Independent criteria review by Opus-49-int-20261213-1855: 1) Rule, owner card and method: read the five DATA.yaml entries against the rule statements; readings as recorded in DECISIONS D098; passed. 2) One check per rule in rule-engine format testing the statement: staged bytes sha 7094c794, baseline 1fec2934 unchanged on live; passed. 3) Current system: CHECKS=DATA playwright rule-checks.spec.ts -g 'DATA-0(28|29|43|47|49)' on a fresh copy of the verify snapshot (own npm ci and chromium-headless-shell in the device VM): 5 of 5 passed (reports/Opus-49-int-20261213-1855/int49.log). Breaking: builder mutant set A plus two mutants of this review (key dot 9x12, key name 'C major' in DataTable preview): 5 of 5 failed as they should (int49-mut.log); passed. 4) Not applicable (all five pass). 5) coverage.py: DATA without a check 306 -> 301, none of the five listed; rule_lint 95 checked 0 failed; verify gates check_design_system --strict and tsc: passed. Full design-system/tests suite beyond DATA: not run (only DATA.yaml changes). Codex review: not run (not available). Q031: n/a (no route change). Rollback: queue rollback of proposal d444a1b55b3047d7b55f3c34f19af31d.",
+  "reviewer": "Opus-49-int-20261213-1855",
+  "verification": {
+    "proposal": "d444a1b55b3047d7b55f3c34f19af31d",
+    "agent": "Opus-49-int-20261213-1855",
+    "claim": "f1ad212d58d14926962758351de332fc",
+    "tested": "2026-12-13T07:54:34.872212+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfwh8ywzpwwt8wzbkjz/snq-tmp/snq/7500b366fc",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/DATA.yaml",
+        "proposed": "7094c794a7c300d318aa7227329e5264cbbb8e0f4c23638bd124ddeb42c264d2",
+        "baseline": "1fec293424913a59fc8ea820483ac08ab61de172a08be0b1c18c2d1b650c5898"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-13T08:00:11.520189+00:00",
+  "deployed": false
+}

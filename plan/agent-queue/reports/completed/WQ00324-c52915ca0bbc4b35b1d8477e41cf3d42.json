@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "4d3474a3b5f3303723480c0a6c1dc9de3721990228c7fc1be7a8dea1cf2f32b7",
+      "baseline": "6104ac81d189b84eb92505d4c3dc1a342decb0cf5a21ce0e760f0384e4eef058"
+    }
+  ],
+  "review": "Nothing for Markus. 4 accessibility rules now have executable checks in tests/design-system/checks/A11Y.yaml (A11Y-061 row actions reachable by keyboard, A11Y-069 ShortcutSheet opened with ? and listing every global shortcut plus the drawer row and More actions item, A11Y-079 Single-key shortcuts switch, A11Y-081 icons named or hidden and charts with a summary or table). Review, builder Opus-49-20261212-2108, integrator Opus-49-int-20261212-2117: (1) rule and method read: statement wins over test text, readings recorded in DECISIONS D070: passed. (2) check added keyed by rule id in the rule-engine format: passed (file sha 4d3474a3). (3) run on the current system: builder CHECKS=A11Y rule-checks.spec.ts 20 of 20 passed; integrator re-run of the 4 from the staged bytes 4 of 4 passed; mutation (row actions visibility hidden; ? handler removed; setSingleKey not setting data-single-key; S.icon without aria-hidden; ChartFrame tables, captions and descriptions removed): each caught (5 of 5 failed): passed. Method 2: bundle.js rowActions puts tabindex=-1 only on menu items; ShortcutSheet/preview.html:72 opens on ?; settled-rules.spec.ts (A11Y-079) 1 passed; bundle.js:28 icons default aria-hidden: agrees. (4) fails on the current system: not applicable (all 4 pass). (5) coverage.py A11Y 225 without a check (was 229); rule_lint 40 checked 0 failed; precheck and verify (check_design_system --strict, tsc) passed. Not run: Codex review (not in this VM); Q031 screenshots (no route change). Rollback: apply journal of proposal 60ecfbd9.",
+  "reviewer": "Opus-49-int-20261212-2117",
+  "verification": {
+    "proposal": "60ecfbd9ead34aa8a158898a8aa01081",
+    "agent": "Opus-49-int-20261212-2117",
+    "claim": "18a3755469934283941a32c748ccfa94",
+    "tested": "2026-12-12T10:19:08.846160+00:00",
+    "sandbox": "/tmp/snq/efa25eeb56",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "4d3474a3b5f3303723480c0a6c1dc9de3721990228c7fc1be7a8dea1cf2f32b7",
+        "baseline": "6104ac81d189b84eb92505d4c3dc1a342decb0cf5a21ce0e760f0384e4eef058"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T10:26:32.824103+00:00",
+  "deployed": false
+}

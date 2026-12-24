@@ -1,3 +1,4 @@
+// See ADR-093: Decision views, stale slot and row actions
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageHeader } from '../../shell/AppShell';
@@ -9,9 +10,10 @@ import {
   pillarLabel, sanitiseFilters, sortTracks, sourceName, type CrateFilters, type SortDir, type SortKey,
 } from './setBuilder';
 import { FILTERS_KEY, bannerKey, lsGet, lsSet, melbourneStamp, normaliseTracks, readDraft, writeDraft } from './storage';
-import { OverflowMenu, TrackCell, useAnnouncer, useToaster } from './components/ui';
+import { OverflowMenu, TrackCell, copyText, trackFlagsHtml, useAnnouncer, useToaster } from './components/ui';
 import { CrateFilterRail } from './components/CrateFilterRail';
-import { TargetActionButton } from './targetAction/TargetActionButton';
+import { useUnifiedTracks } from '../../hooks/useUnifiedTracks';
+import type { SongNodesFlagsApi, SongNodesHelpers, SongNodesResp } from '../../styles/design-system/index';
 import { LibraryImportDialog } from './components/LibraryImportDialog';
 import { LibraryRowPreview } from './components/LibraryRowPreview';
 import { DiscoveryBanner } from './targetAction/DiscoveryBanner';
@@ -21,12 +23,23 @@ import {
 } from './rotation';
 import './musicLibrary.css';
 
+interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string; reason?: string }
+type RowApi = SongNodesHelpers & SongNodesFlagsApi & {
+  rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
+  rowMenus(onAct: (act: string | null, item: Element, kebab: Element | null) => void): void;
+};
+const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
+
 const FIRST_BATCH = 150;
 const NEXT_BATCH = 300;
 const PHONE_FIRST_BATCH = 20;
 const PHONE_NEXT_BATCH = 25;
 const STACK_BREAKPOINT_QUERY = '(max-width: 599px)';
-const COLS_STORAGE_KEY = 'sn-cols-library';
+const DV_PAGE = 'library';
+const CRATE_VIEWS: ReadonlyArray<{ id: string; label: string; hide: CrateColId[] }> = [
+  { id: 'mix', label: 'Mix the next track', hide: ['last', 'idle', 'sources'] },
+  { id: 'dig', label: 'Dig for new tracks', hide: ['e', 'bpm', 'k'] },
+];
 
 function isStackedCardsViewport(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -37,7 +50,7 @@ function isStackedCardsViewport(): boolean {
 interface Stored { filters: CrateFilters; sort: { key: SortKey; dir: SortDir } }
 const DEFAULT_SORT = { key: 'e' as SortKey, dir: 'descending' as SortDir };
 
-type CrateColId = SortKey | 'idle' | 'sources' | 'preview';
+type CrateColId = SortKey | 'flags' | 'idle' | 'sources' | 'preview';
 
 interface CrateColDef {
   id: CrateColId;
@@ -51,6 +64,7 @@ interface CrateColDef {
 const CRATE_COLS: readonly CrateColDef[] = [
   { id: 'e', label: 'Energy', sortKey: 'e', defaultVisible: true },
   { id: 'track', label: 'Track', sortKey: 'track', defaultVisible: true, fixed: true },
+  { id: 'flags', label: 'Flags', defaultVisible: true, fixed: true },
   { id: 'bpm', label: 'BPM', sortKey: 'bpm', num: true, defaultVisible: true },
   { id: 'k', label: 'Key', sortKey: 'k', defaultVisible: true },
   { id: 'p', label: 'Pillar', sortKey: 'p', defaultVisible: true },
@@ -62,7 +76,6 @@ const CRATE_COLS: readonly CrateColDef[] = [
   { id: 'preview', label: 'Preview', defaultVisible: true },
 ];
 
-const DEFAULT_VISIBLE_COL_IDS: CrateColId[] = CRATE_COLS.filter((c) => c.defaultVisible).map((c) => c.id);
 const SORTABLE_COL_KEYS: Readonly<Record<string, SortKey>> = {
   e: 'e',
   track: 'track',
@@ -76,6 +89,7 @@ const SORTABLE_COL_KEYS: Readonly<Record<string, SortKey>> = {
 const VALID_COL_IDS: Readonly<Record<string, CrateColId>> = {
   e: 'e',
   track: 'track',
+  flags: 'flags',
   bpm: 'bpm',
   k: 'k',
   p: 'p',
@@ -86,6 +100,16 @@ const VALID_COL_IDS: Readonly<Record<string, CrateColId>> = {
   sources: 'sources',
   preview: 'preview',
 };
+
+function storedHiddenCols(): CrateColId[] {
+  const saved = lsGet<{ view?: unknown; hidden?: unknown } | null>(`sn-view:${DV_PAGE}`, null);
+  if (saved && saved.view === 'custom' && Array.isArray(saved.hidden)) {
+    return saved.hidden.flatMap((id) => (typeof id === 'string' && VALID_COL_IDS[id] ? [VALID_COL_IDS[id]] : []));
+  }
+  if (saved && saved.view === 'everything') return [];
+  const view = CRATE_VIEWS.find((v) => v.id === saved?.view) ?? CRATE_VIEWS[0];
+  return [...view.hide];
+}
 
 const RotationTag: React.FC<{ rot: number | null }> = ({ rot }) =>
   rot == null ? <span className="sn-none">–</span>
@@ -146,6 +170,8 @@ const LibraryPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [reloading, setReloading] = useState(false);
+  const crateSlotRef = useRef<HTMLDivElement>(null);
 
   const stored = useMemo(() => lsGet<Partial<Stored> | null>(FILTERS_KEY, null), []);
   const [filters, setFilters] = useState<CrateFilters>(() => (hasFilterParams(params) ? filtersFromParams(params) : sanitiseFilters(stored?.filters ?? DEFAULT_FILTERS)));
@@ -159,21 +185,8 @@ const LibraryPage: React.FC = () => {
     }
     return stored?.sort && SORTABLE_COL_KEYS[stored.sort.key] ? stored.sort : DEFAULT_SORT;
   });
-  const [visibleColIds, setVisibleColIds] = useState<CrateColId[]>(() => {
-    const saved = lsGet<unknown>(COLS_STORAGE_KEY, null);
-    if (Array.isArray(saved)) {
-      const filtered: CrateColId[] = [];
-      for (const item of saved) {
-        if (typeof item === 'string' && VALID_COL_IDS[item]) filtered.push(VALID_COL_IDS[item]);
-      }
-      if (filtered.length > 0) return filtered.includes('track') ? filtered : ['track', ...filtered];
-    }
-    return DEFAULT_VISIBLE_COL_IDS;
-  });
-  const [chooserOpen, setChooserOpen] = useState(false);
-  const chooserRef = useRef<HTMLDivElement>(null);
-  const chooserBtnRef = useRef<HTMLButtonElement>(null);
-  const chooserPopId = useId();
+  const [hiddenColIds, setHiddenColIds] = useState<CrateColId[]>(storedHiddenCols);
+  const viewsHostRef = useRef<HTMLDivElement>(null);
   const [isPhone, setIsPhone] = useState(isStackedCardsViewport);
   const firstBatch = isPhone ? PHONE_FIRST_BATCH : FIRST_BATCH;
   const nextBatch = isPhone ? PHONE_NEXT_BATCH : NEXT_BATCH;
@@ -192,19 +205,30 @@ const LibraryPage: React.FC = () => {
 
   useEffect(() => {
     setError(null);
+    setReloading(attempt > 0);
     const t = window.setTimeout(() => setSlow(true), 1000);
-    loadLibrary(attempt > 0).then(setLib).catch(() => setError('load')).finally(() => window.clearTimeout(t));
+    loadLibrary(attempt > 0).then(setLib).catch(() => setError('load')).finally(() => { window.clearTimeout(t); setReloading(false); });
     return () => { window.clearTimeout(t); };
   }, [attempt]);
 
   useEffect(() => {
-    if (!chooserOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !chooserRef.current?.contains(e.target)) setChooserOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => { document.removeEventListener('pointerdown', onPointerDown); };
-  }, [chooserOpen]);
+    const resp = (window.SongNodes as unknown as { resp?: SongNodesResp } | undefined)?.resp;
+    resp?.stale(crateSlotRef.current, reloading && lib !== null);
+  }, [reloading, lib]);
+
+  useEffect(() => {
+    const host = viewsHostRef.current;
+    const api = window.SongNodes as Partial<SongNodesHelpers> | undefined;
+    if (!host || typeof api?.decisionViews !== 'function') return undefined;
+    const dv = api.decisionViews(host, {
+      page: DV_PAGE,
+      scope: host,
+      views: CRATE_VIEWS.map((v) => ({ id: v.id, label: v.label, hide: [...v.hide] })),
+      parts: CRATE_COLS.map((c) => ({ id: c.id, label: c.label, optional: !c.defaultVisible, fixed: c.fixed })),
+      onChange: (state) => setHiddenColIds(state.hidden.flatMap((id) => (VALID_COL_IDS[id] ? [VALID_COL_IDS[id]] : []))),
+    });
+    return () => { dv.el.remove(); };
+  }, []);
 
   const tracks = useMemo(() => (lib ? normaliseTracks(lib.tracks, (k) => SN.camelot(k)) : []), [lib]);
   const generated = useMemo(() => melbourneStamp(lib?.generated, (x) => SN.format.time(x)), [lib]);
@@ -274,34 +298,15 @@ const LibraryPage: React.FC = () => {
   const visible = rows.slice(0, limit);
 
   // Never hide the column a sort or filter is applied to (05-layout).
-  const effectiveColSet = useMemo(() => {
-    const set = new Set<CrateColId>(visibleColIds);
-    set.add('track');
-    set.add(sort.key);
-    if (idle.length > 0) set.add('idle');
+  const hiddenCols = useMemo(() => {
+    const set = new Set<CrateColId>(hiddenColIds);
+    set.delete('track');
+    set.delete('flags');
+    set.delete(sort.key);
+    if (idle.length > 0) set.delete('idle');
     return set;
-  }, [visibleColIds, sort.key, idle.length]);
-
-  const visibleCols = useMemo(
-    () => CRATE_COLS.filter((c) => effectiveColSet.has(c.id)),
-    [effectiveColSet],
-  );
-
-  const toggleCol = (id: CrateColId, checked: boolean) => {
-    if (id === 'track') return;
-    setVisibleColIds((cur) => {
-      const next = checked
-        ? (cur.includes(id) ? cur : [...cur, id])
-        : cur.filter((c) => c !== id);
-      lsSet(COLS_STORAGE_KEY, next);
-      return next;
-    });
-  };
-
-  const resetCols = () => {
-    setVisibleColIds(DEFAULT_VISIBLE_COL_IDS);
-    lsSet(COLS_STORAGE_KEY, DEFAULT_VISIBLE_COL_IDS);
-  };
+  }, [hiddenColIds, sort.key, idle.length]);
+  const partProps = (id: CrateColId) => ({ 'data-part': id, hidden: hiddenCols.has(id) || undefined });
 
   useEffect(() => {
     if (activeId && !visible.some((t) => t.id === activeId)) {
@@ -347,17 +352,86 @@ const LibraryPage: React.FC = () => {
     toast(<>Added <q>{t.a} – {t.t}</q> to <q>{name}</q></>, { label: 'Undo', run: () => writeDraft(before) });
   };
 
+  const unified = useUnifiedTracks();
+  const { targetTracks } = unified;
+  const isTarget = (t: LibraryTrack) => targetTracks.some((x) => x.id === t.id
+    || (x.artist.toLowerCase() === t.a.toLowerCase() && x.title.toLowerCase() === t.t.toLowerCase()));
+  const addTarget = async (t: LibraryTrack) => {
+    const name = `${t.a} – ${t.t}`;
+    if (isTarget(t)) { say(`${name} is already in target tracks`); return; }
+    try {
+      unified.setTrackAsTarget(t.id, 'medium');
+    } catch {
+      say(`Could not add ${name} to target tracks`);
+      return;
+    }
+    let synced = false;
+    try {
+      const res = await fetch('/api/v1/target-tracks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: t.t, artist: t.a, priority: 'medium', is_active: true,
+          search_terms: [t.a, t.t, t.m].filter(Boolean), genres: t.g ? [t.g] : undefined,
+        }),
+      });
+      synced = res.ok;
+    } catch { synced = false; }
+    say(synced ? `Added ${name} to target tracks` : `Added ${name} to target tracks on this device; it syncs when the API answers`);
+  };
+  const copyName = async (t: LibraryTrack) => {
+    const name = `${t.a} – ${t.t}`;
+    if (await copyText(name)) say(`${name} copied`);
+    else toast(<>The browser refused to copy. Select the name in the row to copy it.</>);
+  };
+
+  const draftName = readDraft().name || 'Untitled set';
+  const crateRowActionsHtml = (t: LibraryTrack, i: number) => ROW_API().rowActions([
+    { id: 'add', name: 'Add to set', icon: 'plus', tip: `Adds it to the end of ${draftName}.` },
+    isTarget(t)
+      ? { id: 'target', name: 'In target tracks', icon: 'star', state: 'done', tip: 'Already in your target tracks.' }
+      : { id: 'target', name: 'Add to target tracks', icon: 'star', tip: 'Adds it to your target tracks.' },
+    { id: 'open', name: 'Open track detail', icon: 'file-text', tip: 'Key, BPM, energy and sources for this track.' },
+    { id: 'copy', name: 'Copy artist and title', icon: 'copy', menu: true },
+    { id: 'artist', name: `Show only ${t.a}`, icon: 'user', menu: true },
+  ], { row: `${t.a} – ${t.t}`, id: `ra-lib-${i}` });
+  const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  const runRowAction = (act: string | null, id: string | null) => {
+    const t = id ? visible.find((x) => x.id === id) : undefined;
+    if (!t || !act) return;
+    if (act === 'add') addToSet(t);
+    else if (act === 'target') void addTarget(t);
+    else if (act === 'open') void navigate(`/tracks/${encodeURIComponent(t.id)}`);
+    else if (act === 'copy') void copyName(t);
+    else if (act === 'artist') { changeFilters({ ...filters, q: t.a }); say(`Showing tracks by ${t.a}`); }
+  };
+  const runRowActionRef = useRef(runRowAction);
+  useEffect(() => { runRowActionRef.current = runRowAction; });
+  useEffect(() => {
+    const body = tbodyRef.current;
+    const onClick = (e: MouseEvent) => {
+      const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act]') : null;
+      if (!btn || btn.getAttribute('aria-disabled') === 'true' || btn.getAttribute('data-state') === 'done') return;
+      runRowActionRef.current(btn.getAttribute('data-act'), btn.closest('tr[data-id]')?.getAttribute('data-id') ?? null);
+    };
+    body?.addEventListener('click', onClick);
+    const api = ROW_API();
+    api.suggestionTips();
+    api.infoTips();
+    api.rowMenus((act, _item, kebab) => {
+      const tr = kebab?.closest('tr[data-id]');
+      if (tr && tbodyRef.current?.contains(tr)) runRowActionRef.current(act, tr.getAttribute('data-id'));
+    });
+    return () => { body?.removeEventListener('click', onClick); };
+  }, []);
+
   const { boxProps, announcement } = useTableKeyboardNav({
     rowIds: visible.map((t) => t.id),
     activeId,
     onActiveChange: setActiveId,
-    onOpen: (id) => {
-      document.querySelector<HTMLButtonElement>(`tr[data-id="${id}"] .sn-data-table__actions .sn-btn[title^="Add "]`)?.click();
-    },
+    onOpen: (id) => { runRowActionRef.current('open', id); },
     shortcuts: {
-      t: (id) => {
-        document.querySelector<HTMLButtonElement>(`tr[data-id="${id}"] .sn-data-table__actions .sn-btn[title^="Add "][aria-label^="Add "]`)?.click();
-      },
+      t: (id) => { runRowActionRef.current('target', id); },
       a: (id) => {
         const t = visible.find((x) => x.id === id);
         if (t) addToSet(t);
@@ -425,17 +499,18 @@ const LibraryPage: React.FC = () => {
 
   const renderCell = (c: CrateColDef, t: LibraryTrack, name: string) => {
     switch (c.id) {
-      case 'e': return <td key={c.id} data-label={c.label}><EnergyBar value={t.e} /></td>;
-      case 'track': return <td key={c.id} className="sn-data-table__track"><TrackCell t={t} /></td>;
-      case 'bpm': return <td key={c.id} className="num" data-label={c.label}><Bpm value={t.bpm} /></td>;
-      case 'k': return <td key={c.id} data-label={c.label}><KeyBadge value={t.k} /></td>;
-      case 'p': return <td key={c.id} data-label={c.label}>{t.p ? <span className="sn-tag sn-category-tag">{pillarLabel(t.p)}</span> : <span className="sn-none">–</span>}</td>;
-      case 'rot': return <td key={c.id} data-label={c.label}><RotationTag rot={t.rot} /></td>;
-      case 'src': return <td key={c.id} className="num" data-label={c.label}><Heard t={t} /></td>;
-      case 'last': return <td key={c.id} className="num" data-label={c.label}><LastHeard d={t.last} /></td>;
-      case 'idle': return <td key={c.id} className="num" data-label={c.label}><IdleWeeks d={t.last} today={today} /></td>;
-      case 'sources': return <td key={c.id} data-label={c.label}><SourcesCell t={t} /></td>;
-      case 'preview': return <td key={c.id} className="sn-ml-preview" data-label={c.label}><LibraryRowPreview trackId={t.id} title={name} /></td>;
+      case 'e': return <td key={c.id} {...partProps(c.id)} data-label={c.label}><EnergyBar value={t.e} /></td>;
+      case 'track': return <td key={c.id} {...partProps(c.id)} className="sn-data-table__track"><TrackCell t={t} flag={false} /></td>;
+      case 'flags': return <td key={c.id} {...partProps(c.id)} className="sn-cflags-cell" data-label={c.label} dangerouslySetInnerHTML={{ __html: trackFlagsHtml(t, 'lib') }} />;
+      case 'bpm': return <td key={c.id} {...partProps(c.id)} className="num" data-label={c.label}><Bpm value={t.bpm} /></td>;
+      case 'k': return <td key={c.id} {...partProps(c.id)} data-label={c.label}><KeyBadge value={t.k} /></td>;
+      case 'p': return <td key={c.id} {...partProps(c.id)} data-label={c.label}>{t.p ? <span className="sn-tag sn-category-tag">{pillarLabel(t.p)}</span> : <span className="sn-none">–</span>}</td>;
+      case 'rot': return <td key={c.id} {...partProps(c.id)} data-label={c.label}><RotationTag rot={t.rot} /></td>;
+      case 'src': return <td key={c.id} {...partProps(c.id)} className="num" data-label={c.label}><Heard t={t} /></td>;
+      case 'last': return <td key={c.id} {...partProps(c.id)} className="num" data-label={c.label}><LastHeard d={t.last} /></td>;
+      case 'idle': return <td key={c.id} {...partProps(c.id)} className="num" data-label={c.label}><IdleWeeks d={t.last} today={today} /></td>;
+      case 'sources': return <td key={c.id} {...partProps(c.id)} data-label={c.label}><SourcesCell t={t} /></td>;
+      case 'preview': return <td key={c.id} {...partProps(c.id)} className="sn-ml-preview" data-label={c.label}><LibraryRowPreview trackId={t.id} title={name} /></td>;
       default: return null;
     }
   };
@@ -582,70 +657,12 @@ const LibraryPage: React.FC = () => {
               </ul>
             </div>
           ) : null}
-          <div className="sn-data-table sn-data-table--stack">
+          <div className="sn-data-table sn-data-table--stack" ref={crateSlotRef}>
             <div className="sn-data-table__bar">
               <span className="sn-data-table__count" aria-live="polite">
                 {lib ? `${SN.format.count(rows.length)} of ${SN.format.count(tracks.length)} tracks · showing ${SN.format.count(visible.length)}` : 'Loading the crate…'}
               </span>
-              <div className="sn-data-table__bar-end">
-                <div className="sn-data-table__chooser" ref={chooserRef}>
-                  <button
-                    ref={chooserBtnRef}
-                    className="sn-btn sn-btn--sm"
-                    type="button"
-                    aria-expanded={chooserOpen}
-                    aria-controls={chooserPopId}
-                    onClick={() => setChooserOpen((o) => !o)}
-                  >
-                    <SnIcon name="sliders-horizontal" />
-                    <span>Columns</span>
-                    <span className="sn-dim sn-mono">{visibleCols.length}/{CRATE_COLS.length}</span>
-                  </button>
-                  <div
-                    className="sn-data-table__chooser-pop"
-                    id={chooserPopId}
-                    hidden={!chooserOpen}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        e.preventDefault();
-                        setChooserOpen(false);
-                        chooserBtnRef.current?.focus();
-                      }
-                    }}
-                  >
-                    <fieldset>
-                      <legend>Shown by default</legend>
-                      {CRATE_COLS.filter((c) => c.defaultVisible).map((c) => (
-                        <label key={c.id} className="sn-check">
-                          <input
-                            type="checkbox"
-                            checked={effectiveColSet.has(c.id)}
-                            disabled={c.fixed}
-                            onChange={(e) => toggleCol(c.id, e.target.checked)}
-                          />
-                          <span>{c.label}{c.fixed ? <span className="sn-dim"> (always shown)</span> : null}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                    <fieldset>
-                      <legend>Optional</legend>
-                      {CRATE_COLS.filter((c) => !c.defaultVisible).map((c) => (
-                        <label key={c.id} className="sn-check">
-                          <input
-                            type="checkbox"
-                            checked={effectiveColSet.has(c.id)}
-                            onChange={(e) => toggleCol(c.id, e.target.checked)}
-                          />
-                          <span>{c.label}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                    <button className="sn-btn sn-btn--quiet sn-btn--sm" type="button" onClick={resetCols}>
-                      Reset to default
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <div className="sn-data-table__bar-end" ref={viewsHostRef} />
             </div>
             <div className="sn-tablebox sn-data-table__box" {...boxProps}>
               <p className="sn-sr" aria-live="polite">{announcement}</p>
@@ -653,27 +670,27 @@ const LibraryPage: React.FC = () => {
                 <caption className="sn-sr">Crate, {SN.format.count(visible.length)} of {SN.format.count(rows.length)} matching tracks. Column headers with buttons are sortable.</caption>
                 <thead>
                   <tr>
-                    {visibleCols.map((c) => {
+                    {CRATE_COLS.map((c) => {
                       const sortKey = c.sortKey;
                       if (sortKey) {
                         return (
-                          <th key={c.id} scope="col" className={c.num ? 'num' : undefined} data-sortable="" aria-sort={sort.key === sortKey ? sort.dir : undefined}>
+                          <th key={c.id} {...partProps(c.id)} scope="col" className={c.num ? 'num' : undefined} data-sortable="" aria-sort={sort.key === sortKey ? sort.dir : undefined}>
                             <button type="button" onClick={() => onSort(sortKey, c.label)} disabled={!lib}>{c.label}</button>
                           </th>
                         );
                       }
                       if (c.id === 'preview') {
-                        return <th key={c.id} scope="col"><span className="sn-sr">{c.label}</span></th>;
+                        return <th key={c.id} {...partProps(c.id)} scope="col"><span className="sn-sr">{c.label}</span></th>;
                       }
-                      return <th key={c.id} scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>;
+                      return <th key={c.id} {...partProps(c.id)} scope="col" className={c.num ? 'num' : undefined}>{c.label}</th>;
                     })}
                     <th scope="col" className="sn-data-table__actions"><span className="sn-sr">Actions</span></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={tbodyRef}>
                   {error ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={visibleCols.length + 1}>
+                      <td colSpan={CRATE_COLS.length + 1}>
                         <section className="sn-error-state sn-error-state--panel" data-status="warn" role="alert" aria-labelledby="crate-err">
                           <div className="sn-error-state__icon"><SnIcon name="cloud-off" /></div>
                           <h3 className="sn-error-state__title" id="crate-err">The library file didn’t load</h3>
@@ -686,16 +703,16 @@ const LibraryPage: React.FC = () => {
                   ) : !lib ? (
                     [0, 1, 2, 3, 4].map((i) => (
                       <tr className="sn-data-table__skel" aria-hidden="true" key={i}>
-                        {visibleCols.map((c) => (
+                        {CRATE_COLS.map((c) => (
                           c.id === 'track' ? (
-                            <td key={c.id} className="sn-data-table__track">
+                            <td key={c.id} {...partProps(c.id)} className="sn-data-table__track">
                               <span className="sn-loading-state__lines">
                                 <span className="sn-skel" style={{ ['--w' as string]: '220px', ['--h' as string]: '12px' }} />
                                 <span className="sn-skel" style={{ ['--w' as string]: '140px', ['--h' as string]: '10px' }} />
                               </span>
                             </td>
                           ) : (
-                            <td key={c.id}><span className="sn-skel" style={{ ['--w' as string]: c.id === 'e' ? '96px' : '40px', ['--h' as string]: '10px' }} /></td>
+                            <td key={c.id} {...partProps(c.id)}><span className="sn-skel" style={{ ['--w' as string]: c.id === 'e' ? '96px' : '40px', ['--h' as string]: '10px' }} /></td>
                           )
                         ))}
                         <td className="sn-data-table__actions" />
@@ -703,7 +720,7 @@ const LibraryPage: React.FC = () => {
                     ))
                   ) : tracks.length === 0 ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={visibleCols.length + 1}>
+                      <td colSpan={CRATE_COLS.length + 1}>
                         <EmptyState
                           icon="list-music"
                           title="The library has not been imported yet"
@@ -715,7 +732,7 @@ const LibraryPage: React.FC = () => {
                     </tr>
                   ) : visible.length === 0 ? (
                     <tr className="sn-data-table__state">
-                      <td colSpan={visibleCols.length + 1}>
+                      <td colSpan={CRATE_COLS.length + 1}>
                         <EmptyState
                           icon="funnel"
                           title="No tracks match these filters"
@@ -737,13 +754,8 @@ const LibraryPage: React.FC = () => {
                       const name = `${t.a} – ${t.t}`;
                       return (
                         <tr key={t.id} data-id={t.id} data-active={activeId === t.id ? '' : undefined} data-flag={t.rev ? '' : undefined} data-row={i} tabIndex={i >= firstBatch ? -1 : undefined} className={newFrom != null && i >= newFrom ? 'sn-show-more__new' : undefined}>
-                          {visibleCols.map((c) => renderCell(c, t, name))}
-                          <td className="sn-data-table__actions">
-                            <TargetActionButton track={t} />
-                            <button className="sn-btn sn-btn--quiet sn-btn--sm sn-btn--icon" type="button" aria-label={`Add ${name} to set`} title={`Add ${name} to set`} onClick={() => addToSet(t)}>
-                              <SnIcon name="plus" />
-                            </button>
-                          </td>
+                          {CRATE_COLS.map((c) => renderCell(c, t, name))}
+                          <td className="sn-data-table__actions" dangerouslySetInnerHTML={{ __html: crateRowActionsHtml(t, i) }} />
                         </tr>
                       );
                     })

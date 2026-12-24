@@ -62,14 +62,14 @@ describe('CrateFilterRail search', () => {
   it('selecting an artist suggestion sets the query', () => {
     const { onQuery, input } = renderRail('bic');
     fireEvent.focus(input);
-    fireEvent.mouseDown(option('Bicep'));
+    fireEvent.click(option('Bicep'));
     expect(onQuery).toHaveBeenCalledWith('Bicep');
   });
 
   it('selecting a tag suggestion applies the tag filter', () => {
     const { onQuery, onChange, input } = renderRail('elec');
     fireEvent.focus(input);
-    fireEvent.mouseDown(option('Electronic'));
+    fireEvent.click(option('Electronic'));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tags: ['Electronic'] }));
     expect(onQuery).toHaveBeenCalledWith('');
   });

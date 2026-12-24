@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "design-system/components/bundle.css",
+      "proposed": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "baseline": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173"
+    },
+    {
+      "path": "design-system/source/css/10-navigation.css",
+      "proposed": "4de0719e9ebbcd24eecd54881a0a83468c0e6764f163e5556b508647c8ac041b",
+      "baseline": "d4976253ac8290e630a840bdd27a362626c643af332780112a9a9a0fa9a64e19"
+    },
+    {
+      "path": "frontend/src/styles/design-system/bundle.css",
+      "proposed": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "baseline": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173"
+    }
+  ],
+  "review": "WQ03116 Done: /sets More actions now hides the narrow-only copies at 1440 px and opens on screen at 390 px. Nothing for Markus. Criteria review (integrator Opus-19-int-20261212-0919, builder Opus-19-20261212-0919): 1. Failing check reproduced before the fix: 1440 render showed Save set, Export, Send to TIDAL in More actions (evidence/shot-1440-sets-menu-before.png): passed. 2. Change made only through design-system/source/css + build_bundle.py + sync-design-system.sh; validate.py FAIL only on its coverage line, same as baseline; design-system tests tokens+previews 128 passed; sync --check in sync: passed. 3. After fix 1440 narrow-only visible 0, 390 visible 3: passed by two methods (bounding-box/visibility probe and screenshots shot-1440-sets-menu-after.png, shot-390-sets-menu-after.png). 4. Q031 shots 390 and 1440 from the isolated copy; oxlint --type-aware on SetBuilderPage.tsx 0 errors (changed files CSS only): passed. 5. 390 menu on screen aligned to kebab left (menu left 16, kebab left 16, right 280; before -208): passed. 6. Both defects fixed in 10-navigation.css and synced: passed. verify (design-system strict, tsc): passed. Live stack and Codex review: not run. Report plan/agent-queue/reports/Opus-19-20261212-0919/REPORT.md.",
+  "reviewer": "Opus-19-int-20261212-0919",
+  "verification": {
+    "proposal": "f116388392d5480da2640c6498d14a33",
+    "agent": "Opus-19-int-20261212-0919",
+    "claim": "635cc892b09a4d3c8f4fd42afa13bf1e",
+    "tested": "2026-12-11T22:35:18.490286+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvmxixgjfkpvrjfduj/tmp/snq/e02c2fe8cb",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "design-system/components/bundle.css",
+        "proposed": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+        "baseline": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173"
+      },
+      {
+        "path": "design-system/source/css/10-navigation.css",
+        "proposed": "4de0719e9ebbcd24eecd54881a0a83468c0e6764f163e5556b508647c8ac041b",
+        "baseline": "d4976253ac8290e630a840bdd27a362626c643af332780112a9a9a0fa9a64e19"
+      },
+      {
+        "path": "frontend/src/styles/design-system/bundle.css",
+        "proposed": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+        "baseline": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T22:36:14.780497+00:00",
+  "deployed": false
+}

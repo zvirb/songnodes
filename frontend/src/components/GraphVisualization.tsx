@@ -1,3 +1,4 @@
+// See ADR-093: ring guides, seats and shortcuts
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import * as PIXI from 'pixi.js';
 import {
@@ -15,17 +16,26 @@ import { ContextMenu, useContextMenu } from './ContextMenu';
 import { graphColours, onThemeChange, tokenHex } from '../lib/graphColours';
 import { Waypoints } from 'lucide-react';
 import { EmptyPanel } from './ds';
-import { seatTracks, fitTransform, cssEase, pickAnchor, edgeBandOf, edgeBandStyles, computeEdgeVisibility, seatMorphMs, ZOOM_LIMITS, type FitTransform } from '../lib/graphLayout';
-import { startTravel, travelFrame, travelMs, travelCamera, seatsNow, type SeatTravel } from '../lib/graphTravel';
+import { seatTracks, ringSpacing, fitTransform, cssEase, pickAnchor, edgeBandOf, edgeBandStyles, computeEdgeVisibility, POLAR_GLIDE_EASE, ZOOM_LIMITS, type FitTransform } from '../lib/graphLayout';
+import { travelMs, travelCamera, seatsNow, previousAnchorAfter } from '../lib/graphTravel';
 import { GraphControlsDock, zoomStep, zoomLabel } from './GraphControlsDock';
-import { SN } from '../lib/songnodes';
-import { readGraphView, storeGraphView, readGraphColourMode, viewTracks, zoomRange, fitFloor, drawnRadius, shouldRenderNodeLabel, labelZoom, type GraphView, type GraphColourMode } from '../lib/graphView';
+import {
+  GraphBreadcrumbTrail, buildHistoryPolylineSegments, computeEdgeChevron, formatTrailStepLabel, jumpToGraphTrail, polarTravelFrame,
+  pushGraphTrail, readReducedMotion, resolvePolarDurationMs, startPolarTravel, startTraversalPulse, traversalPulseFrame,
+  type GraphTrailStep, type PolarTravel, type TraversalPulse,
+} from './GraphBreadcrumbTrail';
+import { SN, type CompatLevel } from '../lib/songnodes';
+import {
+  readGraphView, storeGraphView, readGraphColourMode, readGraphLibraryScope, storeGraphLibraryScope,
+  viewTracks, zoomRange, fitFloor, drawnRadius, shouldRenderNodeLabel, labelTiers, cullCollidingLabels, clusterMin,
+  type GraphView, type GraphColourMode, type GraphLibraryScope, type LabelCandidate, type ScreenBox,
+} from '../lib/graphView';
 import type { GraphSeat } from '../styles/design-system/index';
 import { debugLog } from '../lib/debugLog';
-import { displayEnergy } from '../utils/trackMetadata';
+import { displayEnergy, trackFromNode } from '../utils/trackMetadata';
 import {
-  debounce, due, focusKey, focusNeighbours, isRadialLink, linkCurveControl, nowTagCentreY, spotlightAlpha, trimmedEnds,
-  EDGE_DIM, METRICS_PUBLISH_MS, NOW_TAG, VIEWPORT_STORE_DEBOUNCE_MS,
+  debounce, due, focusKey, focusNeighbours, isRadialLink, linkCurveControl, nowTagCentreY, quadPoint, spotlightAlpha, trimmedEnds,
+  ellipseDashes, ringGuides, EDGE_DIM, METRICS_PUBLISH_MS, NOW_TAG, RING_GUIDE_DASH, VIEWPORT_STORE_DEBOUNCE_MS,
 } from '../lib/graphFrame';
 // import { GraphMiniMap } from './GraphMiniMap'; // DISABLED: Minimap commented out
 
@@ -50,15 +60,126 @@ const DEBUG_LOD = false;
 
 // Colours come from design-system tokens via graphColours() and are rebuilt on
 // every theme change (design-system/components/GraphStyles). Never hard-code one.
+export type CamelotCompatToken = 'compat-perfect' | 'compat-compatible' | 'compat-possible' | 'compat-clash' | 'fg-3';
+export interface ScreenEdgeStyleInput {
+  view: GraphView; band: 1 | 2 | 3 | 4; bandWidth: number; bandAlpha: number; zoom: number;
+  edgeType?: string; isPath?: boolean; focused?: boolean; anyFocus?: boolean; dim?: number; lodLevel?: number;
+  libWidthMin?: number; libWidthMax?: number; libAlphaMin?: number; libAlphaMax?: number;
+}
+export interface ScreenEdgeStyle {
+  screenWidth: number; worldWidth: number; alpha: number; cap: 'round' | 'butt';
+  dashScreen: [number, number] | null; doubleGapScreen: number | null; zOrder: number;
+}
+export interface RadialPillPlacement { centerX: number; centerY: number; boxX: number; boxY: number; angle: number; ux: number; uy: number }
+export interface CamelotRimResolution { code: string | null; badgeText: string; level: CompatLevel; token: CamelotCompatToken; showRim: boolean }
+
+export function dampenedNodeWorldRadius(baseRadius: number, zoom: number): number {
+  const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  if (safeZoom < ZOOM_LIMITS.min) return drawnRadius(baseRadius, safeZoom);
+  return safeZoom > 1 ? baseRadius / Math.sqrt(safeZoom) : baseRadius;
+}
+
+export function resolveScreenEdgeStyle(input: ScreenEdgeStyleInput): ScreenEdgeStyle {
+  const safeZoom = Number.isFinite(input.zoom) && input.zoom > 0 ? input.zoom : 1;
+  const bandStep = (input.band - 1) / 3;
+  const isPath = Boolean(input.isPath);
+  const focused = Boolean(input.focused);
+  const zOrder = (isPath ? 2000 : focused ? 1000 : 0) + input.band * 10;
+  if (input.view === 'library') {
+    const baseW = (input.libWidthMin ?? 0.75) + bandStep * ((input.libWidthMax ?? 1.25) - (input.libWidthMin ?? 0.75));
+    const screenWidth = isPath ? Math.max(3, input.bandWidth) : focused ? Math.max(1.5, baseW * 1.5) : baseW;
+    const baseAlpha = (input.libAlphaMin ?? 0.1) + bandStep * ((input.libAlphaMax ?? 0.2) - (input.libAlphaMin ?? 0.1));
+    const alpha = isPath || focused ? 1 : input.anyFocus ? baseAlpha * (input.dim ?? EDGE_DIM) : baseAlpha;
+    return { screenWidth, worldWidth: screenWidth / safeZoom, alpha, cap: 'round', dashScreen: null, doubleGapScreen: null, zOrder };
+  }
+  const screenWidth = isPath ? Math.max(3, input.bandWidth) : input.bandWidth;
+  const alpha = isPath ? 1 : spotlightAlpha(input.bandAlpha * ((input.lodLevel ?? 0) > 1 ? 0.5 : 1), { focus: focused, anyFocus: Boolean(input.anyFocus), dim: input.dim });
+  if (isPath) return { screenWidth, worldWidth: screenWidth / safeZoom, alpha, cap: 'round', dashScreen: null, doubleGapScreen: null, zOrder };
+  if (input.edgeType === 'similarity') return { screenWidth, worldWidth: screenWidth / safeZoom, alpha, cap: 'butt', dashScreen: [6, 4], doubleGapScreen: null, zOrder };
+  if (input.edgeType === 'key_compatibility') return { screenWidth, worldWidth: screenWidth / safeZoom, alpha, cap: 'round', dashScreen: [0.1, screenWidth + 3], doubleGapScreen: null, zOrder };
+  if (input.edgeType === 'collaboration') return { screenWidth, worldWidth: screenWidth / safeZoom, alpha, cap: 'round', dashScreen: null, doubleGapScreen: 4, zOrder };
+  const solid = input.edgeType === 'adjacency' || input.edgeType === 'mix' || input.edgeType === 'genre';
+  return { screenWidth, worldWidth: screenWidth / safeZoom, alpha, cap: 'round', dashScreen: solid ? null : [6, 4], doubleGapScreen: null, zOrder };
+}
+
+export function sampleEdgeDashSegments(
+  start: { x: number; y: number }, end: { x: number; y: number }, control: { x: number; y: number } | null, dashWorld: number, gapWorld: number,
+): Array<[{ x: number; y: number }, { x: number; y: number }]> {
+  const cycle = dashWorld + gapWorld;
+  if (!(dashWorld > 0) || !(gapWorld > 0) || !(cycle > 1e-6)) return [[start, end]];
+  const steps = control ? 24 : 1;
+  const pts = [start];
+  for (let i = 1; i <= steps; i += 1) {
+    const u = i / steps;
+    pts.push(control ? quadPoint(start, control, end, u) : { x: start.x + (end.x - start.x) * u, y: start.y + (end.y - start.y) * u });
+  }
+  const out: Array<[{ x: number; y: number }, { x: number; y: number }]> = [];
+  let walked = 0;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[i], p1 = pts[i + 1], segLen = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+    if (!(segLen > 1e-5)) continue;
+    let guard = 0;
+    for (let cur = 0; cur < segLen - 1e-5 && guard < 512; guard += 1) {
+      const phase = (walked + cur) % cycle;
+      if (phase < dashWorld - 1e-5) {
+        const take = Math.max(1e-4, Math.min(segLen - cur, dashWorld - phase)), u0 = cur / segLen, u1 = Math.min(1, (cur + take) / segLen);
+        out.push([{ x: p0.x + (p1.x - p0.x) * u0, y: p0.y + (p1.y - p0.y) * u0 }, { x: p0.x + (p1.x - p0.x) * u1, y: p0.y + (p1.y - p0.y) * u1 }]);
+        cur += take;
+      } else cur += Math.max(1e-4, Math.min(segLen - cur, cycle - phase));
+    }
+    walked += segLen;
+  }
+  return out;
+}
+
+export function resolveRadialPillPlacement(
+  nodePos: { x: number; y: number }, anchorPos: { x: number; y: number } | null, pillSize: { width: number; height: number }, clearancePx: number,
+): RadialPillPlacement {
+  const dx = anchorPos ? nodePos.x - anchorPos.x : 0, dy = anchorPos ? nodePos.y - anchorPos.y : 1;
+  const dist = Math.hypot(dx, dy), ux = dist > 1e-3 ? dx / dist : 0, uy = dist > 1e-3 ? dy / dist : 1;
+  const hw = Math.max(0, pillSize.width / 2), hh = Math.max(0, pillSize.height / 2), clear = Math.max(0, clearancePx);
+  const cx0 = ux * (clear + hw), cy0 = uy * (clear + hh);
+  const boxDist = (cx: number, cy: number) => Math.hypot(Math.max(cx - hw, Math.min(0, cx + hw)), Math.max(cy - hh, Math.min(0, cy + hh)));
+  let push = 0;
+  if (boxDist(cx0, cy0) < clear - 1e-3) {
+    let lo = 0, hi = Math.min(hw, hh) + clear;
+    for (let i = 0; i < 12; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (boxDist(cx0 + ux * mid, cy0 + uy * mid) < clear) lo = mid; else hi = mid;
+    }
+    push = hi;
+  }
+  const centerX = cx0 + ux * push, centerY = cy0 + uy * push;
+  return { centerX, centerY, boxX: centerX - hw, boxY: centerY - hh, angle: Math.atan2(uy, ux), ux, uy };
+}
+
+export function truncatePillText(text: string, maxWidthPx = 140, approxCharPx = 6.6, maxChars = 40): string {
+  const limit = Math.min(maxChars, Math.max(6, Math.floor(maxWidthPx / Math.max(1, approxCharPx))));
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+}
+
+const COMPAT_TOKENS: Record<CompatLevel, CamelotCompatToken> = {
+  perfect: 'compat-perfect', compatible: 'compat-compatible', possible: 'compat-possible', clash: 'compat-clash', unknown: 'fg-3',
+};
+
+export function resolveCamelotRim(
+  nodeRawKey: string | null | undefined, anchorRawKey: string | null | undefined, viewMode: GraphView, isAnchor: boolean,
+): CamelotRimResolution {
+  const code = nodeRawKey ? SN.camelot(nodeRawKey) : null, badgeText = code ?? '–';
+  if (viewMode !== 'neighbourhood') return { code, badgeText, level: 'unknown', token: 'fg-3', showRim: false };
+  const anchorCode = anchorRawKey ? SN.camelot(anchorRawKey) : null;
+  const level: CompatLevel = isAnchor ? (code ? 'perfect' : 'unknown') : code && anchorCode ? SN.compat(anchorCode, code).level : 'unknown';
+  return { code, badgeText, level, token: COMPAT_TOKENS[level], showRim: !isAnchor };
+}
+
 interface ColorSchemes {
-  node: { default: number; selected: number; hovered: number; nowPlaying: number; path: number; outline: number };
+  node: { default: number; selected: number; hovered: number; nowPlaying: number; path: number; prevAnchor: number; outline: number };
   edge: { default: number; selected: number; path: number };
-  /** Genre fills in the fixed GraphStyles order: House, Techno, UK garage, Electro, Breaks, Drum and bass, Ambient, Other. */
   genre: Record<string, number>;
   label: { fill: number; secondary: number; muted: number; halo: number; error: number };
-  canvas: number;
-  edgeAlpha: number;
-  faded: number;
+  pill: { bg: number; chipBg: number; border: number };
+  compat: Record<CamelotCompatToken, number>;
+  canvas: number; edgeAlpha: number; faded: number;
 }
 
 /** A state ring drawn around a node (GraphStyles). */
@@ -75,13 +196,13 @@ function buildColorSchemes(): ColorSchemes {
   const genre: Record<string, number> = { default: c.chart[7] };
   GENRE_ORDER.forEach((g, i) => { genre[g] = c.chart[i]; });
   return {
-    node: { default: c.node.default, selected: c.node.selected, hovered: c.node.hovered, nowPlaying: c.node.now, path: c.node.path, outline: canvas },
+    node: { default: c.node.default, selected: c.node.selected, hovered: c.node.hovered, nowPlaying: c.node.now, path: c.node.path, prevAnchor: tokenHex('line-strong'), outline: canvas },
     edge: { default: c.edge.default, selected: c.edge.selected, path: c.edge.path },
     genre,
     label: { fill: c.label.fill, secondary: tokenHex('fg-2'), muted: tokenHex('fg-3'), halo: canvas, error: tokenHex('status-bad') },
-    canvas,
-    edgeAlpha: c.edgeAlpha,
-    faded: c.faded,
+    pill: { bg: tokenHex('surface-1'), chipBg: tokenHex('surface-2'), border: tokenHex('line-strong') },
+    compat: { 'compat-perfect': tokenHex('compat-perfect'), 'compat-compatible': tokenHex('compat-compatible'), 'compat-possible': tokenHex('compat-possible'), 'compat-clash': tokenHex('compat-clash'), 'fg-3': tokenHex('fg-3') },
+    canvas, edgeAlpha: c.edgeAlpha, faded: c.faded,
   };
 }
 
@@ -98,8 +219,22 @@ const cssNumber = (name: string): number | undefined => {
 
 /** Label typography per GraphStyles: Inter 12px, 3px halo in the canvas colour. */
 const LABEL_FONT = 'Inter, system-ui, sans-serif';
-const LABEL_MAX = 40;
-const clip = (t: string) => (t.length > LABEL_MAX ? `${t.slice(0, LABEL_MAX - 1)}…` : t);
+const DATA_FONT = 'JetBrains Mono, ui-monospace, Consolas, monospace';
+const PILL_PAD_X = 7, PILL_PAD_Y = 4, PILL_LINE_GAP = 2, PILL_RADIUS = 6, PILL_COLLISION_PAD = 3;
+const cssString = (name: string, fallback: string): string =>
+  typeof document === 'undefined' ? fallback : (getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || fallback);
+const tokenFontPx = (token: string, fallback: number): number => {
+  if (typeof document === 'undefined') return fallback;
+  const root = getComputedStyle(document.documentElement), raw = root.getPropertyValue(`--${token}`).trim();
+  const num = parseFloat(raw), base = parseFloat(root.fontSize) || 16;
+  return !Number.isFinite(num) ? fallback : raw.endsWith('rem') ? Math.round(num * base * 2) / 2 : num;
+};
+interface PillVisual {
+  container: PIXI.Container; inner: PIXI.Container; bg: PIXI.Graphics;
+  artist: PIXI.Text; title: PIXI.Text; keyBg: PIXI.Graphics; keyText: PIXI.Text;
+  hasError: boolean; hoodWidth: number; libWidth: number; height: number;
+  line1H: number; keyChipW: number; keyChipH: number; styleKey: string;
+}
 
 // Force simulation settings
 interface ForceSettings {
@@ -125,8 +260,10 @@ interface EnhancedGraphNode extends GraphNode, SimulationNodeDatum {
   isVisible: boolean;
   screenRadius: number;
   hitBoxRadius: number; // Extended hit box for zoom-aware clicking
-  labelWidth?: number; // Label width at 100%, kept clear by the seat box (GraphStyles)
-  seat?: GraphSeat; // Ring seat (graphLayout.seatTracks)
+  labelWidth?: number;
+  seat?: GraphSeat;
+  pixiPill?: PillVisual;
+  degreeCount?: number;
 }
 
 // Enhanced edge interface for PIXI rendering
@@ -145,7 +282,8 @@ interface EnhancedGraphEdge extends Omit<GraphEdge, 'source' | 'target'>, Simula
   lastSourceY?: number;
   lastTargetX?: number;
   lastTargetY?: number;
-  lastPathState?: boolean; // Track if edge was in path
+  lastPathState?: boolean;
+  lastCurved?: boolean; lastColor?: number; lastAlpha?: number; lastWorldWidth?: number; lastEdgeType?: string; lastViewMode?: GraphView;
 }
 
 // Viewport and camera management
@@ -407,47 +545,46 @@ class TextureAtlasGenerator {
    * No glow, gradient or shadow.
    */
   /** `color` null draws the node hollow (unknown value in the Energy or Key mode, GraphStyles → Colour modes). */
-  generateNodeTexture(color: number | null, radius: number, ring: NodeRing | null = null): PIXI.Texture {
-    // OPTIMIZATION: Round radius to nearest integer to improve cache hit rate
-    const roundedRadius = Math.round(radius);
-    const key = `node_${color ?? 'hollow'}_${roundedRadius}_${ring ? `${ring.color}_${ring.width}_${ring.gap}` : 'none'}_${COLOR_SCHEMES.node.outline}`;
+  generateNodeTexture(
+    color: number | null, radius: number, ring: NodeRing | null = null, camelotRim: { color: number; width: number } | null = null, dpr = 1,
+  ): PIXI.Texture {
+    const qRadius = Math.max(1.5, Math.round(radius * 2) / 2), qDpr = Math.max(1, Math.round(dpr * 2) / 2);
+    const key = `node_${color ?? 'hollow'}_${qRadius}_${qDpr}_${ring ? `${ring.color}_${ring.width}_${ring.gap}` : 'none'}_${camelotRim ? `${camelotRim.color}_${camelotRim.width}` : 'norim'}_${COLOR_SCHEMES.node.outline}`;
+    const hit = this.textures.get(key);
+    if (hit) return hit;
 
-    if (this.textures.has(key)) {
-      return this.textures.get(key)!;
-    }
-
-    const outer = roundedRadius + (ring ? ring.gap + ring.width : 2);
-    const size = Math.ceil(outer * 2 + 4);
+    const rimRadius = camelotRim ? qRadius + (ring ? ring.gap + ring.width / 2 + 2.5 : 3) : 0;
+    const outerScreen = Math.max(qRadius + 2, ring ? qRadius + ring.gap + ring.width : 0, camelotRim ? rimRadius + camelotRim.width : 0);
+    const size = Math.max(8, Math.ceil((outerScreen * 2 + 6) * qDpr)), center = size / 2;
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = size;
     tempCanvas.height = size;
     const tempCtx = tempCanvas.getContext('2d')!;
 
-    const centerX = size / 2;
-    const centerY = size / 2;
-
-    if (ring) {
+    if (camelotRim) {
       tempCtx.beginPath();
-      tempCtx.arc(centerX, centerY, roundedRadius + ring.gap, 0, Math.PI * 2);
-      tempCtx.strokeStyle = toCss(ring.color);
-      tempCtx.lineWidth = ring.width;
+      tempCtx.arc(center, center, rimRadius * qDpr, 0, Math.PI * 2);
+      tempCtx.strokeStyle = toCss(camelotRim.color);
+      tempCtx.lineWidth = camelotRim.width * qDpr;
       tempCtx.stroke();
     }
-
-    // Main circle with a thin outline in the canvas colour so overlaps separate;
-    // hollow: canvas fill with a 1.5px fg-2 outline
+    if (ring) {
+      tempCtx.beginPath();
+      tempCtx.arc(center, center, (qRadius + ring.gap) * qDpr, 0, Math.PI * 2);
+      tempCtx.strokeStyle = toCss(ring.color);
+      tempCtx.lineWidth = ring.width * qDpr;
+      tempCtx.stroke();
+    }
     tempCtx.beginPath();
-    tempCtx.arc(centerX, centerY, roundedRadius, 0, Math.PI * 2);
+    tempCtx.arc(center, center, qRadius * qDpr, 0, Math.PI * 2);
     tempCtx.fillStyle = toCss(color ?? COLOR_SCHEMES.canvas);
     tempCtx.fill();
-    tempCtx.lineWidth = 1.5;
+    tempCtx.lineWidth = 1.5 * qDpr;
     tempCtx.strokeStyle = toCss(color === null ? COLOR_SCHEMES.node.default : COLOR_SCHEMES.node.outline);
     tempCtx.stroke();
 
-    // Create PIXI texture from canvas
     const texture = PIXI.Texture.from(tempCanvas);
     this.textures.set(key, texture);
-
     return texture;
   }
 
@@ -531,9 +668,14 @@ interface GraphVisualizationProps {
   onTrackRightClick?: (track: Track, position: { x: number; y: number }) => void;
   /** Id of the track playing now; drawn with the amber `now` ring. */
   nowPlayingId?: string | null;
+  trail?: readonly GraphTrailStep[];
+  onAnchorTrailStep?: (step: GraphTrailStep) => void;
+  onBreadcrumbSelect?: (step: GraphTrailStep, index: number) => void;
 }
 
-export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackSelect, onTrackRightClick, nowPlayingId = null }) => {
+export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
+  onTrackSelect, onTrackRightClick, nowPlayingId = null, trail, onAnchorTrailStep, onBreadcrumbSelect,
+}) => {
   debugLog('[GraphVisualization] Component function executing');
 
   // Store hooks - use specific selectors for better reactivity
@@ -576,7 +718,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const [layoutPaused, setLayoutPaused] = useState(false);
   const layoutPausedRef = useRef(false);
   const [announcement, setAnnouncement] = useState('');
-  // GraphControls → View (DR-057): the anchor's neighbourhood (default) or the whole library, remembered per device.
   const [graphView, setGraphView] = useState<GraphView>(readGraphView);
   // Colour by (GraphControls): held here so the canvas and the dock legend follow the same mode; the dock remembers it per device.
   const [colourMode, setColourMode] = useState<GraphColourMode>(readGraphColourMode);
@@ -584,8 +725,24 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const colourModeRef = useRef<GraphColourMode>(colourMode);
   colourModeRef.current = colourMode;
   const viewRef = useRef<GraphView>(graphView);
+  const [libraryScope, setLibraryScope] = useState<GraphLibraryScope>(readGraphLibraryScope);
+  const libraryScopeRef = useRef<GraphLibraryScope>(libraryScope);
+  libraryScopeRef.current = libraryScope;
+  const hoodExpandedRef = useRef(false), isCanvasDraggingRef = useRef(false), draggedNodeIdRef = useRef<string | null>(null);
+  const prevAnchorRef = useRef<string | null>(null), themeGenRef = useRef(0);
+  const islandCentreRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  const [weakerLinksCount, setWeakerLinksCount] = useState(0);
+  const [edgeCuts, setEdgeCuts] = useState<readonly number[] | null>(null);
   const [viewCounts, setViewCounts] = useState({ nodes: 0, links: 0, capped: false });
   const [minZoom, setMinZoom] = useState<number>(ZOOM_LIMITS.min);
+  const [ownTrail, setOwnTrail] = useState<GraphTrailStep[]>([]);
+  const activeTrail = trail ?? ownTrail, trailRef = useRef<readonly GraphTrailStep[]>(activeTrail);
+  const trailIdsSet = useMemo(() => new Set(activeTrail.map((s) => s.id)), [activeTrail]);
+  const onTrackSelectRef = useRef(onTrackSelect), onAnchorTrailStepRef = useRef(onAnchorTrailStep);
+  useEffect(() => { onTrackSelectRef.current = onTrackSelect; onAnchorTrailStepRef.current = onAnchorTrailStep; }, [onTrackSelect, onAnchorTrailStep]);
+  const ringGuideGfxRef = useRef<PIXI.Graphics | null>(null), ringGuideKeyRef = useRef('');
+  const historyGraphicsRef = useRef<PIXI.Graphics | null>(null), pulseGraphicsRef = useRef<PIXI.Graphics | null>(null);
+  const pulseRef = useRef<{ pulse: TraversalPulse; edge: EnhancedGraphEdge } | null>(null);
   const animationStateRef = useRef<AnimationState>({
     isActive: true, // Start active by default
     startTime: 0,
@@ -695,28 +852,35 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
   // Node fill by the Colour by mode (GraphControls / GraphStyles → Colour modes). null = hollow: an unknown
   // energy or key is drawn hollow, never given an invented value. Neutral: fg-2 for every node.
+  const extractNodeRawKey = useCallback((node: EnhancedGraphNode): string | null => {
+    const meta = node.metadata as Record<string, unknown> | undefined;
+    const raw = node.camelotKey || node.camelot_key || node.key || node.musical_key
+      || node.track?.camelotKey || node.track?.camelot_key || node.track?.key || node.track?.musical_key
+      || (typeof meta?.camelot_key === 'string' ? meta.camelot_key : null) || (typeof meta?.key === 'string' ? meta.key : null);
+    return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  }, []);
+
   const getNodeColor = useCallback((node: EnhancedGraphNode): number | null => {
     const c = graphColours();
-    const colourMode = colourModeRef.current;
+    const activeColourMode = colourModeRef.current;
 
-    if (colourMode === 'key') {
-      const key = node.key || node.camelotKey || node.camelot_key || node.metadata?.key || node.metadata?.camelot_key || node.track?.key || node.track?.camelotKey;
-      const code = key ? SN.camelot(String(key)) : null;
+    if (activeColourMode === 'key') {
+      const key = extractNodeRawKey(node);
+      const code = key ? SN.camelot(key) : null;
       return code ? c.key(code) : null;
     }
-    if (colourMode === 'energy') {
-      // Energy 1–10 from the stored value and its scale (MoodVisualizer does the same); unknown stays hollow
+    if (activeColourMode === 'energy') {
       const raw = node.energy ?? node.metadata?.energy ?? node.track?.energy;
       const scale = (node as { energy_scale?: string }).energy_scale ?? node.track?.energy_scale ?? node.metadata?.energy_scale;
       const energy = displayEnergy(raw, scale).value;
       return energy === null ? null : c.energy(energy);
     }
-    if (colourMode === 'genre') {
+    if (activeColourMode === 'genre') {
       const genre = node.genre || node.metadata?.genre || node.metadata?.category || node.track?.genre;
       return getGenreColor(genre);
     }
     return COLOR_SCHEMES.node.default;
-  }, [getGenreColor]);
+  }, [extractNodeRawKey, getGenreColor]);
 
   // State ring, highest priority first: now playing, selected, path, hovered
   const getNodeRing = useCallback((node: EnhancedGraphNode): NodeRing | null => {
@@ -727,9 +891,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       || (currentPath?.waypointsIncluded || []).includes(node.id)
       || (currentPath?.path || []).some(p => p.track.id === node.id);
     if (onPath) return { color: COLOR_SCHEMES.node.path, width: 3, gap: node.id === endTrackId ? 8 : 4 };
+    if (viewRef.current === 'neighbourhood' && prevAnchorRef.current === node.id && anchorRef.current !== node.id) return { color: COLOR_SCHEMES.node.prevAnchor, width: 2, gap: 4 };
+    if (trailIdsSet.has(node.id) && node.id !== anchorRef.current && node.id !== prevAnchorRef.current) return { color: COLOR_SCHEMES.node.path, width: 3, gap: 4 };
     if (viewState.hoveredNode === node.id) return { color: COLOR_SCHEMES.node.hovered, width: 2, gap: 3 };
     return null;
-  }, [viewState.selectedNodes, viewState.hoveredNode, pathfindingState, nowPlayingId]);
+  }, [viewState.selectedNodes, viewState.hoveredNode, pathfindingState, nowPlayingId, trailIdsSet]);
 
   const getEdgeColor = useCallback((edge: EnhancedGraphEdge): number => {
     // Check if edge is part of the pathfinding result
@@ -930,10 +1096,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     // Create container hierarchy for proper layering
     const edgesContainer = new PIXI.Container();
     edgesContainer.label = 'edges';
+    edgesContainer.sortableChildren = true;
     const nodesContainer = new PIXI.Container();
     nodesContainer.label = 'nodes';
     const labelsContainer = new PIXI.Container();
     labelsContainer.label = 'labels';
+    labelsContainer.sortableChildren = true;
     const interactionContainer = new PIXI.Container();
     interactionContainer.label = 'interaction';
 
@@ -965,6 +1133,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     background.fill(COLOR_SCHEMES.canvas); // Canvas ground: design-system `sunk`
     background.label = 'canvas-background';
     app.stage.addChildAt(background, 0); // Add as first child (bottom layer)
+    const ringGuideGfx = new PIXI.Graphics();
+    ringGuideGfx.label = 'sn-graph-styles__ring-guide';
+    ringGuideGfx.eventMode = 'none';
+    app.stage.addChildAt(ringGuideGfx, 1);
+    ringGuideGfxRef.current = ringGuideGfx;
+    ringGuideKeyRef.current = '';
     // DEBUG: Background visual logging disabled (too noisy)
     // console.log('Added background visual to PIXI stage (offset for centered stage)');
 
@@ -1123,7 +1297,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   }, [simulation]);
 
   // Layout: tracks are seated on rings around one anchor (design-system GraphStyles, "Layout: rings around one
-  // track", DR-034), not pulled apart by forces. The d3 simulation only carries the seats to the renderer: every
   // node is pinned (fx/fy) to its seat and there are no forces.
   const initializeSimulation = useCallback(() => {
     const sim = forceSimulation<EnhancedGraphNode, EnhancedGraphEdge>();
@@ -1138,33 +1311,34 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   /** The anchor the tracks are seated around now (GraphStyles, Layout). */
   const anchorRef = useRef<string | null>(null);
   /** The re-seat in flight (GX4 part 2): one straight-line morph over duration-slow, drawn by the frame loop. */
-  const travelRef = useRef<SeatTravel | null>(null);
+  const travelRef = useRef<PolarTravel | null>(null);
   const travelRafRef = useRef<number | null>(null);
   /** A clicked track the camera centres on once the re-seat its selection may cause has run: one camera move a click. */
   const focusAfterSeatRef = useRef<string | null>(null);
 
-  // Draws a re-seat in flight: each frame moves every travelling track along its straight line (graphTravel), eased
-  // by ease-standard, until it lands exactly on its new seat; hit-testing then follows the new seats.
+  const buildNodeTrailStep = useCallback((node: EnhancedGraphNode): GraphTrailStep => ({
+    id: node.id, title: node.title || node.track?.name || node.metadata?.title || node.metadata?.label || node.label || '',
+    artist: node.artist || node.track?.artist || node.metadata?.artist || '', camelotKey: extractNodeRawKey(node),
+  }), [extractNodeRawKey]);
+
   const runTravel = useCallback(() => {
     if (travelRafRef.current != null) return;
-    const ease = cssEase(getComputedStyle(document.documentElement).getPropertyValue('--ease-standard'));
     const step = () => {
-      const travel = travelRef.current;
-      if (!travel) { travelRafRef.current = null; return; }
-      const { seats, done } = travelFrame(travel, performance.now(), ease);
-      enhancedNodesRef.current.forEach(n => {
-        const s = seats[n.id];
-        if (!s || !n.seat) return;
-        n.x = n.fx = s.x;
-        n.y = n.fy = s.y;
-      });
-      frameRef.current++;
-      if (done) {
-        travelRef.current = null;
-        travelRafRef.current = null;
-        spatialIndexRef.current.rebuild(Array.from(enhancedNodesRef.current.values()).filter(n => n.seat));
-        return;
+      const now = performance.now(), travel = travelRef.current;
+      if (travel) {
+        const { seats, done } = polarTravelFrame(travel, now);
+        enhancedNodesRef.current.forEach((n) => {
+          const s = seats[n.id];
+          if (s && n.seat) { n.x = n.fx = s.x; n.y = n.fy = s.y; }
+        });
+        if (done) {
+          travelRef.current = null;
+          spatialIndexRef.current.rebuild(Array.from(enhancedNodesRef.current.values()).filter((n) => n.seat));
+        }
       }
+      if (pulseRef.current && now >= pulseRef.current.pulse.startsAt + pulseRef.current.pulse.durationMs) pulseRef.current = null;
+      frameRef.current++;
+      if (!travelRef.current && !pulseRef.current) { travelRafRef.current = null; return; }
       travelRafRef.current = requestAnimationFrame(step);
     };
     travelRafRef.current = requestAnimationFrame(step);
@@ -1174,6 +1348,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     if (travelRafRef.current != null) cancelAnimationFrame(travelRafRef.current);
     travelRafRef.current = null;
     travelRef.current = null;
+    pulseRef.current = null;
   }, []);
   /** The strongest link weight in the graph, which scales link weights to the 0–1 strength SN.edgeBand takes. */
   const mostWeightRef = useRef(0);
@@ -1188,6 +1363,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const applySeats = useCallback((nowPlaying: string | null): boolean => {
     const nodes = Array.from(enhancedNodesRef.current.values());
     if (!nodes.length) return false;
+    const oldAnchor = anchorRef.current, from = seatsNow(nodes);
     const endId = (end: string | EnhancedGraphNode) => (typeof end === 'object' ? end.id : end);
     const links = Array.from(enhancedEdgesRef.current.values())
       .map(e => ({ source: endId(e.source), target: endId(e.target), weight: e.weight ?? 0 }));
@@ -1195,24 +1371,56 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     const wanted = pickAnchor(
       new Set(enhancedNodesRef.current.keys()), nowPlaying, useStore.getState().viewState.selectedNodes, anchorRef.current,
     );
-    // Only the tracks the view draws are seated; the rest lose their seat and are not drawn (GraphControls → View).
-    const cut = viewTracks(viewRef.current, nodes.map(n => n.id), links, wanted);
+    if (viewRef.current === 'neighbourhood' && wanted !== null && wanted !== anchorRef.current) hoodExpandedRef.current = false;
+    const cut = viewTracks(viewRef.current, nodes.map(n => n.id), links, wanted, undefined, { expanded: hoodExpandedRef.current, libraryScope: libraryScopeRef.current });
     const inView = (id: string) => !cut.ids || cut.ids.has(id);
     const shown = nodes.filter(n => inView(n.id));
     const shownLinks = links.filter(l => inView(l.source) && inView(l.target));
-    const { seats, radius, anchor } = seatTracks(
-      shown.map(n => ({ id: n.id, labelWidth: n.labelWidth, seat: n.seat })), shownLinks, nowPlaying, undefined, cut.anchor ?? wanted,
+    const degreeByNode = new Map<string, number>();
+    shownLinks.forEach((l) => {
+      if (l.source !== l.target) {
+        degreeByNode.set(l.source, (degreeByNode.get(l.source) ?? 0) + 1);
+        degreeByNode.set(l.target, (degreeByNode.get(l.target) ?? 0) + 1);
+      }
+    });
+    nodes.forEach((n) => { n.degreeCount = degreeByNode.get(n.id) ?? 0; });
+    const seatOpts = viewRef.current === 'library'
+      ? { packIslands: true, minComponentSize: libraryScopeRef.current === 'clusters' ? clusterMin() : 1 }
+      : oldAnchor && from[oldAnchor] ? { transition: { fromAnchor: oldAnchor, fromSeats: from } } : undefined;
+    const seating = seatTracks(
+      shown.map(n => ({ id: n.id, labelWidth: n.labelWidth, seat: n.seat, key: extractNodeRawKey(n) })), shownLinks, nowPlaying, undefined, cut.anchor ?? wanted, seatOpts,
     );
-    const changed = anchor !== anchorRef.current;
+    const { seats, radius, anchor } = seating;
+    const islandMap = new Map<string, { x: number; y: number }>();
+    seating.islands?.forEach((isl) => isl.trackIds.forEach((tid) => islandMap.set(tid, { x: isl.x, y: isl.y })));
+    islandCentreRef.current = islandMap;
+    const changed = anchor !== oldAnchor;
+    prevAnchorRef.current = previousAnchorAfter(prevAnchorRef.current, oldAnchor, anchor);
     anchorRef.current = anchor;
+    const anchorNode = anchor ? enhancedNodesRef.current.get(anchor) : undefined;
+    if (anchorNode && (changed || trailRef.current.length === 0)) {
+      const anchorStep = buildNodeTrailStep(anchorNode);
+      setOwnTrail((prev) => pushGraphTrail(prev, anchorStep));
+      onAnchorTrailStepRef.current?.(anchorStep);
+      if (changed && oldAnchor !== null) setAnnouncement(`Focused ${formatTrailStepLabel(anchorStep)}`);
+    }
+    setWeakerLinksCount(cut.weakerCount);
     setViewCounts({ nodes: shown.length, links: shownLinks.length, capped: cut.capped });
-    // GraphStyles, Refresh: a new anchor re-seats everything, moving over duration-slow; reduced motion jumps. A re-seat
-    // while one is in flight starts from where each track is now, so nothing snaps.
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const from = seatsNow(nodes);
-    const travel = changed || travelRef.current
-      ? startTravel(from, seats, performance.now(), travelMs(seatMorphMs(), reduced))
-      : null;
+    const reduced = readReducedMotion(), nowMs = performance.now(), glideMs = resolvePolarDurationMs(reduced, cssNumber);
+    const travel = changed || travelRef.current ? startPolarTravel(from, seats, nowMs, glideMs, { fromAnchor: oldAnchor, toAnchor: anchor }) : null;
+    if (changed) {
+      const traversed = oldAnchor && anchor
+        ? Array.from(enhancedEdgesRef.current.values()).find((e) => {
+            const sId = endId(e.source), tId = endId(e.target);
+            return (sId === oldAnchor && tId === anchor) || (sId === anchor && tId === oldAnchor);
+          }) ?? null
+        : null;
+      const pulse = startTraversalPulse({
+        fromId: oldAnchor, toId: anchor, hasLink: Boolean(traversed && oldAnchor && anchor && seats[oldAnchor] && seats[anchor]),
+        now: nowMs, afterMs: travel ? travel.durationMs : 0, durationMs: glideMs || undefined, reducedMotion: reduced,
+      });
+      pulseRef.current = pulse && traversed ? { pulse, edge: traversed } : null;
+    }
     nodes.forEach(n => {
       const seat = seats[n.id];
       if (!seat) { n.seat = undefined; return; }
@@ -1224,11 +1432,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       n.screenRadius = radius[n.id];
     });
     travelRef.current = travel;
-    if (travel) runTravel();
+    if (travel || pulseRef.current) runTravel();
     spatialIndexRef.current.rebuild(nodes.filter(n => n.seat));
     frameRef.current++;
     return changed;
-  }, [runTravel]);
+  }, [buildNodeTrailStep, extractNodeRawKey, runTravel]);
 
   // Initialize D3 zoom behavior
   // NOTE: We define the zoom handler inline to avoid React hook ordering issues
@@ -1269,6 +1477,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       .wheelDelta((event: any) => {
         // Standard wheel delta handling for proper zoom speed
         return -event.deltaY * (event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002);
+      })
+      .on('start', (event: { sourceEvent?: { type?: string } }) => {
+        if (event.sourceEvent && event.sourceEvent.type !== 'wheel') { isCanvasDraggingRef.current = true; frameRef.current++; }
+      })
+      .on('end', () => {
+        if (isCanvasDraggingRef.current) { isCanvasDraggingRef.current = false; frameRef.current++; }
       })
       .on('zoom', function(event: any) {
         // ZOOM-TO-CURSOR FIX: Calculate correct transform for wheel events
@@ -1725,55 +1939,64 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       });
     }
 
-    // Create a container for multi-line label
-    const labelContainer = new PIXI.Container();
-    labelContainer.eventMode = 'none';  // Don't block events
-    labelContainer.visible = false; // Hidden by default
-
-    const halo = { color: COLOR_SCHEMES.label.halo, width: 3, join: 'round' as const };
-    const baseStyle = {
-      fontFamily: LABEL_FONT,
-      fontSize: 12,
-      fontWeight: '600' as const,
-      stroke: halo,
+    const pillMaxW = cssNumber('gx-pill-max-w') ?? 140;
+    const bodyFamily = cssString('font-body', LABEL_FONT), dataFamily = cssString('font-data', DATA_FONT);
+    const artistFontPx = tokenFontPx('fs-caption', 12), titleFontPx = tokenFontPx('fs-data-s', 11), keyFontPx = Math.max(10, titleFontPx - 1);
+    const fitTextToPx = (txt: PIXI.Text, raw: string, maxPx: number) => {
+      const candidate = truncatePillText(raw, maxPx, 6.2, 40);
+      txt.text = candidate;
+      let chars = candidate.replace(/…$/, '').length;
+      while (txt.width > maxPx && chars > 4) {
+        chars -= 2;
+        txt.text = `${raw.slice(0, chars).trimEnd()}…`;
+      }
     };
 
-    // Line 1: artist (600, fg)
+    const rawKey = extractNodeRawKey(node), initialCode = rawKey ? SN.camelot(rawKey) : null, badgeStr = initialCode ?? '–';
+    const pillRoot = new PIXI.Container(), pillInner = new PIXI.Container(), pillBg = new PIXI.Graphics(), keyBg = new PIXI.Graphics();
+    pillRoot.eventMode = 'none';
+    pillRoot.visible = false;
+    pillInner.eventMode = 'none';
+    const keyText = new PIXI.Text({
+      text: badgeStr, style: { fontFamily: dataFamily, fontSize: keyFontPx, fontWeight: '600', fill: initialCode ? COLOR_SCHEMES.label.fill : COLOR_SCHEMES.label.muted },
+    });
+    keyText.anchor.set(0.5, 0.5);
+    const keyChipW = Math.max(22, Math.ceil(keyText.width) + 8), keyChipH = Math.max(15, Math.ceil(keyText.height) + 2);
+
     const artistLabel = new PIXI.Text({
-      text: clip(artistText),
-      style: { ...baseStyle, fill: hasError ? COLOR_SCHEMES.label.error : COLOR_SCHEMES.label.fill },
+      text: '', style: { fontFamily: bodyFamily, fontSize: artistFontPx, fontWeight: '600', fill: hasError ? COLOR_SCHEMES.label.error : COLOR_SCHEMES.label.fill },
     });
     artistLabel.label = 'label-artist';
-    artistLabel.anchor.set(0, 0.5); // Left-aligned
-    artistLabel.position.set(0, -14);
-    labelContainer.addChild(artistLabel);
+    fitTextToPx(artistLabel, artistText, Math.max(82, pillMaxW - keyChipW - 6));
 
-    // Line 2: title (400, fg-2), with the mix name and year when known
     const titleLine = [titleText, remixText ? `(${remixText})` : '', yearText ? `· ${yearText}` : ''].filter(Boolean).join(' ');
     const titleLabel = new PIXI.Text({
-      text: clip(titleLine),
-      style: { ...baseStyle, fontWeight: '400', fill: hasError ? COLOR_SCHEMES.label.error : COLOR_SCHEMES.label.secondary },
+      text: '', style: { fontFamily: bodyFamily, fontSize: titleFontPx, fontWeight: '400', fill: hasError ? COLOR_SCHEMES.label.error : COLOR_SCHEMES.label.secondary },
     });
     titleLabel.label = 'label-title';
-    titleLabel.anchor.set(0, 0.5);
-    titleLabel.position.set(0, 1);
-    labelContainer.addChild(titleLabel);
-    node.labelWidth = Math.max(artistLabel.width, titleLabel.width);
+    fitTextToPx(titleLabel, titleLine, pillMaxW);
 
-    container.addChild(labelContainer);
+    const line1H = Math.max(Math.ceil(artistLabel.height), keyChipH), line2H = Math.ceil(titleLabel.height);
+    const hoodWidth = Math.min(pillMaxW + 6, Math.max(Math.ceil(artistLabel.width) + 6 + keyChipW, Math.ceil(titleLabel.width))) + PILL_PAD_X * 2;
+    const libWidth = Math.min(pillMaxW, Math.max(Math.ceil(artistLabel.width), Math.ceil(titleLabel.width))) + PILL_PAD_X * 2;
+    const pillHeight = PILL_PAD_Y * 2 + line1H + PILL_LINE_GAP + line2H;
+    artistLabel.position.set(PILL_PAD_X, PILL_PAD_Y + (line1H - artistLabel.height) / 2);
+    titleLabel.position.set(PILL_PAD_X, PILL_PAD_Y + line1H + PILL_LINE_GAP);
+    pillInner.addChild(pillBg, artistLabel, titleLabel, keyBg, keyText);
+    pillRoot.addChild(pillInner);
+    labelsContainerRef.current?.addChild(pillRoot);
 
-    // Create a simple combined label for backward compatibility (used in some places)
-    combinedLabel = new PIXI.Text({
-      text: `${artistText} - ${titleText}`,
-      style: { ...baseStyle, fill: COLOR_SCHEMES.label.fill },
-    });
-    combinedLabel.visible = false; // Not used, kept for compatibility
+    node.labelWidth = hoodWidth;
+    combinedLabel = new PIXI.Text({ text: `${artistText} - ${titleText}`, style: { fontFamily: bodyFamily, fontSize: artistFontPx, fill: COLOR_SCHEMES.label.fill } });
+    combinedLabel.visible = false;
 
-    // Store references
     node.pixiNode = container;
     node.pixiCircle = circle;
-    node.pixiLabel = combinedLabel;  // Keep for compatibility
-    (node as any).pixiLabelContainer = labelContainer;  // Store the new multi-line label
+    node.pixiLabel = combinedLabel;
+    node.pixiPill = {
+      container: pillRoot, inner: pillInner, bg: pillBg, artist: artistLabel, title: titleLabel,
+      keyBg, keyText, hasError, hoodWidth, libWidth, height: pillHeight, line1H, keyChipW, keyChipH, styleKey: '',
+    };
 
     // Enhanced interaction handlers with 2025 best practices
     const nodeId = node.id;
@@ -1826,10 +2049,15 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       }
       // Drag ignored - no need to log this common event
 
+      if (draggedNodeIdRef.current === nodeId) { draggedNodeIdRef.current = null; frameRef.current++; }
       isDragging = false;
-
-      // CRITICAL FIX: Prevent D3 zoom from handling this event
       event.stopPropagation();
+    });
+
+    container.on('pointerupoutside', () => {
+      isPointerDown = false;
+      if (draggedNodeIdRef.current === nodeId) { draggedNodeIdRef.current = null; frameRef.current++; }
+      isDragging = false;
     });
 
     container.on('pointermove', (event) => {
@@ -1840,8 +2068,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         Math.pow(event.globalY - dragStartPosition.y, 2)
       );
 
-      if (dragDistance > 3) {
+      if (dragDistance > 3 && !isDragging) {
         isDragging = true;
+        draggedNodeIdRef.current = nodeId;
+        frameRef.current++;
       }
 
       // CRITICAL FIX: Prevent D3 zoom pan from activating when dragging a node
@@ -1986,10 +2216,8 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
             circle.tint = NO_TINT; // the selected ring comes from updateNodeVisuals
           }
 
-          // CRITICAL: Trigger track modal if onTrackSelect is provided
-          if (node?.track && onTrackSelect) {
-            onTrackSelect(node.track);
-          }
+          focusAfterSeatRef.current = nodeId;
+          if (onTrackSelectRef.current) onTrackSelectRef.current(node.track ?? trackFromNode(node));
           break;
 
         case 'path':
@@ -2028,7 +2256,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     // });
 
     return container;
-  }, [graph, pathfinding, viewState, pathfindingState, useSpriteMode, getNodeColor, getNodeRing]);
+  }, [extractNodeRawKey, graph, pathfinding, viewState, pathfindingState, useSpriteMode, getNodeColor, getNodeRing]);
 
   // Create PIXI edge graphics
   const createPixiEdge = useCallback((edge: EnhancedGraphEdge): PIXI.Graphics => {
@@ -2037,83 +2265,47 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     return graphics;
   }, []);
 
-  // Update node visual appearance
-  const updateNodeVisuals = useCallback((node: EnhancedGraphNode, lodLevel: number) => {
+  const updateNodeVisuals = useCallback((node: EnhancedGraphNode, lodLevel: number, anchorRawKey: string | null) => {
     if (!node.pixiNode || !node.pixiCircle || !node.pixiLabel) return;
 
-    // Radius in graph units (the stage scales it); below 25% at least 1.5px on screen (GraphControls → View).
-    const zoomK = currentTransformRef.current?.k ?? 1;
-    const screenRadius = drawnRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK);
-
-    // NOTE: Hit radius is set ONCE during node creation and NEVER updated here
-    // Updating hit radius during rendering causes dynamic hit box growth
-    // The hit area was already set in createNodeVisuals() and should remain static
-
-    const color = getNodeColor(node);
-    const alpha = lodLevel > 1 ? 0.5 : node.opacity || 1;
-
-    // Update position
+    const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1);
+    const worldRadius = dampenedNodeWorldRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK);
+    const targetScreenRadius = Math.max(1.5, worldRadius * zoomK), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const color = getNodeColor(node), alpha = lodLevel > 1 ? 0.5 : node.opacity || 1;
     node.pixiNode.position.set(node.x || 0, node.y || 0);
 
-    // Update visual based on rendering mode (2025 optimization)
     const ring = getNodeRing(node);
+    const rimInfo = resolveCamelotRim(extractNodeRawKey(node), anchorRawKey, viewRef.current, node.id === anchorRef.current);
+    const camelotRim = rimInfo.showRim ? { color: COLOR_SCHEMES.compat[rimInfo.token], width: cssNumber('gx-camelot-rim-w') ?? 2 } : null;
+
     if (node.pixiCircle instanceof PIXI.Sprite) {
-      // SPRITE MODE: swap to the cached texture for this fill + state ring
       if (textureAtlasRef.current) {
-        const texture = textureAtlasRef.current.generateNodeTexture(color, screenRadius, ring);
+        const texture = textureAtlasRef.current.generateNodeTexture(color, targetScreenRadius, ring, camelotRim, dpr);
         if (node.pixiCircle.texture !== texture) node.pixiCircle.texture = texture;
       }
-      node.pixiCircle.tint = NO_TINT; // Reset tint
+      node.pixiCircle.scale.set(1 / (zoomK * dpr));
+      node.pixiCircle.tint = NO_TINT;
       node.pixiCircle.alpha = alpha;
     } else {
-      // GRAPHICS MODE: Clear and redraw using PIXI v8 API
-      const g = node.pixiCircle as PIXI.Graphics;
+      const g = node.pixiCircle;
       g.clear();
-
-      if (ring) {
-        g.circle(0, 0, screenRadius + ring.gap);
-        g.setStrokeStyle({ width: ring.width, color: ring.color, alpha: alpha });
+      if (camelotRim) {
+        g.circle(0, 0, worldRadius + (ring ? ring.gap + ring.width / 2 + 2.5 : 3) / zoomK);
+        g.setStrokeStyle({ width: camelotRim.width / zoomK, color: camelotRim.color, alpha });
         g.stroke();
       }
-
-      // Draw the main node circle with a thin outline in the canvas colour (hollow: canvas fill, fg-2 outline)
-      g.circle(0, 0, screenRadius);
-      g.fill({ color: color ?? COLOR_SCHEMES.canvas, alpha: alpha });
-      g.setStrokeStyle({ width: 1.5, color: color === null ? COLOR_SCHEMES.node.default : COLOR_SCHEMES.node.outline, alpha: alpha });
+      if (ring) {
+        g.circle(0, 0, worldRadius + ring.gap / zoomK);
+        g.setStrokeStyle({ width: ring.width / zoomK, color: ring.color, alpha });
+        g.stroke();
+      }
+      g.circle(0, 0, worldRadius);
+      g.fill({ color: color ?? COLOR_SCHEMES.canvas, alpha });
+      g.setStrokeStyle({ width: 1.5 / zoomK, color: color === null ? COLOR_SCHEMES.node.default : COLOR_SCHEMES.node.outline, alpha });
       g.stroke();
     }
-
-    // Show multi-line labels for better readability
-    // FIX: Show labels for LOD 0-2 (only hide when culled at LOD 3)
-    // Below 25% only hovered, selected and now playing tracks keep their label (GraphControls → View).
-    // Progressive labels (GraphStyles, Labels; graphView.shouldRenderNodeLabel): focused tracks (hovered, selected,
-    // now playing) always; their one-link neighbours from 25%; ring 1 from 85%; every track only from graph-label-zoom.
-    // A path ring keeps its label as before.
-    const frameCtx = frameFocusRef.current;
-    const allFrom = labelZoomRef.current ??= labelZoom();
-    const shouldShowLabel = viewState.showLabels && lodLevel < 3 && (!!ring || shouldRenderNodeLabel({
-      zoom: zoomK,
-      focused: frameCtx.focus.has(node.id) || node.id === nowPlayingRef.current,
-      neighbour: frameCtx.neighbours.has(node.id),
-      ring: node.seat?.ring ?? null,
-    }, allFrom));
-
-    // Use the new multi-line label container
-    const labelContainer = (node as any).pixiLabelContainer as PIXI.Container | undefined;
-    if (labelContainer) {
-      labelContainer.visible = shouldShowLabel;
-
-      // Only update label POSITION when visible (skip expensive style updates)
-      if (shouldShowLabel) {
-        // Position label to the RIGHT of the node, aligned with top
-        // Nodes are now larger, so give more space
-        labelContainer.position.set(screenRadius + 8, -screenRadius * 0.5);
-      }
-    }
-
-    // Keep old label hidden (backward compatibility)
     node.pixiLabel.visible = false;
-  }, [getNodeColor, getNodeRing, viewState]);
+  }, [extractNodeRawKey, getNodeColor, getNodeRing]);
 
   // Update edge visual appearance
   const updateEdgeVisuals = useCallback((edge: EnhancedGraphEdge, lodLevel: number) => {
@@ -2137,82 +2329,75 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       );
     });
 
-    // GraphStyles, Links (DR-035): strength is one of four bands, drawn by line width with opacity backing it up.
-    // Path links are at least 3px; the selected track's links and path links are at full opacity.
+    const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1), activeView = viewRef.current;
     const bands = edgeBandsRef.current ??= edgeBandStyles();
-    const band = bands[edgeBandOf(edge.weight ?? 0, mostWeightRef.current) - 1];
-    const screenWidth = isPathEdge ? Math.max(3, band.width) : band.width;
-
-    // Spotlight (GraphStyles, Links): a hovered or selected track's links turn brand at full opacity; while one is in
-    // focus every other link drops to graph-edge-dim of its band opacity. Path links stay mod-paths at full opacity.
-    const ctx = frameFocusRef.current;
-    const vis = ctx.edges.get(edge);
+    const bandIndex = edgeBandOf(edge.weight ?? 0, mostWeightRef.current), band = bands[bandIndex - 1];
+    const ctx = frameFocusRef.current, vis = ctx.edges.get(edge);
     if (vis && !vis.show && !isPathEdge) {
       edge.pixiEdge.visible = false;
       edge.isVisible = false;
       return;
     }
-    const focused = !!vis?.focus;
+    const focused = Boolean(vis?.focus);
     const color = isPathEdge ? COLOR_SCHEMES.edge.path : focused ? COLOR_SCHEMES.edge.selected : getEdgeColor(edge);
     const dim = edgeDimRef.current ??= (cssNumber('graph-edge-dim') ?? EDGE_DIM);
-    const alpha = isPathEdge ? 1.0 : spotlightAlpha(band.alpha * (lodLevel > 1 ? 0.5 : 1), { focus: focused, anyFocus: ctx.focus.size > 0, dim });
+    const style = resolveScreenEdgeStyle({
+      view: activeView, band: bandIndex, bandWidth: band.width, bandAlpha: band.alpha, zoom: zoomK,
+      edgeType: edge.type, isPath: Boolean(isPathEdge), focused, anyFocus: ctx.focus.size > 0, dim, lodLevel,
+      libWidthMin: cssNumber('gx-lib-edge-w-min') ?? 0.75, libWidthMax: cssNumber('gx-lib-edge-w-max') ?? 1.25,
+      libAlphaMin: cssNumber('gx-lib-edge-op-min') ?? 0.1, libAlphaMax: cssNumber('gx-lib-edge-op-max') ?? 0.2,
+    });
+    edge.pixiEdge.zIndex = style.zOrder + Math.min(9, ((edge.weight ?? 0) / Math.max(1, mostWeightRef.current)) * 9);
 
-    // Node radii (use enhanced node data if available)
-    const sourceRadius = (edge.sourceNode as any).screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
-    const targetRadius = (edge.targetNode as any).screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
+    const rimPadWorld = activeView === 'neighbourhood' ? 4 / zoomK : 1.5 / zoomK;
+    const sourceBase = edge.sourceNode.screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
+    const targetBase = edge.targetNode.screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
+    const sourceRadius = dampenedNodeWorldRadius(sourceBase, zoomK) + (edge.sourceNode.id === anchorRef.current ? 1.5 / zoomK : rimPadWorld);
+    const targetRadius = dampenedNodeWorldRadius(targetBase, zoomK) + (edge.targetNode.id === anchorRef.current ? 1.5 / zoomK : rimPadWorld);
 
-    // Links from the anchor run straight along the ring spokes; every other link is a quadratic curve bowed away
-    // from the centre (graphFrame.linkCurveControl), so it does not cut across the rings.
-    const s = { x: edge.sourceNode.x, y: edge.sourceNode.y };
-    const t = { x: edge.targetNode.x, y: edge.targetNode.y };
-    const radial = isRadialLink(sourceId, targetId, anchorRef.current);
-    const control = radial ? null : linkCurveControl(s, t);
+    const s = { x: edge.sourceNode.x, y: edge.sourceNode.y }, t = { x: edge.targetNode.x, y: edge.targetNode.y };
+    const radial = activeView === 'neighbourhood' && isRadialLink(sourceId, targetId, anchorRef.current);
+    const control = radial ? null : linkCurveControl(s, t, activeView === 'library' ? (islandCentreRef.current.get(sourceId) ?? { x: 0, y: 0 }) : { x: 0, y: 0 });
     const ends = trimmedEnds(s, t, control, sourceRadius, targetRadius);
+    if (!ends) { edge.pixiEdge.clear(); return; }
 
-    if (!ends) {
-      edge.pixiEdge.clear(); // Don't draw edge for overlapping nodes
-      return;
-    }
-
-    const startX = ends.start.x;
-    const startY = ends.start.y;
-    const endX = ends.end.x;
-    const endY = ends.end.y;
-
-    // GPU OPTIMIZATION: Only redraw if positions or path state changed
-    const positionThreshold = 0.1; // Sub-pixel threshold
+    const startX = ends.start.x, startY = ends.start.y, endX = ends.end.x, endY = ends.end.y;
     const positionsChanged =
-      edge.lastSourceX === undefined ||
-      edge.lastSourceY === undefined ||
-      edge.lastTargetX === undefined ||
-      edge.lastTargetY === undefined ||
-      Math.abs(startX - edge.lastSourceX) > positionThreshold ||
-      Math.abs(startY - edge.lastSourceY) > positionThreshold ||
-      Math.abs(endX - edge.lastTargetX) > positionThreshold ||
-      Math.abs(endY - edge.lastTargetY) > positionThreshold ||
-      (edge as { lastCurved?: boolean }).lastCurved !== !!control ||
-      edge.lastPathState !== isPathEdge ||
-      (edge as { lastColor?: number }).lastColor !== color ||
-      (edge as { lastAlpha?: number }).lastAlpha !== alpha;
+      edge.lastSourceX === undefined || edge.lastSourceY === undefined || edge.lastTargetX === undefined || edge.lastTargetY === undefined ||
+      Math.abs(startX - edge.lastSourceX) > 0.08 || Math.abs(startY - edge.lastSourceY) > 0.08 ||
+      Math.abs(endX - edge.lastTargetX) > 0.08 || Math.abs(endY - edge.lastTargetY) > 0.08 ||
+      edge.lastCurved !== Boolean(control) || edge.lastPathState !== isPathEdge || edge.lastColor !== color ||
+      edge.lastAlpha !== style.alpha || edge.lastEdgeType !== edge.type || edge.lastViewMode !== activeView ||
+      edge.lastWorldWidth === undefined || Math.abs(style.worldWidth - edge.lastWorldWidth) > Math.max(1e-4, style.worldWidth * 0.015);
 
     if (positionsChanged) {
-      // Update graphics using PIXI v8 API (only when needed!)
-      edge.pixiEdge.clear();
-      edge.pixiEdge.setStrokeStyle({ width: screenWidth, color: color, alpha: alpha });
-      edge.pixiEdge.moveTo(startX, startY);  // Start at source node boundary
-      if (control) edge.pixiEdge.quadraticCurveTo(control.x, control.y, endX, endY);
-      else edge.pixiEdge.lineTo(endX, endY); // End at target node boundary
-      (edge as { lastCurved?: boolean }).lastCurved = !!control;
-      edge.pixiEdge.stroke();
-
-      // Store rendered positions
-      edge.lastSourceX = startX;
-      edge.lastSourceY = startY;
-      edge.lastTargetX = endX;
-      edge.lastTargetY = endY;
-      edge.lastPathState = isPathEdge;
-      (edge as { lastColor?: number }).lastColor = color;
-      (edge as { lastAlpha?: number }).lastAlpha = alpha;
+      const g = edge.pixiEdge;
+      g.clear();
+      if (style.doubleGapScreen !== null) {
+        const chordDx = endX - startX, chordDy = endY - startY, chordLen = Math.hypot(chordDx, chordDy) || 1;
+        const off = (style.doubleGapScreen / 2) / zoomK, nx = (-chordDy / chordLen) * off, ny = (chordDx / chordLen) * off;
+        g.setStrokeStyle({ width: Math.max(1, style.screenWidth / 2) / zoomK, color, alpha: style.alpha, cap: style.cap, join: 'round' });
+        for (const sign of [-1, 1]) {
+          g.moveTo(startX + nx * sign, startY + ny * sign);
+          if (control) g.quadraticCurveTo(control.x + nx * sign, control.y + ny * sign, endX + nx * sign, endY + ny * sign);
+          else g.lineTo(endX + nx * sign, endY + ny * sign);
+        }
+        g.stroke();
+      } else if (style.dashScreen !== null) {
+        const segs = sampleEdgeDashSegments(ends.start, ends.end, control, style.dashScreen[0] / zoomK, style.dashScreen[1] / zoomK);
+        g.setStrokeStyle({ width: style.worldWidth, color, alpha: style.alpha, cap: style.cap, join: 'round' });
+        for (const [p0, p1] of segs) { g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); }
+        g.stroke();
+      } else {
+        g.setStrokeStyle({ width: style.worldWidth, color, alpha: style.alpha, cap: style.cap, join: 'round' });
+        g.moveTo(startX, startY);
+        if (control) g.quadraticCurveTo(control.x, control.y, endX, endY);
+        else g.lineTo(endX, endY);
+        g.stroke();
+      }
+      edge.lastSourceX = startX; edge.lastSourceY = startY; edge.lastTargetX = endX; edge.lastTargetY = endY;
+      edge.lastCurved = Boolean(control); edge.lastPathState = isPathEdge; edge.lastColor = color;
+      edge.lastAlpha = style.alpha; edge.lastWorldWidth = style.worldWidth; edge.lastEdgeType = edge.type; edge.lastViewMode = activeView;
     }
 
     // DEBUG: Edge rendering logging disabled (too noisy)
@@ -2234,6 +2419,95 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
   // "Now" tag above the now-playing track (GraphStyles, Node states): 30 x 14, `now` fill, `on-brand` 700 text,
   // drawn in the labels layer above every node. No pulse (MOT-010).
+  const updateRingGuides = useCallback(() => {
+    const g = ringGuideGfxRef.current;
+    if (!g || g.destroyed) return;
+    const seats: Array<{ x: number; y: number; ring: number }> = [];
+    enhancedNodesRef.current.forEach((n) => { if (n.seat && (n.isVisible || n.seat.ring === 0)) seats.push(n.seat); });
+    const { centre, rings } = ringGuides(seats, viewRef.current, ringSpacing());
+    const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1);
+    const key = `${themeGenRef.current}|${zoomK.toFixed(4)}|${centre.x},${centre.y}|${rings.map((r) => r.ring).join(',')}`;
+    if (key === ringGuideKeyRef.current) return;
+    ringGuideKeyRef.current = key;
+    g.clear();
+    if (!rings.length) return;
+    const on = RING_GUIDE_DASH.on / zoomK, off = RING_GUIDE_DASH.off / zoomK;
+    rings.forEach((r) => ellipseDashes(centre, r.rx, r.ry, on, off).forEach(([a, b]) => { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }));
+    g.stroke({ color: tokenHex('line'), width: RING_GUIDE_DASH.width / zoomK, cap: 'butt' });
+  }, []);
+
+  const updateTraversalOverlays = useCallback(() => {
+    const layer = edgesContainerRef.current;
+    if (!layer) return;
+    const ensureGfx = (ref: React.MutableRefObject<PIXI.Graphics | null>, label: string, zIndex: number) => {
+      let g = ref.current;
+      if (!g || g.destroyed || g.parent !== layer) { g = new PIXI.Graphics(); g.label = label; g.eventMode = 'none'; layer.addChild(g); ref.current = g; }
+      g.zIndex = zIndex;
+      return g;
+    };
+    const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1), activeView = viewRef.current, rimPad = activeView === 'neighbourhood' ? 4 / zoomK : 1.5 / zoomK;
+    const resolveEnds = (a: EnhancedGraphNode, b: EnhancedGraphNode, direct: boolean) => {
+      if (typeof a.x !== 'number' || typeof a.y !== 'number' || typeof b.x !== 'number' || typeof b.y !== 'number') return null;
+      const rA = dampenedNodeWorldRadius(a.screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius, zoomK) + (a.id === anchorRef.current ? 1.5 / zoomK : rimPad);
+      const rB = dampenedNodeWorldRadius(b.screenRadius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius, zoomK) + (b.id === anchorRef.current ? 1.5 / zoomK : rimPad);
+      const s = { x: a.x, y: a.y }, t = { x: b.x, y: b.y }, radial = !direct || (activeView === 'neighbourhood' && isRadialLink(a.id, b.id, anchorRef.current));
+      const control = radial ? null : linkCurveControl(s, t, activeView === 'library' ? (islandCentreRef.current.get(a.id) ?? { x: 0, y: 0 }) : { x: 0, y: 0 });
+      const ends = trimmedEnds(s, t, control, rA, rB);
+      return ends ? { start: ends.start, end: ends.end, control } : null;
+    };
+    const hGfx = ensureGfx(historyGraphicsRef, 'history-polyline', 2400);
+    hGfx.clear();
+    const seatedIds = new Set<string>(), linkedPairs = new Set<string>();
+    enhancedNodesRef.current.forEach((n) => { if (n.seat && n.isVisible) seatedIds.add(n.id); });
+    enhancedEdgesRef.current.forEach((e) => {
+      const sId = typeof e.source === 'object' ? e.source.id : e.source, tId = typeof e.target === 'object' ? e.target.id : e.target;
+      linkedPairs.add(sId < tId ? `${sId}|${tId}` : `${tId}|${sId}`);
+    });
+    const historySegs = viewState.showEdges ? buildHistoryPolylineSegments(trailRef.current, seatedIds, (a, b) => linkedPairs.has(a < b ? `${a}|${b}` : `${b}|${a}`)) : [];
+    hGfx.visible = historySegs.length > 0;
+    for (const seg of historySegs) {
+      const nA = enhancedNodesRef.current.get(seg.fromId), nB = enhancedNodesRef.current.get(seg.toId);
+      const geom = nA && nB ? resolveEnds(nA, nB, seg.directLink) : null;
+      if (!geom) continue;
+      const color = COLOR_SCHEMES.edge.path, worldW = seg.screenWidth / zoomK;
+      if (seg.directLink) {
+        hGfx.setStrokeStyle({ width: worldW, color, alpha: seg.alpha, cap: 'round', join: 'round' });
+        hGfx.moveTo(geom.start.x, geom.start.y);
+        if (geom.control) hGfx.quadraticCurveTo(geom.control.x, geom.control.y, geom.end.x, geom.end.y); else hGfx.lineTo(geom.end.x, geom.end.y);
+        hGfx.stroke();
+      } else {
+        hGfx.setStrokeStyle({ width: worldW, color, alpha: seg.alpha * 0.85, cap: 'round', join: 'round' });
+        for (const [p0, p1] of sampleEdgeDashSegments(geom.start, geom.end, geom.control, 6 / zoomK, 4 / zoomK)) { hGfx.moveTo(p0.x, p0.y); hGfx.lineTo(p1.x, p1.y); }
+        hGfx.stroke();
+      }
+      const chev = computeEdgeChevron(geom.start, geom.end, geom.control, 0.56, 7 / zoomK);
+      if (chev) {
+        hGfx.setStrokeStyle({ width: Math.max(2, seg.screenWidth * 0.75) / zoomK, color, alpha: seg.alpha, cap: 'round', join: 'round' });
+        hGfx.moveTo(chev[0].x, chev[0].y); hGfx.lineTo(chev[1].x, chev[1].y); hGfx.lineTo(chev[2].x, chev[2].y); hGfx.stroke();
+      }
+    }
+    const pGfx = ensureGfx(pulseGraphicsRef, 'traversal-pulse', 2600);
+    pGfx.clear();
+    const activePulse = pulseRef.current;
+    if (!activePulse || !viewState.showEdges) { pGfx.visible = false; return; }
+    const pFrom = enhancedNodesRef.current.get(activePulse.pulse.fromId), pTo = enhancedNodesRef.current.get(activePulse.pulse.toId);
+    const pGeom = pFrom && pTo ? resolveEnds(pFrom, pTo, true) : null;
+    if (!pGeom) { pGfx.visible = false; return; }
+    const pFrame = traversalPulseFrame(activePulse.pulse, performance.now(), pGeom.start, pGeom.end, pGeom.control, 9 / zoomK);
+    if (pFrame.state === 'done') { pulseRef.current = null; pGfx.visible = false; return; }
+    if (pFrame.state !== 'active') { pGfx.visible = false; return; }
+    pGfx.visible = true;
+    const pulseColor = activePulse.edge.lastColor ?? getEdgeColor(activePulse.edge), pulseW = Math.max(3, (activePulse.edge.lastWorldWidth ?? (2.5 / zoomK)) * zoomK + 1);
+    for (const seg of pFrame.tailSegments) {
+      pGfx.setStrokeStyle({ width: pulseW / zoomK, color: pulseColor, alpha: seg.alpha, cap: 'round', join: 'round' });
+      pGfx.moveTo(seg.from.x, seg.from.y); pGfx.lineTo(seg.to.x, seg.to.y); pGfx.stroke();
+    }
+    if (pFrame.chevron) {
+      pGfx.setStrokeStyle({ width: (pulseW + 0.5) / zoomK, color: pulseColor, alpha: 1, cap: 'round', join: 'round' });
+      pGfx.moveTo(pFrame.chevron[0].x, pFrame.chevron[0].y); pGfx.lineTo(pFrame.chevron[1].x, pFrame.chevron[1].y); pGfx.lineTo(pFrame.chevron[2].x, pFrame.chevron[2].y); pGfx.stroke();
+    }
+  }, [getEdgeColor, viewState.nodeSize, viewState.showEdges]);
+
   const updateNowTag = useCallback(() => {
     const layer = labelsContainerRef.current;
     if (!layer) return;
@@ -2263,12 +2537,155 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       tag.text.style.fill = tokenHex('on-brand');
       tag.schemes = COLOR_SCHEMES;
     }
-    const zoomK = currentTransformRef.current?.k ?? 1;
-    const radius = drawnRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK);
+    const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1);
+    const screenRadius = Math.max(1.5, dampenedNodeWorldRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK) * zoomK);
     const ring = getNodeRing(node);
     tag.container.visible = true;
-    tag.container.position.set(node.x, node.y + nowTagCentreY(radius, ring?.gap ?? 0, ring?.width ?? 0));
+    tag.container.zIndex = 3000;
+    tag.container.scale.set(1 / zoomK);
+    tag.container.position.set(node.x, node.y + nowTagCentreY(screenRadius, ring?.gap ?? 0, ring?.width ?? 0) / zoomK);
   }, [getNodeRing]);
+
+  const updateScreenLabels = useCallback((visibleNodes: EnhancedGraphNode[], anchorRawKey: string | null) => {
+    if (!viewState.showLabels) {
+      visibleNodes.forEach((n) => { if (n.pixiPill) n.pixiPill.container.visible = false; });
+      return;
+    }
+    const transform = currentTransformRef.current, zoomK = Math.max(1e-4, transform?.k ?? 1), invZoom = 1 / zoomK;
+    const panX = transform?.x ?? 0, panY = transform?.y ?? 0, vpWidth = viewportRef.current.width, vpHeight = viewportRef.current.height;
+    const centerX = vpWidth / 2, centerY = vpHeight / 2, activeView = viewRef.current, isHood = activeView === 'neighbourhood';
+    const anchorId = anchorRef.current, anchorNode = anchorId ? enhancedNodesRef.current.get(anchorId) : undefined;
+    const toScreen = (wx: number, wy: number) => ({ x: wx * zoomK + panX + centerX, y: wy * zoomK + panY + centerY });
+    const anchorScreen = toScreen(anchorNode?.x ?? 0, anchorNode?.y ?? 0);
+    const tiers = labelTiers(), isDragging = isCanvasDraggingRef.current || draggedNodeIdRef.current !== null;
+    const frameCtx = frameFocusRef.current, pillAlpha = cssNumber('gx-pill-alpha') ?? 0.88, keyAlpha = cssNumber('gx-pill-key-alpha') ?? 0.94, themeGen = themeGenRef.current;
+    const hubIds = new Set([...visibleNodes].sort((a, b) => ((b.degreeCount ?? 0) - (a.degreeCount ?? 0)) || a.id.localeCompare(b.id)).slice(0, tiers.hubs).map((n) => n.id));
+
+    const obstacles: ScreenBox[] = [], candidates: LabelCandidate[] = [];
+    const metaById = new Map<string, {
+      node: EnhancedGraphNode; pillPlace: RadialPillPlacement; rim: CamelotRimResolution;
+      clearance: number; refScreen: { x: number; y: number } | null; sx: number; sy: number;
+      isNow: boolean; isHoveredOrSelected: boolean; isPinned: boolean;
+    }>();
+
+    for (const node of visibleNodes) {
+      const pill = node.pixiPill;
+      if (!pill || typeof node.x !== 'number' || typeof node.y !== 'number') continue;
+      const sx = node.x * zoomK + panX + centerX, sy = node.y * zoomK + panY + centerY;
+      const rScreen = Math.max(1.5, dampenedNodeWorldRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK) * zoomK);
+      const obsHalf = Math.max(2, rScreen - 2);
+      obstacles.push({ x: sx - obsHalf, y: sy - obsHalf, width: obsHalf * 2, height: obsHalf * 2 });
+      const isAnchor = node.id === anchorId, isNow = node.id === nowPlayingRef.current;
+      const isHoveredOrSelected = viewState.selectedNodes.has(node.id) || viewState.hoveredNode === node.id;
+      const isFocused = frameCtx.focus.has(node.id) || isNow || isHoveredOrSelected;
+      const ring = getNodeRing(node), rim = resolveCamelotRim(extractNodeRawKey(node), anchorRawKey, activeView, isAnchor);
+      if (isNow) {
+        const tagCy = sy + nowTagCentreY(rScreen, ring?.gap ?? 0, ring?.width ?? 0);
+        obstacles.push({ x: sx - NOW_TAG.width / 2, y: tagCy - NOW_TAG.height / 2, width: NOW_TAG.width, height: NOW_TAG.height });
+      }
+      const ringExtra = ring ? ring.gap + ring.width : 0;
+      const clearance = rScreen + (rim.showRim ? (ring ? ringExtra + 4 : 5) : ringExtra) + 5;
+      const pillW = isHood ? pill.hoodWidth : pill.libWidth;
+      const isl = !isHood ? islandCentreRef.current.get(node.id) : undefined;
+      const rawRef = isHood ? (isAnchor ? null : anchorScreen) : (isl ? toScreen(isl.x, isl.y) : anchorScreen);
+      const refScreen = isNow && rawRef && sy - rawRef.y < -4 ? { x: sx, y: sy - 10 } : rawRef;
+      const pillPlace = resolveRadialPillPlacement({ x: sx, y: sy }, refScreen, { width: pillW, height: pill.height }, clearance);
+      const dragged = draggedNodeIdRef.current === node.id, isPinned = isFocused || isAnchor || dragged;
+      metaById.set(node.id, { node, pillPlace, rim, clearance, refScreen, sx, sy, isNow, isHoveredOrSelected, isPinned });
+
+      if (isPinned || ring !== null || shouldRenderNodeLabel({ zoom: zoomK, focused: isFocused, anchor: isAnchor, neighbour: frameCtx.neighbours.has(node.id), ring: node.seat?.ring ?? null, hub: hubIds.has(node.id), dragging: isDragging, dragged }, tiers)) {
+        candidates.push({
+          id: node.id, x: sx + pillPlace.boxX, y: sy + pillPlace.boxY, width: pillW, height: pill.height,
+          degree: node.degreeCount ?? 0, priority: isHoveredOrSelected ? 30 : isPinned ? 20 : node.seat?.ring === 1 ? 10 : 0,
+          pinned: isPinned, focused: isFocused, anchor: isAnchor, dragged,
+        });
+      }
+    }
+
+    const viewportBox: ScreenBox = { x: 0, y: 0, width: vpWidth, height: vpHeight };
+    const accepted = cullCollidingLabels(candidates, {
+      zoom: zoomK, dragging: isDragging, padding: PILL_COLLISION_PAD, tierLow: tiers.low, tierHigh: tiers.high,
+      maxHubs: zoomK > tiers.high ? Number.POSITIVE_INFINITY : tiers.hubs, viewport: viewportBox, obstacles, collideAboveHigh: true,
+    });
+    const occupied = [...obstacles, ...candidates.filter((c) => accepted.has(c.id))];
+    const chipCandidates: LabelCandidate[] = [], chipPlaces = new Map<string, RadialPillPlacement>();
+
+    const stylePill = (pill: PillVisual, mode: 'full' | 'key', rim: CamelotRimResolution, isNow: boolean, isHoveredOrSelected: boolean) => {
+      const borderRole = isNow ? 'now' : isHoveredOrSelected ? 'focus' : 'idle';
+      const nextKey = `${mode}|${activeView}|${rim.token}|${rim.badgeText}|${borderRole}|${themeGen}`;
+      if (pill.styleKey === nextKey) return;
+      pill.styleKey = nextKey;
+      if (pill.keyText.text !== rim.badgeText) pill.keyText.text = rim.badgeText;
+      pill.keyText.style.fill = rim.code ? COLOR_SCHEMES.label.fill : COLOR_SCHEMES.label.muted;
+      if (mode === 'key') {
+        pill.artist.visible = false; pill.title.visible = false; pill.keyBg.visible = false; pill.keyText.visible = true;
+        pill.bg.clear();
+        pill.bg.roundRect(0, 0, pill.keyChipW, pill.keyChipH, 4);
+        pill.bg.fill({ color: COLOR_SCHEMES.pill.bg, alpha: keyAlpha });
+        pill.bg.setStrokeStyle({ width: 1.25, color: COLOR_SCHEMES.compat[rim.token], alpha: 0.95 });
+        pill.bg.stroke();
+        pill.keyText.position.set(pill.keyChipW / 2, pill.keyChipH / 2);
+        return;
+      }
+      const pillW = isHood ? pill.hoodWidth : pill.libWidth;
+      const borderColor = isNow ? COLOR_SCHEMES.node.nowPlaying : isHoveredOrSelected ? COLOR_SCHEMES.node.selected : COLOR_SCHEMES.pill.border;
+      pill.artist.visible = true; pill.title.visible = true;
+      pill.artist.style.fill = pill.hasError ? COLOR_SCHEMES.label.error : COLOR_SCHEMES.label.fill;
+      pill.title.style.fill = pill.hasError ? COLOR_SCHEMES.label.error : COLOR_SCHEMES.label.secondary;
+      pill.bg.clear();
+      pill.bg.roundRect(0, 0, pillW, pill.height, PILL_RADIUS);
+      pill.bg.fill({ color: COLOR_SCHEMES.pill.bg, alpha: pillAlpha });
+      pill.bg.setStrokeStyle({ width: isNow || isHoveredOrSelected ? 1.5 : 1, color: borderColor, alpha: 0.95 });
+      pill.bg.stroke();
+      pill.keyBg.visible = isHood; pill.keyText.visible = isHood;
+      if (isHood) {
+        const kx = pillW - PILL_PAD_X - pill.keyChipW, ky = PILL_PAD_Y + (pill.line1H - pill.keyChipH) / 2;
+        pill.keyBg.clear();
+        pill.keyBg.roundRect(kx, ky, pill.keyChipW, pill.keyChipH, 4);
+        pill.keyBg.fill({ color: COLOR_SCHEMES.pill.chipBg, alpha: keyAlpha });
+        pill.keyBg.setStrokeStyle({ width: 1.25, color: COLOR_SCHEMES.compat[rim.token], alpha: 0.95 });
+        pill.keyBg.stroke();
+        pill.keyText.position.set(kx + pill.keyChipW / 2, ky + pill.keyChipH / 2);
+      }
+    };
+
+    for (const [id, info] of metaById) {
+      const pill = info.node.pixiPill!;
+      if (accepted.has(id)) {
+        stylePill(pill, 'full', info.rim, info.isNow, info.isHoveredOrSelected);
+        pill.container.visible = true;
+        pill.container.position.set(info.node.x ?? 0, info.node.y ?? 0);
+        pill.container.scale.set(invZoom);
+        pill.inner.position.set(info.pillPlace.boxX, info.pillPlace.boxY);
+        pill.container.zIndex = info.isHoveredOrSelected ? 2200 : info.isPinned ? 1500 : 100 + (info.node.degreeCount ?? 0);
+      } else if (isHood && !isDragging) {
+        const cp = resolveRadialPillPlacement({ x: info.sx, y: info.sy }, info.refScreen, { width: pill.keyChipW, height: pill.keyChipH }, Math.max(4, info.clearance - 2));
+        chipPlaces.set(id, cp);
+        chipCandidates.push({ id, x: info.sx + cp.boxX, y: info.sy + cp.boxY, width: pill.keyChipW, height: pill.keyChipH, degree: info.node.degreeCount ?? 0 });
+      } else {
+        pill.container.visible = false;
+      }
+    }
+
+    if (chipCandidates.length > 0) {
+      const acceptedChips = cullCollidingLabels(chipCandidates, { dragging: isDragging, padding: 2, viewport: viewportBox, obstacles: occupied });
+      for (const cc of chipCandidates) {
+        const info = metaById.get(cc.id), cp = chipPlaces.get(cc.id);
+        if (!info || !cp) continue;
+        const pill = info.node.pixiPill!;
+        if (acceptedChips.has(cc.id)) {
+          stylePill(pill, 'key', info.rim, info.isNow, info.isHoveredOrSelected);
+          pill.container.visible = true;
+          pill.container.position.set(info.node.x ?? 0, info.node.y ?? 0);
+          pill.container.scale.set(invZoom);
+          pill.inner.position.set(cp.boxX, cp.boxY);
+          pill.container.zIndex = 50 + (info.node.degreeCount ?? 0);
+        } else {
+          pill.container.visible = false;
+        }
+      }
+    }
+  }, [extractNodeRawKey, getNodeRing, viewState.selectedNodes, viewState.hoveredNode, viewState.showLabels]);
 
   // Focus context for this frame (GX4): spotlight focus = hovered and selected tracks; label focus adds now playing.
   // Link visibility (Weak links only where they help) and focus come from computeEdgeVisibility, recomputed only when
@@ -2278,19 +2695,21 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     const spotlight = new Set<string>(vs.selectedNodes);
     if (vs.hoveredNode) spotlight.add(vs.hoveredNode);
     const now = nowPlayingRef.current;
-    const key = `${focusKey(spotlight)}#${now ?? ''}#${enhancedEdgesRef.current.size}#${mostWeightRef.current}`;
+    const activeAnchor = anchorRef.current ?? now;
+    const key = `${focusKey(spotlight)}|${activeAnchor ?? ''}|${enhancedEdgesRef.current.size}|${mostWeightRef.current}`;
     const ctx = frameFocusRef.current;
     if (ctx.key === key) return;
 
     const idOf = (end: unknown) => (typeof end === 'object' && end !== null ? (end as { id: string }).id : String(end));
     const edges = Array.from(enhancedEdgesRef.current.values());
     const links = edges.map((edge) => ({ source: idOf(edge.source), target: idOf(edge.target), weight: edge.weight ?? 0, edge }));
-    const vis = computeEdgeVisibility(links, { anchor: now, focus: spotlight, cuts: SN.EDGE_CUTS_DEFAULT });
+    const vis = computeEdgeVisibility(links, { anchor: activeAnchor, focus: spotlight });
+    setEdgeCuts((prev) => (prev && prev[0] === vis.cuts[0] && prev[1] === vis.cuts[1] && prev[2] === vis.cuts[2] ? prev : vis.cuts));
     const byEdge = new WeakMap<object, { show: boolean; focus: boolean }>();
     vis.edges.forEach((row) => byEdge.set(row.link.edge, { show: row.show, focus: row.focus }));
 
     const labelFocus = new Set(spotlight);
-    if (now) labelFocus.add(now);
+    if (activeAnchor) labelFocus.add(activeAnchor);
     frameFocusRef.current = { key, focus: spotlight, neighbours: focusNeighbours(labelFocus, links), edges: byEdge };
   }, []);
 
@@ -2333,6 +2752,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     lodSystem.updateCounts(enhancedNodesRef.current.size, enhancedEdgesRef.current.size);
 
     // Render edges first (bottom layer)
+    updateRingGuides();
     if (viewState.showEdges && edgesContainerRef.current) {
       let visibleEdgeCount = 0;
 
@@ -2351,6 +2771,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         const lodLevel = lodSystem.getEdgeLOD(edge);
         updateEdgeVisuals(edge, lodLevel);
       }
+      updateTraversalOverlays();
 
       // DEBUG: Edge render debug logging disabled (too noisy)
       // if (currentFrame % 60 === 0) {
@@ -2389,30 +2810,26 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
       // PERFORMANCE FIX: Iterate only over visible nodes determined by the LOD system.
       // This is the most significant performance optimization.
+      const anchorNode = anchorRef.current ? enhancedNodesRef.current.get(anchorRef.current) : undefined;
+      const anchorRawKey = anchorNode ? extractNodeRawKey(anchorNode) : null;
       const visibleNodesArray = Array.from(enhancedNodesRef.current.values()).filter(node => {
-        const lodLevel = lodSystem.getNodeLOD(node);
-        const shouldRender = lodLevel < 3 && !!node.seat; // an unseated track waits for Resume
+        const shouldRender = lodSystem.getNodeLOD(node) < 3 && Boolean(node.seat);
         if (node.pixiNode) node.pixiNode.visible = shouldRender;
+        if (!shouldRender && node.pixiPill) node.pixiPill.container.visible = false;
         node.isVisible = shouldRender;
         return shouldRender;
       });
 
-      // CRITICAL PERFORMANCE: Only process nodes with PIXI representation
-      // Skipping this check saves ~30% iteration time on large graphs
       for (const node of visibleNodesArray) {
-        const lodLevel = lodSystem.getNodeLOD(node);
-        updateNodeVisuals(node, lodLevel);
+        updateNodeVisuals(node, lodSystem.getNodeLOD(node), anchorRawKey);
       }
-
-      // DEBUG: Node visibility logging disabled (too noisy)
-      // if (currentFrame % 120 === 0) {
-      //   console.log(`Node visibility: ${visibleNodeCount}/${enhancedNodesRef.current.size} nodes visible`);
-      // }
+      updateNowTag();
+      updateScreenLabels(visibleNodesArray, anchorRawKey);
+    } else {
+      updateNowTag();
     }
 
-    updateNowTag();
-
-  }, [viewState, updateNodeVisuals, updateEdgeVisuals, updateFrameFocus, updateNowTag, performance]);
+  }, [extractNodeRawKey, viewState, updateNodeVisuals, updateEdgeVisuals, updateRingGuides, updateTraversalOverlays, updateFrameFocus, updateNowTag, updateScreenLabels]);
 
   // Helper function to navigate to a specific node with smooth animation
   const navigateToNode = useCallback((nodeId: string, options?: { highlight?: boolean; openModal?: boolean }) => {
@@ -2430,9 +2847,8 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     const newX = -((node.seat?.x ?? node.x) * k);
     const newY = -((node.seat?.y ?? node.y) * k);
 
-    // 08-motion: a graph camera move (focus) glides over duration-slow with ease-standard and cuts under reduced motion.
     const root = getComputedStyle(document.documentElement);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = readReducedMotion();
     div.transition()
       .duration(travelMs(parseFloat(root.getPropertyValue('--duration-slow')), reduced))
       .ease(cssEase(root.getPropertyValue('--ease-standard')))
@@ -2477,13 +2893,13 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
     return { fit, range };
   }, []);
 
-  const cameraTo = useCallback((to: FitTransform) => {
+  const cameraTo = useCallback((to: FitTransform, polar = false) => {
     if (!zoomBehaviorRef.current || !containerRef.current) return;
-    const root = getComputedStyle(document.documentElement);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const root = getComputedStyle(document.documentElement), reduced = readReducedMotion();
+    const duration = polar ? resolvePolarDurationMs(reduced, cssNumber) : travelMs(parseFloat(root.getPropertyValue('--duration-slow')), reduced);
     select(containerRef.current).transition()
-      .duration(travelMs(parseFloat(root.getPropertyValue('--duration-slow')), reduced))
-      .ease(cssEase(root.getPropertyValue('--ease-standard')))
+      .duration(duration)
+      .ease(cssEase(polar ? POLAR_GLIDE_EASE : root.getPropertyValue('--ease-standard')))
       .call(zoomBehaviorRef.current.transform, zoomIdentity.translate(to.x, to.y).scale(to.k));
   }, []);
 
@@ -2497,7 +2913,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const travelCameraMove = useCallback(() => {
     const seated = seatFit();
     const to = seated && travelCamera(viewRef.current, seated.fit, currentTransformRef.current.k, seated.range);
-    if (to) cameraTo(to);
+    if (to) cameraTo(to, viewRef.current === 'neighbourhood');
   }, [seatFit, cameraTo]);
 
   // GraphControls: zoom steps (×1.25, 25–400%) about the canvas centre, reset to 100% on the anchor, fit, pause.
@@ -2505,7 +2921,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const moveCamera = useCallback((to: ZoomTransform) => {
     if (!zoomBehaviorRef.current || !containerRef.current) return;
     const root = getComputedStyle(document.documentElement);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = readReducedMotion();
     select(containerRef.current).transition()
       .duration(reduced ? 0 : parseFloat(root.getPropertyValue('--duration-slow')) || 0)
       .ease(cssEase(root.getPropertyValue('--ease-standard')))
@@ -2524,12 +2940,29 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   const changeView = useCallback((next: GraphView) => {
     if (next === viewRef.current) return;
     viewRef.current = next;
+    hoodExpandedRef.current = false;
     setGraphView(next);
     storeGraphView(next);
     applySeats(nowPlayingRef.current);
     fitToContent();
     const shown = Array.from(enhancedNodesRef.current.values()).filter(n => n.seat).length;
     setAnnouncement(`View: ${next === 'library' ? 'whole library' : 'neighbourhood'}, ${SN.format.count(shown)} nodes`);
+  }, [applySeats, fitToContent]);
+
+  const changeLibraryScope = useCallback((next: GraphLibraryScope) => {
+    if (next === libraryScopeRef.current) return;
+    libraryScopeRef.current = next;
+    setLibraryScope(next);
+    storeGraphLibraryScope(next);
+    applySeats(nowPlayingRef.current);
+    fitToContent();
+  }, [applySeats, fitToContent]);
+
+  const expandWeakerLinks = useCallback(() => {
+    if (hoodExpandedRef.current) return;
+    hoodExpandedRef.current = true;
+    applySeats(nowPlayingRef.current);
+    fitToContent();
   }, [applySeats, fitToContent]);
 
   const resetView = useCallback(() => {
@@ -2844,6 +3277,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         });
         edgesContainerRef.current.removeChildren();
       }
+      if (labelsContainerRef.current) {
+        labelsContainerRef.current.children.forEach(child => { child.removeAllListeners(); child.destroy?.({ children: true, texture: false }); });
+        labelsContainerRef.current.removeChildren();
+        nowTagRef.current = null;
+      }
 
       enhancedNodesRef.current.clear();
       enhancedEdgesRef.current.clear();
@@ -2867,6 +3305,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       // Remove deleted nodes
       nodesToRemove.forEach(nodeId => {
         const node = enhancedNodesRef.current.get(nodeId);
+        if (node?.pixiPill) {
+          labelsContainerRef.current?.removeChild(node.pixiPill.container);
+          node.pixiPill.container.destroy({ children: true, texture: false });
+        }
         if (node?.pixiNode) {
           node.pixiNode.removeAllListeners();
           node.pixiNode.destroy({ children: true, texture: false });
@@ -2988,7 +3430,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
       });
     }
 
-    // Seat the tracks on rings (GraphStyles, DR-034). Seats already taken are kept; new tracks take free seats.
     const nodes = Array.from(nodeMap.values());
     // While the layout is paused every seat holds and new tracks wait; a graph with no seats yet is always seated.
     if (!layoutPausedRef.current || !nodes.some(n => n.seat)) applySeats(nowPlayingRef.current);
@@ -3064,6 +3505,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   useEffect(() => {
     return onThemeChange(() => {
       COLOR_SCHEMES = buildColorSchemes();
+      themeGenRef.current += 1;
       const app = pixiAppRef.current;
       if (!app) return;
       app.renderer.background.color = COLOR_SCHEMES.canvas;
@@ -3074,25 +3516,26 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         bg.rect(b.x, b.y, b.width, b.height);
         bg.fill(COLOR_SCHEMES.canvas);
       }
-      const atlas = textureAtlasRef.current;
-      // Keep the old textures alive until every sprite has moved off them
-      const stale: PIXI.Texture[] = atlas ? atlas.detach() : [];
+      const atlas = textureAtlasRef.current, stale: PIXI.Texture[] = atlas ? atlas.detach() : [];
+      const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1), dpr = Math.min(2, window.devicePixelRatio || 1);
+      const anchorNode = anchorRef.current ? enhancedNodesRef.current.get(anchorRef.current) : undefined;
+      const anchorRawKey = anchorNode ? extractNodeRawKey(anchorNode) : null, rimW = cssNumber('gx-camelot-rim-w') ?? 2;
       enhancedNodesRef.current.forEach((node) => {
         if (node.pixiCircle instanceof PIXI.Sprite && atlas) {
-          node.pixiCircle.texture = atlas.generateNodeTexture(getNodeColor(node), node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, getNodeRing(node));
+          const targetScreenR = Math.max(1.5, dampenedNodeWorldRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK) * zoomK);
+          const rimInfo = resolveCamelotRim(extractNodeRawKey(node), anchorRawKey, viewRef.current, node.id === anchorRef.current);
+          const camelotRim = rimInfo.showRim ? { color: COLOR_SCHEMES.compat[rimInfo.token], width: rimW } : null;
+          node.pixiCircle.texture = atlas.generateNodeTexture(getNodeColor(node), targetScreenR, getNodeRing(node), camelotRim, dpr);
+          node.pixiCircle.scale.set(1 / (zoomK * dpr));
         }
-        const labels = (node as { pixiLabelContainer?: PIXI.Container }).pixiLabelContainer;
-        labels?.children.forEach((child) => {
-          if (!(child instanceof PIXI.Text)) return;
-          child.style.fill = child.label === 'label-title' ? COLOR_SCHEMES.label.secondary : COLOR_SCHEMES.label.fill;
-          child.style.stroke = { color: COLOR_SCHEMES.label.halo, width: 3, join: 'round' };
-        });
+        if (node.pixiPill) node.pixiPill.styleKey = '';
       });
-      enhancedEdgesRef.current.forEach((edge) => { edge.lastSourceX = undefined; });
+      enhancedEdgesRef.current.forEach((edge) => { edge.lastSourceX = undefined; edge.lastWorldWidth = undefined; });
       stale.forEach((t) => t.destroy(true));
+      frameRef.current += 1;
       app.render();
     });
-  }, [getNodeColor, getNodeRing]);
+  }, [extractNodeRawKey, getNodeColor, getNodeRing]);
 
   // Initialize on mount - delayed to ensure container is properly mounted
   useEffect(() => {
@@ -3304,13 +3747,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
   // Enhanced keyboard navigation and debugging (2025 best practices)
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Ignore if user is typing in an input
-      if (event.target && (event.target as any).tagName?.toLowerCase() === 'input') {
+      const focused = event.target instanceof Element ? event.target : null;
+      if (focused?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [role="alertdialog"]')) {
         return;
       }
 
       // Canvas shortcuts (GraphControls): + and − zoom, 0 fits, Space pauses. Not while a control or field has focus.
-      const focused = event.target as HTMLElement | null;
       const inControl = !!focused?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="option"], [role="listbox"]');
       if (!inControl && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const action = { '+': () => zoomBy(1), '=': () => zoomBy(1), '-': () => zoomBy(-1), '_': () => zoomBy(-1), '0': fitView, ' ': togglePause }[event.key];
@@ -3323,7 +3765,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
       switch (event.key.toLowerCase()) {
         case 'd':
-          // Toggle debug mode
+          if (!import.meta.env.DEV || event.ctrlKey || event.metaKey || event.altKey) break;
           setShowDebugInfo(prev => {
             const newValue = !prev;
             if (newValue) {
@@ -3350,35 +3792,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
           graph.clearSelection?.();
           break;
 
-        case 'a':
-          if (event.ctrlKey || event.metaKey) {
-            // Ctrl+A - Select all visible nodes
-            event.preventDefault();
-            const visibleNodes = Array.from(enhancedNodesRef.current.values())
-              .filter(node => node.isVisible);
-
-            visibleNodes.forEach(node => {
-              graph.toggleNodeSelection(node.id);
-            });
-          }
-          break;
-
-        case 'tab':
-          // Tab navigation between selected nodes
-          event.preventDefault();
-          const selectedNodes = Array.from(viewState.selectedNodes);
-          if (selectedNodes.length > 0) {
-            // Cycle through selected nodes (forward with Tab, backward with Shift+Tab)
-            const direction = event.shiftKey ? -1 : 1;
-            focusedNodeIndexRef.current = (focusedNodeIndexRef.current + direction + selectedNodes.length) % selectedNodes.length;
-
-            const focusedNodeId = selectedNodes[focusedNodeIndexRef.current];
-
-            // Navigate to the focused node with highlight (but no modal)
-            navigateToNode(focusedNodeId, { highlight: true, openModal: false });
-          } else {
-          }
-          break;
 
         case 'enter':
           // Enter - open track modal for focused node
@@ -3435,7 +3848,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [viewState, showDebugInfo, graph, onTrackSelect, navigateToNode, zoomBy, fitView, togglePause]);
+  }, [viewState, showDebugInfo, graph, onTrackSelect, zoomBy, fitView, togglePause]);
 
   // Handle view state changes with throttling
   useEffect(() => {
@@ -3465,22 +3878,33 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
 
   // Handle pathfinding state changes with throttling
   useEffect(() => {
+    trailRef.current = activeTrail;
+    scheduleFrameUpdate();
+  }, [activeTrail, scheduleFrameUpdate]);
+
+  useEffect(() => {
     scheduleFrameUpdate();
   }, [pathfindingState.currentPath, pathfindingState.selectedWaypoints, scheduleFrameUpdate]);
 
-  // Handle navigation requests from store (e.g., track selection from library/browser)
   useEffect(() => {
     const navRequest = viewState.navigationRequest;
     if (!navRequest) return;
-
-    // Execute navigation
-    navigateToNode(navRequest.nodeId, navRequest.options);
-
-    // Optionally select the node
     if (navRequest.options?.selectNode !== false) {
-      graph.selectNode(navRequest.nodeId);
+      const sel = useStore.getState().viewState.selectedNodes;
+      if (!sel.has(navRequest.nodeId) || sel.size !== 1) { graph.clearSelection?.(); graph.selectNode(navRequest.nodeId); }
     }
+    if (navRequest.nodeId !== anchorRef.current) navigateToNode(navRequest.nodeId, navRequest.options);
   }, [viewState.navigationRequest, navigateToNode, graph]);
+
+  const handleTrailCrumbSelect = useCallback((step: GraphTrailStep, index: number) => {
+    setOwnTrail((prev) => jumpToGraphTrail(prev, index));
+    focusAfterSeatRef.current = step.id;
+    if (onBreadcrumbSelect) { onBreadcrumbSelect(step, index); return; }
+    graph.clearSelection?.();
+    graph.selectNode(step.id);
+    const targetNode = enhancedNodesRef.current.get(step.id);
+    if (targetNode && onTrackSelectRef.current) onTrackSelectRef.current(targetNode.track ?? trackFromNode(targetNode));
+  }, [graph, onBreadcrumbSelect]);
 
 
   // Handle right-click on canvas to show context menu
@@ -3549,6 +3973,19 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
         </div>
       )}
 
+      {isInitialized && activeTrail.length > 0 && (
+        <div style={{
+          position: 'absolute', zIndex: 'var(--z-sticky)', display: 'flex', pointerEvents: 'none',
+          top: mainGraphWidth > 0 && mainGraphWidth < 880 ? (weakerLinksCount > 0 ? 'calc(var(--space-3) + var(--space-16) + var(--space-3))' : 'calc(var(--space-3) + var(--space-10))') : (layoutPaused ? 'calc(var(--space-3) + var(--space-10))' : 'var(--space-3)'),
+          left: mainGraphWidth > 0 && mainGraphWidth < 880 ? 'var(--space-3)' : '17.5rem',
+          right: mainGraphWidth > 0 && mainGraphWidth <= 640 ? 'var(--space-3)' : '18.5rem',
+          justifyContent: mainGraphWidth > 0 && mainGraphWidth < 880 ? 'flex-start' : 'center',
+        }}>
+          <GraphBreadcrumbTrail steps={activeTrail} onSelectStep={handleTrailCrumbSelect}
+            style={{ pointerEvents: 'auto', maxWidth: '100%', boxShadow: 'var(--shadow-2)', borderColor: 'var(--line-strong)' }} />
+        </div>
+      )}
+
       {isInitialized && (
         <GraphControlsDock
           zoom={viewState.zoom || 1}
@@ -3557,17 +3994,22 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({ onTrackS
           nodes={viewCounts.nodes}
           links={viewCounts.links}
           ofNodes={viewCounts.capped ? graphData.nodes.length : undefined}
+          weakerLinks={weakerLinksCount}
+          onExpandWeakerLinks={expandWeakerLinks}
           view={graphView}
           onViewChange={changeView}
+          libraryScope={libraryScope}
+          onLibraryScopeChange={changeLibraryScope}
           announcement={announcement}
           onZoomIn={() => zoomBy(1)}
           onZoomOut={() => zoomBy(-1)}
           onFit={fitView}
           onReset={resetView}
           onTogglePause={togglePause}
+          edgeCuts={edgeCuts}
           colourMode={colourMode}
           onColourModeChange={setColourMode}
-          hasPath={!!pathfindingState.currentPath}
+          hasPath={Boolean(pathfindingState.currentPath) || activeTrail.length > 1}
         />
       )}
 

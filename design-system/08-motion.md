@@ -16,11 +16,13 @@ Durations, easing, reduced motion, layout stability, live changes, scroll and pr
 - **MOT-002** Hover, press, focus, chip toggle, switch and other state transitions shall last at most duration-fast (120 ms) with ease-standard, animating colour and opacity only; disclosure, tab indicator and toast transitions at most duration-base (200 ms), ease-standard in and ease-exit out, animating transform and opacity only; a side sheet, dialog or detail view shall use mo-expand, mo-collapse and mo-settle instead; and chart transitions and graph camera moves at most duration-slow (320 ms) with ease-standard, animating data marks only.
 - **MOT-005** The graph ring layout shall run once per anchor change and when new tracks arrive, not every frame.
 - **MOT-006** Width, height, top and left of layout boxes shall not be animated: movement shall use transform and opacity, state changes colour and opacity, and the Disclosure its grid-template-rows reveal.
-- **MOT-008** Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`) and the now-playing ring on the graph, and each of them shall loop only while motion is on.
+- **MOT-008** Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`), the now-playing ring on the graph and the decision flag's slow fade (`.sn-cflag--ask`, MOT-090), and each of them shall loop only while motion is on.
 - **MOT-009** The ↻ glyph in a running `StatusPill` shall be static.
 - **MOT-010** Parallax, bounce or overshoot, animated gradients and attention-seeking pulses on badges shall not be used; the only pulses are the graph travel pulse (MOT-065), the now-playing ring while motion is on and the one saved pulse of a pressed Button (QuickSave).
 - **MOT-011** Nothing shall flash more than 3 times per second, including beat-synced visuals. *Review: Flash frequency of any element is <=3 Hz.*
 - **MOT-081** Motion shall never carry meaning alone: every change it shows shall also have a visible marker or words and a line in the page's polite live region. *Review: With motion off, every change that glides, fades or pulses on screen is still told by a marker or words and is announced once.*
+- **MOT-090** The decision flag's slow fade (CardFlag CFL-033 to CFL-036) shall be the one blink the system allows: a choice only a person can make is waiting on this page. A warning, an error, a late run or a state shall never blink. *Review: No animation other than .sn-cflag--ask fades in and out to draw the eye.*
+- **MOT-091** A link arrival highlight (ArrivalHighlight) shall hold for `live-arrive-hold` (1 s) and fade once over `live-arrive-fade` (3 s) by `box-shadow` only; it shall never repeat or blink, shall hold a still outline for 4 s under reduced motion and shall not print.
 
 ## Reduced motion
 
@@ -99,8 +101,8 @@ Side sheets, dialogs and detail views open from the control that triggered them 
 
 Under reduced motion the same layers fade with `--duration-fast` (120 ms) and do not transform. Scroll memory, `inert` locking and focus return (`preventScroll: true`) stay on.
 
-- **MOT-090** A side sheet, dialog or detail view shall expand and collapse with an origin-traceable FLIP from the control that opened it, using mo-expand, mo-collapse and mo-settle, and graph canvas motion shall stay on the graph.
-- **MOT-091** A popover or menu shall set its transform-origin from the anchor that opened it and shall scale from scale-popover.
+- **MOT-094** A side sheet, dialog or detail view shall expand and collapse with an origin-traceable FLIP from the control that opened it, using mo-expand, mo-collapse and mo-settle, and graph canvas motion shall stay on the graph.
+- **MOT-095** A popover or menu shall set its transform-origin from the anchor that opened it and shall scale from scale-popover.
 - **MOT-092** Back, Forward and each tab shall restore the exact scroll position, and focus returned after a layer closes shall use preventScroll so that restore is not moved.
 - **MOT-093** Under reduced motion a spatial open or close shall be a duration-fast opacity fade with no transform, and shall still store and restore every scroll position, lock the page with inert, and return focus.
 

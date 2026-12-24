@@ -30,7 +30,7 @@
     var src = "";
     if (f.src && o.href) src = '<span class="sn-cflag__src">' + S.sourceLink({ text: fill(f.src.text, d), href: o.href, module: f.src.module, samePage: !!f.src.samePage }) + "</span>";
     else if (f.tone !== "info") warn("\"" + o.flag + "\" is a warning and needs href for its source link.");
-    return '<span class="sn-infotip sn-cflag' + (keep ? " sn-cflag--words" : "") + '" data-tone="' + f.tone + '" data-flag="' + esc(o.flag) + '">' +
+    return '<span class="sn-infotip sn-cflag' + (keep ? " sn-cflag--words" : "") + (o.ask ? " sn-cflag--ask" : "") + '" data-tone="' + f.tone + '" data-flag="' + esc(o.flag) + '">' +
       '<button type="button" class="sn-infotip__btn sn-cflag__btn' + (n ? " sn-cflag__btn--n" : "") + '" aria-label="' + esc(label + (n ? ", " + n : "")) + '" aria-expanded="false" aria-controls="' + id + '" aria-describedby="' + id + '">' +
       icon(f.icon) + (keep ? '<span class="sn-cflag__w">' + esc(label) + "</span>" : "") + (n ? '<span class="sn-cflag__n">' + esc(n) + "</span>" : "") + "</button>" +
       '<span class="sn-tooltip sn-infotip__tip sn-cflag__tip" id="' + id + '" role="tooltip" hidden><b class="sn-cflag__head">' + esc(label) + "</b>" + body + src + "</span></span>";

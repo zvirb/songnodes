@@ -15,21 +15,21 @@ test('[GOV-049] every manifest path is a file', () => {
   const man = JSON.parse(fs.readFileSync(path.join(DS_ROOT, 'manifest.json'), 'utf8'));
   const missing = (man.files as string[]).filter((p) => !fs.existsSync(path.join(DS_ROOT, p)));
   expect(missing).toEqual([]);
-  expect(man.version).toBe('2.1.0');
+  expect(man.version).toBe(JSON.parse(fs.readFileSync(path.join(DS_ROOT, 'tokens.json'), 'utf8')).version);
 });
 
-test('[RSP-062] long words wrap with overflow-wrap anywhere', () => {
+test('[RSP-062] a long word breaks and an ordinary word does not', () => {
   const css = fs.readFileSync(path.join(DS_ROOT, 'source/css/71-release-210.css'), 'utf8');
-  expect(css).toContain('overflow-wrap: anywhere');
-  expect(css).toMatch(/\.sn-table :is\(td, th\)[\s\S]*overflow-wrap: anywhere/);
+  expect(css).not.toContain('overflow-wrap: anywhere');
+  expect(css).toMatch(/\.sn-table :is\(td, th\)[\s\S]*overflow-wrap: break-word/);
 });
 
-test('[CFL-033] missing key, missing BPM and duplicate are card flags', () => {
+test('[CFL-037] missing key, missing BPM and duplicate are card flags', () => {
   const src = fs.readFileSync(path.join(DS_ROOT, 'source/js/40-flags.src.js'), 'utf8');
   for (const kind of ['no-key', 'no-bpm', 'duplicate']) expect(src).toContain(`"${kind}"`);
 });
 
-test('[MOT-090] a detail layer expands from the control that opened it', async ({ page }) => {
+test('[MOT-094] a detail layer expands from the control that opened it', async ({ page }) => {
   await openBlank(page, 'dark', '<button id="origin" type="button">Bicep – Glue</button><aside id="sheet" class="sn-side-sheet sn-detail" hidden>Track</aside>');
   const origin = await page.evaluate(async () => {
     const layer = document.getElementById('sheet')!;
@@ -40,7 +40,7 @@ test('[MOT-090] a detail layer expands from the control that opened it', async (
   expect(origin).toBe('origin');
 });
 
-test('[MOT-091] a menu takes its transform-origin from its anchor', async ({ page }) => {
+test('[MOT-095] a menu takes its transform-origin from its anchor', async ({ page }) => {
   await openBlank(page, 'dark', '<button id="anchor" type="button">More</button><div id="menu" class="sn-overflow-menu__menu" style="position:absolute;top:40px;left:80px;width:200px;height:120px">Item</div>');
   const placed = await page.evaluate(() => {
     const menu = document.getElementById('menu')!;
@@ -131,7 +131,7 @@ test('[PAT-205] three selected tracks show Add to set, Tag and Clear', async ({ 
   await expect(page.locator('.sn-action-bar__actions button')).toHaveText(['Add to set', 'Tag', 'Clear']);
 });
 
-test('[DATA-428] the header has one status pill', async ({ page }) => {
+test('[DATA-456] the header has one status pill', async ({ page }) => {
   await openBlank(page, 'dark', '<div class="sn-header-status"><span class="sn-pill sn-status-pill" data-status="ok">Connected</span><div class="sn-header-status__detail" hidden><p>Spotify · last import 06:00</p><p>TIDAL · last import 06:00</p></div></div>');
   expect(await page.locator('.sn-header-status .sn-status-pill').count()).toBe(1);
   expect(await page.locator('.sn-header-status__detail').count()).toBe(1);
@@ -143,7 +143,7 @@ test('[SKL-035] a figure-tile skeleton holds its row', async ({ page }) => {
   expect(h).toBeGreaterThan(40);
 });
 
-test('[NAV-238] table, grid and graph are one view switch', async ({ page }) => {
+test('[NAV-249] table, grid and graph are one view switch', async ({ page }) => {
   await openBlank(page, 'dark', '<div class="sn-view-switch" role="radiogroup" aria-label="Library view"><span class="sn-view-switch__label">View</span><button class="sn-chip" type="button" role="radio" aria-checked="true">Table</button><button class="sn-chip" type="button" role="radio" aria-checked="false">Grid</button><button class="sn-chip" type="button" role="radio" aria-checked="false">Graph</button></div>');
   expect(await page.locator('.sn-view-switch [role="radio"]').count()).toBe(3);
   expect(await page.locator('.sn-view-switch [aria-checked="true"]').innerText()).toBe('Table');
@@ -156,7 +156,7 @@ test('[FIG-056] a figure reads at a glance', async ({ page }) => {
   expect(order[2]).toContain('sn-figure-tile__label');
 });
 
-test('[FBK-230] an empty crate says why', async ({ page }) => {
+test('[FBK-234] an empty crate says why', async ({ page }) => {
   await openBlank(page, 'dark', '<div class="sn-empty-state"><h3 class="sn-empty-state__title">No tracks in this crate</h3><p class="sn-empty-state__why">Nothing has been imported into Friday peak yet.</p></div>');
   await expect(page.locator('.sn-empty-state__why')).toHaveText(/imported/);
 });
@@ -168,7 +168,7 @@ test('[WKQ-026] a review queue shows one item and its place', async ({ page }) =
   await expect(page.locator('.sn-focus-item:visible')).toHaveText('Glue');
 });
 
-test('[LAY-204] a docked preview keeps clear space and an overlay floats only when asked', async ({ page }) => {
+test('[LAY-208] a docked preview keeps clear space and an overlay floats only when asked', async ({ page }) => {
   await openBlank(page, 'dark', '<div class="sn-page"><div class="sn-graph-overlay">Legend</div><div class="sn-mini-preview sn-mini-preview--dock"><span class="sn-mini-preview__time">0:12</span></div></div>');
   const box = await page.evaluate(() => {
     const overlay = getComputedStyle(document.querySelector('.sn-graph-overlay')!).position;

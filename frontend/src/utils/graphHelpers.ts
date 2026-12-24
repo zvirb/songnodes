@@ -301,13 +301,6 @@ export function interpolateColor(color1: Color, color2: Color, t: number): Color
   };
 }
 
-export function colorToCSS(color: Color): string {
-  if (color.a !== undefined) {
-    return `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`;
-  }
-  return `rgb(${color.r}, ${color.g}, ${color.b})`;
-}
-
 export function parseColor(colorString: string): Color {
   if (colorString.startsWith('#')) {
     const hex = colorString.slice(1);

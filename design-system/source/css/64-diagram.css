@@ -70,7 +70,6 @@
 .sn-diagram__gate { fill: var(--surface-1); stroke: var(--fg-2); stroke-width: var(--graph-edge-w-2); }
 .sn-diagram__cell { fill: var(--surface-1); stroke: var(--line); stroke-width: var(--graph-edge-w-1); }
 
-/* interaction */
 .sn-diagram [data-dim] { opacity: var(--opacity-faded); }
 .sn-diagram__node[data-hl] .sn-diagram__box { stroke: var(--fg); stroke-width: var(--graph-edge-w-3); }
 .sn-diagram__edge[data-hl] .sn-diagram__line { stroke-width: var(--graph-edge-w-3); }
@@ -82,7 +81,6 @@
   .sn-diagram__box { filter: none; }
   .sn-diagram [data-dim] { opacity: 1; }
 }
-/* corner radii by part (SVG2 rx as a CSS property): tokens only */
 .sn-diagram__box, .sn-diagram__legend-box { rx: var(--radius-control); }
 .sn-diagram__badge-box { rx: var(--radius-pill); }
 .sn-diagram__mark-box, .sn-diagram__cell, .sn-diagram__stripe, .sn-diagram__swatch { rx: var(--radius-chip); }

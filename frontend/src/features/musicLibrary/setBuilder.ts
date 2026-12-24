@@ -444,14 +444,16 @@ export function sanitiseDraft(raw: unknown): Draft {
   };
 }
 
-export function tracklistText(d: Draft, byId: Map<string, LibraryTrack>): string {
-  const head = `${d.name || 'Untitled set'} · ${shapeOf(d.shape).name} · ${d.minutes} min`;
-  const lines = d.slots.map((s, i) => {
-    const n = String(i + 1).padStart(2, ' ');
+export interface TracklistTrack { artist: string; title: string; dur: number; key: string | null; bpm: number | null }
+export type TracklistWriter = (name: string, tracks: TracklistTrack[]) => string;
+
+export function tracklistTracks(d: Draft, byId: Map<string, LibraryTrack>): TracklistTrack[] {
+  return d.slots.flatMap((s) => {
     const t = byId.get(s.id ?? '');
-    if (!t) return `${n}. –`;
-    const data = [t.e != null ? `energy ${t.e}` : null, t.bpm ? `${t.bpm} BPM` : null, t.k || null].filter(Boolean).join(' · ');
-    return `${n}. ${t.a} – ${t.t}${t.m ? ` (${t.m})` : ''}${data ? `  [${data}]` : ''}`;
+    return t ? [{ artist: t.a, title: t.m ? `${t.t} (${t.m})` : t.t, dur: playSecs(t), key: t.k, bpm: t.bpm }] : [];
   });
-  return [head, '', ...lines].join('\n');
+}
+
+export function tracklistText(d: Draft, byId: Map<string, LibraryTrack>, write: TracklistWriter): string {
+  return write(d.name.trim() || 'Untitled set', tracklistTracks(d, byId));
 }

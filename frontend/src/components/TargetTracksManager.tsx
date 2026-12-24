@@ -1,12 +1,28 @@
+// See ADR-093: row actions and where the raw ID goes
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 import { useTargetSuggestions, type TargetSuggestion } from '../hooks/useTargetSuggestions';
 import MusicServiceSearch from './MusicServiceSearch';
-import { Plus, Upload, Download, Archive, ArchiveRestore, Search, Pencil, Trash2, Target, X, SearchX, ServerCrash } from 'lucide-react';
+import { Plus, Upload, Download, Search, Trash2, Target, SearchX, Server, ChevronRight } from 'lucide-react';
 import { SN } from '../lib/songnodes';
-import { SegmentedControl, OverflowMenu, StatusPill, ConfirmDialog, Dialog, EmptyPanel, ErrorPanel, LoadingPanel, showToast, Card, Title, Text } from './ds';
+import { copyToClipboard } from '../lib/utils';
+import { SegmentedControl, SelectField, OverflowMenu, StatusPill, ConfirmDialog, Dialog, EmptyPanel, LoadingPanel, showToast, Card, Title, Text } from './ds';
 import { targetSearchStatus, isPendingSearch, type TargetSearchJobs } from './targetSearchStatus';
+import type { SongNodesResp } from '../styles/design-system/index';
 import './TargetTracksManager.css';
+
+interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
+interface RowApi {
+  rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
+  rowMenus(onAct: (act: string | null, item: Element, kebab: Element | null) => void): void;
+  suggestionTips(): void;
+}
+const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
+const domId = (v: string) => v.replace(/[^\w-]/g, '');
+const copyTargetId = async (trackId: string) => {
+  const ok = await copyToClipboard(trackId);
+  showToast(ok ? 'ID copied' : `Copy isn’t allowed in this browser. ID: ${trackId}`);
+};
 
 export interface TargetTrack {
   track_id?: string;
@@ -21,6 +37,77 @@ export interface TargetTrack {
   adjacencies_found?: number;
   archived?: boolean;
   search_jobs?: TargetSearchJobs | null;
+}
+
+export type SuggestionRecord = TargetSuggestion & {
+  mix?: string | null;
+  version?: string | null;
+};
+
+export interface SuggestionDisplayItem {
+  key: string;
+  fingerprint: string;
+  displayTitle: string;
+  suggestion: TargetSuggestion;
+  duplicateIds: string[];
+}
+
+const suggestionActionsHtml = (entry: SuggestionDisplayItem) => ROW_API().rowActions([
+  { id: 'promote', name: 'Add to target tracks', icon: 'plus', tip: 'SongNodes starts hunting for it in tracklists.' },
+  { id: 'dismiss', name: 'Dismiss', icon: 'x', tip: 'Hides this suggestion.' },
+], { row: entry.displayTitle, id: `ra-sug-${domId(entry.key)}` });
+
+function normalizeSuggestionText(value?: string | null): string {
+  return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function formatSuggestionDisplayTitle(item: SuggestionRecord): string {
+  const rawTitle = item.title.trim();
+  const mixDetail = (item.mix ?? item.version ?? '').trim();
+  if (!mixDetail) return item.title;
+  if (normalizeSuggestionText(rawTitle).includes(normalizeSuggestionText(mixDetail))) {
+    return item.title;
+  }
+  const parenthesised = mixDetail.startsWith('(') && mixDetail.endsWith(')') ? mixDetail : `(${mixDetail})`;
+  return `${rawTitle} ${parenthesised}`;
+}
+
+export function dedupeSuggestions(
+  items: readonly SuggestionRecord[],
+  hiddenFingerprints?: ReadonlySet<string>,
+): SuggestionDisplayItem[] {
+  const byFingerprint = new Map<string, SuggestionDisplayItem>();
+  const usedKeys = new Set<string>();
+
+  for (const item of items) {
+    const displayTitle = formatSuggestionDisplayTitle(item);
+    const artistNorm = normalizeSuggestionText(item.artist);
+    const titleNorm = normalizeSuggestionText(displayTitle);
+    const fingerprint = `${artistNorm}\u0000${titleNorm}`;
+    if (hiddenFingerprints?.has(fingerprint)) continue;
+
+    const existing = byFingerprint.get(fingerprint);
+    if (existing) {
+      if (item.id && !existing.duplicateIds.includes(item.id)) {
+        existing.duplicateIds.push(item.id);
+      }
+      continue;
+    }
+
+    const preferredKey = item.id || item.source_track_id || `${artistNorm}::${titleNorm}`;
+    if (usedKeys.has(preferredKey)) continue;
+    usedKeys.add(preferredKey);
+
+    byFingerprint.set(fingerprint, {
+      key: preferredKey,
+      fingerprint,
+      displayTitle,
+      suggestion: item,
+      duplicateIds: item.id ? [item.id] : [],
+    });
+  }
+
+  return Array.from(byFingerprint.values());
 }
 
 const SEARCH_POLL_MS = 10_000;
@@ -48,6 +135,10 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
 
   const [tracks, setTracks] = useState<TargetTrack[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloading, setReloading] = useState(false);
+  const listSlotRef = useRef<HTMLDivElement>(null);
+  const tracksOnScreenRef = useRef(0);
+  useEffect(() => { tracksOnScreenRef.current = tracks.length; }, [tracks.length]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPriority, setSelectedPriority] = useState<'all' | 'high' | 'medium' | 'low'>('all');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -59,7 +150,9 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
   const [importData, setImportData] = useState('');
   const [activeTab, setActiveTab] = useState<'manage' | 'search'>('manage');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
+  const [hiddenSuggestionFingerprints, setHiddenSuggestionFingerprints] = useState<Set<string>>(() => new Set());
 
   const [formData, setFormData] = useState<Partial<TargetTrack>>({
     title: '',
@@ -74,7 +167,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
   const [newSearchTerm, setNewSearchTerm] = useState('');
 
   useEffect(() => {
-    loadTracks();
+    void loadTracks();
   }, []);
 
   // See ADR-090: poll quietly only while any search job is queued or running
@@ -87,18 +180,29 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
 
   const loadTracks = async ({ quiet = false } = {}) => {
     try {
-      if (!quiet) setLoading(true);
+      if (!quiet) {
+        if (tracksOnScreenRef.current > 0) setReloading(true);
+        else setLoading(true);
+      }
       const response = await api.get('/target-tracks');
       setTracks(Array.isArray(response.data) ? response.data : []);
       setLoadFailed(false);
+      setLoadError(null);
     } catch (error) {
       setLoadFailed(true);
+      setLoadError(error instanceof Error && error.message ? error.message : 'The request did not complete.');
       console.error('Error loading tracks:', error);
       setTracks([]);
     } finally {
       setLoading(false);
+      setReloading(false);
     }
   };
+
+  useEffect(() => {
+    const resp = (window.SongNodes as unknown as { resp?: SongNodesResp } | undefined)?.resp;
+    resp?.stale(listSlotRef.current, reloading);
+  }, [reloading]);
 
   const showNotification = (type: 'success' | 'error', message: string) => {
     if (type === 'success') {
@@ -139,7 +243,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     try {
       await api.delete(`/target-tracks/${trackId}`);
       showNotification('success', 'Target track deleted');
-      loadTracks();
+      void loadTracks();
     } catch (error) {
       showNotification('error', 'Couldn’t delete the target track.');
       console.error('Error deleting track:', error);
@@ -158,7 +262,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
         showNotification('success', 'Target track added');
       }
       setIsAddModalOpen(false);
-      loadTracks();
+      void loadTracks();
     } catch (error) {
       showNotification('error', 'Couldn’t save the target track.');
       console.error('Error saving track:', error);
@@ -169,7 +273,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     try {
       await api.put(`/target-tracks/${trackId}`, { archived });
       showNotification('success', `Target track ${archived ? 'archived' : 'restored'}`);
-      loadTracks();
+      void loadTracks();
     } catch (error) {
       showNotification('error', `Couldn’t ${archived ? 'archive' : 'restore'} the target track.`);
       console.error('Error archiving track:', error);
@@ -180,10 +284,22 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     try {
       await api.post(`/target-tracks/${trackId}/search`);
       showNotification('success', 'Search started');
-      loadTracks();
+      void loadTracks();
     } catch (error) {
       showNotification('error', 'Couldn’t start the search.');
       console.error('Error triggering search:', error);
+    }
+  };
+
+  const handleSetActive = async (track: TargetTrack, active: boolean) => {
+    if (!track.track_id) return;
+    try {
+      await api.put(`/target-tracks/${track.track_id}`, { ...track, is_active: active });
+      showNotification('success', active ? 'Search resumed' : 'Search paused');
+      void loadTracks();
+    } catch (error) {
+      showNotification('error', `Couldn’t ${active ? 'resume' : 'pause'} the search.`);
+      console.error('Error updating track:', error);
     }
   };
 
@@ -230,7 +346,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
 
       setIsImportModalOpen(false);
       setImportData('');
-      loadTracks();
+      void loadTracks();
       showNotification('success', `Imported ${successCount} tracks${errorCount > 0 ? `, ${errorCount} failed` : ''}`);
     } catch (error) {
       showNotification('error', 'That isn’t a JSON array of tracks.');
@@ -255,7 +371,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     }
 
     setSelectedTracks(new Set());
-    loadTracks();
+    void loadTracks();
     showNotification('success', `Deleted ${successCount} tracks${errorCount > 0 ? `, ${errorCount} failed` : ''}`);
   };
 
@@ -279,7 +395,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     }
 
     setSelectedTracks(new Set());
-    loadTracks();
+    void loadTracks();
     showNotification('success', `${activate ? 'Activated' : 'Deactivated'} ${successCount} tracks${errorCount > 0 ? `, ${errorCount} failed` : ''}`);
   };
 
@@ -294,14 +410,14 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
   };
 
   const selectAllTracks = () => {
-    setSelectedTracks(new Set(filteredTracks.map(t => t.track_id!)));
+    setSelectedTracks(new Set(filteredTracks.flatMap(t => (t.track_id ? [t.track_id] : []))));
   };
 
   const clearSelection = () => {
     setSelectedTracks(new Set());
   };
 
-  const handleAddFromMusicService = async (musicTracks: any[]) => {
+  const handleAddFromMusicService = async (musicTracks: { title: string; artist: string }[]) => {
     let successCount = 0;
     let errorCount = 0;
 
@@ -321,7 +437,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
       }
     }
 
-    loadTracks();
+    void loadTracks();
     showNotification('success', `Added ${successCount} track${successCount !== 1 ? 's' : ''} to targets${errorCount > 0 ? `, ${errorCount} failed` : ''}`);
     setActiveTab('manage');
   };
@@ -386,6 +502,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
   const pageCount = Math.max(1, Math.ceil(filteredTracks.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const pageTracks = filteredTracks.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const visibleSuggestions = dedupeSuggestions(suggestions ?? [], hiddenSuggestionFingerprints);
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
@@ -405,49 +522,134 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
     return <StatusPill raw={status} label={label} />;
   };
 
-  const handlePromoteSuggestion = async (suggestion: TargetSuggestion) => {
+  const hideSuggestionFingerprint = (fingerprint: string) => {
+    setHiddenSuggestionFingerprints((prev) => {
+      const next = new Set(prev);
+      next.add(fingerprint);
+      return next;
+    });
+  };
+
+  const handleDismissSuggestion = (entry: SuggestionDisplayItem) => {
+    hideSuggestionFingerprint(entry.fingerprint);
+    if (entry.duplicateIds.length > 0) {
+      for (const id of entry.duplicateIds) {
+        dismissSuggestion(id);
+      }
+    }
+  };
+
+  const handlePromoteSuggestion = async (entry: SuggestionDisplayItem) => {
     try {
-      await promoteSuggestion(suggestion);
-      showToast(`Added ${suggestion.title} to targets`);
+      await promoteSuggestion(entry.suggestion);
+      hideSuggestionFingerprint(entry.fingerprint);
+      showToast(`Added ${entry.displayTitle} to targets`);
       void loadTracks();
     } catch {
       showToast('Could not add the target');
     }
   };
 
+  const targetRowActionsHtml = (track: TargetTrack, id: string, name: string) => {
+    const search = targetSearchStatus(track);
+    const inFlight = search.kind === 'queued' || search.kind === 'running';
+    return ROW_API().rowActions([
+      { id: 'edit', name: 'Edit…', icon: 'pencil', tip: 'Opens its priority, genres and search terms.' },
+      inFlight
+        ? { id: 'search', name: 'Search now', icon: 'search', state: 'unavailable', tip: 'A search for this track is already queued or running.' }
+        : { id: 'search', name: search.retry ? 'Retry search' : 'Search now', icon: search.retry ? 'refresh-cw' : 'search', tip: 'Looks for this track in tracklists now.' },
+      track.is_active
+        ? { id: 'pause', name: 'Pause', icon: 'pause', tip: 'Stops searching for this track until you resume it.' }
+        : { id: 'resume', name: 'Resume', icon: 'play', tip: 'Starts searching for this track again.' },
+      track.archived
+        ? { id: 'archive', name: 'Restore from archive', icon: 'archive-restore', tip: 'Brings it back to the active list.' }
+        : { id: 'archive', name: 'Archive', icon: 'archive', tip: 'Moves it out of the active list; you can restore it.' },
+      ...(track.track_id ? [{ id: 'copy-id', name: 'Copy ID', icon: 'copy', menu: true }] : []),
+      { id: 'delete', name: 'Delete target track…', danger: true },
+    ], { row: name, id: `ra-ttm-${domId(id)}` });
+  };
+
+  const runRowAction = (act: string | null, host: Element | null) => {
+    if (!act || !host) return;
+    const sugKey = host.getAttribute('data-sug-key');
+    if (sugKey != null) {
+      const entry = visibleSuggestions.find((e) => e.key === sugKey);
+      if (!entry) return;
+      if (act === 'promote') void handlePromoteSuggestion(entry);
+      else if (act === 'dismiss') handleDismissSuggestion(entry);
+      return;
+    }
+    const id = host.getAttribute('data-target-id');
+    const track = pageTracks.find((t) => (t.track_id ?? `${t.artist}-${t.title}`) === id);
+    if (!id || !track) return;
+    if (act === 'edit') handleEditTrack(track);
+    else if (act === 'search') void handleSearchNow(id);
+    else if (act === 'pause' || act === 'resume') void handleSetActive(track, act === 'resume');
+    else if (act === 'archive') void handleArchiveTrack(id, !track.archived);
+    else if (act === 'copy-id' && track.track_id) void copyTargetId(track.track_id);
+    else if (act === 'delete') setPendingDelete({ ids: [id], label: `${track.artist} – ${track.title}` });
+  };
+  const runRowActionRef = useRef(runRowAction);
+  useEffect(() => { runRowActionRef.current = runRowAction; });
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const onClick = (e: MouseEvent) => {
+      const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act]') : null;
+      if (!btn || btn.getAttribute('aria-disabled') === 'true' || btn.getAttribute('data-state') === 'done') return;
+      runRowActionRef.current(btn.getAttribute('data-act'), btn.closest('[data-target-id], [data-sug-key]'));
+    };
+    root?.addEventListener('click', onClick);
+    const rowApi = ROW_API();
+    rowApi.suggestionTips();
+    rowApi.rowMenus((act, _item, kebab) => {
+      const host = kebab?.closest('[data-target-id]') ?? null;
+      if (host && rootRef.current?.contains(host)) runRowActionRef.current(act, host);
+    });
+    return () => { root?.removeEventListener('click', onClick); };
+  }, []);
+
   return (
-    <div className={`ttm ${embedded ? 'ttm--embedded' : ''}`}>
-      {!embedded && activeTab === 'manage' && suggestions && suggestions.length > 0 && (
-        <section aria-labelledby="ttm-suggestions-title" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+    <div className={`ttm ${embedded ? 'ttm--embedded' : ''}`} ref={rootRef}>
+      {!embedded && activeTab === 'manage' && visibleSuggestions.length > 0 && (
+        <section aria-labelledby="ttm-suggestions-title" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', minWidth: 0 }}>
           <Title size="title-m" as="h2" id="ttm-suggestions-title">Suggested for discovery</Title>
           <div style={{ display: 'flex', overflowX: 'auto', gap: 'var(--space-3)', paddingBottom: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
-            {suggestions.map(s => (
-              <Card key={s.id} style={{ flex: '0 0 var(--rail-w)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-                  <Text variant="body-strong">{s.title}</Text>
-                  <Text variant="body-s" className="sn-muted">{s.artist}</Text>
-                  {s.reason && (
-                    <div style={{ marginTop: 'var(--space-2)' }}>
-                      <StatusPill raw="info" label={s.reason} />
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'auto' }}>
-                  <button type="button" className="sn-btn sn-btn--quiet sn-btn--sm" onClick={() => dismissSuggestion(s.id)}>Dismiss</button>
-                  <button type="button" className="sn-btn sn-btn--quiet sn-btn--sm" onClick={() => { void handlePromoteSuggestion(s); }}>
-                    <Plus size={16} strokeWidth={2} aria-hidden="true" /> Add to targets
-                  </button>
-                </div>
-              </Card>
-            ))}
+            {visibleSuggestions.map((entry) => {
+              const s = entry.suggestion;
+              return (
+                <Card key={entry.key} style={{ flex: '0 0 var(--rail-w)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                    <Text variant="body-strong">{entry.displayTitle}</Text>
+                    <Text variant="body-s" className="sn-muted">{s.artist}</Text>
+                    {s.reason && (
+                      <div style={{ marginTop: 'var(--space-2)' }}>
+                        <StatusPill raw="info" label={s.reason} />
+                      </div>
+                    )}
+                  </div>
+                  <div
+                    style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }}
+                    data-sug-key={entry.key}
+                    dangerouslySetInnerHTML={{ __html: suggestionActionsHtml(entry) }}
+                  />
+                </Card>
+              );
+            })}
           </div>
         </section>
       )}
 
       <div className="ttm__head">
-        <p className="body-s sn-muted">
-          <span className="data-strong">{SN.format.count(filteredTracks.length)}</span> target {filteredTracks.length === 1 ? 'track' : 'tracks'}
-        </p>
+        {loading ? (
+          <span className="sn-skel" aria-hidden="true" style={{ width: '8rem', height: '0.875rem' }} />
+        ) : loadFailed ? (
+          <span aria-hidden="true" />
+        ) : (
+          <p className="body-s sn-muted">
+            <span className="data-strong">{SN.format.count(filteredTracks.length)}</span> target {filteredTracks.length === 1 ? 'track' : 'tracks'}
+          </p>
+        )}
         <div className="ttm__actions">
           <button type="button" className="sn-btn sn-btn--sm" onClick={handleAddTrack}>
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
@@ -462,7 +664,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
             }}
             items={[
               { id: 'import', label: 'Import from JSON', icon: Upload },
-              { id: 'export', label: 'Export as JSON', icon: Download, disabledReason: tracks.length ? undefined : 'Add a target track first' },
+              { id: 'export', label: 'Export as JSON', icon: Download, disabledReason: loading ? 'Wait for target tracks to load' : tracks.length ? undefined : 'Add a target track first' },
             ]}
           />
         </div>
@@ -472,7 +674,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
         <SegmentedControl<'manage' | 'search'>
           label="Target tracks view"
           size="sm"
-          block
+          className="ttm__view"
           value={activeTab}
           onChange={setActiveTab}
           options={[
@@ -497,17 +699,21 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <select
-              className="sn-input"
-              aria-label="Priority"
+            <SelectField
+              label="Priority"
+              inline
+              className="sn-select-field__narrow"
               value={selectedPriority}
-              onChange={(e) => setSelectedPriority(e.target.value as any)}
-            >
-              <option value="all">All priorities</option>
-              <option value="high">High priority</option>
-              <option value="medium">Medium priority</option>
-              <option value="low">Low priority</option>
-            </select>
+              onChange={(v) => {
+                if (v === 'all' || v === 'high' || v === 'medium' || v === 'low') setSelectedPriority(v);
+              }}
+              options={[
+                { value: 'all', label: 'All priorities' },
+                { value: 'high', label: 'High priority' },
+                { value: 'medium', label: 'Medium priority' },
+                { value: 'low', label: 'Low priority' },
+              ]}
+            />
             <label className="sn-checkbox">
               <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
               <span className="sn-checkbox__text"><span>Show archived</span></span>
@@ -517,15 +723,15 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
           {selectedTracks.size > 0 ? (
             <div className="ttm__bulk" role="region" aria-label="Selected target tracks">
               <span role="status" className="data"><strong className="data-strong">{selectedTracks.size}</strong> selected</span>
-              <button type="button" className="sn-btn sn-btn--sm" onClick={() => handleBulkActivate(true)}>Turn on</button>
-              <button type="button" className="sn-btn sn-btn--sm" onClick={() => handleBulkActivate(false)}>Turn off</button>
+              <button type="button" className="sn-btn sn-btn--sm" onClick={() => { void handleBulkActivate(true); }}>Turn on</button>
+              <button type="button" className="sn-btn sn-btn--sm" onClick={() => { void handleBulkActivate(false); }}>Turn off</button>
               <button type="button" className="sn-btn sn-btn--sm sn-btn--danger-quiet" onClick={() => setPendingDelete({ ids: Array.from(selectedTracks), label: `${selectedTracks.size} target tracks`, bulk: true })}>
                 <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
                 Delete…
               </button>
               <button type="button" className="sn-btn sn-btn--sm sn-btn--quiet" onClick={clearSelection}>Clear selection</button>
             </div>
-          ) : filteredTracks.length > 1 ? (
+          ) : !loading && !loadFailed && filteredTracks.length > 1 ? (
             <button type="button" className="sn-btn sn-btn--sm sn-btn--quiet ttm__selectall" onClick={selectAllTracks}>
               Select all <span className="data-strong">{filteredTracks.length}</span> tracks
             </button>
@@ -534,16 +740,48 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
           {loading ? (
             <LoadingPanel message="Loading target tracks…" rows={4} />
           ) : loadFailed ? (
-            <ErrorPanel
-              icon={ServerCrash}
-              status="bad"
-              panel
-              title="SongNodes couldn’t load target tracks"
-              retry="Try again in a few minutes."
-              actions={<button type="button" className="sn-btn" onClick={() => loadTracks()}>Try again</button>}
+            <section
+              className={`sn-error-state${embedded ? ' sn-error-state--panel' : ''}`}
+              data-status="bad"
+              aria-labelledby="ttm-error-title"
             >
-              The target tracks API didn’t answer.
-            </ErrorPanel>
+              <div className="sn-error-state__icon" aria-hidden="true">
+                <Server size={20} strokeWidth={2} />
+              </div>
+              {embedded ? (
+                <h3 className="sn-error-state__title" id="ttm-error-title">
+                  SongNodes couldn’t load target tracks
+                </h3>
+              ) : (
+                <h2 className="sn-error-state__title" id="ttm-error-title">
+                  SongNodes couldn’t load target tracks
+                </h2>
+              )}
+              <div className="sn-error-state__text">
+                The target tracks service didn’t answer. Your saved target tracks are unaffected.
+              </div>
+              <p className="sn-error-state__retry">
+                Try again in a few minutes.
+              </p>
+              <div className="sn-error-state__actions">
+                <button type="button" className="sn-btn" onClick={() => { void loadTracks(); }}>
+                  Try again
+                </button>
+              </div>
+              {loadError ? (
+                <details className="sn-disclosure" style={{ gridColumn: '1 / -1', marginTop: 'var(--space-2)' }}>
+                  <summary>
+                    <span className="sn-disclosure__chev" aria-hidden="true">
+                      <ChevronRight size={16} strokeWidth={2} />
+                    </span>
+                    Technical details
+                  </summary>
+                  <div className="sn-disclosure__body">
+                    <p className="sn-mono">{loadError}</p>
+                  </div>
+                </details>
+              ) : null}
+            </section>
           ) : filteredTracks.length === 0 ? (
             tracks.length === 0 ? (
               <EmptyPanel
@@ -565,12 +803,12 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
               </EmptyPanel>
             )
           ) : (
+            <div ref={listSlotRef}>
             <ul className="ttm__list">
               {pageTracks.map((track) => {
-                const id = track.track_id!;
+                const id = track.track_id ?? `${track.artist}-${track.title}`;
                 const name = `${track.artist} – ${track.title}`;
                 const search = targetSearchStatus(track);
-                const inFlight = search.kind === 'queued' || search.kind === 'running';
                 return (
                   <li key={id} className="ttm__item" data-selected={selectedTracks.has(id) ? 'true' : undefined}>
                     <label className="sn-checkbox sn-checkbox--bare">
@@ -585,12 +823,6 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
                         </span>
                         <span className="sn-track-cell__meta">
                           <span className="data"><strong className="data-strong">{SN.format.count(track.adjacencies_found || 0)}</strong> transitions</span>
-                          {track.track_id ? (
-                            <>
-                              <span className="sn-track-cell__sep" aria-hidden="true">·</span>
-                              <span className="data ttm__id" title={track.track_id}>ID: {track.track_id}</span>
-                            </>
-                          ) : null}
                         </span>
                       </div>
                       <div className="ttm__tags">
@@ -604,33 +836,14 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
                         {search.detail ? <span className="ttm__search-detail body-s" title={search.detail}>{search.detail}</span> : null}
                       </div>
                     </div>
-                    <div className="ttm__row-actions">
-                      <button type="button" className="sn-btn sn-btn--sm sn-btn--quiet" onClick={() => handleSearchNow(id)} disabled={inFlight}>
-                        <Search size={16} strokeWidth={2} aria-hidden="true" />
-                        {search.retry ? 'Retry search' : 'Search now'}
-                      </button>
-                      <OverflowMenu
-                        small
-                        quiet
-                        label={`More actions for ${name}`}
-                        onSelect={(action) => {
-                          if (action === 'edit') handleEditTrack(track);
-                          else if (action === 'archive') handleArchiveTrack(id, !track.archived);
-                          else if (action === 'delete') setPendingDelete({ ids: [id], label: name });
-                        }}
-                        items={[
-                          { id: 'edit', label: 'Edit target track', icon: Pencil },
-                          { id: 'archive', label: track.archived ? 'Restore from archive' : 'Archive', icon: track.archived ? ArchiveRestore : Archive },
-                          { id: 'delete', label: 'Delete target track…', icon: Trash2, destructive: true },
-                        ]}
-                      />
-                    </div>
+                    <div className="ttm__row-actions" data-target-id={id} dangerouslySetInnerHTML={{ __html: targetRowActionsHtml(track, id, name) }} />
                   </li>
                 );
               })}
             </ul>
+            </div>
           )}
-          {pageCount > 1 ? (
+          {!loading && !loadFailed && pageCount > 1 ? (
             <div className="sn-show-more">
               <span className="sn-show-more__count" role="status">
                 Targets <b>{SN.format.count(currentPage * PAGE_SIZE + 1)}–{SN.format.count(currentPage * PAGE_SIZE + pageTracks.length)}</b> of <b>{SN.format.count(filteredTracks.length)}</b>
@@ -683,7 +896,15 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
         </div>
         <div className="sn-field">
           <label htmlFor="ttm-priority">Priority</label>
-          <select id="ttm-priority" className="sn-input" value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value as 'high' | 'medium' | 'low' })}>
+          <select
+            id="ttm-priority"
+            className="sn-input"
+            value={formData.priority}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === 'high' || v === 'medium' || v === 'low') setFormData({ ...formData, priority: v });
+            }}
+          >
             <option value="high">High priority</option>
             <option value="medium">Medium priority</option>
             <option value="low">Low priority</option>
@@ -737,7 +958,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
         footer={
           <>
             <button type="button" className="sn-btn" onClick={() => { setIsImportModalOpen(false); setImportData(''); }}>Cancel</button>
-            <button type="button" className="sn-btn sn-btn--primary" onClick={handleImportTracks} disabled={!importData.trim()}>Import tracks</button>
+            <button type="button" className="sn-btn sn-btn--primary" onClick={() => { void handleImportTracks(); }} disabled={!importData.trim()}>Import tracks</button>
           </>
         }
       >
@@ -760,7 +981,7 @@ const TargetTracksManager: React.FC<TargetTracksManagerProps> = ({ embedded = fa
         confirmLabel={pendingDelete?.bulk ? `Delete ${pendingDelete.ids.length} tracks` : 'Delete target track'}
         busy={deleting}
         busyLabel="Deleting…"
-        onConfirm={confirmDelete}
+        onConfirm={() => { void confirmDelete(); }}
         onCancel={() => setPendingDelete(null)}
         facts={['Playlists and transitions already scraped stay in the graph.']}
       >

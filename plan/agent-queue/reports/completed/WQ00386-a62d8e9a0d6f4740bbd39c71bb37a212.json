@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "39f470ae39c059dc4a90ef20f7a751b50e5901fc78d1516f358c3266457fbcfa",
+      "baseline": "7d080e36e0e0e1c87399578f5c37f4896ea24effc8a027d7d4ffb0ba8bb16171"
+    }
+  ],
+  "review": "Outcome: 10 design-system A11Y rules now have executable checks (Done); nothing for Markus. Integrator Opus-49-int-20261213-0316, builder Opus-49-20261213-0249, proposal ed29ab6b, file tests/design-system/checks/A11Y.yaml (sha 39f470ae). Review per criterion, each task: (1) rule read with its owner card (SideSheet, Tooltip, CamelotWheel) and the coverage method followed (layer ds, rule-engine format, keyed by rule id): passed. (2) one check per rule testing the statement: passed; scope readings in decision D079 (SideSheet at 1280 px desktop and 390 px phone; tooltip triggers are [data-tip], controls linked to a tooltip, or a control followed by one; roving grid cells count as focusable; A11Y-146 fails an icon button whose aria-label and linked tooltip say the same words; A11Y-151 glyph is CSS). (3) run on the current system: integrator re-run of the 10 from the staged bytes 11 of 11 passed (work/int-run.log); builder CHECKS=A11Y 71 of 71 passed (work/full.log); broken copies: 10 of 10 caught (work/mut1.log, mut2.log, mut3.log: modal desktop sheet, handle not aria-hidden, Lock button without aria-label, Escape blurs, icon buttons linked, 3B without tabindex, hub 'of', no wrap at 12, summary words changed, now playing dropped): passed. (4) A11Y-143 fails on the current system and is not in this proposal: WQ00378 waits on fix WQ03190 with the failing output: passed. (5) coverage.py no longer lists A11Y-141, 142, 144 to 147, 149 to 152 (A11Y without a check 189 to 179); rule_lint 60 checked 0 failed; verify (check_design_system --strict, tsc) passed. Not run: Codex review (not in this VM); Q031 screenshots and lint not applicable (test file only).",
+  "reviewer": "Opus-49-int-20261213-0316",
+  "verification": {
+    "proposal": "ed29ab6bdc754d78817f3eb2b7096e9d",
+    "agent": "Opus-49-int-20261213-0316",
+    "claim": "7eb929b8529340b48bb50f66522ae77c",
+    "tested": "2026-12-12T16:18:10.399733+00:00",
+    "sandbox": "/tmp/snq/1f542ea6c8",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "39f470ae39c059dc4a90ef20f7a751b50e5901fc78d1516f358c3266457fbcfa",
+        "baseline": "7d080e36e0e0e1c87399578f5c37f4896ea24effc8a027d7d4ffb0ba8bb16171"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T16:20:28.802152+00:00",
+  "deployed": false
+}

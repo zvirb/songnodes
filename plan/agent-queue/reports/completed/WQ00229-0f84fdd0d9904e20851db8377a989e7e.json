@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/GraphControlsDock.test.tsx",
+      "proposed": "7d3ced820f10d324af3c4fb062dfe0fc6c1c7e63e2b79a2da717387a216b69c1",
+      "baseline": "e886d6c9bb18f4977407cfab5a25336a80f9cf1ad51180aca3c1b94a4828137c"
+    },
+    {
+      "path": "frontend/src/components/GraphControlsDock.tsx",
+      "proposed": "2f29a631b5aef3bdefdce7c1ca27d56a190f224a86be2bc8402664eee4655704",
+      "baseline": "8f0af8b1af65a4b67901aed6b5d04454873e75634785dc03a2d3a6a5dd1d3a92"
+    },
+    {
+      "path": "frontend/src/lib/graphView.test.ts",
+      "proposed": "ead097b7bf1a73b582b66241bf2137badebafa936432efe3b2f50e2570d24f1d",
+      "baseline": "06bf9e674025631317a4f389607914ca208ca8de25dcf555bb9dfc34798df622"
+    },
+    {
+      "path": "frontend/src/lib/graphView.ts",
+      "proposed": "6e9b2b725271b513510e0143a66f7ec6e68749a7e3e8f9430817f56ba5fe6364",
+      "baseline": "4b9892e4907ccd432eff723153e7211ec36925b819a0e255b5edf46a820fa37f"
+    }
+  ],
+  "review": "WQ00229 Done; nothing for Markus. 1. Done (GraphControls & GraphStyles cards under the current design system): frontend/src/lib/graphView.ts (6e9b2b725271b513510e0143a66f7ec6e68749a7e3e8f9430817f56ba5fe6364) bounds initial Neighbourhood expansion to --graph-hood-first (35) strongest connections with weakerCount and expanded option up to --graph-hood-max (200), filters Whole library Connected clusters (>= --graph-cluster-min, 3 tracks) vs All tracks persisted per device, and implements spatial-hashed 2D screen-space AABB cullCollidingLabels + 3 zoom tiers (<60% zero ambient labels, 60%-140% top --graph-label-hubs 60 hubs, >140% all in-viewport labels, plus hide-on-drag); frontend/src/components/GraphControlsDock.tsx (2f29a631b5aef3bdefdce7c1ca27d56a190f224a86be2bc8402664eee4655704) adds '+N weaker links' quiet button in Neighbourhood view and Connected clusters / All tracks segmented toggle in Whole library view using tokens and sn-* classes only with zero mock data. 2. Done (unit tests): graphView.test.ts (27/27) and GraphControlsDock.test.tsx (20/20) passed 47/47 tests. 3. Done (Q031 & verify): isolated Vite render of /graph passed with 0 pageerror and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00229-20261210/shots/graph-390.png) and 1440x900 (plan/agent-queue/reports/agy-b-wq00229-20261210/shots/graph-1440.png), visually inspected by integrator; oxlint --type-aware dropped 33 -> 7 warnings (0 errors); check_comments.py 0 errors; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0); live Docker e2e suite not run.",
+  "reviewer": "agy-i-wq00229-20261210",
+  "verification": {
+    "proposal": "1fce4766d3fd420dbe9eb0861d2689d0",
+    "agent": "agy-i-wq00229-20261210",
+    "claim": "b30d2926f5ea462caf1dd5174810ec2c",
+    "tested": "2026-12-09T23:22:23.728480+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\142d7d63c4",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/GraphControlsDock.test.tsx",
+        "proposed": "7d3ced820f10d324af3c4fb062dfe0fc6c1c7e63e2b79a2da717387a216b69c1",
+        "baseline": "e886d6c9bb18f4977407cfab5a25336a80f9cf1ad51180aca3c1b94a4828137c"
+      },
+      {
+        "path": "frontend/src/components/GraphControlsDock.tsx",
+        "proposed": "2f29a631b5aef3bdefdce7c1ca27d56a190f224a86be2bc8402664eee4655704",
+        "baseline": "8f0af8b1af65a4b67901aed6b5d04454873e75634785dc03a2d3a6a5dd1d3a92"
+      },
+      {
+        "path": "frontend/src/lib/graphView.test.ts",
+        "proposed": "ead097b7bf1a73b582b66241bf2137badebafa936432efe3b2f50e2570d24f1d",
+        "baseline": "06bf9e674025631317a4f389607914ca208ca8de25dcf555bb9dfc34798df622"
+      },
+      {
+        "path": "frontend/src/lib/graphView.ts",
+        "proposed": "6e9b2b725271b513510e0143a66f7ec6e68749a7e3e8f9430817f56ba5fe6364",
+        "baseline": "4b9892e4907ccd432eff723153e7211ec36925b819a0e255b5edf46a820fa37f"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-09T23:22:52.862981+00:00",
+  "deployed": false
+}

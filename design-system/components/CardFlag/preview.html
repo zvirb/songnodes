@@ -1,4 +1,4 @@
-<!-- @dsCard group="Music" height=1000 subtitle="Generated lines on a track row, set slot or set card as icon-only InfoTip buttons: tone from state, a count when several, words kept on a clash, a source link on every warning" -->
+<!-- @dsCard group="Music" height=1080 subtitle="Generated lines on a track row, set slot or set card as icon-only InfoTip buttons: tone from state, a count when several, words kept on a clash, a source link on every warning, and the decision flag (--ask)" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>CardFlag — preview</title>
@@ -30,6 +30,8 @@
       <div class="pv-open" id="open"></div>
     </div>
   </div>
+  <div class="sn-preview__label">Decision flag (2.2.0): a choice waits on this page; a still edge, only the glyph fades, in step; still under Reduce motion</div>
+  <div class="sn-preview__row" id="ask"></div>
 </div>
 <script>
 (function () {
@@ -87,6 +89,9 @@
     shown({ flag: "key-clash", id: "cf-o2", data: { from: "8A", to: "3B", prev: 4, slot: 5 }, href: "#slot-5" }) +
     shown({ flag: "duplicate", id: "cf-o3", lines: ["Also in slot 2.", "Also in slot 11."], href: "#slot-2", data: { other: 2 } }) +
     shown({ flag: "analysis-pending", id: "cf-o4", data: { date: "Sat 14 Nov 2026" } });
+  document.getElementById("ask").innerHTML =
+    S.cardFlags([{ flag: "duplicate", id: "cf-a1", data: { other: 11 }, href: "#slot-11", ask: true }], { label: "Flags for slot 4, Bicep – Glue" }) +
+    S.cardFlags([{ flag: "duplicate", id: "cf-a2", data: { other: 4 }, href: "#slot-4", ask: true }], { label: "Flags for slot 11, Bicep – Glue" });
   S.infoTips();
   document.querySelectorAll('a[href^="#"]').forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); }); });
 })();

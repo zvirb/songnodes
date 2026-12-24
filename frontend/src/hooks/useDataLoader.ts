@@ -1,12 +1,97 @@
-import { useEffect } from 'react';
+// See ADR-093: neighbourhood first, then the whole library
+import { useEffect, useSyncExternalStore } from 'react';
 import { useStore } from '../store/useStore';
 import { GraphNode, GraphEdge } from '../types';
 import { graphNodeFromApi } from '../utils/trackMetadata';
 import { hasValidArtist } from '../utils/dataLoaderUtils';
+import { hoodSize } from '../lib/graphView';
+import { buildIndexOffThread, packPositions, type PackedSpatialIndex } from '../lib/packedSpatialIndex';
 
 export interface DataLoaderOptions {
   onlyIfEmpty?: boolean;
 }
+
+export type LibraryLoadState = 'idle' | 'partial' | 'complete' | 'failed';
+
+export interface LibraryLoad {
+  state: LibraryLoadState;
+  loaded: number;
+  error: string | null;
+}
+
+let libraryLoad: LibraryLoad = { state: 'idle', loaded: 0, error: null };
+const libraryListeners = new Set<() => void>();
+
+function setLibraryLoad(next: LibraryLoad): void {
+  libraryLoad = next;
+  libraryListeners.forEach(listener => listener());
+}
+
+export const getLibraryLoad = (): LibraryLoad => libraryLoad;
+
+export function subscribeLibraryLoad(listener: () => void): () => void {
+  libraryListeners.add(listener);
+  return () => {
+    libraryListeners.delete(listener);
+  };
+}
+
+export const useLibraryLoad = (): LibraryLoad => useSyncExternalStore(subscribeLibraryLoad, getLibraryLoad, getLibraryLoad);
+
+export interface GraphIndex {
+  index: PackedSpatialIndex;
+  ids: string[];
+}
+
+let graphIndex: GraphIndex | null = null;
+
+export const getGraphIndex = (): GraphIndex | null => graphIndex;
+
+export function graphFromPayload(
+  data: any,
+  edgeOverride: Partial<Pick<GraphEdge, 'type' | 'distance'>> = {},
+): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  // See ADR-062: exclude tracks without valid artist attribution
+  const nodes: GraphNode[] = (Array.isArray(data?.nodes) ? data.nodes : [])
+    .filter((node: any) => hasValidArtist(node))
+    .map(graphNodeFromApi);
+  const nodeIds = new Set(nodes.map(n => n.id));
+
+  const rawEdges = Array.isArray(data?.edges) ? data.edges : [];
+  const edges: GraphEdge[] = rawEdges
+    .filter((edge: any) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
+    .map((edge: any, index: number) => ({
+      id: edge.id || `edge-${index}`,
+      source: edge.source,
+      target: edge.target,
+      weight: edge.weight || 1,
+      distance: edge.distance || 1,
+      type: edge.type || edge.edge_type || 'adjacency',
+      ...edgeOverride,
+    }));
+
+  // See ADR-062: exclude isolated nodes with no edges
+  const connectedNodeIds = new Set<string>();
+  edges.forEach(edge => {
+    connectedNodeIds.add(edge.source);
+    connectedNodeIds.add(edge.target);
+  });
+  return { nodes: nodes.filter(node => connectedNodeIds.has(node.id)), edges };
+}
+
+const neighbourhoodUrl = (): string => {
+  const { steps, max } = hoodSize();
+  return `/api/graph/data?view=neighbourhood&steps=${steps}&max=${max}`;
+};
+
+async function fetchJson(url: string, signal: AbortSignal, label: string): Promise<any> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`${label} answered ${response.status}`);
+  return response.json();
+}
+
+const causeOf = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) => {
   const setGraphData = useStore(state => state.graph.setGraphData);
@@ -17,96 +102,82 @@ export const useDataLoader = ({ onlyIfEmpty = false }: DataLoaderOptions = {}) =
   useEffect(() => {
     if (onlyIfEmpty && useStore.getState().graphData.nodes.length > 0) return;
 
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const show = (graph: { nodes: GraphNode[]; edges: GraphEdge[] }, replacesNeighbourhood = false) => {
+      if (replacesNeighbourhood) useStore.setState({ originalGraphData: null });
+      setGraphData(graph);
+      applyFilters({});
+      setLoading(false);
+    };
+
+    const indexLibrary = (nodes: GraphNode[]) => {
+      const { ids, points } = packPositions(nodes);
+      if (ids.length === 0) {
+        graphIndex = null;
+        return;
+      }
+      buildIndexOffThread(points)
+        .then(index => {
+          if (!signal.aborted) graphIndex = { index, ids };
+        })
+        .catch(error => console.error('The graph spatial index was not built:', error));
+    };
+
     const loadData = async () => {
       setLoading(true);
       setError(null);
 
+      let painted = false;
+      try {
+        const hood = graphFromPayload(await fetchJson(neighbourhoodUrl(), signal, 'The neighbourhood API'));
+        if (!signal.aborted && hood.nodes.length > 0) {
+          show(hood);
+          painted = true;
+          setLibraryLoad({ state: 'partial', loaded: hood.nodes.length, error: null });
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        console.warn('Neighbourhood first paint skipped:', error);
+      }
+
       try {
         // See ADR-062: fetch via same-origin API Gateway proxy instead of direct port 8084
-        const response = await fetch('/api/graph/data?limit=10000&offset=0');
-
-        if (!response.ok) {
-          throw new Error(`The graph API answered ${response.status}`);
-        }
-
-        const data = await response.json();
-        const nodesData = { nodes: data.nodes || [] };
-        const edgesData = { edges: data.edges || [] };
-
-        // See ADR-062: exclude tracks without valid artist attribution
-        const allNodes = (nodesData.nodes || [])
-          .filter((node: any) => hasValidArtist(node));
-
-        const nodes: GraphNode[] = allNodes.map(graphNodeFromApi);
-
-        const nodeIds = new Set(nodes.map(n => n.id));
-
-        const rawEdges = Array.isArray(edgesData.edges) ? edgesData.edges : [];
-        const edges: GraphEdge[] = rawEdges
-          .filter((edge: any) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
-          .map((edge: any, index: number) => ({
-            id: edge.id || `edge-${index}`,
-            source: edge.source,
-            target: edge.target,
-            weight: edge.weight || 1,
-            distance: edge.distance || 1,
-            type: edge.type || edge.edge_type || 'adjacency',
-          }));
-
-        // See ADR-062: exclude isolated nodes with no edges
-        const connectedNodeIds = new Set<string>();
-        edges.forEach(edge => {
-          connectedNodeIds.add(edge.source);
-          connectedNodeIds.add(edge.target);
-        });
-
-        const connectedNodes = nodes.filter(node => connectedNodeIds.has(node.id));
-
-        setGraphData({ nodes: connectedNodes, edges });
-        applyFilters({});
-        setLoading(false);
+        const library = graphFromPayload(await fetchJson('/api/graph/data?limit=10000&offset=0', signal, 'The graph API'));
+        if (signal.aborted) return;
+        show(library, painted);
+        setLibraryLoad({ state: 'complete', loaded: library.nodes.length, error: null });
+        indexLibrary(library.nodes);
+        return;
       } catch (error) {
+        if (signal.aborted) return;
         console.error('Failed to load graph data:', error);
-        setError(`${error instanceof Error ? error.message : 'The graph API did not answer'}.`);
+        if (!painted) setError(`${causeOf(error, 'The graph API did not answer')}.`);
+      }
 
-        try {
-          const response = await fetch('/api/graph');
-          if (!response.ok) throw new Error(`Graph fallback failed: ${response.status}`);
-          const data = await response.json();
-
-          // See ADR-062: exclude tracks without valid artist attribution
-          const validNodes = (data.nodes || []).filter((node: any) => hasValidArtist(node));
-
-          const nodes: GraphNode[] = validNodes.map(graphNodeFromApi);
-
-          const edges: GraphEdge[] = (data.edges || []).map((edge: any, index: number) => ({
-            id: `edge-${index}`,
-            source: edge.source,
-            target: edge.target,
-            weight: edge.weight || 1,
-            distance: 1,
-            type: 'mix',
-          }));
-
-          // See ADR-062: exclude isolated nodes with no edges
-          const connectedNodeIds = new Set<string>();
-          edges.forEach(edge => {
-            connectedNodeIds.add(edge.source);
-            connectedNodeIds.add(edge.target);
+      try {
+        const fallback = graphFromPayload(await fetchJson('/api/graph', signal, 'The graph fallback'), { type: 'mix' as GraphEdge['type'], distance: 1 });
+        if (signal.aborted) return;
+        setError(null);
+        show(fallback, painted);
+        setLibraryLoad({ state: 'complete', loaded: fallback.nodes.length, error: null });
+        indexLibrary(fallback.nodes);
+      } catch (fallbackError) {
+        if (signal.aborted) return;
+        console.error('Failed to load from fallback:', fallbackError);
+        setLoading(false);
+        if (painted) {
+          setLibraryLoad({
+            state: 'failed',
+            loaded: useStore.getState().graphData.nodes.length,
+            error: causeOf(fallbackError, 'The graph API did not answer'),
           });
-          const connectedNodes = nodes.filter(node => connectedNodeIds.has(node.id));
-
-          setError(null);
-          setGraphData({ nodes: connectedNodes, edges });
-          applyFilters({});
-          setLoading(false);
-        } catch (fallbackError) {
-          console.error('Failed to load from fallback:', fallbackError);
-          setLoading(false);
         }
       }
     };
 
-    loadData();
+    void loadData();
+    return () => controller.abort();
   }, [onlyIfEmpty, setGraphData, applyFilters, setLoading, setError]);
 };

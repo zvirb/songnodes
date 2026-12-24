@@ -31,12 +31,34 @@
 }
 
 .ttm__filters input[type="search"] {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 
-.ttm__filters select {
+/* The view switch is sized by its labels (SegmentedControl card: block only for panels and phones, LAY-124). */
+.ttm__view {
+  align-self: flex-start;
+}
+
+/* Priority is an inline, narrow SelectField sized by its options (LAY-187, LAY-188); search takes the rest of the row. */
+.ttm__filters .sn-select-field {
   flex: 0 0 auto;
+}
+
+/* Below the tablet breakpoint (--bp-tablet) the filter controls stack and fill the row. */
+@media (max-width: 767.98px) {
+  .ttm__filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ttm__filters input[type="search"] {
+    flex: 0 0 auto;
+  }
+
+  .ttm__filters .sn-select-field__narrow {
+    max-width: none;
+  }
 }
 
 .ttm__bulk {

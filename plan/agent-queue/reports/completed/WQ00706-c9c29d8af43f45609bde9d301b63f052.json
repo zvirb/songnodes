@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "c645bb990c83ed636062241b4b365740cf326ff131fd2dd130667da2db76c2f7",
+      "baseline": "39e648ad5815fb4ec13cc241c890d317a60b5cdc23855a36a9726fcdea9c2e9a"
+    }
+  ],
+  "review": "Nothing for Markus. 11 COL contrast rules (COL-020, 022, 024, 063, 086, 110, 111, 112, 113, 114, 151) now have ds-layer checks in tests/design-system/checks/COL.yaml. Review by criterion: 1. Rule and method read (rules.yaml statements, coverage-method.md, D061 pair-list method): passed. 2. One check per rule testing the statement at its threshold and grounds (COL-063 also hue within 15 deg of dark; COL-086 against literal white; COL-151 --m on page and Banner grounds): passed. 3. Current system: CHECKS=COL playwright rule-checks 27/27 passed in an isolated copy; mutation copy with 12 token mutants: all 11 rules failed with the mutated pair named (13 failed, 14 unmutated-theme variants passed): passed. Method 2 (Python tokens.css resolver, same pairs): 11/11 pass, agrees. 4. No check fails on the current system: n/a. 5. coverage.py no longer lists the 11 (COL 107 to 96); rule_lint 41 checked 0 failed; YAML parses identically in Python and JS yaml; precheck and verify passed: passed. Not run: full design-system Playwright suite, Codex review (not in this VM), Q031 screenshots (no route change). Evidence: plan/agent-queue/reports/Opus-19-20261212-1825. Builder Opus-19-20261212-1825, integrator Opus-19-int-20261212-1850.",
+  "reviewer": "Opus-19-int-20261212-1850",
+  "verification": {
+    "proposal": "85055b0c8282409881a9dc0a0b1a020e",
+    "agent": "Opus-19-int-20261212-1850",
+    "claim": "ed103aa39e4d4adea062b14e9d1850de",
+    "tested": "2026-12-12T07:36:06.108603+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfw1vkeur9tscymrjuv/tmp/snq/ac5f78a0d6",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "c645bb990c83ed636062241b4b365740cf326ff131fd2dd130667da2db76c2f7",
+        "baseline": "39e648ad5815fb4ec13cc241c890d317a60b5cdc23855a36a9726fcdea9c2e9a"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T07:37:14.074517+00:00",
+  "deployed": false
+}

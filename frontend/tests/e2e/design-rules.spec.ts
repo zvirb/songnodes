@@ -99,7 +99,7 @@ for (const route of GUTTER_ROUTES) {
   }
 }
 
-// See ADR-073: DR-050 text-inset measurement scope and intentional exclusions
+// See ADR-073: GOV-045 text-inset measurement scope and intentional exclusions
 interface InsetSample { text: string; rects: Rect[]; chain: number[]; scope: number }
 
 const INSET_ROUTES = [...SHELL_ROUTES, '/sources/import'];
@@ -191,7 +191,7 @@ for (const route of INSET_ROUTES) {
         const finding = tightTextInset(s.text, s.rects, s.chain.map((i) => sample.elements[i]), s.scope);
         if (finding) offenders.add(formatFinding(route, width, finding));
       }
-      expect([...offenders], 'text 4 to 7px from the edge of its box (DR-050: needs 8px, space-2)').toEqual([]);
+      expect([...offenders], 'text 4 to 7px from the edge of its box (GOV-045: needs 8px, space-2)').toEqual([]);
     });
   }
 }

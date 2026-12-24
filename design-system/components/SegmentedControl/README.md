@@ -58,6 +58,7 @@ SegmentedControl picks one of two to four exclusive modes for the same content.
 ## Responsive
 
 - **LAY-125** On phones a SegmentedControl in a panel shall use `--block`, and in the header `--sm`.
+- **NAV-248** Under 768px a SegmentedControl too long for its row shall take a second row inside its own track, each option filling its row with its label whole on one line; no option shall be cut, shrunk or scrolled, and the options shall keep their order.
 
 ## Do and don't
 

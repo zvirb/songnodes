@@ -1,0 +1,12 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "agy-tufboi-sn-build-20261216",
+  "builder_session": "agy-sn-builder-sess-20261216",
+  "reviewer": "agy-tufboi-sn-verify-20261216",
+  "reviewer_session": "agy-sn-verifier-sess-20261216",
+  "reviewer_host": "Tuf-Boi",
+  "review": "Nothing for Markus. Evidence: pytest tests/test_agent_queue.py 170 passed 6 skipped, validate/rule --check/git-check clean, report plan/agent-queue/reports/agy-tufboi-sn-build-20261216/WQ03288-REPORT.md. Rollback: plan/agent-queue/_archive/20261216-0949-WQ03288/. Review: (1) stage --only/--drop stages named tasks and returns dropped tasks to Ready in one write; (2) claim --add-paths widens open claim under same token, refuses conflicting/retired paths, snapshots baselines; (3) Q043 added via queue.py rule and RUN-GUIDE.md updated; (4) test_agent_queue.py passes and validate clean; (5) kept and dropped tasks partition claim, report/proposal/stored claim name only kept tasks, kept tasks resources cover staged outputs, integrator verify+apply test passes; (6) claim --add-paths updates task resources, applies role scope and _shared lock, all-or-none, changes nothing on refusal.",
+  "applied": "2026-12-15T22:57:18.463274+00:00",
+  "deployed": false
+}

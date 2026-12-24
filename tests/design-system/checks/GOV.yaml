@@ -1,0 +1,102 @@
+# Executable checks for GOV rules (17-governance.md, 13-page-patterns.md, components/Tooltip/README.md; coverage method:
+# docs/design-system/coverage-method.md, section 4). Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Scope readings are the Opus-19-20261213-0619 decision in plan/agent-queue/DECISIONS.md (the statement wins over the test text; a more
+# specific rule wins over a general one). GOV-002, 019, 020, 021, 029, 031, 035, 038, 039, 040, 045 and 047 need a check
+# kind the engine does not have yet (run a command, compare two files, or credit an existing spec); they wait on their
+# tooling task and have no entry here.
+
+# GOV-001: one MAJOR.MINOR.PATCH version in tokens.json ("version") and in bundle.js (SongNodes.version), in the design
+# system and in the app's synced copy. That the two agree is GOV-002 (the sync script refuses a mismatch).
+GOV-001:
+  layer: src
+  root: app
+  files: [design-system/tokens.json, design-system/components/bundle.js, frontend/src/styles/design-system/bundle.js]
+  must: '(?:^\s*"version"\s*:\s*|\bversion:\s*)"\d+\.\d+\.\d+"'
+
+# GOV-010: frontend/src/styles/design-system/VERSION holds one MAJOR.MINOR.PATCH version and nothing else (that it is the
+# synced version is checked by scripts/sync-design-system.sh --check).
+GOV-010:
+  layer: src
+  root: app
+  files: frontend/src/styles/design-system/VERSION
+  must: '\A\d+\.\d+\.\d+\s*\Z'
+
+# GOV-024: the other artifacts in this repo that use the design system (the reference pages and the data-flow report
+# pages, as BRD-001) load tokens.css, bundle.css, bundle.js and fonts from their own files: no http(s) or protocol-relative
+# URL to one of those files, to a .woff/.woff2 font, or to a web-font CDN (Google Fonts, jsDelivr, unpkg, cdnjs).
+GOV-024:
+  layer: src
+  root: app
+  files: [docs/design-system/reference.html, docs/design-system/reference.standalone.html, documentation/data-flow-analysis/report/*.html]
+  mustNot: '(?:https?:)?//[^\s"''()<>]*(?:tokens\.css|bundle\.(?:css|js)\b|\.woff2?\b|fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)'
+  flags: i
+
+# GOV-030: every pair the contrast report lists (design-system/source/build_tokens.py, the need() calls) reaches 4.5:1 for
+# text and 3:1 for UI edges and large marks (line-strong, brand, now, chart-1..8, queue tiles, key colours), in dark,
+# light and booth, as the browser paints the tokens. The module tint line (mod-<key>-line, 1.4:1 in the report) is a
+# decorative tint edge, neither text nor a UI edge, and is not checked; booth's 7:1 is A11Y-002.
+GOV-030:
+  layer: ds
+  themes: all
+  expect:
+    - js: |
+        (() => {
+          const root = document.documentElement, out = [], names = new Set();
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; }
+            for (const r of Array.from(rs)) { const st = r.style; if (!st) continue; for (let i = 0; i < st.length; i++) if (st[i].startsWith('--')) names.add(st[i].slice(2)); } }
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const col = (n) => { const raw = getComputedStyle(root).getPropertyValue('--' + n).trim(); if (!raw) return null;
+            const p = document.createElement('span'); p.style.color = 'var(--' + n + ')'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove();
+            cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data;
+            return { rgb: [d[0], d[1], d[2]], a: d[3] / 255 }; };
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+          const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const keys = (re) => Array.from(names).map((n) => (re.exec(n) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).sort();
+          const MODS = keys(/^mod-([a-z0-9]+)-raised$/), STATUS = keys(/^status-([a-z]+)-bg$/);
+          if (!MODS.length) out.push('no --mod-<key>-raised tokens found'); if (!STATUS.length) out.push('no --status-<key>-bg tokens found');
+          const pairs = [];
+          const need = (f, b, min) => pairs.push([f, b, min]);
+          const check = () => { for (const [f, b, min] of pairs) { const x = col(f), y = col(b);
+              if (!x || !y) { out.push('missing token --' + (x ? b : f)); continue; }
+              if (x.a < 0.999 || y.a < 0.999) continue;
+              const r = ratio(x.rgb, y.rgb); if (r < min - 0.005) out.push(f + ' on ' + b + ' = ' + r.toFixed(2) + ':1 (< ' + min + ')'); } };
+          const textPairs = (T) => {
+            for (const f of ['fg', 'fg-2']) for (const b of ['bg', 'surface-1', 'surface-2']) need(f, b, T);
+            for (const b of ['bg', 'surface-1', 'surface-2', 'sunk']) need('fg-3', b, T);
+            need('fg', 'surface-3', T); need('fg', 'brand-soft', T);
+            need('brand', 'bg', T); need('link', 'surface-1', T); need('link', 'surface-2', T); need('on-brand', 'brand', T);
+            for (const k of MODS) { for (const b of ['bg', 'surface-1']) need('mod-' + k, b, T);
+              for (const b of ['mod-' + k + '-bg', 'mod-' + k + '-raised']) { need('mod-' + k + '-ink', b, T); need('mod-' + k + '-muted', b, T); }
+              need('on-mod-' + k, 'mod-' + k, T); }
+            for (const k of STATUS) for (const b of ['bg', 'surface-1', 'status-' + k + '-bg']) need('status-' + k, b, T);
+            need('on-status-bad', 'status-bad', T); need('on-now', 'now', T);
+            for (const q of ['queue-done', 'queue-ready', 'queue-running']) need('queue-tile-ink', q, T);
+          };
+          textPairs(4.5);
+          for (const b of ['bg', 'surface-1', 'surface-2']) { need('line-strong', b, 3); need('brand', b, 3); need('now', b, 3); }
+          for (const n of keys(/^(chart-[0-9]+)$/)) need(n, 'surface-1', 3);
+          for (const q of ['queue-done', 'queue-ready', 'queue-running', 'queue-waiting']) need(q, 'surface-1', 3);
+          for (const n of keys(/^(key-[0-9]+[ab])$/)) need(n, 'surface-1', 3);
+          if (keys(/^(chart-[0-9]+)$/).length < 8) out.push('fewer than 8 --chart-n tokens');
+          if (keys(/^(key-[0-9]+[ab])$/).length < 24) out.push('fewer than 24 --key-<n><a|b> tokens');
+          check();
+          return out;
+        })()
+
+# GOV-041: every decision record heading in the governance page (### DR-NNN, three digits; the DR-NNN template in the
+# code block is not a record) carries its status (accepted, proposed, superseded by DR-MMM or open), and is followed by
+# a "date · decided by" line and the Context, Options, Decision and Consequences lines, each with text.
+GOV-041:
+  layer: src
+  root: ds
+  files: 17-governance.md
+  mustNot: '^### DR-\d{3}\b(?![^\n]*\(status: (?:accepted|proposed|superseded by DR-\d{3}|open)\)[ \t]*\n[^\n]*\d{4}[^\n]*·[^\n]+\nContext: [^\n]+\nOptions: [^\n]+\nDecision: [^\n]+\nConsequences: [^\n]+)'
+
+# GOV-042: sn-tooltip--static appears in no app code: every TS, TSX and CSS file under frontend/src except the synced
+# design-system copy (frontend/src/styles/design-system), which defines it for the documentation pages.
+GOV-042:
+  layer: src
+  root: app
+  files: [frontend/src/*.tsx, frontend/src/*.ts, frontend/src/*.css, frontend/src/components/**/*.ts, frontend/src/components/**/*.tsx, frontend/src/components/**/*.css, frontend/src/examples/**/*.ts, frontend/src/examples/**/*.tsx, frontend/src/examples/**/*.css, frontend/src/features/**/*.ts, frontend/src/features/**/*.tsx, frontend/src/features/**/*.css, frontend/src/hooks/**/*.ts, frontend/src/hooks/**/*.tsx, frontend/src/hooks/**/*.css, frontend/src/lib/**/*.ts, frontend/src/lib/**/*.tsx, frontend/src/lib/**/*.css, frontend/src/pages/**/*.ts, frontend/src/pages/**/*.tsx, frontend/src/pages/**/*.css, frontend/src/routes/**/*.ts, frontend/src/routes/**/*.tsx, frontend/src/routes/**/*.css, frontend/src/services/**/*.ts, frontend/src/services/**/*.tsx, frontend/src/services/**/*.css, frontend/src/shell/**/*.ts, frontend/src/shell/**/*.tsx, frontend/src/shell/**/*.css, frontend/src/store/**/*.ts, frontend/src/store/**/*.tsx, frontend/src/store/**/*.css, frontend/src/types/**/*.ts, frontend/src/types/**/*.tsx, frontend/src/types/**/*.css, frontend/src/utils/**/*.ts, frontend/src/utils/**/*.tsx, frontend/src/utils/**/*.css, frontend/src/workers/**/*.ts, frontend/src/workers/**/*.tsx, frontend/src/workers/**/*.css]
+  mustNot: 'sn-tooltip--static'

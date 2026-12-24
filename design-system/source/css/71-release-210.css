@@ -1,4 +1,4 @@
-/* SongNodes 2.1.0 library patterns. Desktop music library: no floor, glove or alarm treatment.
+/* Library patterns (made as 2.1.0, in this system since 2.7.0). Desktop music library: no floor, glove or alarm treatment.
    Spatial layers, one header status, the selection bar, skeletons that hold their slot,
    one view switch, a quiet destructive confirm, long-word wrap and an empty state that says why. */
 
@@ -39,13 +39,13 @@ html[data-spatial-lock] { overflow: hidden; }
 .sn-view-switch__label { font: 600 0.75rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 
 /* A destructive row action stays quiet until its confirm step (see .sn-rask). */
-.sn-ract .sn-btn--danger-quiet:active:not(:disabled):not([aria-disabled="true"]) { background: var(--status-bad-bg); }
+.sn-ract .sn-btn--danger-quiet:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); }
 
-/* Long words wrap, including on a narrow screen, so one value cannot widen the page. */
-.sn-table :is(td, th), .sn-empty-state__text, .sn-empty-state__why, .sn-figure-tile__label, .sn-card { overflow-wrap: anywhere; }
+/* A word that cannot fit a line by itself breaks, so one value cannot widen the page. An ordinary word never splits:
+   break-word, not anywhere, which would let a table column shrink to one letter. */
+.sn-table :is(td, th), .sn-empty-state__text, .sn-empty-state__why, .sn-figure-tile__label, .sn-card { overflow-wrap: break-word; }
 @media (max-width: 767.98px) {
-  .sn-table th { white-space: normal; }
-  .sn-tag, .sn-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  :is(.sn-tag, .sn-pill):not(.sn-table *) { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
 }
 
 /* An empty crate, set or day says why. */

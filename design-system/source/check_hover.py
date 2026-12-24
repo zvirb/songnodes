@@ -13,6 +13,8 @@ import os, re, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 CSS = os.path.join(ROOT, 'source', 'css')
 HOVER_Q = '@media (hover: hover)'
+GUARD = ':where(:not(:disabled):not([aria-disabled="true"]))'
+WHERE = re.compile(r':where\(:not\((?::disabled|\[disabled\])\):not\(\[aria-disabled="true"\]\)\)')
 
 
 def mask(s):
@@ -126,27 +128,27 @@ def leading_split(text):
 
 
 def disabled_scope(sel):
+    sel = WHERE.sub('', sel)
     stripped = re.sub(r':not\((?:[^()]|\([^()]*\))*\)', '', sel)
     return ':disabled' in stripped or '[aria-disabled' in stripped
 
 
 def strip_guards(sel):
+    sel = WHERE.sub('', sel)
     return sel.replace(':not(:disabled)', '').replace(':not([aria-disabled="true"])', '')
 
 
 def guard(sel):
     """Keep disabled controls out of hover. A :not() after a pseudo-element is invalid CSS."""
-    if ':hover' not in sel or disabled_scope(sel):
+    if ':hover' not in sel or disabled_scope(sel) or WHERE.search(sel):
         return sel
     bare = strip_guards(sel)
     cut = bare.find('::')
     if cut != -1 and cut < bare.find(':hover'):
-        return bare[:cut] + ':not(:disabled):not([aria-disabled="true"])' + bare[cut:]
-    if ':not(:disabled)' not in sel:
-        sel = sel.replace(':hover', ':hover:not(:disabled)')
-    if ':not([aria-disabled="true"])' not in sel:
-        sel = sel.replace(':hover:not(:disabled)', ':hover:not(:disabled):not([aria-disabled="true"])')
-    return sel
+        return bare[:cut] + GUARD + bare[cut:]
+    if ':not(:disabled)' in sel and ':not([aria-disabled="true"])' in sel:
+        return sel
+    return sel.replace(':hover', ':hover' + GUARD)
 
 
 def move_nots_before_pseudo(part):
@@ -182,7 +184,7 @@ def relocate_nots(text):
 
 
 def base(sel):
-    s = sel.replace(':not(:disabled)', '').replace(':not([aria-disabled="true"])', '')
+    s = strip_guards(sel)
     s = s.replace(':hover', '').replace(':active', '')
     return re.sub(r'\s+', ' ', s).strip()
 
@@ -294,7 +296,7 @@ def problems(text, path, active_all):
         for part in split_sel(sel):
             if ':hover' not in part or disabled_scope(part):
                 continue
-            if ':not(:disabled)' not in part or ':not([aria-disabled="true"])' not in part:
+            if not WHERE.search(part) and (':not(:disabled)' not in part or ':not([aria-disabled="true"])' not in part):
                 bad.append(f'{path}: hover reaches a disabled control: {part[:120]}')
             if 'reduce' in rule['parent']:
                 continue

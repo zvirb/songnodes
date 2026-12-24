@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/ICO.yaml",
+      "proposed": "c2c94acee1b71f51098dcc016271bc397a4e859f3b70c218f6c80a56116d9d25",
+      "baseline": null
+    }
+  ],
+  "review": "Applied: 8 ICO coverage checks are live in tests/design-system/checks/ICO.yaml. Next for Markus: nothing. Review per criterion: 1) read each rule statement, test and owner card; scope readings in D093. 2) one src check per rule keyed by its id, testing the statement (ICO-004 colour, gradient and shadow on every __wordmark rule; ICO-006 sizes below 0.875rem in rem, px or relative units; ICO-016 old title; ICO-021 lucide-static SVGs and no other icon set in imports or package.json; ICO-025 stroke currentColor on .sn-icon; ICO-027 stroke-width 2 on every .sn-icon rule, no absoluteStrokeWidth or size-based strokeWidth; ICO-042 no check, cross, tilde or double check in compat UI; ICO-063 SaveMark icons only check, clock, triangle-alert, refresh-cw). 3) pass on the current system; 22 of 22 mutants killed by rule_lint.py and the independent method2.py (agree on all). 4) none fail, so no hand-back. 5) coverage.py ICO without a check 53 to 45; verify passed check_design_system --strict and tsc. Rollback: apply journal of proposal 6ec8de83 (new file, remove it).",
+  "reviewer": "Opus-19-int-20261213-0905",
+  "verification": {
+    "proposal": "6ec8de83c5344f708a7666e0ebe24427",
+    "agent": "Opus-19-int-20261213-0905",
+    "claim": "cdbc9b050ed24cc6a079629622216bde",
+    "tested": "2026-12-12T21:55:30.426244+00:00",
+    "sandbox": "/tmp/snq/a05573545a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/ICO.yaml",
+        "proposed": "c2c94acee1b71f51098dcc016271bc397a4e859f3b70c218f6c80a56116d9d25",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T21:56:41.847829+00:00",
+  "deployed": false
+}

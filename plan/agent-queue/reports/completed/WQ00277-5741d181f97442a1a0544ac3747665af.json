@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "ab60a9cd682b15e469e3a153a835b979167ad278f84d9690d4ca23a86c69fa06",
+      "baseline": "4d3474a3b5f3303723480c0a6c1dc9de3721990228c7fc1be7a8dea1cf2f32b7"
+    }
+  ],
+  "review": "Applied: 7 A11Y interaction-state checks (A11Y-003, 004, 005, 006, 007, 008, 013) now live in tests/design-system/checks/A11Y.yaml. Nothing for Markus. Independent review by Opus-19-int-20261212-2220 (builder Opus-49-20261212-2149): 1. C1 method followed: passed (read rules and builder scope; checks read the CSSOM of the loaded bundle per the coverage method, format of rule-engine.ts). 2. C2 checks test what each rule states: passed (diff read; one keyed block per rule). 3. C3 current system plus broken copy: passed. Isolated VM copy with proposal (sha ab60a9cd), CHECKS=A11Y rule-checks.spec.ts 29 of 29 passed; mutated bundle.css copy (sn-btn hover surface-3, a:hover 3px, extra :hover outside media, focus offset 1px, sn-btn:active surface-2, pressed chip brand, disabled cursor default) failed all 9 new tests (003, 004, 005, 006 x3, 007, 008, 013). 4. C4 not needed: checks pass on current system (WQ03124 Done). 5. C5 coverage.py --app: live tree 127 checked and lists all 7 ids, proposal copy 134 checked and lists none: passed; whole rule-checks.spec.ts 95 of 96 passed, the 1 failure is BRD-044 and fails the same with CHECKS=BRD (A11Y.yaml not loaded), so it predates this proposal; other spec files do not read the checks folder. Verify (check_design_system --strict, tsc) exit 0: passed. Codex review: not run (no Codex in this VM). Screenshots and lint: not applicable (test file only, Q031). Separately: BRD-044 glass check flags all:unset (backdrop-filter: unset) on .sn-table th button, .sn-search-field__suggest button, .sn-source-badge__more; filed as its own task.",
+  "reviewer": "Opus-19-int-20261212-2220",
+  "verification": {
+    "proposal": "0c4713b6478547538727a9f72d395de1",
+    "agent": "Opus-19-int-20261212-2220",
+    "claim": "dc067c615ee8423798f819520a56973d",
+    "tested": "2026-12-12T11:21:32.702534+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftbn7kyr2qhlvrwktl/tmp/snq/8c2b9edda6",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "ab60a9cd682b15e469e3a153a835b979167ad278f84d9690d4ca23a86c69fa06",
+        "baseline": "4d3474a3b5f3303723480c0a6c1dc9de3721990228c7fc1be7a8dea1cf2f32b7"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T11:42:08.098662+00:00",
+  "deployed": false
+}

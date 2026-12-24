@@ -1,17 +1,23 @@
 /** @vitest-environment jsdom */
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import SettingsPage from './SettingsPage';
-import useStore from '../store/useStore';
+import { SettingsPage } from './SettingsPage';
+import { useStore } from '../store/useStore';
 
-global.fetch = vi.fn().mockImplementation((url: string) => {
+const jsonResponse = (body: unknown): Response =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+global.fetch = vi.fn<typeof fetch>().mockImplementation((input) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   if (url.includes('/api/v1/api-keys/requirements')) {
-    return Promise.resolve({
-      ok: true,
-      json: () => Promise.resolve([
-                {
+    return Promise.resolve(
+      jsonResponse([
+        {
           service_name: 'beatport',
           key_name: 'api_key',
           display_name: 'Beatport API Key',
@@ -101,42 +107,45 @@ global.fetch = vi.fn().mockImplementation((url: string) => {
           required: false,
           display_order: 10,
         },
-      ]),
-    });
+      ])
+    );
   }
   if (url.includes('/api/v1/api-keys')) {
-    return Promise.resolve({
-      ok: true,
-      json: () => Promise.resolve([]),
-    });
+    return Promise.resolve(jsonResponse([]));
   }
-  return Promise.resolve({
-    ok: true,
-    json: () => Promise.resolve({}),
-  });
+  return Promise.resolve(jsonResponse({}));
 });
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/:settingId" element={<SettingsPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
 
 describe('SettingsPage', () => {
   beforeEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
-  it('renders main settings overview page with search field and setting cards', () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={['/settings']}>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/:settingId" element={<SettingsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  it('renders main settings overview page with search field and even sn-card-grid structure', () => {
+    const { container } = renderAt('/settings');
 
     const h1 = container.querySelector('h1');
     expect(h1?.textContent).toContain('Services: Settings');
 
     const searchInput = screen.getByPlaceholderText(/Search settings, API keys, appearance/i);
     expect(searchInput).toBeDefined();
+
+    const grid = container.querySelector('.sn-card-grid.sn-page-settings__grid');
+    expect(grid).not.toBeNull();
+    expect(grid?.getAttribute('style')).toContain('--sn-card-min: var(--card-grid-min)');
+    expect(grid?.getAttribute('style') ?? '').not.toContain('grid-template-columns');
 
     expect(screen.getByText('Theme')).toBeDefined();
     expect(screen.getByText('Text size')).toBeDefined();
@@ -145,14 +154,8 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('heading', { name: 'Anthropic (Claude) API key' })).toBeDefined();
   });
 
-    it('renders one card per service and none for Beatport', async () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={['/settings']}>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  it('renders one card per service and none for Beatport', async () => {
+    renderAt('/settings');
 
     const spotifyCards = await screen.findAllByText('Spotify API keys');
     expect(spotifyCards.length).toBeGreaterThan(0);
@@ -179,15 +182,52 @@ describe('SettingsPage', () => {
     expect(aboutCard?.className).not.toContain('sn-m-');
   });
 
-  it('filters setting cards live when typing in the search box', async () => {
-    render(
-      <MemoryRouter initialEntries={['/settings']}>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/:settingId" element={<SettingsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  it('keeps service setup instructions inside collapsed disclosures on initial load', async () => {
+    const { container } = renderAt('/settings');
+
+    await screen.findByText('MusicBrainz API keys');
+
+    const disclosures = Array.from(container.querySelectorAll<HTMLDetailsElement>('details.sn-disclosure'));
+    expect(disclosures.length).toBe(9);
+    for (const disclosure of disclosures) {
+      expect(disclosure.open).toBe(false);
+      expect(disclosure.querySelector('summary .sn-disclosure__chev')).not.toBeNull();
+      expect(disclosure.querySelector('.sn-disclosure__body')).not.toBeNull();
+    }
+  });
+
+  it('shows untruncated MusicBrainz User-Agent copy-me values with working CopyButtons', async () => {
+    const writeText = vi.fn<(value: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const { container } = renderAt('/settings/service-musicbrainz');
+    expect(await screen.findByText('Required format')).toBeTruthy();
+
+    expect(container.querySelector('.sn-key-value-grid__id')).toBeNull();
+
+    const requiredCode = screen.getByText('AppName/Version ( contact-url-or-email )');
+    const recommendedCode = screen.getByText('SongNodes/1.0 ( https://github.com/zvirb/songnodes )');
+    expect(requiredCode.tagName.toLowerCase()).toBe('code');
+    expect(recommendedCode.tagName.toLowerCase()).toBe('code');
+    expect(requiredCode.style.overflowWrap).toBe('anywhere');
+    expect(recommendedCode.style.overflowWrap).toBe('anywhere');
+
+    const copyRecommended = screen.getByRole('button', { name: 'Copy Recommended value' });
+    expect(copyRecommended.className).toContain('sn-copy-button');
+    fireEvent.click(copyRecommended);
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('SongNodes/1.0 ( https://github.com/zvirb/songnodes )');
+      expect(copyRecommended.getAttribute('data-state')).toBe('copied');
+    });
+    expect(screen.getByText('Recommended value copied')).toBeTruthy();
+  });
+
+  it('filters setting cards live when typing in the search box', () => {
+    renderAt('/settings');
 
     const searchInput = screen.getByPlaceholderText(/Search settings, API keys, appearance/i);
 
@@ -201,54 +241,58 @@ describe('SettingsPage', () => {
     expect(screen.getByText('No settings found')).toBeDefined();
   });
 
-  it('renders dedicated setting page at /settings/:settingId', () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={['/settings/theme']}>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/:settingId" element={<SettingsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  it('renders dedicated setting page at /settings/:settingId with module band link and no back actions', () => {
+    const { container } = renderAt('/settings/theme');
 
     const h1 = container.querySelector('h1');
     expect(h1?.textContent).toContain('Services: Theme');
-    expect(screen.getByText(/Back to all settings/i)).toBeDefined();
+
+    const band = container.querySelector('.sn-page-header__band');
+    expect(band).toBeInstanceOf(HTMLElement);
+    if (!(band instanceof HTMLElement)) return;
+    const bandLink = within(band).getByRole('link', { name: 'Services' });
+    expect(bandLink.getAttribute('href')).toBe('/settings');
+    expect(band.querySelector('.sn-page-header__band-sep')?.textContent).toBe('›');
+    expect(band.querySelector('.sn-page-header__band-here')?.textContent).toBe('Theme');
+
+    expect(screen.queryByText(/Back to all settings/i)).toBeNull();
+    expect(screen.queryByText(/^All settings$/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /back to|all settings/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /back to|all settings/i })).toBeNull();
+    expect(Array.from(container.querySelectorAll('a[href="/settings"]'))).toEqual([bandLink]);
+
+    fireEvent.click(bandLink);
+    expect(container.querySelector('h1')?.textContent).toContain('Services: Settings');
   });
 
-  it('renders error state when visiting invalid setting ID', () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={['/settings/unknown-id']}>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/:settingId" element={<SettingsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  it('renders error state when visiting invalid setting ID with module band link and no back button', () => {
+    const { container } = renderAt('/settings/unknown-id');
 
     const h1 = container.querySelector('h1');
     expect(h1?.textContent).toContain('Services: Setting not found');
     expect(screen.getByText('The requested setting page does not exist.')).toBeDefined();
+
+    const band = container.querySelector('.sn-page-header__band');
+    expect(band).toBeInstanceOf(HTMLElement);
+    if (!(band instanceof HTMLElement)) return;
+    const bandLink = within(band).getByRole('link', { name: 'Services' });
+    expect(bandLink.getAttribute('href')).toBe('/settings');
+    expect(band.querySelector('.sn-page-header__band-sep')?.textContent).toBe('›');
+    expect(band.querySelector('.sn-page-header__band-here')?.textContent).toBe('Setting not found');
+
+    expect(screen.queryByText(/Back to all settings/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /back to|all settings/i })).toBeNull();
+    expect(Array.from(container.querySelectorAll('a[href="/settings"]'))).toEqual([bandLink]);
   });
 
-  const renderAt = (path: string) =>
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/:settingId" element={<SettingsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-  it('a service card holds that service\'s key fields', async () => {
+  it("a service card holds that service's key fields", async () => {
     renderAt('/settings');
     expect(await screen.findByText('Discogs Token')).toBeTruthy();
     expect(screen.getByText('Spotify Client ID')).toBeTruthy();
     expect(screen.queryByText('Beatport API Key')).toBeNull();
   });
 
-  it('a service page shows only that service\'s key fields', async () => {
+  it("a service page shows only that service's key fields", async () => {
     renderAt('/settings/service-discogs');
     expect(await screen.findByText('Discogs Token')).toBeTruthy();
     expect(screen.queryByText('Spotify Client ID')).toBeNull();

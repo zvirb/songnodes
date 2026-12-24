@@ -19599,12 +19599,13 @@
   aliases:
   - MOT-039
 - id: MOT-008
-  statement: Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`)
-    and the now-playing ring on the graph, and each of them shall loop only while motion is on.
+  statement: Nothing shall loop except a real busy indicator (`.sn-spinner`), the slow pulse of a loading skeleton (`.sn-skel`),
+    the now-playing ring on the graph and the decision flag's slow fade (`.sn-cflag--ask`, MOT-090), and each of them shall
+    loop only while motion is on.
   scope:
   - css
   check_type: lint
-  test: 'Flag `animation-iteration-count: infinite` outside `.sn-spinner`.'
+  test: 'Flag `animation-iteration-count: infinite` outside `.sn-spinner`, `.sn-skel`, the graph now ring and `.sn-cflag--ask`.'
   owner: 08-motion.md
   section: Motion allowance
 - id: MOT-009
@@ -30960,7 +30961,781 @@
   test: Render without edges; assert text.
   owner: components/TrackDetailPage/README.md
   section: States
-
+- id: DATA-428
+  statement: 'A DataTable whose columns may not all fit its box shall take `table.sn-table.sn-table--fit`, and `SongNodes.tableFit` shall fit it to the width of its box at every width, text size and density, also when rows are drawn later.'
+  scope:
+  - component
+  check_type: dom
+  test: 'At 1440, 1100 and 768px assert the --fit table is no wider than its scroll box (`linters/check_fit.js`).'
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-429
+  statement: 'A fitted table''s columns shall step out from the highest `th[data-p]` first, the rightmost first on a tie; a header with no `data-p` or `data-p="1"`, the select, track, flags and actions cells, any column holding a control and a column the person hid with Choose columns shall never step out.'
+  scope:
+  - component
+  check_type: dom
+  test: Narrow the box step by step; assert columns leave in data-p order and kept columns stay.
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-430
+  statement: 'When a column has stepped out, each row shall get a quiet `.sn-data-table__more` button in its actions cell, named "More about <track>", with `aria-expanded`; it shall open a `tr.sn-data-table__detail` under the row that lists each stepped-out column as its header and the row''s value, with "–" for no value.'
+  scope:
+  - component
+  check_type: dom
+  test: Press More; assert aria-expanded, the detail row and one dt/dd pair a stepped-out column.
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-431
+  statement: 'A fitted table with `data-detail="page"` shall get no row opener; the page shall show the stepped-out columns itself, in the row''s SideSheet or detail page.'
+  scope:
+  - component
+  check_type: judgement
+  test: 'Tables with data-detail="page" show every stepped-out value somewhere the person can reach from the row.'
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-432
+  statement: 'A fitted table shall never move the page under the reader: a full fit keeps the scroll position, and a cell redrawn while someone types only checks the table still fits.'
+  scope:
+  - component
+  check_type: dom
+  test: Type in a cell of a fitted table; assert scrollY and column set are unchanged.
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-433
+  statement: 'A `--stack` DataTable under 600px shall show every field as a card and step nothing out; a table with a cell across part of the columns or down several rows shall not be fitted.'
+  scope:
+  - component
+  check_type: dom
+  test: At 390px assert no .sn-table__out cell in a --stack table; a table with a rowspan is left unchanged.
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-434
+  statement: '`SongNodes.tableFit.out(table)` shall give the stepped-out column names for the table''s count line or SideSheet, and `SongNodes.tableFit.showAll(table, true)` shall show every column, with the box scrolling sideways.'
+  scope:
+  - component
+  check_type: dom
+  test: Call out() and showAll(); assert names and that no column is out.
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: DATA-435
+  statement: A fitted table shall print every column; the More buttons and detail rows shall not print.
+  scope:
+  - component
+  check_type: visual
+  test: Print preview of a fitted table shows all columns and no More buttons.
+  owner: components/DataTable/README.md
+  section: Fitted table
+- id: CFL-033
+  statement: 'A flag shall take `ask: true` (`.sn-cflag--ask`) only while a choice only a person can make is waiting on this page, such as which of two duplicates to keep; it shall go when the choice is saved and return if the choice is undone.'
+  scope:
+  - component
+  check_type: judgement
+  test: Every --ask flag stands for a choice still open on this page; none for a warning, error, state or late run.
+  owner: components/CardFlag/README.md
+  section: Decision flag
+- id: CFL-034
+  statement: 'A decision flag shall keep a still 1px edge in its tone''s colour while only its glyph fades to 0.25 and back once every `live-ask-cycle` (2 s); no other flag shall loop.'
+  scope:
+  - component
+  - css
+  check_type: dom
+  test: Assert the --ask glyph runs sn-ask for live-ask-cycle and no other .sn-cflag has an animation.
+  owner: components/CardFlag/README.md
+  section: Decision flag
+- id: CFL-035
+  statement: 'Every decision flag on a page shall fade in step, whenever it was drawn or shown again (`SongNodes` restarts each `sn-ask` animation from the page clock).'
+  scope:
+  - component
+  check_type: dom
+  test: Draw two --ask flags 700 ms apart; assert their animations share a start time.
+  owner: components/CardFlag/README.md
+  section: Decision flag
+- id: CFL-036
+  statement: 'A decision flag shall be still under prefers-reduced-motion and under Reduce motion (`data-motion="reduce"`), and shall not print.'
+  scope:
+  - component
+  - css
+  check_type: dom
+  test: Emulate reduced motion and print; assert animation none.
+  owner: components/CardFlag/README.md
+  section: Decision flag
+- id: MOT-090
+  statement: 'The decision flag''s slow fade (CardFlag CFL-033 to CFL-036) shall be the one blink the system allows: a choice only a person can make is waiting on this page. A warning, an error, a late run or a state shall never blink.'
+  scope:
+  - component
+  check_type: judgement
+  test: No animation other than .sn-cflag--ask fades in and out to draw the eye.
+  owner: 08-motion.md
+  section: Motion allowance
+- id: MOT-091
+  statement: 'A link arrival highlight (ArrivalHighlight) shall hold for `live-arrive-hold` (1 s) and fade once over `live-arrive-fade` (3 s) by `box-shadow` only; it shall never repeat or blink, shall hold a still outline for 4 s under reduced motion and shall not print.'
+  scope:
+  - css
+  check_type: dom
+  test: Assert .sn-arrived, then .sn-arrived--fade after 1 s, then neither after 4 s; under reduced motion no transition.
+  owner: 08-motion.md
+  section: Motion allowance
+- id: INP-481
+  statement: 'A date, time or date-and-time field shall never be narrower than its whole value: at least `w-date`, `w-time` or `w-datetime`, which follow the text size.'
+  scope:
+  - css
+  - component
+  check_type: dom
+  test: 'At text size XL assert each date, time and datetime-local input is at least its w- token wide (`linters/check_fit.js`).'
+  owner: 12-inputs.md
+  section: Form fields
+- id: LAY-204
+  statement: 'An open popover, menu or column chooser shall stay inside the screen, less the space-4 gutter, and inside the dialog or side sheet body that holds it; `SongNodes.fit` shall move it sideways and cap its height to the room below.'
+  scope:
+  - component
+  check_type: dom
+  test: 'Open each popover near the right edge at 390 and 1440px; assert it lies inside its frame (`linters/check_fit.js`).'
+  owner: 05-layout.md
+  section: Breakpoints and reflow
+- id: LAY-205
+  statement: 'A form, button row or table inside a dialog or side sheet shall lay out for that box, never the page: its buttons wrap, and nothing runs past the body.'
+  scope:
+  - component
+  check_type: dom
+  test: Open each dialog and side sheet at 390px; assert no child is wider than the body.
+  owner: 05-layout.md
+  section: Breakpoints and reflow
+- id: LAY-206
+  statement: 'A page shall not scroll sideways at any width, and no text shall be cut by a hidden overflow except a TrackCell''s planned truncation (DATA-311); `linters/check_fit.js` shall report none at 1440 x 900 and 390 x 844.'
+  scope:
+  - page
+  check_type: dom
+  test: Run window.__snFit() at both sizes; assert an empty list.
+  owner: 05-layout.md
+  section: Breakpoints and reflow
+- id: NAV-238
+  statement: 'A page shall draw a link arrival highlight with `SongNodes.arrive` and `.sn-arrived` from bundle.css, and shall write no arrival-highlight CSS of its own.'
+  scope:
+  - component
+  - css
+  check_type: lint
+  test: No page stylesheet selects .sn-arrived or .sn-arrived--fade.
+  owner: components/ArrivalHighlight/README.md
+  section: Shared module and link format
+- id: NAV-239
+  statement: 'The link to an item shall name it as `?item=<stable-id>` (`SongNodes.arrive.url`), while pages keep reading the parameters they already use (such as `?track=`) through `params`.'
+  scope:
+  - component
+  check_type: judgement
+  test: Links that bring the reader to one item use ?item= or a parameter listed in params.
+  owner: components/ArrivalHighlight/README.md
+  section: Shared module and link format
+- id: NAV-240
+  statement: 'The id in a link shall be the item''s own stable id (track id, set id, slot id), never a row index or display position.'
+  scope:
+  - component
+  check_type: judgement
+  test: Arrival ids are stable record ids.
+  owner: components/ArrivalHighlight/README.md
+  section: Shared module and link format
+- id: NAV-241
+  statement: 'On an initial arrival `SongNodes.arrive` shall wait until the data is drawn (`ready()`) before it looks for the item, and shall highlight once an arrival; later redraws, polls and sorts shall not highlight again.'
+  scope:
+  - component
+  check_type: dom
+  test: Redraw the list after arrival; assert no second highlight.
+  owner: components/ArrivalHighlight/README.md
+  section: Shared module and link format
+- id: NAV-242
+  statement: Before highlighting, the page shall open whatever hides the item (a tab, a filter, a Disclosure or a SideSheet), then scroll it into view clear of the AppHeader and a sticky table header, plus space-2.
+  scope:
+  - component
+  check_type: dom
+  test: Arrive at an item in a closed Disclosure and in a hidden tab; assert it is shown and its top is below the sticky edge.
+  owner: components/ArrivalHighlight/README.md
+  section: Revealing, scrolling and missing items
+- id: NAV-243
+  statement: 'When the item is not on the page after the data is drawn and `reveal(id)` has run, the page shall not land silently at the top: it shall show one dismissable warn Banner naming the item and announce it.'
+  scope:
+  - component
+  check_type: dom
+  test: 'Arrive at an unknown id; assert one .sn-banner[data-status=warn][data-arrive-missing] and a polite announcement.'
+  owner: components/ArrivalHighlight/README.md
+  section: Revealing, scrolling and missing items
+- id: NAV-244
+  statement: A second arrival while a highlight or its fade runs shall cancel it at once and start a full highlight on the new item, without queuing.
+  scope:
+  - component
+  check_type: dom
+  test: Call go() twice 500 ms apart; assert only the second item is highlighted.
+  owner: components/ArrivalHighlight/README.md
+  section: Revealing, scrolling and missing items
+- id: NAV-245
+  statement: 'The highlight shall be a `status-info-bg` wash with a `live-mark-w` (2px) `status-info` inset outline, so it never relies on colour alone; it shall not use brand-soft (selection), now (now playing), flag-bg or the decision flag''s fade, and it shall keep a now-playing row''s now bar.'
+  scope:
+  - css
+  check_type: visual
+  test: Compare an arrived row with selected, flagged and now rows in Dark, Light and Booth.
+  owner: components/ArrivalHighlight/README.md
+  section: Appearance, motion, accessibility and print
+- id: NAV-246
+  statement: 'On arrival keyboard focus shall move to the item (`preventScroll`, adding `tabindex="-1"` when the item is not focusable) and the polite live region (`SongNodes.say`) shall speak its name.'
+  scope:
+  - component
+  check_type: dom
+  test: Assert document.activeElement is the item and the say region holds its name.
+  owner: components/ArrivalHighlight/README.md
+  section: Appearance, motion, accessibility and print
+- id: NAV-247
+  statement: 'Text on the highlight shall keep 4.5:1 against `status-info-bg` and the outline 3:1 against the surface around it in every theme.'
+  scope:
+  - css
+  check_type: lint
+  test: 'Contrast report: fg on status-info-bg >= 4.5:1, status-info on bg, surface-1 and surface-2 >= 3:1, in Dark, Light and Booth.'
+  owner: components/ArrivalHighlight/README.md
+  section: Appearance, motion, accessibility and print
+- id: DATA-436
+  statement: 'A DataTable whose rows have sub-items (a track and its versions, a release and its tracks) shall be a TreeTable: `table.sn-table.sn-table--tree` in a `.sn-treeview`, drawn by `SongNodes.tree`; a page shall write no indent, toggle, band or card of its own.'
+  scope:
+  - component
+  check_type: dom
+  test: '`linters/check_fit.js` gives no DATA-436 line; no page stylesheet selects `.sn-tree*` or `.sn-treeview`.'
+  owner: components/TreeTable/README.md
+  section: When to use
+- id: DATA-437
+  statement: 'Each top-level item of a TreeTable shall be one `tbody`: its row, then all its sub-items in order; every row shall carry `data-level` (0, 1 or 2), a `data-id` unique in the table and `data-name`, and its first cell shall be a `th` holding the name only.'
+  scope:
+  - html
+  - component
+  check_type: dom
+  test: Each tbody of a --tree table starts with a data-level="0" row; every row has data-level, data-id (unique) and data-name; cells[0] is a th.
+  owner: components/TreeTable/README.md
+  section: Anatomy
+- id: DATA-438
+  statement: 'In a TreeTable a group with sub-items shall be one band: `surface-2` across its rows, no lines between its rows and a `space-2` gap above and below, with no coloured edge (BRD-044); an item without sub-items shall be a plain row.'
+  scope:
+  - css
+  - component
+  check_type: visual
+  test: 'Screenshot in Dark, Light and Booth: each group is one surface-2 band with a gap above and below and no left edge.'
+  owner: components/TreeTable/README.md
+  section: Anatomy
+- id: DATA-439
+  statement: A TreeTable parent row shall keep its own data and show a `control-sm` toggle (chevron right when closed, down when open; `aria-expanded`, `aria-controls`, named like "3 versions of Overmono – So U Kno") and a count pill naming the unit, such as "3 versions" (`data-unit`).
+  scope:
+  - component
+  check_type: dom
+  test: Each parent row has one .sn-tree__toggle with aria-expanded, aria-controls naming its sub-item rows and an aria-label that starts with the count, and one .sn-tree__count.
+  owner: components/TreeTable/README.md
+  section: Anatomy
+- id: DATA-440
+  statement: In a TreeTable only the name column shall be indented, `space-5` a level; a row without a toggle shall keep the toggle's width empty, so the names of one level line up.
+  scope:
+  - css
+  - component
+  check_type: dom
+  test: '`linters/check_fit.js` gives no DATA-440 line; names of one level share one left edge.'
+  owner: components/TreeTable/README.md
+  section: Anatomy
+- id: DATA-441
+  statement: A TreeTable sub-item's name shall follow its parent's id in `fg-3` ("So U Kno ›") and carry screen-reader words naming the unit and its parent (", version of Overmono – So U Kno"), so its place is never told by indent or colour alone.
+  scope:
+  - component
+  check_type: dom
+  test: Each data-level 1 or 2 name cell holds .sn-tree__path (aria-hidden) and .sn-sr.sn-tree__of with the parent's name.
+  owner: components/TreeTable/README.md
+  section: Accessibility
+- id: DATA-442
+  statement: 'A TreeTable shall stay a native table: a parent''s name cell `scope="rowgroup"`, every other name cell `scope="row"`, closed rows `hidden`, and nothing `role="treegrid"`.'
+  scope:
+  - html
+  - component
+  check_type: dom
+  test: No [role=treegrid]; name cells carry scope rowgroup or row; closed rows have hidden.
+  owner: components/TreeTable/README.md
+  section: Accessibility
+- id: DATA-443
+  statement: TreeTable groups shall start open at 768px and wider and closed under 768px; Expand all and Collapse all (`[data-tree-act]`) shall sit in the table's bar, and what was closed shall be remembered on that device for that page (`data-tree`).
+  scope:
+  - component
+  check_type: dom
+  test: 'Reload after closing a group: it stays closed; at 390px groups start closed.'
+  owner: components/TreeTable/README.md
+  section: Behaviour
+- id: DATA-444
+  statement: Sorting a TreeTable shall order the items within each level (`SongNodes.tree.sort`); a sub-item shall never leave its group.
+  scope:
+  - component
+  check_type: dom
+  test: 'Sort by BPM: every sub-item row stays in its parent''s tbody, in order within its level.'
+  owner: components/TreeTable/README.md
+  section: Behaviour
+- id: DATA-445
+  statement: A search or filter on a TreeTable (`SongNodes.tree.filter`) shall keep the parents of every match in view and open and hide what does not match, and the parent's count shall then read like "1 of 3 versions".
+  scope:
+  - component
+  check_type: dom
+  test: 'Filter to one version: its parent shows, open, with the count "1 of N …"; other rows are hidden.'
+  owner: components/TreeTable/README.md
+  section: Behaviour
+- id: DATA-446
+  statement: 'Under 768px a TreeTable shall give way to its cards: one card a top-level item, its sub-items behind a full-width button at least `touch-min` tall that names the count.'
+  scope:
+  - css
+  - component
+  check_type: dom
+  test: At 390px the table box is not shown, .sn-tree-cards is, and each .sn-tree-card__more is at least 44px tall and names the count.
+  owner: components/TreeTable/README.md
+  section: Cards
+- id: DATA-447
+  statement: In the card view a TreeTable top-level item shall be one `.sn-card.sn-tree-card` in `.sn-tree-cards` (a grid of `card-grid-min` columns) with its name, count and key fields, on `surface-2` when it has sub-items, and its sub-items in an inset list; the third level shall sit one step further in.
+  scope:
+  - css
+  - component
+  check_type: dom
+  test: 'Cards view: one .sn-tree-card a top-level item; sub-items in .sn-tree-card__list; a third-level list is nested inside.'
+  owner: components/TreeTable/README.md
+  section: Cards
+- id: DATA-448
+  statement: 'A TreeTable''s header cells shall choose what a card shows: `data-card="1"` a key field of the item, `"2"` one of its sub-items too, `"act"` the row''s actions, which shall stay reachable on every item and sub-item; a card''s button shall press the row''s own.'
+  scope:
+  - html
+  - component
+  check_type: dom
+  test: 'Press a card''s action: the row''s own button gets the click.'
+  owner: components/TreeTable/README.md
+  section: Cards
+- id: DATA-449
+  statement: A page shall offer Cards as a second TreeTable view at 768px and wider only when people look up one item and its parts; a table read down its columns to compare items shall offer the table only, and the table shall be the default.
+  scope:
+  - page
+  check_type: judgement
+  test: Each page with .sn-seg[data-tree-view] is one where people look up one item and its parts; the table is shown first.
+  owner: components/TreeTable/README.md
+  section: When to use
+- id: DATA-450
+  statement: A page with both TreeTable views shall have a SegmentedControl Table / Cards (`.sn-seg[data-tree-view]`); the choice shall be remembered on that device, and search, filters and sort order shall apply in both.
+  scope:
+  - component
+  check_type: dom
+  test: 'Switch to Cards, reload: Cards shows; a filter set in Table applies in Cards.'
+  owner: components/TreeTable/README.md
+  section: Cards
+- id: DATA-451
+  statement: A TreeTable shall show at most three levels; deeper parts shall be on the item's detail page or SideSheet.
+  scope:
+  - page
+  check_type: judgement
+  test: No --tree table row has data-level above 2.
+  owner: components/TreeTable/README.md
+  section: When to use
+- id: DATA-452
+  statement: A sub-item shown away from its group (a SideSheet, a toast, a list of search results) shall carry a `.sn-tag.sn-tree-partof` reading "Part of" and its parent's name.
+  scope:
+  - component
+  - copy
+  check_type: dom
+  test: Each sub-item listed outside its TreeTable has .sn-tree-partof with "Part of <parent>".
+  owner: components/TreeTable/README.md
+  section: Anatomy
+- id: DATA-453
+  statement: A row action or an edit in a TreeTable shall open in a SideSheet or Dialog, never in the cell or in a popover tied to the row's button.
+  scope:
+  - page
+  check_type: judgement
+  test: Each TreeTable row action opens a SideSheet or Dialog.
+  owner: components/TreeTable/README.md
+  section: Behaviour
+- id: DATA-454
+  statement: In a fitted TreeTable (`sn-table--tree sn-table--fit`) the row opener shall be a quiet text button reading "More" after the row's name, with no chevron, so a row never shows two chevrons; it shall open the row's stepped-out columns as DATA-430 says.
+  scope:
+  - component
+  check_type: dom
+  test: 'Narrow a --tree --fit table until a column steps out: each row has one .sn-data-table__more reading More inside .sn-tree__name and no chevron icon.'
+  owner: components/TreeTable/README.md
+  section: Fitted
+- id: DATA-455
+  statement: A TreeTable shall print as shown, its bands kept whole on a page; the toggles, the card buttons, Expand all, Collapse all and the Table / Cards switch shall not print.
+  scope:
+  - css
+  - component
+  check_type: visual
+  test: 'Print preview: no toggle or bar control; no band split across pages.'
+  owner: components/TreeTable/README.md
+  section: Print
+- id: FBK-230
+  statement: 'One hover shall show one box: a control with its own tip (an InfoTip or CardFlag button, an icon action, a Tooltip trigger), a chart read-out or a hover card shall carry no `title`, hold no SVG `<title>`, sit inside no element with a `title` and inside no other tip; its short name shall stay in `aria-label`.'
+  scope:
+  - html
+  - component
+  check_type: dom
+  test: '`linters/check_hover.js` (`window.__snHover()`) returns [] at 1440, dark and light, with each dialog, side sheet and popover open in turn.'
+  owner: components/InfoTip/README.md
+  section: One hover, one box
+- id: FBK-231
+  statement: '`SongNodes.oneBox` shall take a `title` left on an InfoTip, CardFlag or icon-action button off on its first hover or keyboard focus, put words the tip lacks at the start of the tip, move the name to `aria-label` when the button has none, and set an empty `title` on the button''s wrapper so a title further up shows no box.'
+  scope:
+  - js
+  - component
+  check_type: dom
+  test: 'Give an InfoTip button a title, hover it: the title is gone, its words lead the tip, and the .sn-infotip wrapper has title="".'
+  owner: components/InfoTip/README.md
+  section: One hover, one box
+- id: LAY-207
+  statement: Nothing shall run past the edge of its card or page column (`.sn-page__cols`), also when that box does not cut it; a tip, popover or badge placed on purpose is exempt.
+  scope:
+  - component
+  check_type: dom
+  test: '`linters/check_fit.js` gives no LAY-207 line at 1440 x 900 and 390 x 844.'
+  owner: 05-layout.md
+  section: Breakpoints and reflow
+- id: INP-482
+  statement: A short list a person may want to change (genres, mood words, skip reasons) shall be kept in one shared file, edited on one owner page with a ListEditor and read by every other page; no page shall keep its own copy of the list in code.
+  scope:
+  - page
+  - component
+  check_type: judgement
+  test: Search the page code for arrays of list names; each such list has one owner page with a ListEditor and the other pages read its file.
+  owner: components/ListEditor/README.md
+  section: When to use
+- id: INP-483
+  statement: The list that was in code shall become the starting rows (`SongNodes.listEditor.seed`), each with the id or words its records already use, so no record is lost when the page changes over.
+  scope:
+  - page
+  check_type: judgement
+  test: 'Compare the seed with the old list: every old value finds its row through `SongNodes.listEditor.find`.'
+  owner: components/ListEditor/README.md
+  section: When to use
+- id: INP-484
+  statement: Until the first save makes the file, every page shall read the same starting rows, kept in the module the pages share.
+  scope:
+  - page
+  check_type: judgement
+  test: Before any save, the owner page and a reading page offer the same rows.
+  owner: components/ListEditor/README.md
+  section: When to use
+- id: INP-485
+  statement: The owner page shall be the page whose work the list belongs to (genres on the Library), and every page that offers or explains the list shall link to it by name.
+  scope:
+  - page
+  check_type: judgement
+  test: Each reading page that offers the list carries a TextLink to the owner page.
+  owner: components/ListEditor/README.md
+  section: When to use
+- id: INP-486
+  statement: 'Words set by an outside standard (Camelot keys, the remix types of MUS-094) shall not be a ListEditor list, and a row the software acts on shall be `locked`: it can be renamed but never retired or merged.'
+  scope:
+  - component
+  check_type: judgement
+  test: No ListEditor holds a standard vocabulary; rows the code acts on carry `locked`.
+  owner: components/ListEditor/README.md
+  section: When to use
+- id: INP-487
+  statement: A change shall show on a reading page the next time that page reads its data, with no rebuild.
+  scope:
+  - page
+  check_type: judgement
+  test: 'Change a row on the owner page, reload a reading page: the change shows.'
+  owner: components/ListEditor/README.md
+  section: When to use
+- id: INP-488
+  statement: A row's `id` shall never change and never be used again; records shall store the id, and a record that stored the name shall still find its row through the row's earlier names (`aka`).
+  scope:
+  - component
+  check_type: judgement
+  test: 'Rename a row: its id stays, the old name is in `aka`, and `find(file, oldName)` returns the row.'
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-489
+  statement: 'Nothing shall be deleted: Retire stops a row being offered, and records that use it shall keep it and show its name.'
+  scope:
+  - component
+  check_type: judgement
+  test: 'Retire a row: it stays in the file with `retired`, and `label(file, id)` still gives its name.'
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-490
+  statement: Merge shall be for one thing entered twice; records shall not be rewritten, the merged row shall point to the other (`into`) and every page shall read it as that one.
+  scope:
+  - component
+  check_type: judgement
+  test: 'Merge a row: no record changes, and `find(file, mergedId)` returns the row it was merged into.'
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-491
+  statement: A name that another row has, had, or has in the retired rows shall not be taken again, whatever its capitals and spaces.
+  scope:
+  - component
+  check_type: judgement
+  test: '`apply` with such a name throws code `duplicate`, and the dialog says why under the Name field.'
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-492
+  statement: The last row in use shall not be retired or merged.
+  scope:
+  - component
+  check_type: judgement
+  test: '`apply` on the last live row throws code `last`; its Merge and Retire items are disabled with the reason.'
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-493
+  statement: 'Every change shall add one entry to the file''s `log`: when, who, what it was, what it is and why.'
+  scope:
+  - component
+  check_type: judgement
+  test: After each change the log grows by one entry with at, by, was, now and why.
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-494
+  statement: A save shall read the file again, make the one change on what it finds (`SongNodes.listEditor.apply`) and write that, so two people saving at once both keep their change.
+  scope:
+  - page
+  check_type: judgement
+  test: 'Review `onSave`: it reads the stored file, applies the event and writes the result.'
+  owner: components/ListEditor/README.md
+  section: The file
+- id: INP-495
+  statement: The editor shall be a `div.sn-list-editor` filled by `SongNodes.listEditor.mount`, under a SectionHeading that names the list; the page shall write no row, button or dialog of its own for it.
+  scope:
+  - html
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-495]: the preview''s editors are `div.sn-list-editor` holding `table.sn-table.sn-table--fit`, with no page markup inside.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-496
+  statement: The bar above the table shall hold one primary button, “Add a genre…” with the list's noun, then “Show retired (3)” when there are retired rows.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-496]: one `.sn-btn--primary` in the bar reading "Add a genre…", then "Show retired (n)".'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-497
+  statement: 'The table shall be a `table.sn-table.sn-table--fit` in a `.sn-tablebox`: the name first as a row header, then the list''s fields, “Used by” when the page can count, “Last change” (date, time and who, through `SongNodes.format`) and the actions.'
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-497]: header cells read Name, the fields, Used by, Last change; the first cell of each row is a `th`.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-498
+  statement: When the order matters, each row in use shall have Move up and Move down as its own `control-sm` icon buttons before its row actions, not counted as row actions (RAC-051); its row actions shall be Change as an icon action and “Merge into another…” and “Retire…” in its kebab (RAC-050), and a retired row's icon action shall be Put back.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-498]: each live row has Move up and Move down, a Change icon action and a kebab holding Merge into another… and Retire….'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-499
+  statement: An action that cannot be taken shall stay listed with `aria-disabled` and its reason in its tip, in its name or under its menu label (RAC-044).
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-499]: the first row''s Move up and a locked row''s kebab items carry `aria-disabled` with a reason.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-500
+  statement: Retired rows shall be hidden until asked for, then shown last in `fg-2` with a `.sn-list-editor__tag` reading “Retired”, or “Merged into” and the name.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-500]: after Show retired the retired rows come last with `.sn-list-editor__tag`.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-501
+  statement: 'A list whose order means nothing to the reading pages shall be mounted with `order: false` and shall have no Move buttons.'
+  scope:
+  - component
+  check_type: judgement
+  test: 'Each ListEditor whose list is shown sorted elsewhere is mounted with `order: false`.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-502
+  statement: An empty list shall show a compact EmptyState that says there are none yet and that the first one can be added.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-502]: an editor mounted on an empty file shows `.sn-empty-state`.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
+- id: INP-503
+  statement: Add and Change shall open a medium Dialog; Retire and Merge shall open a small Dialog whose body says in visible words how many records use the row and what happens to them (FBK-085).
+  scope:
+  - component
+  check_type: judgement
+  test: 'Open each dialog: Add and Change are `sn-dialog--m`, Retire and Merge `sn-dialog--s` with the count and the outcome in the body.'
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-504
+  statement: Change, Retire and Merge shall need a reason (“Why”); Add may have one.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-504]: Retire with an empty Why is refused with a field error; the Add dialog''s Why is optional.'
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-505
+  statement: The Change dialog shall end with the row's history, newest first, each entry with what it was and what it became.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-505]: the Change dialog of a renamed row ends with `.sn-list-editor__history`.'
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-506
+  statement: Move up, Move down, Put back and Put back the default shall save at one press, and the opposite press shall undo them.
+  scope:
+  - component
+  check_type: judgement
+  test: 'Press each once: one log entry; press the opposite: the row is as before.'
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-507
+  statement: A save that fails shall keep the dialog open with every word typed and say so in an InlineMessage in the dialog; a refused name shall be said under the Name field with the focus on it (FBK-114).
+  scope:
+  - component
+  check_type: judgement
+  test: 'Make onSave throw, then save: the dialog stays with its words and says the save failed.'
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-508
+  statement: After a change the focus shall be on the same control of the same row, or on the next live control when that one is gone.
+  scope:
+  - component
+  check_type: judgement
+  test: Run each action and check `document.activeElement`.
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-509
+  statement: While a save runs, its button shall take `aria-busy` and “Saving…” (FBK-113) and a second press shall do nothing.
+  scope:
+  - component
+  check_type: judgement
+  test: 'Make onSave slow, press Save twice: one change is saved.'
+  owner: components/ListEditor/README.md
+  section: Changing it
+- id: INP-510
+  statement: For a person who may not change the list (a viewer with a shared link, IA-028) no button shall be drawn; the list itself shall be shown.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-510]: mounted with `canEdit: false`, the editor holds no button.'
+  owner: components/ListEditor/README.md
+  section: Who may
+- id: INP-511
+  statement: With nobody signed in, the Add button shall be disabled, a line shall ask the person to sign in, and no change shall be saved.
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-511]: mounted with `person` returning "", Add is disabled and `.sn-list-editor__note` asks to sign in.'
+  owner: components/ListEditor/README.md
+  section: Who may
+- id: INP-512
+  statement: 'A table of settings shall be mounted with `fixed: true`: its rows shall be changed and put back to their default, never added, moved, retired or merged.'
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [INP-512]: the settings editor has no Add, no Move and no kebab.'
+  owner: components/ListEditor/README.md
+  section: Settings (fixed)
+- id: INP-513
+  statement: Each setting shall have its unit, the lowest and highest value the pages can use, and the default it began with (`def`); Put back the default shall be one press.
+  scope:
+  - component
+  check_type: judgement
+  test: Each fixed field has unit, min and max, and each row a `def`.
+  owner: components/ListEditor/README.md
+  section: Settings (fixed)
+- id: INP-514
+  statement: A table of settings shall hold three to thirty rows; a longer set shall be split under SectionHeadings by what it steers.
+  scope:
+  - page
+  check_type: judgement
+  test: Count the rows of each fixed ListEditor.
+  owner: components/ListEditor/README.md
+  section: Settings (fixed)
+- id: INP-515
+  statement: 'A reading page shall offer `SongNodes.listEditor.choices(file, held)`: the rows in use, in order, and the value the record already holds when that one is retired.'
+  scope:
+  - page
+  check_type: judgement
+  test: 'Open a record that holds a retired row: its value is still offered and shown.'
+  owner: components/ListEditor/README.md
+  section: Reading the list
+- id: INP-516
+  statement: A reading page shall show and count by `SongNodes.listEditor.label` and `SongNodes.listEditor.find`, never by its own table of names, so a rename or a merge shows everywhere, in older records too.
+  scope:
+  - page
+  check_type: judgement
+  test: No reading page maps ids to names itself.
+  owner: components/ListEditor/README.md
+  section: Reading the list
+- id: INP-517
+  statement: A stored value the list does not know shall be shown as it was stored, and shall never be dropped or counted as something else.
+  scope:
+  - page
+  check_type: judgement
+  test: '`label(file, unknown)` returns the stored value; counts keep it as its own line.'
+  owner: components/ListEditor/README.md
+  section: Reading the list
+- id: INP-518
+  statement: A page shall write no rules for `.sn-list-editor` or its parts.
+  scope:
+  - css
+  - page
+  check_type: lint
+  test: '`linters/check.py` reports INP-OVERRIDE for a page rule on a `.sn-list-editor` class; `tests/list-editor.spec.ts` [INP-518] finds none in the preview.'
+  owner: components/ListEditor/README.md
+  section: Reading the list
+- id: FBK-232
+  statement: 'In a box that cuts or scrolls what it holds (a DataTable''s scrolling box), an open InfoTip shall stay whole: at 768px and wider `SongNodes.tipHold` shall hold its tooltip or panel by the window, under its button and between the box''s left and right edges, over the box''s lower edge when it must be, moving with its button, and the box shall never scroll for it.'
+  scope:
+  - component
+  - js
+  check_type: dom
+  test: '`tests/list-editor.spec.ts` [FBK-232]: an InfoTip in the header of a one-row table at 1440 opens with `data-held`, inside the box''s left and right edges, and the box gains no scroll.'
+  owner: components/InfoTip/README.md
+  section: In a scrolling box
+- id: INP-519
+  statement: 'A SelectField whose chosen option is longer than its select can show, even at the width it is given (a long crate or playlist name on a phone or in `sn-select-field__narrow`), shall keep its place and width, and the option''s full words shall stand on a `span.sn-select-field__full` line right after the select, drawn and taken away by `SongNodes.selectFull`; the page shall add nothing but the bundle.'
+  scope:
+  - component
+  - js
+  check_type: dom
+  test: '`linters/check_fit.js` gives no INP-519 line at 1440 x 900 and 390 x 844; `tests/select-full.spec.ts` [INP-519]: in the SelectField preview the narrow crate select shows its full name under it at 1440 and 390 in every theme.'
+  owner: components/SelectField/README.md
+  section: Content
+- id: INP-520
+  statement: The `sn-select-field__full` line shall be hidden from a screen reader (`aria-hidden="true"`), which reads the words from the select, and shall not print; a script that sets a select's value with nothing else changing on the page shall call `SongNodes.selectFull.measure()`.
+  scope:
+  - component
+  - js
+  check_type: judgement
+  test: Reviewer checks the line carries aria-hidden, the select keeps its label, and every script that sets a SelectField's value without an input or change event calls `SongNodes.selectFull.measure()`.
+  owner: components/SelectField/README.md
+  section: Accessibility
+- id: FBK-233
+  statement: 'An open short InfoTip shall stay between the left and right edges of its Card or page column (`.sn-page__cols`), also when that box cuts nothing, and shall never make its table wider: at 768px and wider `SongNodes.tipHold` shall hold a tip that would run past them by the window, under its button and between those edges; a tip wider than its box shall stay inside the screen, and a tip in a Dialog or SideSheet is kept by FBK-089.'
+  scope:
+  - component
+  - js
+  check_type: dom
+  test: '`linters/check_fit.js` gives no FBK-233 line at 1440 x 900; `tests/tip-frame.spec.ts` [FBK-233]: in the InfoTip preview the tip of a button at the right edge of a narrow card opens with `data-held`, between the card''s left and right edges, in every theme.'
+  owner: components/InfoTip/README.md
+  section: In a scrolling box
+- id: NAV-248
+  statement: 'Under 768px a SegmentedControl too long for its row shall take a second row inside its own track, each option filling its row with its label whole on one line; no option shall be cut, shrunk or scrolled, and the options shall keep their order.'
+  scope:
+  - component
+  check_type: dom
+  test: '`tests/tip-frame.spec.ts` [NAV-248]: at 390 every SegmentedControl in the preview fits its row, no label is cut (`scrollWidth` equals `clientWidth`) and the long one takes a second row, in every theme.'
+  owner: components/SegmentedControl/README.md
+  section: Responsive
+- id: INP-521
+  statement: 'A ListEditor list with more fields than a narrow screen holds shall give each field the priority of its column with `p` in `fields`, for `SongNodes.tableFit`; a field the reader needs on a phone shall take `p: 1` and never step out, a field left without `p` shall step out as before, and the name and the actions shall stay.'
+  scope:
+  - component
+  - js
+  check_type: dom
+  test: '`tests/tip-frame.spec.ts` [INP-521]: in the ListEditor preview the Pillar column, given `p: 1`, carries `data-p="1"` and stays at 390 while Used by and Last change step out.'
+  owner: components/ListEditor/README.md
+  section: What is drawn
 - id: A11Y-279
   statement: "Hover styles shall sit inside @media (hover: hover), shall not match a disabled or aria-disabled control, and every hovered control shall have an :active rule outside that query."
   scope:
@@ -30969,7 +31744,7 @@
   test: "source/check_hover.py reports no hover outside the hover query, no hover on a disabled control, and an :active pair for each hover."
   owner: 06-interaction-accessibility.md
   section: States
-- id: MOT-090
+- id: MOT-094
   statement: A side sheet, dialog or detail view shall expand and collapse with an origin-traceable FLIP from the control
     that opened it, using mo-expand, mo-collapse and mo-settle, and graph canvas motion shall stay on the graph.
   scope:
@@ -30978,7 +31753,7 @@
   test: Opening a side sheet from a named control sets `data-spatial-origin` to that control and animates from it.
   owner: 08-motion.md
   section: Spatial continuity
-- id: MOT-091
+- id: MOT-095
   statement: A popover or menu shall set its transform-origin from the anchor that opened it and shall scale from scale-popover.
   scope:
   - component
@@ -31030,7 +31805,7 @@
   test: With three tracks selected the bar reads “3 selected” and offers Add to set, Tag and Clear. With none selected the bar is hidden.
   owner: components/ActionBar/README.md
   section: When to use
-- id: LAY-204
+- id: LAY-208
   statement: A graph overlay or a docked MiniAudioPreview shall float only when data-float is on, and a docked preview shall
     keep clear space so it does not cover the last row or the graph selection.
   scope:
@@ -31039,7 +31814,7 @@
   test: An overlay without data-float stays in flow. A docked preview reserves space below the page.
   owner: components/MiniAudioPreview/README.md
   section: Anatomy
-- id: DATA-428
+- id: DATA-456
   statement: The page header shall show one StatusPill. Connection and service detail shall sit in that pill’s panel and
     shall not add a second or third pill.
   scope:
@@ -31057,7 +31832,7 @@
   test: A figure-row skeleton keeps a non-zero height before its figures arrive.
   owner: components/Skeleton/README.md
   section: Anatomy
-- id: NAV-238
+- id: NAV-249
   statement: Table, grid and graph of the same records shall be one view switch, remembered with DecisionViews, and shall
     not also be tabs or a segmented control for that choice.
   scope:
@@ -31066,7 +31841,7 @@
   test: The view switch is one radiogroup whose value is table, grid or graph.
   owner: components/DecisionViews/README.md
   section: When to use
-- id: CFL-033
+- id: CFL-037
   statement: A track row shall flag a missing key, a missing BPM and a duplicate with the card-flag kinds no-key, no-bpm
     and duplicate, and a destructive row action shall stay quiet until its confirm step.
   scope:
@@ -31076,12 +31851,12 @@
   owner: components/CardFlag/README.md
   section: Kinds
 - id: RSP-062
-  statement: Table cells, tags and empty-state text shall use overflow-wrap anywhere so a long word cannot widen the page,
-    including on a narrow screen.
+  statement: Table cells, cards, tags and empty-state text shall use overflow-wrap break-word, so a word too long for its line
+    cannot widen the page, including on a narrow screen, and an ordinary word shall never split.
   scope:
   - css
   check_type: lint
-  test: "overflow-wrap: anywhere is set on table cells, tags at a narrow width, and empty-state text."
+  test: "overflow-wrap: break-word is set on table cells, cards, tags at a narrow width, and empty-state text; at 390px no header or pill splits a word."
   owner: 20-responsive-pages.md
   section: Narrow screens
 - id: FIG-056
@@ -31093,7 +31868,7 @@
   test: The glance row shows the figure before its label, in the display face, with tabular numerals.
   owner: components/FigureTile/README.md
   section: Anatomy
-- id: FBK-230
+- id: FBK-234
   statement: An empty crate, set or day shall say why it is empty in the empty state’s why line, not only that it is empty.
   scope:
   - copy

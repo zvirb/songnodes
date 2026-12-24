@@ -1,14 +1,13 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import TrackDetailPage from './TrackDetailPage';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { TrackDetailPage } from './TrackDetailPage';
 import { usePageHeader } from '../../shell/AppShell';
-import { fetchLibraryTracks } from '../../services/unifiedTrackService';
 
 vi.mock('../../shell/AppShell', () => ({
-  usePageHeader: vi.fn(),
+  usePageHeader: vi.fn<() => void>(),
 }));
 
 vi.mock('../../store/useStore', () => ({
@@ -62,39 +61,68 @@ vi.mock('../../store/useStore', () => ({
   ],
 }));
 
-vi.mock('../../services/unifiedTrackService', () => ({
-  fetchLibraryTracks: vi.fn().mockResolvedValue({
-    tracks: [
-      {
-        id: 'track-123',
-        artist: 'Bicep',
-        title: 'Glue',
-        bpm: 130,
-        key: '8A',
-        energy: 7,
-        durationSec: 269,
-        genre: 'Breakbeat',
-        source: 'PBS',
-        tidalUrl: 'https://listen.tidal.com/track/12345678',
-      },
-    ],
-    source: 'library-fixture',
-  }),
-}));
+interface MockLibraryRow {
+  id: string;
+  a: string;
+  t: string;
+  m?: string | null;
+  d?: number | null;
+  bpm?: number | null;
+  k?: string | null;
+  e?: number | null;
+  g?: string | null;
+  lbl?: string | null;
+  src?: string[];
+  tidal?: string | null;
+}
+
+const DEFAULT_ROWS: MockLibraryRow[] = [
+  {
+    id: 'track-123',
+    a: 'Bicep',
+    t: 'Glue',
+    bpm: 130,
+    k: '8A',
+    e: 7,
+    d: 269,
+    g: 'Breakbeat',
+    src: ['PBS_1067'],
+    tidal: 'https://listen.tidal.com/track/12345678',
+  },
+];
+
+function mockLibraryFetch(rows: MockLibraryRow[] = DEFAULT_ROWS) {
+  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(JSON.stringify(rows), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  );
+}
+
+function renderTrackRoute(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/tracks/:id" element={<TrackDetailPage />} />
+        <Route path="/track/:id" element={<TrackDetailPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
 
 describe('TrackDetailPage', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    mockLibraryFetch();
   });
 
-  it('renders track details with key, BPM, energy and connected transitions', async () => {
-    render(
-      <MemoryRouter initialEntries={['/tracks/track-123']}>
-        <Routes>
-          <Route path="/tracks/:id" element={<TrackDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('renders track details with key, BPM, energy, connected transitions and module band link', async () => {
+    renderTrackRoute('/tracks/track-123');
 
     expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*Bicep – Glue/ })).toBeTruthy();
     expect(usePageHeader).toHaveBeenCalledWith({
@@ -102,6 +130,16 @@ describe('TrackDetailPage', () => {
       title: 'Bicep – Glue',
       current: 'library',
     });
+
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    const band = document.querySelector('.sn-page-header__band');
+    expect(band).toBeInstanceOf(HTMLElement);
+    if (!(band instanceof HTMLElement)) return;
+    expect(band.textContent).toContain('Library');
+    expect(band.textContent).toContain('›');
+    expect(band.textContent).toContain('Glue');
+    const bandLink = within(band).getByRole('link', { name: 'Library' });
+    expect(bandLink.getAttribute('href')).toBe('/library');
 
     expect(screen.getByText('8A')).toBeTruthy();
     expect(screen.getByText('A minor')).toBeTruthy();
@@ -113,19 +151,83 @@ describe('TrackDetailPage', () => {
     expect(screen.getByText('3.5')).toBeTruthy();
   });
 
+  it('lists real formatted sources in Source and Heard on and never shows library-fixture', async () => {
+    mockLibraryFetch([
+      {
+        id: 'f0100bc7-a9f6-4b53-94f1-f3d35ed73905',
+        a: '3.14 (AR)',
+        t: 'My Type of House',
+        d: 360,
+        bpm: 124,
+        k: '8A',
+        e: 6,
+        g: 'House',
+        lbl: null,
+        src: ['Balance_Selections', 'ARIA_Club'],
+        tidal: null,
+      },
+    ]);
+
+    renderTrackRoute('/track/f0100bc7-a9f6-4b53-94f1-f3d35ed73905');
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*3\.14 \(AR\) – My Type of House/ })).toBeTruthy();
+
+    const identityGroup = screen.getByRole('group', { name: 'Key, tempo, energy and length' });
+    expect(within(identityGroup).getByText('Balance Selections')).toBeTruthy();
+    expect(within(identityGroup).getByText('ARIA Club Chart')).toBeTruthy();
+
+    const heardOnSection = screen.getByRole('region', { name: 'Heard on' });
+    expect(within(heardOnSection).getByText('Balance Selections')).toBeTruthy();
+    expect(within(heardOnSection).getByText('ARIA Club Chart')).toBeTruthy();
+
+    const band = document.querySelector('.sn-page-header__band');
+    expect(band).toBeInstanceOf(HTMLElement);
+    if (!(band instanceof HTMLElement)) return;
+    expect(band.textContent).toContain('Library');
+    expect(band.textContent).toContain('›');
+    expect(band.textContent).toContain('My Type of House');
+    expect(within(band).getByRole('link', { name: 'Library' }).getAttribute('href')).toBe('/library');
+
+    expect(document.body.textContent).not.toContain('library-fixture');
+  });
+
+  it('shows an en dash in Source and Heard on when a track has no src', async () => {
+    mockLibraryFetch([
+      {
+        id: 'no-src-track',
+        a: '3.14 (AR)',
+        t: 'My Type of House',
+        d: 360,
+        bpm: 124,
+        k: '8A',
+        e: 6,
+        g: 'House',
+        lbl: null,
+        src: [],
+        tidal: null,
+      },
+    ]);
+
+    renderTrackRoute('/track/no-src-track');
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*3\.14 \(AR\) – My Type of House/ })).toBeTruthy();
+
+    const identityGroup = screen.getByRole('group', { name: 'Key, tempo, energy and length' });
+    expect(within(identityGroup).getByText('–')).toBeTruthy();
+
+    const heardOnSection = screen.getByRole('region', { name: 'Heard on' });
+    expect(within(heardOnSection).getByText('–')).toBeTruthy();
+    expect(within(heardOnSection).queryByRole('table')).toBeNull();
+    expect(document.body.textContent).not.toContain('library-fixture');
+  });
+
   it('sets Library index title in AppHeader while loading and until track is known', async () => {
-    let resolveLibrary!: (value: Awaited<ReturnType<typeof fetchLibraryTracks>>) => void;
-    vi.mocked(fetchLibraryTracks).mockImplementationOnce(
-      () => new Promise((resolve) => { resolveLibrary = resolve; })
+    let resolveFetch!: (value: Response) => void;
+    vi.spyOn(globalThis, 'fetch').mockImplementationOnce(
+      () => new Promise<Response>((resolve) => { resolveFetch = resolve; })
     );
 
-    render(
-      <MemoryRouter initialEntries={['/tracks/lib-only-1']}>
-        <Routes>
-          <Route path="/tracks/:id" element={<TrackDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderTrackRoute('/tracks/lib-only-1');
 
     expect(usePageHeader).toHaveBeenCalledWith({
       lead: 'Library',
@@ -133,27 +235,27 @@ describe('TrackDetailPage', () => {
       current: 'library',
     });
 
-    resolveLibrary({
-      tracks: [
-        {
-          id: 'lib-only-1',
-          artist: '3.14 (AR)',
-          title: 'My Type of House',
-          mix: null,
-          durationSec: 360,
-          bpm: 124,
-          key: '8A',
-          energy: 6,
-          genre: 'House',
-          label: null,
-          source: 'library-fixture',
-          isTarget: false,
-          targetPriority: null,
-          tidalUrl: null,
-        },
-      ],
-      source: 'library-fixture',
-    });
+    resolveFetch(
+      new Response(
+        JSON.stringify([
+          {
+            id: 'lib-only-1',
+            a: '3.14 (AR)',
+            t: 'My Type of House',
+            m: null,
+            d: 360,
+            bpm: 124,
+            k: '8A',
+            e: 6,
+            g: 'House',
+            lbl: null,
+            src: ['Balance_Selections'],
+            tidal: null,
+          },
+        ]),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
 
     expect(await screen.findByRole('heading', { level: 1, name: /Track:\s*3\.14 \(AR\) – My Type of House/ })).toBeTruthy();
     expect(usePageHeader).toHaveBeenLastCalledWith({
@@ -164,13 +266,7 @@ describe('TrackDetailPage', () => {
   });
 
   it('renders not found state and keeps Library index title in AppHeader when track id does not exist', async () => {
-    render(
-      <MemoryRouter initialEntries={['/tracks/nonexistent-track']}>
-        <Routes>
-          <Route path="/tracks/:id" element={<TrackDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderTrackRoute('/tracks/nonexistent-track');
 
     expect(await screen.findByText('Track not found in library')).toBeTruthy();
     expect(usePageHeader).toHaveBeenCalledWith({

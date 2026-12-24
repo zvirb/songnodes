@@ -1,0 +1,47 @@
+FIG-002:
+  layer: ds
+  preview: FigureTile
+  themes:
+    - dark
+    - light
+    - booth
+  widths:
+    - 960
+    - 390
+  expect:
+    - count:
+        selector: a.sn-figure-tile--link
+        min: 1
+    - count:
+        selector: a.sn-figure-tile--link a, a.sn-figure-tile--link button, a.sn-figure-tile--link .sn-infotip
+        eq: 0
+
+IA-001:
+  layer: app
+  routes:
+    - /
+  themes:
+    - dark
+    - light
+  widths:
+    - 1440
+    - 390
+  expect:
+    - count:
+        selector: main#main.sn-page-home
+        eq: 1
+    - count:
+        selector: main#main .sn-launcher-card
+        min: 1
+    - count:
+        selector: main#main .sn-btn--primary
+        eq: 0
+    - overflow:
+        axis: x
+        max: 0
+
+TYP-008:
+  layer: src
+  root: ds
+  files: source/css/00-core.css
+  must: 'body\s*\{[^}]*font-feature-settings:\s*"cv11",\s*"ss01"'

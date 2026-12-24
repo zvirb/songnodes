@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/setBuilder.ts",
+      "proposed": "b93ee57e1eae3cff0068d231d268ad6a1a15f1c7f6987c48a923912a66226c77",
+      "baseline": "9b3e155a3ba8f18003ff1fd1b79c3bd86be7f13427da848e4eeda0d0759a7326"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+      "proposed": "85d5f3b1063707f3bfd2aca30213b146ca061cc87c8cc3fb96d653b2fda04f86",
+      "baseline": "0e04ef4743c8dff49d228159346925ddb72a16176473ad98d7ed507d7d8b61a3"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/tracklist.test.ts",
+      "proposed": "2058393c3e5e450e74dfa904a4fd668ee64406b48469051d78991e7562315c3d",
+      "baseline": null
+    }
+  ],
+  "review": "Done, nothing for Markus. Review by Opus-49-int-20261212-0900 (builder Opus-49-20261212-0849). WQ03098: (1) stripped rule set on main and synced: passed (rules.yaml holds PRT-067/PRT-069 with id, statement, check_type, test, owner, section). (2) design system followed, no style or token change: passed (diff touches one JSX prop and setBuilder.ts logic only). (3) every Copy tracklist calls SongNodes.tracklistText and copies exactly its output: passed (rg 'Copy tracklist' in frontend/src finds only SetBuilderPage.tsx:652, which passes SN.tracklistText through tracklistText(write); browser harness clipboard equals the writer format, 25 slots = 25 lines). (4) unit test for a three-track set with cumulative times: passed (tracklist.test.ts 0:00, 4:00, 7:00; vitest 2/2). WQ03107: (3) /sets optional columns or sections listed: none (source and render both 0 data-part, no chooser), recorded with shots, no code change: passed; (4)-(6) not applicable (no optional parts); (7) Q031 shots reports/Opus-49-20261212-0849/shots/sets-390.png and sets-1440.png and oxlint 0 errors: passed. verify: passed (design-system strict check, tsc). Not run: live stack, Codex review. Rollback: apply journal backup; git 486c1aa2 plus applied WQ03096 for SetBuilderPage.tsx; tracklist.test.ts to _to_delete.",
+  "reviewer": "Opus-49-int-20261212-0900",
+  "verification": {
+    "proposal": "fc3fc9f4270c487bb99d079fae76b9bd",
+    "agent": "Opus-49-int-20261212-0900",
+    "claim": "379ae869830e4e5e9abbf1694c6117bb",
+    "tested": "2026-12-11T22:02:21.487236+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftreb4wpsh7kzdglzw/tmp/snq/a71cdb9380",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/setBuilder.ts",
+        "proposed": "b93ee57e1eae3cff0068d231d268ad6a1a15f1c7f6987c48a923912a66226c77",
+        "baseline": "9b3e155a3ba8f18003ff1fd1b79c3bd86be7f13427da848e4eeda0d0759a7326"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+        "proposed": "85d5f3b1063707f3bfd2aca30213b146ca061cc87c8cc3fb96d653b2fda04f86",
+        "baseline": "0e04ef4743c8dff49d228159346925ddb72a16176473ad98d7ed507d7d8b61a3"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/tracklist.test.ts",
+        "proposed": "2058393c3e5e450e74dfa904a4fd668ee64406b48469051d78991e7562315c3d",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T22:03:07.438681+00:00",
+  "deployed": false
+}

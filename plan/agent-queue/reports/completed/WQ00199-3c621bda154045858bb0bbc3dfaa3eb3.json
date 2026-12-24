@@ -1,0 +1,118 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/DJInterface.tsx",
+      "proposed": "8660bb0454d1a59748d1a9fe50d33f1d4619485c7fee5ecf72b340a019618e87",
+      "baseline": "7c654e383b993e807926c105e12437555957083b0a2eaca667f06d0489871461"
+    },
+    {
+      "path": "frontend/src/components/PathfinderPanel.tsx",
+      "proposed": "f22e7e617ed99ae6441dacba7b995bce6b95483ff6ad04c31082b1c626805c8f",
+      "baseline": "01cff47c48934cc5a057bb1baac712dc57d7a65ede3fe4e0b6c4667d114c933d"
+    },
+    {
+      "path": "frontend/src/components/QuickSearch.tsx",
+      "proposed": "a593a7f93576070d4f8e58e63eb61bb12034d95517f82b11aa56454fa55b0499",
+      "baseline": "6774a7f6e9cf5097a11ed89ad1572548e65c75ebc98c171fd927a1f8dd7bf9a6"
+    },
+    {
+      "path": "frontend/src/hooks/useDataLoader.ts",
+      "proposed": "f30b3e08fef58d37eeb21ea81bd4dc7527f9c138c5eb9d29aa322c6bef219458",
+      "baseline": "4d24836f7c48c4187cff9233e4d084c9b376877bdeaf91094c342752a17d6994"
+    },
+    {
+      "path": "frontend/src/lib/packedSpatialIndex.test.ts",
+      "proposed": "8cf01d9e8673f686e1e83b7b084681c8420b6071351dc14f90797d87692867c8",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/lib/packedSpatialIndex.ts",
+      "proposed": "c14acd0ec081600cb2feb18caf13e6eaf7af13384692026c963a5f765d3069c5",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/workers/graphIndex.worker.ts",
+      "proposed": "034239d083e8ccbb97b482f2c8de37951fe562265bf2708a8486afeeaa15771d",
+      "baseline": null
+    }
+  ],
+  "review": "Applied WQ00199 (GX8). Nothing for Markus. Review by Opus-19-int-20261212-0244 (builder Opus-19-20261212-0219), criterion by criterion: 1. Packed index in one transferable ArrayBuffer, Flatbush layout and API, built in graphIndex.worker.ts and sent back with postMessage(reply, [buffer]): passed - read the code; unit test checks the buffer is named for transfer and reads back after a real structuredClone transfer; vite build emits assets/graphIndex.worker-*.js; dev render built the index with no console error. 2. Neighbourhood first paint, whole library behind it into the same store, honest loading state in DJ list, QuickSearch, Pathfinder: passed in a browser against synthetic payloads (Playwright route interception; neighbourhood request then library request at 390 and 1440; 'Loading library' pill and messages during, 300/300 tracks after; failure path shows 'Library not loaded' with the cause). Against the live stack and real library size: not run (no Docker in the device VM). steps=3/max=200 from the design-system tokens instead of the criterion's literal steps=2 (D057). 3. Unit tests for viewport queries and nearest neighbours: passed, 15 tests, each against a brute-force second method. 4. Precheck and verify (design-system strict, tsc): passed. 5. No design-system version number in notes: passed. 6. Tokens and sn-* classes only, no mock data: passed by reading the diff (sn-inline-message, StatusPill; synthetic data only in tests and the screenshot script outside the repo). Also: vitest src 683 passed, 2 fixture files not run; oxlint 0 errors. Screenshots: plan/agent-queue/reports/Opus-19-20261212-0219/shots. Rollback: apply backups kept by the queue tool; git HEAD is the long-term point.",
+  "reviewer": "Opus-19-int-20261212-0244",
+  "verification": {
+    "proposal": "fbd3f9592c1d463abce5f797432d811a",
+    "agent": "Opus-19-int-20261212-0244",
+    "claim": "9f2e3234084c4bb6a56c22471e9b24c1",
+    "tested": "2026-12-11T15:45:58.520757+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvmnsun6bm9xhcf2cj/tmp/snq/20e2788d63",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/DJInterface.tsx",
+        "proposed": "8660bb0454d1a59748d1a9fe50d33f1d4619485c7fee5ecf72b340a019618e87",
+        "baseline": "7c654e383b993e807926c105e12437555957083b0a2eaca667f06d0489871461"
+      },
+      {
+        "path": "frontend/src/components/PathfinderPanel.tsx",
+        "proposed": "f22e7e617ed99ae6441dacba7b995bce6b95483ff6ad04c31082b1c626805c8f",
+        "baseline": "01cff47c48934cc5a057bb1baac712dc57d7a65ede3fe4e0b6c4667d114c933d"
+      },
+      {
+        "path": "frontend/src/components/QuickSearch.tsx",
+        "proposed": "a593a7f93576070d4f8e58e63eb61bb12034d95517f82b11aa56454fa55b0499",
+        "baseline": "6774a7f6e9cf5097a11ed89ad1572548e65c75ebc98c171fd927a1f8dd7bf9a6"
+      },
+      {
+        "path": "frontend/src/hooks/useDataLoader.ts",
+        "proposed": "f30b3e08fef58d37eeb21ea81bd4dc7527f9c138c5eb9d29aa322c6bef219458",
+        "baseline": "4d24836f7c48c4187cff9233e4d084c9b376877bdeaf91094c342752a17d6994"
+      },
+      {
+        "path": "frontend/src/lib/packedSpatialIndex.test.ts",
+        "proposed": "8cf01d9e8673f686e1e83b7b084681c8420b6071351dc14f90797d87692867c8",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/lib/packedSpatialIndex.ts",
+        "proposed": "c14acd0ec081600cb2feb18caf13e6eaf7af13384692026c963a5f765d3069c5",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/workers/graphIndex.worker.ts",
+        "proposed": "034239d083e8ccbb97b482f2c8de37951fe562265bf2708a8486afeeaa15771d",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T15:47:06.685273+00:00",
+  "deployed": false
+}

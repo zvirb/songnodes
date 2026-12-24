@@ -49,6 +49,39 @@ export interface LibraryFile {
   _savedCopyAt?: string;
 }
 
+export type ReviewQueueReason = 'missing_bpm' | 'energy_estimate' | 'needs_review';
+
+export interface ReviewQueueItem {
+  track_id: string;
+  artist: string;
+  title: string;
+  mix_version?: string | null;
+  bpm?: number | null;
+  key?: string | null;
+  energy_score?: number | null;
+  genre?: string | null;
+  genre_pillar?: string | null;
+  rotation_status?: string | null;
+  local_path?: string | null;
+  reason: ReviewQueueReason;
+  bpm_method?: string | null;
+  source_method?: string | null;
+  crate?: string | null;
+  src?: string[];
+}
+
+const REVIEW_ROTATION_LABEL: Record<number, string> = {
+  1: 'High Rotation',
+  2: 'Standard',
+  3: 'Cold Crash',
+};
+
+const REVIEW_ROTATION_CODE: Record<string, number> = {
+  'High Rotation': 1,
+  'Standard': 2,
+  'Cold Crash': 3,
+};
+
 let cache: Promise<LibraryFile> | null = null;
 const LAST_GOOD_KEY = 'library';
 
@@ -114,6 +147,65 @@ export function loadLibrary(forceRefresh = false): Promise<LibraryFile> {
     });
   }
   return cache;
+}
+
+export function getReviewTracks(tracks: LibraryTrack[]): LibraryTrack[] {
+  return tracks.filter((t) => t.rev);
+}
+
+export function countTracksNeedingReview(tracks: LibraryTrack[]): number {
+  return getReviewTracks(tracks).length;
+}
+
+export function mapLibraryTrackToReviewItem(track: LibraryTrack): ReviewQueueItem {
+  const reason: ReviewQueueReason =
+    track.bpm == null
+      ? 'missing_bpm'
+      : track.e == null
+        ? 'energy_estimate'
+        : 'needs_review';
+
+  return {
+    track_id: track.id,
+    artist: track.a,
+    title: track.t,
+    mix_version: track.m,
+    bpm: track.bpm,
+    key: track.k,
+    energy_score: track.e,
+    genre: track.g,
+    genre_pillar: track.p,
+    rotation_status: track.rot != null ? (REVIEW_ROTATION_LABEL[track.rot] ?? null) : null,
+    local_path: null,
+    reason,
+    src: track.src,
+  };
+}
+
+export async function loadReviewQueue(forceRefresh = false): Promise<ReviewQueueItem[]> {
+  const lib = await loadLibrary(forceRefresh);
+  return getReviewTracks(lib.tracks).map(mapLibraryTrackToReviewItem);
+}
+
+export function applyReviewOverrideToLibraryCache(
+  trackId: string,
+  patch: { energy_score?: number; genre_pillar?: string; rotation_status?: string }
+): void {
+  if (!cache) return;
+  cache = cache.then((lib) => ({
+    ...lib,
+    tracks: lib.tracks.map((t) => {
+      if (t.id !== trackId) return t;
+      return {
+        ...t,
+        e: patch.energy_score !== undefined ? patch.energy_score : t.e,
+        p: patch.genre_pillar !== undefined ? patch.genre_pillar : t.p,
+        rot: patch.rotation_status !== undefined ? (REVIEW_ROTATION_CODE[patch.rotation_status] ?? t.rot) : t.rot,
+        rev: patch.energy_score !== undefined ? false : t.rev,
+        ovr: true,
+      };
+    }),
+  }));
 }
 
 export const SAVED_SETS_KEY = 'sn-music-library-sets';
@@ -250,7 +342,7 @@ export async function writeSavedSetsAsync(sets: SavedSet[]): Promise<SavedSet[]>
       try {
         const newId = await pendingCreates.get(s.id);
         if (newId) idMap.set(s.id, newId);
-      } catch (e) {
+      } catch {
         hasError = true;
       }
       continue;

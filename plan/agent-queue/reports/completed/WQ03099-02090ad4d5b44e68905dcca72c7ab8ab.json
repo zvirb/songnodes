@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/TargetTracksManager.tsx",
+      "proposed": "f727f226b1dcf370f9dfebd9a6e310823f9c8c6a57b21198b9c5ffe531b247e4",
+      "baseline": "08ae46b378cb375f3c05dfafdf8cdce3d84c79fa7016608d488371153c25e519"
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+      "proposed": "c5d9b761de10588f73590e09ecb3fc9886a8657e57c9c2f2f2318228d49a361a",
+      "baseline": "9019d21ef5ff57423d6a0b7846f648d7617900af5be98cb7e35987a6c327e929"
+    },
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.tsx",
+      "proposed": "aa57a369d34ff98a5f39cab24c8f5a6ddeb840460a974eee24882aae54f70785",
+      "baseline": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5"
+    },
+    {
+      "path": "frontend/tests/e2e/stale-slot.spec.ts",
+      "proposed": "3d6767a689c88c06b5b882227a0664534d7d7fe7d12054d9185929cb3ee107e1",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. WQ03099 Done: Run history Refresh, Target tracks reloads after a press and the Library reload keep old content on screen as the design system's stale slot. Review by Opus-49-int-20261212-1248 (builder Opus-04-20261212-1205): 1 start condition (stripped rules.yaml on main, frontend synced): met, other SR tasks applied on it (D059). 2 tokens and sn-* only: passed, verify design-system check --strict plus diff read (no hex, px or emoji added). 3 Library, Target tracks, Pipeline runs call SongNodes.resp.stale true then false: passed by diff read and the builder's e2e; Key & mood: no change needed, grep finds no fetch or api call in features/camelot (filters client-side), matches the stage note. 4 full-contrast text, faded icons, Stale mark, no presses: passed, read shots/pipeline-runs-1440-stale.png (Stale mark at the table, text full contrast, row icons faded); presses blocked by resp.stale (.sn-stale) per the builder's e2e, not re-run here. 5 e2e with delayed answer: builder ran tests/e2e/stale-slot.spec.ts 3 passed and 3 failed on unchanged files; not re-run in this review. 6 Q031: screenshots 390/1440 for pipeline-runs, sources-targets, library in reports/Opus-04-20261212-1205/shots (library-390-stale not taken), oxlint 4 files 0 errors. verify (design-system --strict, tsc): passed. Not run: full npm run lint, vitest, live stack, Codex review.",
+  "reviewer": "Opus-49-int-20261212-1248",
+  "verification": {
+    "proposal": "2d985a266b254961ae424006c6cd8c1e",
+    "agent": "Opus-49-int-20261212-1248",
+    "claim": "f2dbc196ca3d446e94c9d280e800e0a6",
+    "tested": "2026-12-12T01:51:11.775856+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfumhhl7skjh9ra9qww/tmp/snq/7efd7cb19a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/TargetTracksManager.tsx",
+        "proposed": "f727f226b1dcf370f9dfebd9a6e310823f9c8c6a57b21198b9c5ffe531b247e4",
+        "baseline": "08ae46b378cb375f3c05dfafdf8cdce3d84c79fa7016608d488371153c25e519"
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/LibraryPage.tsx",
+        "proposed": "c5d9b761de10588f73590e09ecb3fc9886a8657e57c9c2f2f2318228d49a361a",
+        "baseline": "9019d21ef5ff57423d6a0b7846f648d7617900af5be98cb7e35987a6c327e929"
+      },
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.tsx",
+        "proposed": "aa57a369d34ff98a5f39cab24c8f5a6ddeb840460a974eee24882aae54f70785",
+        "baseline": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5"
+      },
+      {
+        "path": "frontend/tests/e2e/stale-slot.spec.ts",
+        "proposed": "3d6767a689c88c06b5b882227a0664534d7d7fe7d12054d9185929cb3ee107e1",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T01:52:05.729996+00:00",
+  "deployed": false
+}

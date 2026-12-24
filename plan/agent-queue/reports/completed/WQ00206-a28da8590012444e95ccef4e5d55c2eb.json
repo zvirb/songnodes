@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/DJInterface.graph.css",
+      "proposed": "81d5ad5868899ca0c23a357456cfe2dfbe2eb57924480d24215d5b7473222b9e",
+      "baseline": "914e4d51d7c019dc78cef892c911d048b685fbec7858bb3c060df70ab3269836"
+    },
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "057012668ec7d569ea387ab009322383eef57cdd9a18bb49eb1b4fd4795f5477",
+      "baseline": "a4be754c5eb1131200741b630212e2452e6f2557ee0172cef4337f1d1d8b2f07"
+    }
+  ],
+  "review": "WQ00206 Done; nothing for Markus. 1. Done (GraphStyles & GraphControls cards under the current design system): frontend/src/components/GraphVisualization.tsx (057012668ec7d569ea387ab009322383eef57cdd9a18bb49eb1b4fd4795f5477) and DJInterface.graph.css (81d5ad5868899ca0c23a357456cfe2dfbe2eb57924480d24215d5b7473222b9e) decouple stroke/node sizing from zoom (Whole library quadratic Bezier edges locked to 0.75-1.25 px screen-space at 10-20% alpha; Neighbourhood edges locked to screen-space band widths with round linecaps for real transitions and dashed 6 4 segments for fallback matches, sorted back-to-front under nodes), render two-line translucent screen-space pill badges (~140 px truncation, tokens only) anchored radially outward along polar rays with cullCollidingLabels, 3-tier zoom LOD, and hide-on-drag, and draw 2 px outer Camelot compatibility rims (compat-*/fg-3) plus textual key badges (8A, 9A, en dash) relative to the active anchor in Neighbourhood view while keeping neutral core fills and state rings. 2. Done (pure helpers & unit tests): exports pure dampenedNodeWorldRadius, resolveScreenEdgeStyle, sampleEdgeDashSegments, resolveRadialPillPlacement, truncatePillText, and resolveCamelotRim; 129/129 graph unit tests passed across 6 suites. 3. Done (Q031 & verify): isolated Vite render of /graph passed with 0 pageerror and 0 horizontal overflow at 390x844 (plan/agent-queue/reports/agy-b-wq00206-20261210/shots/graph-390.png) and 1440x900 (plan/agent-queue/reports/agy-b-wq00206-20261210/shots/graph-1440.png, 0 pill overlaps), visually inspected by integrator; oxlint --type-aware dropped 154 -> 152 warnings (0 errors); check_comments.py 0 violations; queue.py verify passed (check_design_system.py --strict exit 0, tsc --noEmit exit 0); live Docker e2e suite not run.",
+  "reviewer": "agy-i-wq00206-20261210",
+  "verification": {
+    "proposal": "f033e9534b3944bfad0e1ba301937640",
+    "agent": "agy-i-wq00206-20261210",
+    "claim": "d3d2c8038f4b4c99a5dee5d9919429a3",
+    "tested": "2026-12-10T00:18:44.368987+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\2c17f74b47",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/DJInterface.graph.css",
+        "proposed": "81d5ad5868899ca0c23a357456cfe2dfbe2eb57924480d24215d5b7473222b9e",
+        "baseline": "914e4d51d7c019dc78cef892c911d048b685fbec7858bb3c060df70ab3269836"
+      },
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "057012668ec7d569ea387ab009322383eef57cdd9a18bb49eb1b4fd4795f5477",
+        "baseline": "a4be754c5eb1131200741b630212e2452e6f2557ee0172cef4337f1d1d8b2f07"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-10T00:19:59.053234+00:00",
+  "deployed": false
+}

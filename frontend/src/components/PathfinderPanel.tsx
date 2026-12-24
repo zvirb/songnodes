@@ -5,6 +5,7 @@ import { SN, KeyBadge } from '../lib/songnodes';
 import { CompatibilityBadge } from './ds';
 import './PathfinderPanel.css';
 import { useStore } from '../store/useStore';
+import { useLibraryLoad } from '../hooks/useDataLoader';
 import { Track } from '../types';
 
 import type { ServerPathResult as PathfinderResult } from '../types/pathfinding';
@@ -18,6 +19,7 @@ export const PathfinderPanel: React.FC = () => {
   const { graphData, pathfindingState, pathfinding, viewState } = useStore();
 
   const tracks = graphData.nodes;
+  const libraryLoad = useLibraryLoad();
   const edges = graphData.edges;
 
   const startTrack = tracks.find(t => t.id === pathfindingState.startTrackId) || null;
@@ -169,6 +171,16 @@ export const PathfinderPanel: React.FC = () => {
 
       {tracks.length === 0 && (
         <p className="sn-inline-message" data-status="info">The track list fills in once the graph loads.</p>
+      )}
+      {libraryLoad.state === 'partial' && (
+        <p className="sn-inline-message" data-status="info" role="status">
+          Routes use the {SN.format.count(tracks.length)} tracks loaded so far. The rest of the library is still loading.
+        </p>
+      )}
+      {libraryLoad.state === 'failed' && (
+        <p className="sn-inline-message" data-status="bad" role="status">
+          Routes use only the {SN.format.count(tracks.length)} tracks that loaded. The rest of the library did not load: {libraryLoad.error}.
+        </p>
       )}
 
       {currentlySelectedTrack ? (

@@ -1,0 +1,185 @@
+# Executable checks for TYP rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts (layer src, run by design-system/tests/rule_lint.py).
+# TYP-014..TYP-026 test that tokens.json type.<style> matches the rule: the style object has exactly the stated size,
+# line height and weight (and letter-spacing for label, none otherwise) and sits in the group of the stated family
+# (display = Sora, body = Inter, data = JetBrains Mono, which families.* names first). Each must is anchored at the
+# start of the file (\A) so a failing search stops at once.
+
+# TYP-014: title-m: Sora (display family) 1.375rem/22px, line height 1.25, weight 700.
+TYP-014:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "title-m",\s*"fontSize": "1\.375rem",\s*"lineHeight": 1\.25,\s*"fontWeight": 700,\s*"sample":)(?=.*?"family": "display",\s*"styles": \[[^\]]*?"name": "title-m")(?=.*?"families": \{[^}]*"display": "\\"Sora\\")'
+
+# TYP-015: title-s: Sora (display family) 1.125rem/18px, line height 1.3, weight 700.
+TYP-015:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "title-s",\s*"fontSize": "1\.125rem",\s*"lineHeight": 1\.3,\s*"fontWeight": 700,\s*"sample":)(?=.*?"family": "display",\s*"styles": \[[^\]]*?"name": "title-s")(?=.*?"families": \{[^}]*"display": "\\"Sora\\")'
+
+# TYP-016: title-lead: Sora (display family) at 1em of its title, line height 1.2, weight 400.
+TYP-016:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "title-lead",\s*"fontSize": "1em",\s*"lineHeight": 1\.2,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "display",\s*"styles": \[[^\]]*?"name": "title-lead")(?=.*?"families": \{[^}]*"display": "\\"Sora\\")'
+
+# TYP-017: figure: Sora (display family) 2rem/32px, line height 1.05, weight 700.
+TYP-017:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "figure",\s*"fontSize": "2rem",\s*"lineHeight": 1\.05,\s*"fontWeight": 700,\s*"sample":)(?=.*?"family": "display",\s*"styles": \[[^\]]*?"name": "figure")(?=.*?"families": \{[^}]*"display": "\\"Sora\\")'
+
+# TYP-018: body-l: Inter (body family) 1.0625rem/17px, line height 1.55, weight 400.
+TYP-018:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "body-l",\s*"fontSize": "1\.0625rem",\s*"lineHeight": 1\.55,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "body",\s*"styles": \[[^\]]*?"name": "body-l")(?=.*?"families": \{[^}]*"body": "\\"Inter\\")'
+
+# TYP-019: body: Inter (body family) 0.9375rem/15px, line height 1.45, weight 400.
+TYP-019:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "body",\s*"fontSize": "0\.9375rem",\s*"lineHeight": 1\.45,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "body",\s*"styles": \[[^\]]*?"name": "body")(?=.*?"families": \{[^}]*"body": "\\"Inter\\")'
+
+# TYP-020: body-strong: Inter (body family) 0.9375rem/15px, line height 1.45, weight 600.
+TYP-020:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "body-strong",\s*"fontSize": "0\.9375rem",\s*"lineHeight": 1\.45,\s*"fontWeight": 600,\s*"sample":)(?=.*?"family": "body",\s*"styles": \[[^\]]*?"name": "body-strong")(?=.*?"families": \{[^}]*"body": "\\"Inter\\")'
+
+# TYP-021: body-s: Inter (body family) 0.8125rem/13px, line height 1.4, weight 400.
+TYP-021:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "body-s",\s*"fontSize": "0\.8125rem",\s*"lineHeight": 1\.4,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "body",\s*"styles": \[[^\]]*?"name": "body-s")(?=.*?"families": \{[^}]*"body": "\\"Inter\\")'
+
+# TYP-022: label: Inter (body family) 0.75rem/12px, line height 1.3, weight 600, letter-spacing 0.08em.
+TYP-022:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "label",\s*"fontSize": "0\.75rem",\s*"lineHeight": 1\.3,\s*"fontWeight": 600,\s*"letterSpacing": "0\.08em",)(?=.*?"family": "body",\s*"styles": \[[^\]]*?"name": "label")(?=.*?"families": \{[^}]*"body": "\\"Inter\\")'
+
+# TYP-023: caption: Inter (body family) 0.75rem/12px, line height 1.35, weight 400.
+TYP-023:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "caption",\s*"fontSize": "0\.75rem",\s*"lineHeight": 1\.35,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "body",\s*"styles": \[[^\]]*?"name": "caption")(?=.*?"families": \{[^}]*"body": "\\"Inter\\")'
+
+# TYP-024: data: JetBrains Mono (data family) 0.8125rem/13px, line height 1.4, weight 400.
+TYP-024:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "data",\s*"fontSize": "0\.8125rem",\s*"lineHeight": 1\.4,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "data",\s*"styles": \[[^\]]*?"name": "data")(?=.*?"families": \{[^}]*"data": "\\"JetBrains Mono\\")'
+
+# TYP-025: data-strong: JetBrains Mono (data family) 0.8125rem/13px, line height 1.4, weight 600.
+TYP-025:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "data-strong",\s*"fontSize": "0\.8125rem",\s*"lineHeight": 1\.4,\s*"fontWeight": 600,\s*"sample":)(?=.*?"family": "data",\s*"styles": \[[^\]]*?"name": "data-strong")(?=.*?"families": \{[^}]*"data": "\\"JetBrains Mono\\")'
+
+# TYP-026: data-s: JetBrains Mono (data family) 0.6875rem/11px, line height 1.35, weight 400.
+TYP-026:
+  layer: src
+  root: ds
+  files: tokens.json
+  must: '(?s)\A(?=.*?"name": "data-s",\s*"fontSize": "0\.6875rem",\s*"lineHeight": 1\.35,\s*"fontWeight": 400,\s*"sample":)(?=.*?"family": "data",\s*"styles": \[[^\]]*?"name": "data-s")(?=.*?"families": \{[^}]*"data": "\\"JetBrains Mono\\")'
+
+# TYP-063: spacing tokens stay in px.
+# must: the spacing scale is present (positive anchor: --space-1 4px and --space-4 16px).
+# mustNot: any --space-* custom property whose value is not a single px length (rem, em, %, var(), calc() or unitless).
+TYP-063:
+  layer: src
+  root: ds
+  files: tokens.css
+  must: '(?s)\A(?=.*?--space-1:\s*4px;)(?=.*?--space-4:\s*16px;)'
+  mustNot: '--space-[\w\\.-]+:(?!\s*-?\d+(?:\.\d+)?px\s*;)[^;]*;'
+
+# TYP-011, 012, 030, 051, 055, 056, 088 (WQ02907, 02908, 02925, 02939, 02941, 02942, 02965; Opus :04 run 13 Dec 2026): src checks; scope readings in decision D089.
+
+# TYP-011: design-system/tokens.css has a class rule named after each of the 15 named text styles in tokens.json (display-xl, title-l, title-m, title-s, title-lead, figure, body-l, body, body-strong, body-s, label, caption, data, data-strong, data-s); in frontend/src every class string that holds sn-title also holds a size class (display-xl, title-l, title-m, title-s) or the size prop (${size}, or ['sn-title', size, ...]).
+TYP-011:
+  layer: src
+  root: app
+  files: ['design-system/tokens.css', 'frontend/src/**/*.tsx']
+  must: '(?s)\A(?:(?!.*?^[ \t]*--font-display:)|(?=.*?^\.display\-xl[ \t]*\{)(?=.*?^\.title\-l[ \t]*\{)(?=.*?^\.title\-m[ \t]*\{)(?=.*?^\.title\-s[ \t]*\{)(?=.*?^\.title\-lead[ \t]*\{)(?=.*?^\.figure[ \t]*\{)(?=.*?^\.body\-l[ \t]*\{)(?=.*?^\.body[ \t]*\{)(?=.*?^\.body\-strong[ \t]*\{)(?=.*?^\.body\-s[ \t]*\{)(?=.*?^\.label[ \t]*\{)(?=.*?^\.caption[ \t]*\{)(?=.*?^\.data[ \t]*\{)(?=.*?^\.data\-strong[ \t]*\{)(?=.*?^\.data\-s[ \t]*\{))'
+  mustNot: '(["\''`])(?=[^"\''`\n]*?(?<![-\w])sn-title(?![-\w]))(?![^"\''`\n]*?(?:(?<![-\w])(?:display-xl|title-[lms])(?![-\w])|\$\{size\}))[^"\''`\n]*\1(?!,\s*size\b)'
+
+# TYP-012: tokens.json display-xl is Sora (display family) 2.5rem, line height 1.1, weight 700, letter-spacing -0.01em; in frontend/src no .ts or .tsx file uses display-xl except the size type unions and a HomePage, Cover or NowPlaying module.
+TYP-012:
+  layer: src
+  root: app
+  files: ['design-system/tokens.json', 'frontend/src/**/*.tsx', 'frontend/src/**/*.ts']
+  must: '(?s)\A(?:(?!.*?"families": \{)|(?=.*?"name": "display-xl",\s*"fontSize": "2\.5rem",\s*"lineHeight": 1\.1,\s*"fontWeight": 700,\s*"letterSpacing": "-0\.01em",\s*"sample":)(?=.*?"family": "display",\s*"styles": \[[^\]]*?"name": "display-xl")(?=.*?"families": \{[^}]*"display": "\\"Sora\\"))'
+  mustNot: '(?s)\A(?!.*?"families": \{)(?!.*?(?:function|const|class)\s+(?:HomePage|Cover\w*|NowPlaying\w*)\b)(?=.*?(?<!\| \'')(?<!\| ")(?<![-\w])display-xl(?![-\w])(?![\''"]\s*\|))'
+
+# TYP-030: Font weights are only 400, 500, 600 or 700 (or normal, bold, inherit, a --fw-* token): no font-weight, font shorthand or fontWeight style sets 100, 200, 300, 800, 900, lighter or bolder in design-system/tokens.css, components/bundle.css or frontend/src (.css, .ts, .tsx). Exceptions: @font-face weight ranges (100 800), and Sora 800 in a font shorthand on a *wordmark* selector with var(--font-display).
+TYP-030:
+  layer: src
+  root: app
+  files: ['design-system/tokens.css', 'design-system/components/bundle.css', 'frontend/src/**/*.css', 'frontend/src/**/*.tsx', 'frontend/src/**/*.ts']
+  mustNot: '(?<![-\w])font-weight\s*:\s*(?!\s|(?:400|500|600|700|normal|bold|inherit|var\(--fw-[\w-]+\))\s*[;}!"\''\n]|\d{3}\s+\d{3}\s*[;}])[^;}\n]*|(?:^|[{}])[ \t]*(?![^{}\n]*wordmark)[^{}\n]*\{[^}]*?(?<![-\w])font\s*:\s*(?!(?:400|500|600|700)\s)(?:\d{3}|lighter|bolder)\s[^;}]*|(?:^|[{}])[ \t]*[^{}\n]*wordmark[^{}\n]*\{[^}]*?(?<![-\w])font\s*:\s*(?!(?:400|500|600|700)\s|800\s[^;}]*var\(--font-display\))(?:\d{3}|lighter|bolder)\s[^;}]*|(?<![-\w])fontWeight\s*:\s*(?:[\''"](?!(?:400|500|600|700|normal|bold|inherit)[\''"])[\w-]+[\''"]|(?!(?:400|500|600|700)\b)\d+)'
+
+# TYP-051: tokens.css declares four @font-face rules, each self-hosted from fonts/ as a latin-subset variable woff2 with font-display: swap (Sora normal, Inter normal, Inter italic, JetBrains Mono normal); no @font-face loads any other file, a remote URL or another display value.
+TYP-051:
+  layer: src
+  root: ds
+  files: 'tokens.css'
+  must: '(?s)\A(?=.*?@font-face\s*\{(?=[^}]*font-family:\s*"Sora";)(?=[^}]*src:\s*url\("fonts/sora-latin-wght-normal\.woff2"\)\s*format\("woff2"\);)(?=[^}]*font-style:\s*normal;)(?=[^}]*font-display:\s*swap;))(?=.*?@font-face\s*\{(?=[^}]*font-family:\s*"Inter";)(?=[^}]*src:\s*url\("fonts/inter-latin-wght-normal\.woff2"\)\s*format\("woff2"\);)(?=[^}]*font-style:\s*normal;)(?=[^}]*font-display:\s*swap;))(?=.*?@font-face\s*\{(?=[^}]*font-family:\s*"Inter";)(?=[^}]*src:\s*url\("fonts/inter-latin-wght-italic\.woff2"\)\s*format\("woff2"\);)(?=[^}]*font-style:\s*italic;)(?=[^}]*font-display:\s*swap;))(?=.*?@font-face\s*\{(?=[^}]*font-family:\s*"JetBrains\ Mono";)(?=[^}]*src:\s*url\("fonts/jetbrains-mono-latin-wght-normal\.woff2"\)\s*format\("woff2"\);)(?=[^}]*font-style:\s*normal;)(?=[^}]*font-display:\s*swap;))'
+  mustNot: '@font-face\s*\{(?:(?=[^}]*src:\s*(?!\s|url\("fonts/(?:sora-latin-wght-normal|inter-latin-wght-normal|inter-latin-wght-italic|jetbrains-mono-latin-wght-normal)\.woff2"\)\s*format\("woff2"\)\s*;))|(?![^}]*font-display:\s*swap;))[^}]*'
+
+# TYP-055: No CSS under frontend/src/styles (the synced tokens.css included) names Monaco or sets a font stack that starts with a system font (-apple-system, BlinkMacSystemFont, system-ui, Segoe UI, Roboto, Helvetica, Arial).
+TYP-055:
+  layer: src
+  root: app
+  files: 'frontend/src/styles/**/*.css'
+  mustNot: 'Monaco|(?<![-\w])(?:font-family|--font-[\w-]+)\s*:\s*["\'']?(?:-apple-system|BlinkMacSystemFont|system-ui|Segoe UI|Roboto|Helvetica|Arial)\b[^;}\n]*'
+
+# TYP-056: design-system/tokens.css and the synced frontend/src/styles/design-system/tokens.css set --font-display, --font-body and --font-data to the listed stacks followed only by the CSS generic family (sans-serif, monospace), and no rule sets them to anything else.
+TYP-056:
+  layer: src
+  root: app
+  files: ['design-system/tokens.css', 'frontend/src/styles/design-system/tokens.css']
+  must: '(?s)\A(?=.*?^[ \t]*--font-display:\s*"Sora",\ "Inter",\ system\-ui,\ sans\-serif;)(?=.*?^[ \t]*--font-body:\s*"Inter",\ system\-ui,\ \-apple\-system,\ "Segoe\ UI",\ sans\-serif;)(?=.*?^[ \t]*--font-data:\s*"JetBrains\ Mono",\ ui\-monospace,\ Consolas,\ monospace;)'
+  mustNot: '(?<![-\w])--font-display\s*:\s*(?!\s|"Sora",\ "Inter",\ system\-ui,\ sans\-serif;)[^;}\n]*|(?<![-\w])--font-body\s*:\s*(?!\s|"Inter",\ system\-ui,\ \-apple\-system,\ "Segoe\ UI",\ sans\-serif;)[^;}\n]*|(?<![-\w])--font-data\s*:\s*(?!\s|"JetBrains\ Mono",\ ui\-monospace,\ Consolas,\ monospace;)[^;}\n]*'
+
+# TYP-088: The html rule sets -webkit-text-size-adjust: 100% and text-size-adjust: 100% in source/css/00-core.css, the built components/bundle.css and the synced frontend copy; no CSS in frontend/src sets text-size-adjust to anything else.
+TYP-088:
+  layer: src
+  root: app
+  files: ['design-system/source/css/00-core.css', 'design-system/components/bundle.css', 'frontend/src/styles/design-system/bundle.css']
+  must: '^html\s*\{(?=[^}]*-webkit-text-size-adjust:\s*100%\s*[;}])(?=[^}]*(?<![-\w])text-size-adjust:\s*100%\s*[;}])'
+  mustNot: '(?:-webkit-)?text-size-adjust\s*:\s*(?!\s|100%\s*[;}])[^;}\n]*'
+
+# TYP-078: the graph waits for document.fonts.load('600 12px Inter') before it creates PIXI text. GraphVisualization.tsx:
+# LABEL_FONT starts with Inter; initializeAfterMount calls fonts.load(`600 12px ${LABEL_FONT}`) and only its ready.then
+# calls initializePixi() (which builds the stage, where every PIXI.Text is created); no third initializePixi() call
+# (the second is initializePixi's own container-size retry). The 1.5 s cap on the wait is read as allowed (DECISIONS D-entry of this run).
+TYP-078:
+  layer: src
+  root: app
+  files: frontend/src/components/GraphVisualization.tsx
+  must: '(?s)\A(?=.*?^const LABEL_FONT = ''Inter,)(?=.*?fonts\.load\(`600 12px \$\{LABEL_FONT\}`\)(?:(?!initializePixi).){0,600}?ready\.then\(\(\) => \{(?:(?!\}\);).){0,300}?initializePixi\(\);)(?!(?:.*?\binitializePixi\(\)){3})'
+
+# TYP-081: graph label colour is read at runtime from --fg via getComputedStyle. Each file must hold its own half:
+# lib/graphColours.ts reads tokens with getComputedStyle(document.documentElement).getPropertyValue(`--${n}`) and sets
+# label.fill to hex('fg'); GraphVisualization.tsx takes label.fill from graphColours(), rebuilds COLOR_SCHEMES at run
+# time (after the fonts wait) and fills the artist label with COLOR_SCHEMES.label.fill.
+TYP-081:
+  layer: src
+  root: app
+  files:
+  - frontend/src/lib/graphColours.ts
+  - frontend/src/components/GraphVisualization.tsx
+  must: '(?s)\A(?:(?=.*?^const css = \(n: string\) => getComputedStyle\(document\.documentElement\)\.getPropertyValue\(`--\$\{n\}`\))(?=.*?^function hex\(n: string\): number \{\s*let v = css\(n\);)(?=.*?label: \{ fill: hex\(''fg''\))|(?=.*?^import \{[^}]*\bgraphColours\b[^}]*\} from ''\.\./lib/graphColours'';)(?=.*?const c = graphColours\(\);)(?=.*?label: \{ fill: c\.label\.fill,)(?=.*?ready\.then\(\(\) => \{(?:(?!\}\);).){0,200}?COLOR_SCHEMES = buildColorSchemes\(\);)(?=.*?const artistLabel = new PIXI\.Text\(\{\s*text: '''', style: \{[^}]*fill: hasError \? COLOR_SCHEMES\.label\.error : COLOR_SCHEMES\.label\.fill \}))'

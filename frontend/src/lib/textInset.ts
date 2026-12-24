@@ -1,4 +1,4 @@
-// See ADR-064: DR-050 pure text-inset geometry shared with E2E design checks
+// See ADR-064: GOV-045 pure text-inset geometry shared with E2E design checks
 
 export type Side = 'top' | 'right' | 'bottom' | 'left';
 

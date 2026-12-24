@@ -1,0 +1,340 @@
+# Executable checks for COG rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Load budget (COG-091 to COG-097 here; COG-090, COG-094 and COG-098 fail on the current system and wait on linked tasks):
+# each rule's test reads window.__snLoadBudget().measures from design-system/linters/load_budget.js. The loader (anchor cogLB)
+# opens every *Page preview and TracklistPaste (the set linters/run_page_checks.py measures) in its own 1440 x 900 iframe on the
+# blank host, with data as the preview draws it, runs load_budget.js inside each and keeps the measures in window.__lb. Every check
+# first asserts all 14 pages were measured at 1440x900, then asserts the measure is non-zero somewhere (a broken measure cannot
+# pass), then holds each page to the limit the rule states (written here, not read from load_budget.js, so a looser LIMITS table
+# cannot weaken it). COG-110 and COG-111 test load_budget.js itself on fixed markup. Scope readings: decision D075 in
+# plan/agent-queue/DECISIONS.md.
+
+# COG-091: on every page preview at 1440 x 900, the first screen holds no more than 285 words.
+COG-091:
+  layer: ds
+  html: ''
+  do:
+    - js: &cogLB "(async () => { const N = window.__names || [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\"]; window.__lb = {}; window.__lbMiss = []; window.__lbSrc = await (await fetch('/ds/linters/load_budget.js')).text(); const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:1440px;height:900px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { try { w.eval(window.__lbSrc); const r = w.__snLoadBudget(); if (r.viewport !== '1440x900') window.__lbMiss.push(n + ': viewport ' + r.viewport); window.__lb[n] = r.measures; } catch (e) { window.__lbMiss.push(n + ': ' + e.message); } ok(); }, 700); else if (Date.now() - t0 > 12000) { window.__lbMiss.push(n + ': not ready'); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); await Promise.all(N.map(one)); })()"
+  expect:
+    - js: "window.__lbMiss.length === 0 && Object.keys(window.__lb).length === 14 ? true : 'pages not measured: ' + window.__lbMiss.join(', ') + ' (' + Object.keys(window.__lb).length + ' of 14)'"
+    - js: "Object.values(window.__lb).reduce((s, m) => s + (m.words || 0), 0) >= 1000 ? true : 'words measured too low on every page; the measure is not working'"
+    - js: "(() => { const o = []; for (const [n, m] of Object.entries(window.__lb)) for (const k of [\"words\"]) { const lim = {\"words\": 285}[k]; if (!(typeof m[k] === 'number' && m[k] <= lim)) o.push(n + ' ' + k + ' ' + m[k] + ' > ' + lim); } return o.length ? o.length + ' page(s) over: ' + o.join(' | ') : true; })()"
+
+# COG-092: on every page preview at 1440 x 900, no more than 65 of the first screen's words sit in sentences of twelve words or more.
+COG-092:
+  layer: ds
+  html: ''
+  do:
+    - js: *cogLB
+  expect:
+    - js: "window.__lbMiss.length === 0 && Object.keys(window.__lb).length === 14 ? true : 'pages not measured: ' + window.__lbMiss.join(', ') + ' (' + Object.keys(window.__lb).length + ' of 14)'"
+    - js: "Object.values(window.__lb).reduce((s, m) => s + (m.longSentenceWords || 0), 0) >= 100 ? true : 'longSentenceWords measured too low on every page; the measure is not working'"
+    - js: "(() => { const o = []; for (const [n, m] of Object.entries(window.__lb)) for (const k of [\"longSentenceWords\"]) { const lim = {\"longSentenceWords\": 65}[k]; if (!(typeof m[k] === 'number' && m[k] <= lim)) o.push(n + ' ' + k + ' ' + m[k] + ' > ' + lim); } return o.length ? o.length + ' page(s) over: ' + o.join(' | ') : true; })()"
+
+# COG-093: on every page preview at 1440 x 900, the first screen holds no more than 12 bordered or shadowed boxes.
+COG-093:
+  layer: ds
+  html: ''
+  do:
+    - js: *cogLB
+  expect:
+    - js: "window.__lbMiss.length === 0 && Object.keys(window.__lb).length === 14 ? true : 'pages not measured: ' + window.__lbMiss.join(', ') + ' (' + Object.keys(window.__lb).length + ' of 14)'"
+    - js: "Object.values(window.__lb).reduce((s, m) => s + (m.boxes || 0), 0) >= 20 ? true : 'boxes measured too low on every page; the measure is not working'"
+    - js: "(() => { const o = []; for (const [n, m] of Object.entries(window.__lb)) for (const k of [\"boxes\"]) { const lim = {\"boxes\": 12}[k]; if (!(typeof m[k] === 'number' && m[k] <= lim)) o.push(n + ' ' + k + ' ' + m[k] + ' > ' + lim); } return o.length ? o.length + ' page(s) over: ' + o.join(' | ') : true; })()"
+
+# COG-095: on every page preview at 1440 x 900, a page uses no more than nine type sizes.
+COG-095:
+  layer: ds
+  html: ''
+  do:
+    - js: *cogLB
+  expect:
+    - js: "window.__lbMiss.length === 0 && Object.keys(window.__lb).length === 14 ? true : 'pages not measured: ' + window.__lbMiss.join(', ') + ' (' + Object.keys(window.__lb).length + ' of 14)'"
+    - js: "Object.values(window.__lb).reduce((s, m) => s + (m.typeSizes || 0), 0) >= 50 ? true : 'typeSizes measured too low on every page; the measure is not working'"
+    - js: "(() => { const o = []; for (const [n, m] of Object.entries(window.__lb)) for (const k of [\"typeSizes\"]) { const lim = {\"typeSizes\": 9}[k]; if (!(typeof m[k] === 'number' && m[k] <= lim)) o.push(n + ' ' + k + ' ' + m[k] + ' > ' + lim); } return o.length ? o.length + ' page(s) over: ' + o.join(' | ') : true; })()"
+
+# COG-096: on every page preview at 1440 x 900, a row or card carries at most one state pill and two tags (3 tags; KeyBadge, BpmReadout, EnergyBar not counted) and a matrix cell at most one pill.
+COG-096:
+  layer: ds
+  html: ''
+  do:
+    - js: *cogLB
+  expect:
+    - js: "window.__lbMiss.length === 0 && Object.keys(window.__lb).length === 14 ? true : 'pages not measured: ' + window.__lbMiss.join(', ') + ' (' + Object.keys(window.__lb).length + ' of 14)'"
+    - js: "Object.values(window.__lb).reduce((s, m) => s + (m.tagsOnOneItem || 0), 0) >= 5 ? true : 'tagsOnOneItem measured too low on every page; the measure is not working'"
+    - js: "(() => { const o = []; for (const [n, m] of Object.entries(window.__lb)) for (const k of [\"tagsOnOneItem\", \"tagsInOneMatrixCell\"]) { const lim = {\"tagsOnOneItem\": 3, \"tagsInOneMatrixCell\": 1}[k]; if (!(typeof m[k] === 'number' && m[k] <= lim)) o.push(n + ' ' + k + ' ' + m[k] + ' > ' + lim); } return o.length ? o.length + ' page(s) over: ' + o.join(' | ') : true; })()"
+
+# COG-097: on every page preview at 1440 x 900, the default view of a table shows no more than eight columns.
+COG-097:
+  layer: ds
+  html: ''
+  do:
+    - js: *cogLB
+  expect:
+    - js: "window.__lbMiss.length === 0 && Object.keys(window.__lb).length === 14 ? true : 'pages not measured: ' + window.__lbMiss.join(', ') + ' (' + Object.keys(window.__lb).length + ' of 14)'"
+    - js: "Object.values(window.__lb).reduce((s, m) => s + (m.columns || 0), 0) >= 10 ? true : 'columns measured too low on every page; the measure is not working'"
+    - js: "(() => { const o = []; for (const [n, m] of Object.entries(window.__lb)) for (const k of [\"columns\"]) { const lim = {\"columns\": 8}[k]; if (!(typeof m[k] === 'number' && m[k] <= lim)) o.push(n + ' ' + k + ' ' + m[k] + ' > ' + lim); } return o.length ? o.length + ' page(s) over: ' + o.join(' | ') : true; })()"
+
+# COG-110: load_budget.js counts FilterChip toggles (.sn-chip.sn-filter-chip buttons) and a ChipInput's field and remove buttons as
+# controls and leaves them out of the tag count: a row holding a StatusPill and 4 filter chips, and below it a ChipInput with one
+# chip, measure 6 controls and 1 tag (the pill).
+COG-110:
+  layer: ds
+  html: "<div style=\"padding:16px\"><div class=\"cog-row\" style=\"display:flex;gap:8px;align-items:center;padding:8px\"><span class=\"sn-status-pill\" data-status=\"ok\">Ready</span><button type=\"button\" class=\"sn-chip sn-filter-chip\" aria-pressed=\"true\">Techno</button><button type=\"button\" class=\"sn-chip sn-filter-chip\" aria-pressed=\"false\">House</button><button type=\"button\" class=\"sn-chip sn-filter-chip\" aria-pressed=\"false\">Disco</button><button type=\"button\" class=\"sn-chip sn-filter-chip\" aria-pressed=\"false\">Electro</button></div><div class=\"sn-chip-input\" style=\"min-width:240px;margin-top:8px\"><div class=\"sn-chip-input__box\"><ul class=\"sn-chip-input__list\" aria-label=\"Genres added\" style=\"display:flex;gap:4px;margin:0;padding:0;list-style:none\"><li class=\"sn-chip-input__chip\">Acid<button type=\"button\" class=\"sn-chip-input__remove\" aria-label=\"Remove Acid\">x</button></li></ul><input class=\"sn-chip-input__text\" type=\"text\" aria-label=\"Add a genre\" style=\"width:120px\"></div></div></div>"
+  do:
+    - js: "(async () => { const src = await (await fetch('/ds/linters/load_budget.js')).text(); (0, eval)(src); window.__lbr = window.__snLoadBudget(); })()"
+  expect:
+    - js: "(() => { const m = window.__lbr && window.__lbr.measures; if (!m) return 'load_budget.js did not run'; const o = []; const chips = document.querySelectorAll('.sn-filter-chip').length, ci = document.querySelectorAll('.sn-chip-input input, .sn-chip-input button').length; if (chips !== 4 || ci !== 2) o.push('fixture not drawn: ' + chips + ' chips, ' + ci + ' chip-input controls'); if (m.controls !== 6) o.push('controls ' + m.controls + ', want 6 (4 filter chips + chip input field + its remove button)'); if (m.tagsOnOneItem !== 1) o.push('tagsOnOneItem ' + m.tagsOnOneItem + ', want 1 (the status pill only; chips are not tags)'); return o.length ? o.join(' | ') : true; })()"
+
+# COG-111: a matrix's columns do not count toward the eight-column limit. (1) Fixed markup: a MatrixPage grid of 12 columns, a
+# WeeklyGridPage grid of 10, a Heatmap table of 13 and a plain DataTable of 5 measure 5 columns. (2) The real MatrixPage and
+# WeeklyGridPage previews draw a visible grid table of that kind and measure 0 table columns.
+COG-111:
+  layer: ds
+  html: "<div style=\"padding:16px\"><table class=\"sn-table sn-page-matrix__grid\"><thead><tr><th scope=\"col\" style=\"padding:4px 8px\">C0</th><th scope=\"col\" style=\"padding:4px 8px\">C1</th><th scope=\"col\" style=\"padding:4px 8px\">C2</th><th scope=\"col\" style=\"padding:4px 8px\">C3</th><th scope=\"col\" style=\"padding:4px 8px\">C4</th><th scope=\"col\" style=\"padding:4px 8px\">C5</th><th scope=\"col\" style=\"padding:4px 8px\">C6</th><th scope=\"col\" style=\"padding:4px 8px\">C7</th><th scope=\"col\" style=\"padding:4px 8px\">C8</th><th scope=\"col\" style=\"padding:4px 8px\">C9</th><th scope=\"col\" style=\"padding:4px 8px\">C10</th><th scope=\"col\" style=\"padding:4px 8px\">C11</th></tr></thead><tbody><tr><td style=\"padding:4px 8px\">0</td><td style=\"padding:4px 8px\">1</td><td style=\"padding:4px 8px\">2</td><td style=\"padding:4px 8px\">3</td><td style=\"padding:4px 8px\">4</td><td style=\"padding:4px 8px\">5</td><td style=\"padding:4px 8px\">6</td><td style=\"padding:4px 8px\">7</td><td style=\"padding:4px 8px\">8</td><td style=\"padding:4px 8px\">9</td><td style=\"padding:4px 8px\">10</td><td style=\"padding:4px 8px\">11</td></tr></tbody></table><table class=\"sn-table sn-page-weekly__grid\"><thead><tr><th scope=\"col\" style=\"padding:4px 8px\">C0</th><th scope=\"col\" style=\"padding:4px 8px\">C1</th><th scope=\"col\" style=\"padding:4px 8px\">C2</th><th scope=\"col\" style=\"padding:4px 8px\">C3</th><th scope=\"col\" style=\"padding:4px 8px\">C4</th><th scope=\"col\" style=\"padding:4px 8px\">C5</th><th scope=\"col\" style=\"padding:4px 8px\">C6</th><th scope=\"col\" style=\"padding:4px 8px\">C7</th><th scope=\"col\" style=\"padding:4px 8px\">C8</th><th scope=\"col\" style=\"padding:4px 8px\">C9</th></tr></thead><tbody><tr><td style=\"padding:4px 8px\">0</td><td style=\"padding:4px 8px\">1</td><td style=\"padding:4px 8px\">2</td><td style=\"padding:4px 8px\">3</td><td style=\"padding:4px 8px\">4</td><td style=\"padding:4px 8px\">5</td><td style=\"padding:4px 8px\">6</td><td style=\"padding:4px 8px\">7</td><td style=\"padding:4px 8px\">8</td><td style=\"padding:4px 8px\">9</td></tr></tbody></table><table class=\"sn-table\"><thead><tr><th scope=\"col\" style=\"padding:4px 8px\">C0</th><th scope=\"col\" style=\"padding:4px 8px\">C1</th><th scope=\"col\" style=\"padding:4px 8px\">C2</th><th scope=\"col\" style=\"padding:4px 8px\">C3</th><th scope=\"col\" style=\"padding:4px 8px\">C4</th></tr></thead><tbody><tr><td style=\"padding:4px 8px\">0</td><td style=\"padding:4px 8px\">1</td><td style=\"padding:4px 8px\">2</td><td style=\"padding:4px 8px\">3</td><td style=\"padding:4px 8px\">4</td></tr></tbody></table><figure class=\"sn-chart-frame sn-heatmap\" style=\"margin:0\"><table><thead><tr><th scope=\"col\">H0</th><th scope=\"col\">H1</th><th scope=\"col\">H2</th><th scope=\"col\">H3</th><th scope=\"col\">H4</th><th scope=\"col\">H5</th><th scope=\"col\">H6</th><th scope=\"col\">H7</th><th scope=\"col\">H8</th><th scope=\"col\">H9</th><th scope=\"col\">H10</th><th scope=\"col\">H11</th><th scope=\"col\">H12</th></tr></thead></table></figure></div>"
+  do:
+    - js: "(async () => { const src = await (await fetch('/ds/linters/load_budget.js')).text(); (0, eval)(src); window.__lbr = window.__snLoadBudget(); })()"
+    - js: "(() => { window.__names = ['MatrixPage', 'WeeklyGridPage']; })()"
+    - js: *cogLB
+  expect:
+    - js: "(() => { const m = window.__lbr && window.__lbr.measures; if (!m) return 'load_budget.js did not run'; return m.columns === 5 ? true : 'columns ' + m.columns + ', want 5: the matrix (12), weekly grid (10) and heatmap (13) tables must not count, the plain 5-column table must'; })()"
+    - js: "(() => { const o = []; for (const n of ['MatrixPage', 'WeeklyGridPage']) { const m = window.__lb[n]; if (!m) { o.push(n + ' not measured'); continue; } if (m.columns !== 0) o.push(n + ' columns ' + m.columns + ', want 0 (its grid is a matrix)'); } for (const n of ['MatrixPage', 'WeeklyGridPage']) { const f = Array.from(document.querySelectorAll('iframe')).find((x) => x.src.indexOf('/preview/' + n + '.html') >= 0); const t = f && f.contentDocument.querySelector('table.sn-page-matrix__grid, table.sn-page-weekly__grid'); if (!t || !t.getBoundingClientRect().width) o.push(n + ': no visible matrix grid table found'); } return o.length ? o.join(' | ') : true; })()"
+
+# COG-018 (WQ00557): on the SettingsPage preview at 1440 px (the /settings overview grid and the setting pages it links to),
+# every overview card shows its control snippet and a link "Open setting page" to /settings/:settingId, and holds no full
+# control (input, select, button, radio, switch, SecretField, ServiceStatus, PreferencesPanel); the full controls the rule
+# names (API keys, row density, reduce motion, data storage's Clear credentials) sit only on a setting page whose title is an
+# overview card's title. Scope readings and the 13 sibling rules that wait on Markus (WQ03178): decision D076.
+COG-018:
+  layer: ds
+  preview: SettingsPage
+  widths: [1440]
+  do:
+    - js: "(() => { const V = (e) => { if (!e || e.closest('[hidden],[inert]')) return false; const d = e.closest('details:not([open])'); if (d && d !== e && !e.closest('summary')) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'; }; const id = (i) => { const x = document.getElementById(i); return x ? x.textContent : ''; }; const T = (e) => { let t = e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean).map(id).join(' '); if (!t && e.labels && e.labels.length) t = e.labels[0].textContent; if (!t && !e.matches('button, a, summary, select, input')) { const h = e.querySelector('h1, h2, h3, h4, legend, summary, figcaption, label'); if (h) t = h.textContent; } if (!t) t = e.innerText || e.getAttribute('title') || ''; return t.replace(/\\s+/g, ' ').trim(); }; window.__cogV = V; window.__cogT = T; })()"
+  expect:
+    - js: "(() => { const V = window.__cogV, T = window.__cogT; const o = []; const cards = [...document.querySelectorAll('main .sn-page-settings__card')].filter(V); if (cards.length < 4) o.push(cards.length + ' setting cards on the overview (want 4 or more)'); const targets = new Set(); for (const c of cards) { const n = T(c).slice(0, 30); const full = [...c.querySelectorAll('input, select, textarea, button, [role=radiogroup], [role=switch], .sn-secret-field, .sn-service-status, .sn-preferences-panel__body')].filter(V); if (full.length) o.push(n + ': ' + full.length + ' full controls on its overview card'); if (!c.querySelector('.sn-page-settings__snippet')) o.push(n + ': no control snippet'); const l = [...c.querySelectorAll('a[href]')].find((a) => V(a) && /^open setting page/i.test(T(a))); const m = l && (l.getAttribute('href') || '').match(/settings\\/([a-z-]+)$/); if (!m) o.push(n + ': no link to its own sub-page /settings/:settingId'); else targets.add((c.querySelector('h2, h3, .sn-title') || c).textContent.replace(/\\s+/g, ' ').trim().toLowerCase()); } for (const [k, s, rx] of [['API keys', '.sn-secret-field, input[type=password]', ''], ['density', '#density, [aria-labelledby=\"lbl-density\"], [role=radiogroup]', 'density'], ['reduce motion', 'label, [role=radio]', '^reduce motion'], ['data storage', 'button', '^clear credentials']]) { const els = [...document.querySelectorAll('main ' + s.split(', ').join(', main '))].filter((e) => !rx || new RegExp(rx, 'i').test(T(e) + ' ' + (e.id || ''))); if (!els.length) { o.push(k + ': control not found on any setting page'); continue; } for (const e of els) { if (e.closest('.sn-page-settings__card')) o.push(k + ': control on the overview card'); const p = e.closest('.sn-page-settings__detail'); if (!p) o.push(k + ': control outside a setting page'); else { const h = (p.querySelector('h2, .sn-title') || p).textContent.replace(/\\s+/g, ' ').trim().toLowerCase(); if (!targets.has(h)) o.push(k + ': its setting page (' + h + ') has no overview card linking to it'); } } } return o.length ? [...new Set(o)].join('; ') : true; })()"
+
+# Placement and grouping (COG-023, 025, 028, 030, 038, 041, 042; WQ00558-WQ00568 train): each check opens the previews it names, each
+# in its own 1440 x 900 iframe on the blank host (loader anchor cogPF), and first asserts they all loaded. COG-020, COG-021, COG-027 and
+# COG-040 fail on the current system and wait on fix tasks WQ03185-WQ03189 (drafts: plan/agent-queue/reports/Opus-19-20261213-0220/work/
+# pending-checks.yaml). Scope readings: decision D078 in plan/agent-queue/DECISIONS.md.
+
+# COG-023 (WQ00560): on every page preview inside the app shell (not AuthCallbackPage, ErrorPage or GraphExplorerPage, which draw no
+# PageHeader, D074) and the PageHeader preview: one PageHeader opens main; module band (none on HomePage, PAT-012), Breadcrumbs when
+# drawn, title, FreshnessStamp or status pill, then page actions, in that order; the actions sit on the title row at the right edge
+# with the one primary action last and rightmost.
+COG-023:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"DailyViewPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"PageHeader\"]"
+    - js: &cogPF "(async () => { const N = window.__names; window.__pf = {}; window.__pfi = {}; window.__pfMiss = []; window.__pfReady = (f, n, t0, ok) => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__pf[n] = w; ok(); }, 700); else if (Date.now() - t0 > 12000) { window.__pfMiss.push(n + ': not ready'); ok(); } else setTimeout(tick, 50); }; tick(); }; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:1440px;height:900px;border:0;display:block'; window.__pfi[n] = f; const t0 = Date.now(); f.onload = () => window.__pfReady(f, n, t0, ok); f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); await Promise.all(N.map(one)); window.__V = (e) => { if (!e || e.closest('[hidden],[inert]')) return false; const d = e.closest('details:not([open])'); if (d && d !== e && !e.closest('summary')) return false; const v = e.ownerDocument.defaultView; const r = e.getBoundingClientRect(); const s = v.getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }; window.__T = (e) => (e ? e.textContent : '').replace(/\\s+/g, ' ').trim(); })()"
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const V = window.__V, T = window.__T; const o = []; let n0 = 0; for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; const hs = [...d.querySelectorAll('.sn-page-header')].filter(V); if (n !== 'PageHeader') { if (hs.length !== 1) { o.push(n + ': ' + hs.length + ' PageHeaders (want 1)'); continue; } const m = d.querySelector('main'); if (!m || !m.contains(hs[0])) { o.push(n + ': PageHeader is not inside main'); continue; } const first = [...m.querySelectorAll('h1, h2, h3, p, button, a, input, select, table, img, svg, canvas')].find((e) => V(e) && !e.closest('.sn-breadcrumbs')); if (first && !hs[0].contains(first)) o.push(n + ': \"' + (T(first) || first.tagName).slice(0, 30) + '\" comes before the PageHeader'); } for (const h of hs) { n0++; const L = n + (hs.length > 1 ? '#' + (hs.indexOf(h) + 1) : ''); const at = (s) => [...h.querySelectorAll(s)].filter(V)[0]; const band = at('.sn-page-header__band'), bc = at('.sn-breadcrumbs'), title = at('h1'), stamp = at('.sn-page-header__stamp, .sn-freshness-stamp, .sn-status-pill, .sn-pill'), acts = at('.sn-page-header__actions'); const home = n === 'HomePage'; if (!home && !band) o.push(L + ': no module band'); if (home && band) o.push(L + ': HomePage has a module band (PAT-012: none)'); if (!title) { o.push(L + ': no h1 title'); continue; } const seq = [['module band', band], ['Breadcrumbs', bc], ['title', title], ['FreshnessStamp or status pill', stamp], ['page actions', acts]].filter((x) => x[1]); for (let i = 1; i < seq.length; i++) if (seq[i - 1][1].compareDocumentPosition(seq[i][1]) & 2) o.push(L + ': ' + seq[i][0] + ' comes before ' + seq[i - 1][0]); const tr = title.getBoundingClientRect(), hr = h.getBoundingClientRect(); if (band && band.getBoundingClientRect().bottom > tr.top + 1) o.push(L + ': module band is not above the title'); if (bc && bc.getBoundingClientRect().bottom > tr.top + 1) o.push(L + ': Breadcrumbs are not above the title'); if (stamp && stamp.getBoundingClientRect().top < tr.top - 1) o.push(L + ': FreshnessStamp/status pill sits above the title'); const btn = acts ? [...acts.querySelectorAll('button, a.sn-btn')].filter(V) : []; if (btn.length && hr.width >= 640) { const rs = btn.map((b) => b.getBoundingClientRect()); const right = Math.max(...rs.map((r) => r.right)); if (hr.right - right > 2) o.push(L + ': page actions end ' + Math.round(hr.right - right) + ' px left of the header right edge'); if (Math.min(...rs.map((r) => r.top)) > tr.bottom) o.push(L + ': page actions sit below the title row, not at the top right'); if (Math.min(...rs.map((r) => r.left)) < tr.right - 1) o.push(L + ': page actions overlap or sit left of the title'); const p = btn.filter((b) => b.classList.contains('sn-btn--primary')); if (p.length > 1) o.push(L + ': ' + p.length + ' primary actions'); if (p.length && btn[btn.length - 1] !== p[0]) o.push(L + ': primary action \"' + T(p[0]).slice(0, 25) + '\" is not last; \"' + (T(btn[btn.length - 1]) || btn[btn.length - 1].getAttribute('aria-label') || '').slice(0, 25) + '\" follows it'); if (p.length && p[0].getBoundingClientRect().right < right - 1) o.push(L + ': primary action is not the rightmost'); } } } if (n0 < 10) o.push('only ' + n0 + ' PageHeaders measured (want 10 or more)'); return o.length ? o.length + ' finding(s): ' + o.join(' | ') : true; })()"
+
+# COG-025 (WQ00561): on every page preview and the SideSheet preview at 1440 px, every panel that shows the selected item's details (SideSheet,
+# docked panel) sits in the right half of its layout, flush with its right edge and right of the main content.
+COG-025:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"SideSheet\"]"
+    - js: *cogPF
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const V = window.__V, T = window.__T; const o = []; let n0 = 0; for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; const vw = w.innerWidth; for (const s of [...d.querySelectorAll('.sn-side-sheet, .sn-docked-panel, [data-details-panel]')].filter(V)) { n0++; const r = s.getBoundingClientRect(); const lay = s.closest('.sn-side-sheet__layout') || s.parentElement; const lr = lay.getBoundingClientRect(); const L = n + ': details panel \"' + T(s.querySelector('h2, h3, .sn-title') || s).slice(0, 30) + '\"'; if (lr.right - r.right > 2) o.push(L + ' ends ' + Math.round(lr.right - r.right) + ' px left of its layout right edge'); if (r.left < lr.left + lr.width / 2) o.push(L + ' starts at ' + Math.round(r.left - lr.left) + ' px, in the left half of its layout'); const main = lay.querySelector('.sn-side-sheet__main'); if (main && V(main) && main.getBoundingClientRect().left >= r.left) o.push(L + ' is not to the right of the main content'); if (vw - r.right > 24 && !s.closest('.sn-preview, .sn-preview__frame')) o.push(L + ' ends ' + Math.round(vw - r.right) + ' px from the window right edge'); } } if (n0 < 2) o.push('only ' + n0 + ' details panels measured (want 2 or more)'); return o.length ? o.length + ' finding(s): ' + o.join(' | ') : true; })()"
+
+# COG-028 (WQ00563): on every page preview and the DataTable and RowActions previews at 1440 px, the row actions of each table row sit in
+# the row's last visible cell and end at that cell's inner right edge (within 2 px).
+COG-028:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"DataTable\", \"RowActions\"]"
+    - js: *cogPF
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const V = window.__V, T = window.__T; const o = []; let n0 = 0; const tabs = new Set(); for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; for (const z of [...d.querySelectorAll('td .sn-ract-zone, th .sn-ract-zone, td .sn-sugact, th .sn-sugact, td .sn-row-actions')].filter((x) => V(x) && !x.parentElement.closest('.sn-ract-zone, .sn-row-actions'))) { const c = z.closest('td, th'); const row = c.parentElement; n0++; tabs.add(row.closest('table')); const L = n + ': row actions of \"' + T(row.cells[0] && row.cells[0] !== c ? row.cells[0] : row).slice(0, 25) + '\"'; const cells = [...row.cells].filter(V); if (cells[cells.length - 1] !== c) o.push(L + ' are in column ' + (cells.indexOf(c) + 1) + ' of ' + cells.length + ', not the last'); const cs = w.getComputedStyle(c); const inner = c.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth); const zr = Math.max(...[...z.querySelectorAll('button, a')].filter(V).map((b) => b.getBoundingClientRect().right), z.getBoundingClientRect().right * 0); if (Math.abs(inner - zr) > 2) o.push(L + ' end ' + Math.round(inner - zr) + ' px left of the cell right edge (not right-aligned)'); } } if (tabs.size < 4) o.push('only ' + tabs.size + ' tables with row actions measured (want 4 or more)'); return o.length ? o.length + ' finding(s) over ' + n0 + ' rows: ' + o.slice(0, 12).join(' | ') : true; })()"
+
+# COG-030 (WQ00564): in every dialog drawn on the page previews and the Dialog and ConfirmDialog previews, the buttons at the bottom right
+# (outside .sn-dialog__foot-start) end Cancel, then an action verb; an open dialog shows them below the body, on one row, ending within
+# 40 px of its bottom right corner.
+COG-030:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"Dialog\", \"ConfirmDialog\"]"
+    - js: *cogPF
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const V = (e) => { if (!e || e.closest('[hidden]')) return false; const r = e.getBoundingClientRect(); const s = e.ownerDocument.defaultView.getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; }, T = window.__T; const o = []; let nf = 0, nv = 0; for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; for (const g of d.querySelectorAll('.sn-dialog')) { const f = g.querySelector('.sn-dialog__foot'); if (!f) continue; const all = [...f.querySelectorAll('button, a.sn-btn')]; const right = all.filter((b) => !b.closest('.sn-dialog__foot-start')); if (!all.length) continue; nf++; const L = n + ': dialog \"' + T(g.querySelector('.sn-dialog__title, h2') || g).slice(0, 30) + '\"'; const name = (b) => (T(b) || b.getAttribute('aria-label') || '').trim(); if (right.length < 2) { o.push(L + ': ' + right.length + ' buttons at the bottom right (want Cancel then the action)'); continue; } const act = right[right.length - 1], can = right[right.length - 2]; if (!/^cancel$/i.test(name(can))) o.push(L + ': \"' + name(can).slice(0, 20) + '\" comes before the action, not Cancel'); if (/^(cancel|ok|okay|yes|no|done|confirm|submit|close|continue)$/i.test(name(act))) o.push(L + ': last button \"' + name(act) + '\" is not an action verb naming what happens'); if (right.some((b) => /^cancel$/i.test(name(b)) && b !== can)) o.push(L + ': Cancel is not directly before the action'); if (V(g) && V(act)) { nv++; const gr = g.getBoundingClientRect(), fr = f.getBoundingClientRect(), ar = act.getBoundingClientRect(), cr = can.getBoundingClientRect(); const body = g.querySelector('.sn-dialog__body'); if (body && V(body) && fr.top < body.getBoundingClientRect().bottom - 1) o.push(L + ': buttons are not below the body'); if (gr.right - ar.right > 40) o.push(L + ': action ends ' + Math.round(gr.right - ar.right) + ' px from the dialog right edge (want the bottom right)'); if (gr.bottom - fr.bottom > 40) o.push(L + ': buttons end ' + Math.round(gr.bottom - fr.bottom) + ' px above the dialog bottom'); if (cr.right > ar.left + 1 || Math.abs(cr.top - ar.top) > 4) o.push(L + ': Cancel is not on the same row, left of the action'); } } } if (nf < 3) o.push('only ' + nf + ' dialogs with buttons found (want 3 or more)'); if (nv < 2) o.push('only ' + nv + ' open dialogs measured (want 2 or more)'); return o.length ? o.length + ' finding(s): ' + o.join(' | ') : true; })()"
+
+# COG-038 (WQ00565): on the GraphStyles and GraphExplorerPage previews every typed graph edge carries its type by stroke pattern: adjacency
+# and genre solid, similarity dashed (3 px or longer, butt caps), key round dots (dash under 1 px, round caps), collaboration a pair of
+# parallel lines; all typed edges in a preview share one stroke colour (selected and path edges aside).
+COG-038:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"GraphStyles\", \"GraphExplorerPage\"]"
+    - js: *cogPF
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const o = []; const need = { adjacency: 'solid', similarity: 'dashed', key: 'round dots', collab: 'double line', genre: 'solid' }; let n0 = 0; for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; const es = [...d.querySelectorAll('.sn-graph-styles__edge')]; const typeOf = (e) => Object.keys(need).find((k) => e.classList.contains('sn-graph-styles__edge--' + k)); const seen = {}; const strokes = new Set(); for (const e of es) { const t = typeOf(e); if (!t) continue; n0++; seen[t] = (seen[t] || 0) + 1; const cs = w.getComputedStyle(e); const da = cs.strokeDasharray === 'none' ? [] : cs.strokeDasharray.split(/[ ,]+/).map(parseFloat).filter((x) => !isNaN(x)); const solid = !da.length || da.every((x) => x === 0); const L = n + ': ' + t + ' edge'; if (need[t] === 'solid' || t === 'collab') { if (!solid) o.push(L + ' is dashed (' + cs.strokeDasharray + '), want ' + need[t]); } else if (t === 'similarity') { if (solid || da[0] < 3 || !(da[1] > 0) || cs.strokeLinecap === 'round') o.push(L + ' is \"' + cs.strokeDasharray + ' ' + cs.strokeLinecap + '\", want dashes of 3 px or more with butt caps'); } else if (t === 'key') { if (solid || da[0] >= 1 || !(da[1] > 0) || cs.strokeLinecap !== 'round') o.push(L + ' is \"' + cs.strokeDasharray + ' ' + cs.strokeLinecap + '\", want round dots (dash under 1 px, round caps)'); } if (!e.closest('.sn-graph-styles__edge--sel, .sn-graph-styles__edge--path') && !e.classList.contains('sn-graph-styles__edge--sel') && !e.classList.contains('sn-graph-styles__edge--path')) strokes.add(cs.stroke); if (t === 'collab') { const p = (a) => +e.getAttribute(a); const twin = es.some((f) => f !== e && f.classList.contains('sn-graph-styles__edge--collab') && Math.hypot(+f.getAttribute('x1') - p('x1'), +f.getAttribute('y1') - p('y1')) <= 8 && Math.hypot(+f.getAttribute('x2') - p('x2'), +f.getAttribute('y2') - p('y2')) <= 8 && Math.hypot(+f.getAttribute('x1') - p('x1'), +f.getAttribute('y1') - p('y1')) >= 1); if (!twin) o.push(L + ' has no parallel twin line (want a double line)'); } } if (strokes.size > 1) o.push(n + ': edge types use ' + strokes.size + ' stroke colours (' + [...strokes].join(', ') + '), want one: type is never carried by colour'); if (n === 'GraphStyles') for (const k of Object.keys(need)) if (!seen[k]) o.push(n + ': no ' + k + ' edge drawn'); } if (n0 < 10) o.push('only ' + n0 + ' typed edges measured (want 10 or more)'); return o.length ? o.length + ' finding(s): ' + o.join(' | ') : true; })()"
+
+# COG-041 (WQ00567): every FilterRail on the FilterRail, LibraryPage and GraphExplorerPage previews has at most 7 filter groups outside a
+# closed "More filters" disclosure, and one exists whenever there are more than 7.
+COG-041:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"FilterRail\", \"LibraryPage\", \"GraphExplorerPage\"]"
+    - js: *cogPF
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const T = window.__T; const o = []; let n0 = 0; for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; for (const r of d.querySelectorAll('.sn-filter-rail')) { const sec = [...r.querySelectorAll('.sn-filter-rail__section')].filter((s) => !(s.parentElement && s.parentElement.closest('.sn-filter-rail__section'))); if (!sec.length) continue; n0++; const more = [...r.querySelectorAll('details, .sn-disclosure')].filter((x) => /^more filters\\b/i.test(T(x.querySelector('summary') || x))); const inMore = sec.filter((s) => more.some((m) => m.contains(s))); const out = sec.length - inMore.length; const L = n + ': FilterRail ' + n0; if (out > 7) o.push(L + ' shows ' + out + ' filter groups outside \"More filters\" (want 7 or fewer)'); if (sec.length > 7 && !more.length) o.push(L + ' has ' + sec.length + ' groups and no \"More filters\" disclosure'); for (const m of more) if (m.matches('details[open]')) o.push(L + ': \"More filters\" is open by default'); } } if (n0 < 2) o.push('only ' + n0 + ' FilterRails measured (want 2 or more)'); return o.length ? o.length + ' finding(s): ' + o.join(' | ') : true; })()"
+
+# COG-042 (WQ00568): on every page preview and the FilterChip, ChipInput and FilterRail previews, no list holds more than 12 chips.
+COG-042:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"FilterChip\", \"ChipInput\", \"FilterRail\"]"
+    - js: *cogPF
+  expect:
+    - js: "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const T = window.__T; const o = []; let ng = 0; const isChip = (c) => c.matches('.sn-chip, .sn-filter-chip') || (c.children.length === 1 && c.firstElementChild.matches('.sn-chip, .sn-filter-chip')); for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; for (const g of d.querySelectorAll('body *')) { const k = [...g.children].filter(isChip).length; if (k < 2) continue; ng++; if (k > 12) o.push(n + ': ' + k + ' chips in one list ' + (g.getAttribute('aria-label') || g.className.split(' ')[0] || g.tagName) + ' \"' + T(g).slice(0, 30) + '\" (want 12 or fewer; use SearchField or SelectField)'); } } if (ng < 5) o.push('only ' + ng + ' chip lists found (want 5 or more)'); return o.length ? o.length + ' finding(s): ' + o.join(' | ') : true; })()"
+
+# Severity budget and preferences (COG-056, COG-061; WQ00569-WQ00581 train): each check opens the previews it names, each in its own
+# 1440 x 900 iframe on the blank host (loader anchor cogPF), and first asserts they all loaded. COG-050 to COG-053, COG-055, COG-057,
+# COG-058, COG-060, COG-062 and COG-064 fail on the current system and wait on fix tasks WQ03195-WQ03201 (and WQ03187); COG-059 waits on
+# Markus (WQ03202). Drafts: plan/agent-queue/reports/Opus-19-20261213-0322/work/pending-checks.yaml. Scope readings: decision D080 in
+# plan/agent-queue/DECISIONS.md.
+
+# COG-056 (WQ00574): on every page preview at 1440 x 900, no 900 px screen anywhere down the page holds more than 3 visible warn items (data-status or
+# data-tone warn; nested ones counted once).
+COG-056:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\"]"
+    - js: *cogPF
+    - js: &cogU "window.__sleep = (ms) => new Promise((k) => setTimeout(k, ms)); window.__reload = (n, url) => new Promise((ok) => { const f = window.__pfi[n]; const t0 = Date.now(); delete window.__pf[n]; f.onload = () => window.__pfReady(f, n, t0, ok); if (url === 'reload') f.contentWindow.location.reload(); else f.src = url; }); window.__leave = async (n) => { const f = window.__pfi[n]; const u = f.src; await new Promise((ok) => { f.onload = ok; f.src = 'about:blank'; }); await window.__sleep(200); await window.__reload(n, u); }; window.__fin = (o) => (o.length ? o.length + ' finding(s): ' + o.join('; ') : true); window.__click = (e) => { e.scrollIntoView({ block: 'center' }); e.click(); };"
+    - js: &cogSev "window.__sevOf = (e) => e.getAttribute('data-status') || e.getAttribute('data-tone') || ''; window.__isBad = (e) => /^(bad|error|critical)$/.test(window.__sevOf(e)); window.__isWarn = (e) => window.__sevOf(e) === 'warn'; window.__badHead = (d) => { const V = window.__V, B = window.__isBad; const s = new Set(); for (const b of d.querySelectorAll('.sn-banner')) if (V(b) && (B(b) || [...b.querySelectorAll('[data-status],[data-tone]')].some((x) => V(x) && B(x)))) s.add(b); for (const h of d.querySelectorAll('.sn-figure-tile, .sn-launcher-card .sn-card__head, .sn-page-header')) if (V(h) && (B(h) || [...h.querySelectorAll('[data-status],[data-tone]')].some((x) => V(x) && B(x)))) s.add(h); return [...s]; }; window.__warnItems = (d) => { const V = window.__V; const all = [...d.querySelectorAll('[data-status=\"warn\"],[data-tone=\"warn\"]')].filter(V); return all.filter((e) => !all.some((p) => p !== e && p.contains(e))); }; window.__warnMax = (w, items) => { const ys = items.map((e) => e.getBoundingClientRect().top + w.scrollY).sort((a, b) => a - b); let m = 0, at = 0; for (let i = 0; i < ys.length; i++) { let j = i; while (j < ys.length && ys[j] < ys[i] + 900) j++; if (j - i > m) { m = j - i; at = ys[i]; } } return [m, Math.round(at)]; };"
+  expect:
+    - js: &cogPFok "window.__pfMiss.length === 0 && Object.keys(window.__pf).length === window.__names.length ? true : 'previews not loaded: ' + window.__pfMiss.join(', ') + ' (' + Object.keys(window.__pf).length + ' of ' + window.__names.length + ')'"
+    - js: "(() => { const T = window.__T; const o = []; let tot = 0; for (const [n, w] of Object.entries(window.__pf)) { const it = window.__warnItems(w.document); tot += it.length; const [m, at] = window.__warnMax(w, it); if (m > 3) o.push(n + ': ' + m + ' warn items within one 900 px screen from y=' + at + ' (want at most 3): ' + it.map((e) => '\"' + T(e).slice(0, 25) + '\"').join(', ')); } if (!tot) o.push('no warn item found on any page (the measure cannot see them)'); return window.__fin(o); })()"
+
+# COG-061 (WQ00579): the PreferencesPanel preview offers theme, text size, Row density (exactly Comfortable and Compact), Motion and a single-key shortcuts
+# switch; choosing Light, L, Compact, Reduce motion and shortcuts off saves each in SongNodes.prefs, Compact sets data-density="compact"
+# and Comfortable sets it back.
+COG-061:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"PreferencesPanel\"]"
+    - js: *cogPF
+    - js: *cogU
+    - js: &cogPrefs "window.__setPrefs = async (d) => { const p = d.querySelector('.sn-preferences-panel'); if (!p) return 'no PreferencesPanel'; const pick = (gid, v) => { const b = p.querySelector('#' + gid + ' [role=\"radio\"][data-value=\"' + v + '\"]'); if (!b) return false; b.click(); return true; }; const miss = []; if (!pick('theme', 'light')) miss.push('theme Light'); if (!pick('size', 'l')) miss.push('text size L'); if (!pick('density', 'compact')) miss.push('density Compact'); const m = p.querySelector('input[name=\"motion\"][value=\"reduce\"]'); if (m) m.click(); else miss.push('Reduce motion'); const sw = [...p.querySelectorAll('[role=\"switch\"], input[type=\"checkbox\"]')].find((s) => /single-key|shortcut/i.test((s.closest('.sn-preferences-panel__set, fieldset') || s).textContent)); if (sw) sw.click(); else miss.push('single-key shortcuts switch'); await window.__sleep(300); return miss; };"
+    - js: "(async () => { const w = window.__pf.PreferencesPanel, d = w.document, T = window.__T, r = { f: [] }; window.__r061 = r; const p = d.querySelector('.sn-preferences-panel'); if (!p) { r.f.push('no PreferencesPanel'); return; } const den = p.querySelector('#density'); const opts = den ? [...den.querySelectorAll('[role=\"radio\"]')] : []; if (opts.map((b) => T(b)).join('|') !== 'Comfortable|Compact') r.f.push('density offers \"' + opts.map((b) => T(b)).join('|') + '\", want exactly Comfortable and Compact'); const lbl = (p.querySelector('#lbl-density') || {}).textContent || ''; if (!/density/i.test(lbl)) r.f.push('no density label'); const miss = await window.__setPrefs(d); if (typeof miss === 'string') { r.f.push(miss); return; } for (const m of miss) r.f.push('no ' + m + ' option'); const de = d.documentElement; if (de.getAttribute('data-density') !== 'compact') r.f.push('Compact sets data-density=\"' + de.getAttribute('data-density') + '\", want \"compact\"'); const g = w.SongNodes.prefs.get(); const want = { theme: 'light', textSize: 'l', density: 'compact', motion: 'reduce', singleKey: 'off' }; for (const k of Object.keys(want)) if (g[k] !== want[k]) r.f.push('SongNodes.prefs does not save ' + k + ' (' + g[k] + ', want ' + want[k] + ')'); const c = opts.find((b) => T(b) === 'Comfortable'); if (c) { c.click(); await window.__sleep(200); if (de.getAttribute('data-density') !== 'comfortable') r.f.push('Comfortable leaves data-density=\"' + de.getAttribute('data-density') + '\"'); } })()"
+  expect:
+    - js: *cogPFok
+    - js: "(() => { const r = window.__r061; if (!r) return 'the preferences walk did not run'; return window.__fin(r.f.map((f) => 'PreferencesPanel: ' + f)); })()"
+
+# Next press, first screen, Decision views and tags (COG-103 to COG-118; WQ00614-WQ00625 train): each ds check opens the previews it names,
+# each in its own 1440 x 900 iframe on the blank host (loader anchor cogPF), and first asserts they all loaded. COG-101, COG-102, COG-104
+# and COG-109 fail on the current system and wait on fix tasks; drafts in plan/agent-queue/reports/Opus-19-20261213-0419/work/pending-checks.yaml.
+# Scope readings: decision D-COG-0419 in plan/agent-queue/DECISIONS.md.
+# COG-103 (WQ00616): no heading, summary or legend (or a label, title, heading or tab property in code) reads "How it works" or "How this ... works"
+# in the design-system HTML or frontend/src (python3 design-system/tests/rule_lint.py --app <repo> --only COG-103; same pattern as check.py COG-HOWWORKS,
+# widened to JSX expressions and tab label properties).
+COG-103:
+  layer: src
+  root: app
+  files: ['design-system/**/*.html', 'frontend/index.html', 'frontend/src/**/*.tsx', 'frontend/src/**/*.ts']
+  flags: i
+  mustNot: '<(?:h[1-6]|summary|legend)\b[^>]*>(?:\s|<[^>]*>|\{[^}]*\}|[^<>{}]{0,40}:\s*)*How\s+(?:it|this(?:\s+\w+)?)\s+works\b|\b(?:label|title|heading|summary|legend|tab)\s*[:=]\s*\{?\s*["''`]How\s+(?:it|this(?:\s+\w+)?)\s+works\b'
+
+# COG-107 (WQ00618): the first row of each list page's main list (LibraryPage crate table, LogPage target tracks, MonitoringPage Pipeline: Scrapers,
+# SetBuilderPage running order, DailyViewPage plays, MatrixPage tracks by source) starts at most 900 px from the document top at 1440 x 900
+# and at most 1,688 px at 390 x 844 (previews reloaded at that size); two measures (bounding box plus scroll, offsetTop chain) must agree.
+COG-107:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"LibraryPage\", \"LogPage\", \"MonitoringPage\", \"SetBuilderPage\", \"DailyViewPage\", \"MatrixPage\"]"
+    - js: *cogPF
+    - js: *cogU
+    - js: "(async () => { window.__main107 = { LibraryPage: /sn-table/, LogPage: /Target tracks, newest first/, MonitoringPage: /Pipeline: Scrapers/, SetBuilderPage: /Running order/, DailyViewPage: /Plays: by show/, MatrixPage: /Tracks by source/ }; const S = window.__sleep, V = window.__V; window.__r107 = {}; const SEL = 'table tbody tr, [role=grid] [role=row], [role=table] [role=row], [role=list] > [role=listitem], ol > li, ul > li';\n const grp = (e) => e.closest('table, [role=grid], [role=table], [role=list], ol, ul');\n const meas = (n, w) => { const d = w.document; const rows = [...d.querySelectorAll(SEL)].filter((r) => V(r) && !r.closest('nav, header, dialog, [role=menu], [role=dialog], .sn-nav-drawer, .sn-app-header, .sn-page-header, .sn-tabs, .sn-breadcrumb, footer') && !r.closest('thead')); const by = new Map(); for (const r of rows) { const g = grp(r); if (!by.has(g)) by.set(g, []); by.get(g).push(r); } const lab = (g) => { const sec = g.closest('section, .sn-card, [role=region]'); const h = sec && sec.querySelector('h2, h3, .sn-title, caption'); return (g.getAttribute('aria-label') || '') + ' ' + (h ? (h.textContent || '') : '') + ' ' + g.className; }; const re = window.__main107[n]; let best = null; for (const [g, rs] of by) if (rs.length >= 3 && re.test(lab(g)) && (!best || rs.length > best[1].length)) best = [g, rs]; if (!best) return null; const r = best[1][0]; const a = Math.round(r.getBoundingClientRect().top + w.scrollY); let b = 0, e = r; while (e) { b += e.offsetTop; e = e.offsetParent; } return { top: a, top2: Math.round(b), n: best[1].length, label: (r.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30) }; };\n for (const [n, w] of Object.entries(window.__pf)) window.__r107[n] = { w1440: meas(n, w) };\n for (const n of Object.keys(window.__pf)) { const f = window.__pfi[n]; f.style.width = '390px'; f.style.height = '844px'; }\n await Promise.all(Object.keys(window.__pf).map((n) => window.__reload(n, 'reload'))); await S(300); for (const [n, w] of Object.entries(window.__pf)) window.__r107[n].w390 = meas(n, w); })()"
+  expect:
+    - js: *cogPFok
+    - js: "(() => { const o = []; let lists = 0; for (const [n, r] of Object.entries(window.__r107)) { for (const [k, lim] of [['w1440', 900], ['w390', 1688]]) { const m = r[k]; if (!m) continue; if (k === 'w1440') lists++; if (Math.abs(m.top - m.top2) > 2) o.push(n + ' ' + k + ': the two measures disagree (' + m.top + ' vs ' + m.top2 + ' px)'); if (m.top > lim) o.push(n + ' at ' + (k === 'w1440' ? '1440 x 900' : '390 x 844') + ': first row of the main list (' + m.n + ' rows, \"' + m.label + '\") starts at ' + m.top + ' px, want at most ' + lim); } if (r.w1440 && !r.w390) o.push(n + ': main list found at 1440 but not at 390'); }\n for (const n of Object.keys(window.__main107)) if (!window.__r107[n] || !window.__r107[n].w1440) o.push(n + ': its main list was not found');\n return window.__fin(o); })()"
+
+# COG-108 (WQ00619): on every page preview, the DateRange preview and the Dialog and ConfirmDialog previews with their first dialog open, no view shows
+# more than one visible .sn-btn--primary at once (inside an open modal dialog only the dialog counts; DateRange popovers and sheets aside).
+COG-108:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"DateRange\", \"Dialog\", \"ConfirmDialog\"]"
+    - js: *cogPF
+    - js: *cogU
+    - js: "(async () => { for (const n of ['Dialog', 'ConfirmDialog']) { const w = window.__pf[n]; if (!w) continue; const b = w.document.querySelector('[data-open]'); if (b) { b.click(); await window.__sleep(250); } } })()"
+  expect:
+    - js: *cogPFok
+    - js: "(() => { const o = []; let seen = 0; for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; const modal = d.querySelector('dialog[open]'); const scope = modal || d; const p = [...scope.querySelectorAll('.sn-btn--primary')].filter(window.__V).filter((b) => !b.closest('.sn-date-range, .sn-date-range--sheet')); seen += [...d.querySelectorAll('.sn-btn--primary')].filter(window.__V).length; if (p.length > 1) o.push(n + (modal ? ' (dialog open)' : '') + ': ' + p.length + ' visible primaries at once (' + p.map((b) => window.__T(b).slice(0, 25)).join(', ') + ')'); if ((n === 'Dialog' || n === 'ConfirmDialog') && !modal) o.push(n + ': the dialog did not open'); }\n if (seen < 6) o.push('only ' + seen + ' visible primaries on all previews; the count is not working');\n return window.__fin(o); })()"
+
+# COG-116 (WQ00623): on every page preview and the DataTable, CategoryTag and DecisionViews previews, no table cell holds more than 3 .sn-category-tag.
+COG-116:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"DataTable\", \"CategoryTag\", \"DecisionViews\"]"
+    - js: *cogPF
+    - js: *cogU
+  expect:
+    - js: *cogPFok
+    - js: "(() => { const o = []; let tagged = 0; for (const [n, w] of Object.entries(window.__pf)) for (const td of w.document.querySelectorAll('td, [role=cell], [role=gridcell]')) { const k = td.querySelectorAll('.sn-category-tag').length; if (k) tagged++; if (k > 3) o.push(n + ': a cell holds ' + k + ' CategoryTags (\"' + window.__T(td).slice(0, 40) + '\"), want at most 3'); }\n if (tagged < 3) o.push('only ' + tagged + ' table cells with a CategoryTag on all previews; the check is not looking at tags');\n return window.__fin(o); })()"
+
+# COG-117 (WQ00624): on every page preview and the DataTable and DecisionViews previews, a page with a column chooser or optional parts (data-part, an
+# Optional group) shows a DecisionViews chip bar with at least two views, each but the last named after a decision (two words or more, not a
+# generic name), Everything last, and Choose columns (Choose sections on a page of sections) beside the bar.
+COG-117:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"AuthCallbackPage\", \"DailyViewPage\", \"ErrorPage\", \"GraphExplorerPage\", \"HomePage\", \"LibraryPage\", \"LogPage\", \"MatrixPage\", \"MonitoringPage\", \"SetBuilderPage\", \"SettingsPage\", \"TrackDetailPage\", \"WeeklyGridPage\", \"TracklistPaste\", \"DataTable\", \"DecisionViews\"]"
+    - js: *cogPF
+    - js: *cogU
+  expect:
+    - js: *cogPFok
+    - js: "(() => { const o = []; let n0 = 0; const V = window.__V, T = window.__T; const GEN = /^(default|all|custom|compact|full|standard|basic|view \\d+|simple|more|less)$/i;\n for (const [n, w] of Object.entries(window.__pf)) { const d = w.document; const chooser = [...d.querySelectorAll('button[aria-expanded]')].filter((b) => /choose (columns|sections)|^columns\\b/i.test(T(b)) || /choose columns|columns/i.test(b.getAttribute('aria-label') || '')); const parts = d.querySelectorAll('[data-part]').length; const optLegend = [...d.querySelectorAll('legend')].some((l) => /^optional/i.test(T(l))); if (!chooser.length && !parts && !optLegend) continue; n0++;\n  const dv = [...d.querySelectorAll('.sn-decision-views')].filter(V); if (!dv.length) { o.push(n + ': has ' + (chooser.length ? 'a column chooser' : 'optional parts') + ' but no visible Decision views chip bar'); continue; }\n  for (const h of dv) { const chips = [...h.querySelectorAll('[role=radiogroup] [role=radio], .sn-decision-views__chip')].filter(V); const names = chips.map((c) => T(c)); if (chips.length < 2) o.push(n + ': the Decision views bar has ' + chips.length + ' view(s), want named views and Everything'); if (names[names.length - 1] !== 'Everything') o.push(n + ': the last view is \"' + names[names.length - 1] + '\", want Everything'); for (const t of names.slice(0, -1)) if (GEN.test(t) || t.split(/\\s+/).length < 2) o.push(n + ': view \"' + t + '\" is not named after a decision'); const cb = [...h.querySelectorAll('button')].filter((b) => V(b) && /^Choose (columns|sections)\\b/.test(T(b))); if (!cb.length) o.push(n + ': no \"Choose columns\" (or \"Choose sections\") button beside the views'); else { const bar = h.querySelector('[role=radiogroup], .sn-decision-views__bar'); const a = bar && bar.getBoundingClientRect(), b = cb[0].getBoundingClientRect(); if (a && (b.top > a.bottom + 48 || a.top > b.bottom + 48)) o.push(n + ': \"Choose columns\" is not beside the views (' + Math.round(b.top - a.bottom) + ' px away)'); } } }\n if (n0 < 4) o.push('only ' + n0 + ' pages with optional columns or sections found; the check is not working');\n return window.__fin(o); })()"
+
+# COG-118 (WQ00625): on each preview with DecisionViews, choosing a view that hides parts leaves every data-part element in the DOM with the hidden
+# attribute, and after a reload the same view is chosen and the same parts are hidden.
+COG-118:
+  layer: ds
+  html: ''
+  widths: [1440]
+  do:
+    - js: "window.__names = [\"LibraryPage\", \"LogPage\", \"MonitoringPage\", \"SetBuilderPage\", \"TrackDetailPage\", \"DataTable\", \"DecisionViews\"]"
+    - js: *cogPF
+    - js: *cogU
+    - js: "(async () => { const S = window.__sleep, V = window.__V, T = window.__T; window.__r118 = []; window.__e118 = [];\n for (const n of Object.keys(window.__pf)) { let w = window.__pf[n]; let d = w.document; const h = d.querySelector('.sn-decision-views'); if (!h) continue; const chips = [...h.querySelectorAll('[role=radio], .sn-decision-views__chip')]; const before = d.querySelectorAll('[data-part]').length; let pick = null, hid = 0, bad = [];\n  for (const c of chips.slice().reverse()) { if (c.hasAttribute('data-everything') || c.getAttribute('aria-checked') === 'true') continue; c.click(); await S(150); const ps = [...d.querySelectorAll('[data-part]')]; const hidden = ps.filter((p) => !V(p)); bad = hidden.filter((p) => !p.closest('[hidden]')).map((p) => p.tagName.toLowerCase() + '[data-part=' + p.getAttribute('data-part') + ']'); if (hidden.length) { pick = c.getAttribute('data-view') || T(c); hid = hidden.length; if (ps.length !== before) window.__e118.push(n + ': choosing \"' + T(c) + '\" changed the data-part elements in the DOM from ' + before + ' to ' + ps.length); break; } }\n  if (!pick) { window.__e118.push(n + ': no Decision view hides a column or section'); continue; }\n  for (const b of bad.slice(0, 3)) window.__e118.push(n + ': ' + b + ' is hidden without the hidden attribute');\n  await window.__reload(n, 'reload'); await S(200); w = window.__pf[n]; if (!w) { window.__e118.push(n + ': did not reload'); continue; } d = w.document; const h2 = d.querySelector('.sn-decision-views'); const on = h2 && h2.querySelector('[aria-checked=\"true\"]'); const got = on ? (on.getAttribute('data-view') || T(on)) : '(none)'; const hid2 = [...d.querySelectorAll('[data-part]')].filter((p) => !V(p)).length;\n  window.__r118.push({ n, pick, got, hid, hid2 }); if (got !== pick) window.__e118.push(n + ': chose view \"' + pick + '\", after reload \"' + got + '\" is chosen'); else if (hid2 !== hid) window.__e118.push(n + ': after reload ' + hid2 + ' parts are hidden, before ' + hid); }\n})()"
+  expect:
+    - js: *cogPFok
+    - js: "(() => { const o = window.__e118.slice(); if (window.__r118.length + o.length < 4) o.push('only ' + (window.__r118.length + o.length) + ' pages with Decision views tried'); return window.__fin(o); })()"

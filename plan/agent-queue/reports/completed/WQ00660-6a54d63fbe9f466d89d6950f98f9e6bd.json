@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "d217aec9d8cf4d475dc15e1e07e513b17ed05bbe36f4ca37982e38148abb7e63",
+      "baseline": "36de58def9265335e7a99b98608de1ad60de2bf773cfbbc331a67a7c3a07d02f"
+    }
+  ],
+  "review": "4 colour rules now have lint checks; Done. Nothing for Markus. Criteria review per task (WQ00660 COL-051, WQ00672 COL-065, WQ00746 COL-156, WQ00749 COL-159): (1) rule read in rules.yaml with owner card and the coverage method of WQ00267 (layer src, rule_lint.py): checked. (2) one check per rule in tests/design-system/checks/COL.yaml testing the statement (scope readings in D091; COL.yaml comment says D090, read D091): checked by reading the staged bytes. (3) passes on the current system: rule_lint.py --only the 4 on a fresh copy of the live tree with the staged COL.yaml, 4 of 4 passed, and the full run 115 of 115 source rules passed (work/int.log); fails when broken: 18 of 18 mutants caught by rule_lint.py (work/mut.py, mutants.py) and 18 of 18 by the independent parser and node energyStep run (work/method2.py, mut2.py): passed. (4) not applicable, all 4 pass. (5) coverage.py no longer lists the 4 (COL 47 to 43); verify gates check_design_system --strict and tsc: passed. Not run: design-system Playwright suite (these are layer src), Codex review (not in this VM); Q031 screenshots and lint not applicable (test file only). Rollback: apply journal of this proposal.",
+  "reviewer": "Opus-19-int-20261213-0741",
+  "verification": {
+    "proposal": "987ed80696124c3c81179d48261b70ab",
+    "agent": "Opus-19-int-20261213-0741",
+    "claim": "0d0c774ef3164399a6af9645c5729f61",
+    "tested": "2026-12-12T20:43:23.852529+00:00",
+    "sandbox": "/tmp/snq/4ecc4d0c40",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "d217aec9d8cf4d475dc15e1e07e513b17ed05bbe36f4ca37982e38148abb7e63",
+        "baseline": "36de58def9265335e7a99b98608de1ad60de2bf773cfbbc331a67a7c3a07d02f"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T20:54:10.393125+00:00",
+  "deployed": false
+}

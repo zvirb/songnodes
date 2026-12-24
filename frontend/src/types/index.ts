@@ -381,7 +381,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   ui: {
     defaultZoom: 1.0,
-    minZoom: 0.1,
+    minZoom: 0.001,
     maxZoom: 5.0,
     panelAnimationDuration: 200,
     debounceDelay: 300,

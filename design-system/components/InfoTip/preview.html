@@ -1,4 +1,4 @@
-<!-- @dsCard group="Feedback" height=660 subtitle="An explanatory notice shrunk to an info button: tooltip form (40 words or fewer) and panel form, opened by hover, focus or tap; Escape closes it and it stays closed until the pointer leaves; panels inside a heading, a subject with no heading, a key of words" -->
+<!-- @dsCard group="Feedback" height=760 subtitle="An explanatory notice shrunk to an info button: tooltip form (40 words or fewer) and panel form, opened by hover, focus or tap; Escape closes it and it stays closed until the pointer leaves; panels inside a heading, a subject with no heading, a key of words; one hover shows one box; a short tip at a card's edge stays inside the card" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>InfoTip — preview</title>
@@ -71,6 +71,17 @@
         <span></span>
       </div>
     </div>
+
+    <div class="sn-card pv-card" title="Crate column">
+      <div class="sn-preview__label">One hover, one box: a page left a title on this button and on its card; the first hover or Tab takes the button’s off and stops the card’s</div>
+      <h2 class="sn-title title-s pv-title" id="t9"><span class="sn-lead">Crate:</span>&nbsp;Energy</h2>
+      <p class="sn-dim pv-title" id="t9-state" aria-live="polite"></p>
+    </div>
+
+    <div class="sn-card pv-card" id="c10">
+      <div class="sn-preview__label">A short tip at a card's edge stays inside the card</div>
+      <p class="pv-title" style="display:flex;align-items:center;justify-content:flex-end;margin:0" id="t10">BPM range</p>
+    </div>
   </div>
 </div>
 <script>
@@ -92,6 +103,11 @@
   document.getElementById("t8-keys").innerHTML = S.html.key("8A") + S.html.key("9A") + S.html.key("8B") + '<span class="sn-dim">Camelot colours keep their key on the page (KeyBadge, CamelotWheel).</span>';
   document.getElementById("w-icon").innerHTML = S.icon("triangle-alert");
   document.getElementById("w-src").innerHTML = S.sourceLink({ text: "Add keys in Key & mood", href: "#harmony", module: "harmony" });
+  add("t9", S.infoTip({ id: "tip-energy", about: "About energy", text: "Energy runs 1–10 on Mixed In Key's scale." }));
+  var b9 = document.querySelector("#t9 .sn-infotip__btn"); b9.setAttribute("title", "Estimated from BPM and source");
+  function st9() { document.getElementById("t9-state").textContent = b9.hasAttribute("title") ? "A title is still on the button: hover or Tab to it." : "Title taken off: its words now lead the tip, so one box shows."; }
+  st9(); ["mouseover", "focusin"].forEach(function (n) { b9.addEventListener(n, st9); });
+  add("t10", S.infoTip({ id: "tip-bpm", about: "About the BPM range", text: "Tracks within 6% of the set's BPM, so a pitch fader can meet them." }));
   S.infoTips();
   document.querySelectorAll('a[href^="#"]').forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); }); });
 </script>

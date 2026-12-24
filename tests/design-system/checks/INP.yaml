@@ -1,0 +1,661 @@
+# Executable checks for INP rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Most checks load every components/*/preview.html into its own iframe on the blank host page (anchor inpLoad,
+# the loader of A11Y.yaml); the second do step adds helpers: __v (visible and not hidden), __q (visible matches),
+# __layer and __inLayer (open dialogs, sheets, popovers, a filter rail in sheet mode), __spec (the Button kinds
+# specimen card, left out of the per-view placement rules, decision D073).
+
+# INP-004: native elements first. No preview renders a div or span with role button or link (hidden ones
+# included), with a positive anchor that the previews do render native buttons and links.
+INP-004:
+  layer: ds
+  html: ''
+  do:
+    - js: &inpLoad "(async () => { const N = window.__names || ['AppHeader','AuthCallbackPage','AutocompleteSearchField','Banner','BpmReadout','Breadcrumbs','Button','CamelotWheel','Card','CardFlag','CategoryTag','ChartFrame','Checkbox','Checklist','ChipInput','CommandPalette','CompatibilityBadge','ConfirmDialog','ConnectionStatus','ContextMenu','CopyButton','Cover','DailyViewPage','DataTable','DateField','DateRange','DecisionViews','Diagnostics','Dialog','Disclosure','DragDrop','EmptyState','EnergyBar','EnergyWave','ErrorPage','ErrorState','FigureTile','FileDrop','FilterChip','FilterRail','FreshnessStamp','GraphControls','GraphExplorerPage','GraphStyles','Heatmap','HomePage','InfoTip','InlineMessage','KeyBadge','KeyPicker','KeyValueGrid','LauncherCard','LibraryPage','LiveChange','LoadingState','LogPage','MatrixPage','MediaViewer','MiniAudioPreview','MonitoringPage','NavDrawer','NumberField','OrderList','Outbox','OverflowMenu','PageHeader','PeriodNav','PhotoCapture','Popover','PreferencesPanel','PrintSheet','ProgressBar','ProgressRing','QuickSave','RangeSlider','RetiredPageNotice','RowActions','SearchField','SecretField','SectionHeading','SegmentedControl','SelectField','ServiceStatus','SetBuilderPage','SetCard','SetSlot','SettingsPage','ShortcutSheet','ShowMore','SideSheet','Skeleton','SliderGroup','SourceBadge','Sparkline','StagedProgress','StatusPill','SuggestionActions','Switch','Tabs','TaskNotice','TextField','TextLink','Toast','Tooltip','TrackCell','TrackDetailPage','TracklistPaste','TransitionNote','WaveformStrip','WeeklyGridPage','WorkQueue']; window.__d = {}; window.__miss = []; window.__ds = (n, e) => !e ? n + ': (none)' : n + ': ' + e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') + ' \"' + (e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28) + '\"'; window.__off = (e) => !!e.closest('[hidden], template, [aria-hidden=true], .sn-sr, dialog:not([open])'); window.__ctl = 'button, a[href], a.sn-btn, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=radio], [role=checkbox], [role=switch], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=slider], [role=spinbutton], [role=combobox]'; window.__each = (fn) => { const o = []; for (const [n, d] of Object.entries(window.__d)) fn(n, d, o); return o.length ? o.length + ' finding(s): ' + o.slice(0, 8).join(' | ') : true; }; window.__sel = () => { const out = []; const walk = (rs) => { for (const r of Array.from(rs)) { if (r.selectorText) r.selectorText.split(',').forEach((p) => out.push(p.trim())); if (r.cssRules) walk(r.cssRules); } }; for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules); } catch (e) {} } return out; }; const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:960px;height:800px;border:0;display:block'; const t0 = Date.now(); f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__d[n] = f.contentDocument; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); }; f.src = '/preview/' + n + '.html?theme=' + document.documentElement.getAttribute('data-theme'); document.body.appendChild(f); }); for (let i = 0; i < N.length; i += 16) await Promise.all(N.slice(i, i + 16).map(one)); })()"
+    - js: &inpHelp "(() => { window.__v = (e) => !window.__off(e) && e.checkVisibility({ visibilityProperty: true });\n  window.__q = (d, s) => Array.from(d.querySelectorAll(s)).filter(window.__v);\n  window.__layer = '[role=dialog], [role=alertdialog], dialog, .sn-dialog, .sn-side-sheet, .sn-popover, .sn-command-palette, .sn-media-viewer, .sn-shortcut-sheet';\n  window.__inLayer = (e) => { const l = e.closest(window.__layer); if (l) return l; const r = e.closest('.sn-filter-rail__panel'); return r && getComputedStyle(r).position === 'fixed' ? r : null; };\n  window.__spec = ['Button']; })()"
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + d.querySelectorAll('button, a[href]').length, 0) >= 300 ? true : 'too few native buttons and links found'"
+    - js: "window.__each((n, d, o) => d.querySelectorAll('div[role=button], span[role=button], div[role=link], span[role=link]').forEach((e) => o.push(window.__ds(n, e) + ' role ' + e.getAttribute('role') + ' on a ' + e.tagName.toLowerCase())))"
+
+# INP-005: a text link is underlined at all times (rest, hover, focus) and takes var(--m) of its own module class,
+# else of the nearest sn-m-* scope, else the link token; a link drawn as a button (a.sn-btn) has no underline. Checked on
+# host links in every theme, and the underline on every visible .sn-link in every preview.
+INP-005:
+  layer: ds
+  themes: all
+  html: "<div id=\"inp005\"><p><a class=\"sn-link sn-m-sets\" id=\"l1\" href=\"#x\">Open the set</a></p>\n<div class=\"sn-m-library\"><p><a class=\"sn-link\" id=\"l2\" href=\"#x\">Library link</a><span id=\"p2\" style=\"color: var(--m)\">m</span></p></div>\n<p><a class=\"sn-link\" id=\"l3\" href=\"#x\">Plain link</a><span id=\"p3\" style=\"color: var(--link)\">l</span></p>\n<p class=\"sn-m-graph\"><a class=\"sn-btn\" id=\"l4\" href=\"#x\">Link drawn as a button</a></p>\n<p class=\"sn-m-sets\"><span id=\"p1\" style=\"color: var(--m)\">s</span></p></div>"
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - hover: "#l1"
+  expect:
+    - js: |
+        (() => { const f = [], $ = (i) => document.getElementById(i), cs = (i) => getComputedStyle($(i));
+          const und = (i) => cs(i).textDecorationLine.includes('underline');
+          for (const i of ['l1', 'l2', 'l3']) if (!und(i)) f.push(i + ' not underlined: ' + cs(i).textDecorationLine);
+          if (und('l4')) f.push('a.sn-btn is underlined');
+          if (cs('l1').color !== cs('p1').color) f.push('module link ' + cs('l1').color + ' is not var(--m) of sn-m-sets ' + cs('p1').color);
+          if (cs('l2').color !== cs('p2').color) f.push('scoped link ' + cs('l2').color + ' is not the scope var(--m) ' + cs('p2').color);
+          if (cs('l3').color !== cs('p3').color) f.push('plain link ' + cs('l3').color + ' is not var(--link) ' + cs('p3').color);
+          if (cs('p1').color === cs('p2').color) f.push('probe scopes do not differ');
+          return f.length ? f.join('; ') : true; })()
+    - js: |
+        (() => { const f = [];
+          for (const i of ['l1', 'l2', 'l3']) { const e = document.getElementById(i); e.focus(); if (!getComputedStyle(e).textDecorationLine.includes('underline')) f.push(i + ' not underlined on focus'); }
+          document.activeElement.blur(); return f.length ? f.join('; ') : true; })()
+    - js: |
+        window.__each((n, d, o) => {
+          window.__q(d, '.sn-link').forEach((e) => { if (e.matches('.sn-btn')) return; if (!getComputedStyle(e).textDecorationLine.includes('underline')) o.push(window.__ds(n, e) + ' not underlined'); });
+          window.__q(d, 'a.sn-btn').forEach((e) => { if (getComputedStyle(e).textDecorationLine.includes('underline')) o.push(window.__ds(n, e) + ' a.sn-btn underlined'); });
+        })
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-link').length, 0) >= 10 ? true : 'too few .sn-link found'"
+
+# INP-006: every visible .sn-chip in every preview is a toggle with aria-pressed "true" or "false"; a chip that is a
+# radio in a radiogroup (DecisionViews, one view of several, not a FilterChip) is read as outside the rule (decision D073).
+# Clicking a FilterChip (not a saved preset, which applies one preset) flips aria-pressed and clicking again flips it back; the FilterChip preview renders at least 5.
+INP-006:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, '.sn-chip').forEach((e) => {
+          if (e.getAttribute('role') === 'radio' && e.closest('[role=radiogroup]')) return;
+          const v = e.getAttribute('aria-pressed'); if (v !== 'true' && v !== 'false') o.push(window.__ds(n, e) + ' aria-pressed=' + v);
+        }))
+    - js: |
+        (() => { const d = window.__d.FilterChip; if (!d) return 'no FilterChip preview';
+          const c = window.__q(d, 'button.sn-chip[aria-pressed]'); if (c.length < 5) return 'FilterChip renders ' + c.length + ' chips';
+          const at = () => window.__q(d, 'button.sn-chip[aria-pressed]:not([data-preset])')[0], v0 = at().getAttribute('aria-pressed'); at().click(); const v1 = at().getAttribute('aria-pressed'); at().click(); const v2 = at().getAttribute('aria-pressed');
+          return v1 !== v0 && v2 === v0 ? true : 'chip does not toggle: ' + v0 + ' -> ' + v1 + ' -> ' + v2; })()
+
+# INP-007: at most one primary Button per view. A view is each *Page preview without its open layers, and each
+# PageHeader; each open layer (dialog, side sheet, popover, command palette, media viewer, shortcut sheet, a filter rail
+# in sheet mode) is its own view.
+INP-007:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.entries(window.__d).filter(([n, d]) => /Page$/.test(n) && window.__q(d, '.sn-btn--primary').length).length >= 5 ? true : 'too few page previews with a primary'"
+    - js: |
+        window.__each((n, d, o) => {
+          const P = window.__q(d, '.sn-btn--primary');
+          if (/Page$/.test(n)) { const v = P.filter((e) => !window.__inLayer(e)); if (v.length > 1) o.push(n + ': ' + v.length + ' primaries in the view: ' + v.map((e) => '"' + e.textContent.trim().slice(0, 24) + '"').join(', ')); }
+          const by = new Map(); P.forEach((e) => { const l = window.__inLayer(e); if (l) by.set(l, (by.get(l) || 0) + 1); });
+          by.forEach((c, l) => { if (c > 1) o.push(window.__ds(n, l) + ' layer has ' + c + ' primaries'); });
+          window.__q(d, '.sn-page-header').forEach((h) => { const c = window.__q(h, '.sn-btn--primary').length; if (c > 1) o.push(window.__ds(n, h) + ' has ' + c + ' primaries'); });
+        })
+
+# INP-008: beside each visible primary Button (its action group, the primary's parent) at most two default Buttons
+# (.sn-btn with no kind, quiet or icon modifier) are visible. The Button preview is the kinds specimen card, not a view, and
+# is left out (decision D073).
+INP-008:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { let p = 0, w = 0; for (const [n, d] of Object.entries(window.__d)) { if (window.__spec.includes(n)) continue; window.__q(d, '.sn-btn--primary').forEach((e) => { p++; if (Array.from(e.parentElement.children).some((s) => s.matches('.sn-btn:not(.sn-btn--primary)'))) w++; }); }
+          return p >= 15 && w >= 3 ? true : 'anchor: ' + p + ' primaries, ' + w + ' with a button beside them'; })()
+    - js: |
+        window.__each((n, d, o) => { if (window.__spec.includes(n)) return; window.__q(d, '.sn-btn--primary').forEach((e) => {
+          const def = Array.from(e.parentElement.children).filter((s) => s !== e && s.matches('.sn-btn') && !s.matches('.sn-btn--primary, .sn-btn--quiet, .sn-btn--danger, .sn-btn--danger-quiet, .sn-btn--mod, .sn-btn--icon') && window.__v(s));
+          if (def.length > 2) o.push(window.__ds(n, e) + ' has ' + def.length + ' default buttons beside it');
+        }); })
+
+# INP-011: every visible danger Button sits on a confirm step, a ConfirmDialog (.sn-confirm-dialog) or an in-row ask
+# (.sn-rask), with one per dialog or ask. The Button preview (kinds specimen) is left out (decision D073).
+INP-011:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "window.__d.ConfirmDialog && window.__q(window.__d.ConfirmDialog, '.sn-confirm-dialog .sn-btn--danger').length >= 1 ? true : 'no danger button in a ConfirmDialog'"
+    - js: |
+        window.__each((n, d, o) => { if (window.__spec.includes(n)) return; const by = new Map();
+          window.__q(d, '.sn-btn--danger').forEach((e) => { const h = e.closest('.sn-confirm-dialog, .sn-rask'); if (!h) { o.push(window.__ds(n, e) + ' danger button outside a ConfirmDialog or in-row ask'); return; } by.set(h, (by.get(h) || 0) + 1); });
+          by.forEach((c, h) => { if (c > 1) o.push(window.__ds(n, h) + ' has ' + c + ' danger buttons'); });
+        })
+
+# INP-012: every visible danger-quiet Button reads "Delete ..." and no section (section, .sn-page__section,
+# .sn-card, a dialog) holds more than one.
+INP-012:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-btn--danger-quiet').length, 0) >= 1 ? true : 'no danger-quiet button found'"
+    - js: |
+        window.__each((n, d, o) => { const by = new Map();
+          window.__q(d, '.sn-btn--danger-quiet').forEach((e) => {
+            if (!/^Delete\b/.test(e.textContent.trim())) o.push(window.__ds(n, e) + ' is not a Delete action');
+            const s = e.closest('section, .sn-page__section, .sn-card, [role=dialog], .sn-dialog'); if (s) by.set(s, (by.get(s) || 0) + 1); });
+          by.forEach((c, s) => { if (c > 1) o.push(window.__ds(n, s) + ' holds ' + c + ' danger-quiet buttons'); });
+        })
+
+# INP-016: no Button label is "OK", "Submit", "Yes" or "Click here". Every visible button, a.sn-btn, role=button and
+# input button in every preview is named (aria-label, aria-labelledby, value or text; an input type=submit with no value reads
+# "Submit"); the name, lower-cased with punctuation and spaces trimmed, is none of the four. Positive anchor: at least 300 named buttons.
+INP-016:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - js: |
+        (() => { window.__btn = 'button, a.sn-btn, [role=button], input[type=submit], input[type=button], input[type=reset]';
+          window.__name = (e) => { const l = e.getAttribute('aria-label'); if (l) return l.trim();
+            const by = e.getAttribute('aria-labelledby'); if (by) return by.split(/\s+/).map((i) => { const x = e.ownerDocument.getElementById(i); return x ? x.textContent : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+            if (e.tagName === 'INPUT') return (e.value || (e.type === 'submit' ? 'Submit' : e.type === 'reset' ? 'Reset' : '')).trim();
+            return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+          window.__words = (e) => { const c = e.cloneNode(true); c.querySelectorAll('svg, .sn-icon, .sn-sr, [aria-hidden=true], .sn-kbd, kbd').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, window.__btn).filter((e) => window.__name(e)).length, 0) >= 300 ? true : 'too few named buttons found'"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, window.__btn).forEach((e) => {
+          const v = window.__name(e).toLowerCase().replace(/[\s.!…:,]+$/g, '').replace(/^[\s.!…:,]+/g, '').replace(/\s+/g, ' ');
+          if (['ok', 'okay', 'submit', 'yes', 'click here'].includes(v)) o.push(window.__ds(n, e) + ' is labelled "' + window.__name(e) + '"');
+        }))
+
+# INP-018: icons never replace words on primary or destructive actions. Every visible .sn-btn--primary, .sn-btn--danger,
+# .sn-btn--danger-quiet and destructive menu item (.sn-overflow-menu__item--danger) is not .sn-btn--icon and shows words of its own
+# (text outside icons, sn-sr and aria-hidden parts). Positive anchor: at least 20 such actions.
+INP-018:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - js: |
+        (() => { window.__btn = 'button, a.sn-btn, [role=button], input[type=submit], input[type=button], input[type=reset]';
+          window.__name = (e) => { const l = e.getAttribute('aria-label'); if (l) return l.trim();
+            const by = e.getAttribute('aria-labelledby'); if (by) return by.split(/\s+/).map((i) => { const x = e.ownerDocument.getElementById(i); return x ? x.textContent : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+            if (e.tagName === 'INPUT') return (e.value || (e.type === 'submit' ? 'Submit' : e.type === 'reset' ? 'Reset' : '')).trim();
+            return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+          window.__words = (e) => { const c = e.cloneNode(true); c.querySelectorAll('svg, .sn-icon, .sn-sr, [aria-hidden=true], .sn-kbd, kbd').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-btn--primary, .sn-btn--danger, .sn-btn--danger-quiet, .sn-overflow-menu__item--danger').length, 0) >= 20 ? true : 'too few primary or destructive actions found'"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, '.sn-btn--primary, .sn-btn--danger, .sn-btn--danger-quiet, .sn-overflow-menu__item--danger').forEach((b) => {
+          if (b.matches('.sn-btn--icon')) o.push(window.__ds(n, b) + ' is icon-only (' + window.__name(b) + ')');
+          else if (!/\p{L}{2}/u.test(window.__words(b))) o.push(window.__ds(n, b) + ' shows no words (' + window.__name(b) + ')');
+        }))
+
+# INP-019: an icon-only Button (.sn-btn--icon) is one of the listed kinds or one a component card specifies. Allowed by
+# its name: close or dismiss, more (…) actions, open or close navigation or menu (drawer menu), move up or down, lock or unlock,
+# remove, copy, add to the set, reveal (show or hide), pick on the calendar, zoom, fit and reset. Allowed where a card specifies it
+# (scope reading: reports/Opus-04-20261213-0005/REPORT.md): the icon actions of RowActions and SuggestionActions (.sn-sugact__btn, RAC-050, SUG-002), the row kebab
+# (.sn-ract-kebab, RAC-015), GraphControls buttons (INP-394, A11Y-215), PeriodNav and DateRange previous and next (their Markup),
+# MediaViewer previous and next (.sn-media-viewer__nav); the plus that picks a track for an empty SetSlot is the add to set plus.
+# A button with no name of its own takes the text of the static Tooltip beside it (the Tooltip specimen); every one needs a name. Positive anchor: at least 100.
+INP-019:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - js: |
+        (() => { window.__btn = 'button, a.sn-btn, [role=button], input[type=submit], input[type=button], input[type=reset]';
+          window.__name = (e) => { const l = e.getAttribute('aria-label'); if (l) return l.trim();
+            const by = e.getAttribute('aria-labelledby'); if (by) return by.split(/\s+/).map((i) => { const x = e.ownerDocument.getElementById(i); return x ? x.textContent : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+            if (e.tagName === 'INPUT') return (e.value || (e.type === 'submit' ? 'Submit' : e.type === 'reset' ? 'Reset' : '')).trim();
+            return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+          window.__words = (e) => { const c = e.cloneNode(true); c.querySelectorAll('svg, .sn-icon, .sn-sr, [aria-hidden=true], .sn-kbd, kbd').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-btn--icon').length, 0) >= 100 ? true : 'too few icon-only buttons found'"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, '.sn-btn--icon').forEach((b) => {
+          let nm = window.__name(b); if (!nm && b.nextElementSibling && b.nextElementSibling.matches('.sn-tooltip')) nm = b.nextElementSibling.firstChild.textContent.trim();
+          if (!nm) { o.push(window.__ds(n, b) + ' has no name'); return; }
+          const ok = /^(close|dismiss|more( [\w ]+)? actions|(open|close) (navigation|menu)|move\b.*\b(up|down)\b|lock|unlock|remove|copy|(add|pick)\b.*\b(to (the )?set|for slot)|add to set|reveal|show|hide|pick\b.*\bcalendar|zoom|fit|reset)\b/i.test(nm)
+            || b.matches('.sn-sugact__btn, .sn-ract-kebab, .sn-media-viewer__nav') || !!b.closest('.sn-graph-controls, .sn-period-nav, .sn-date-range');
+          if (!ok) o.push(window.__ds(n, b) + ' icon-only "' + nm.slice(0, 40) + '"');
+        }))
+
+# INP-026: an unavailable Button that must say why uses aria-disabled="true", stays focusable and gives its reason
+# through aria-describedby or a Tooltip; the disabled attribute only where no reason needs to be reached (scope reading: reports/Opus-04-20261213-0005/REPORT.md).
+# (1) every visible control with aria-disabled="true" that carries a reason (aria-describedby to text, or a linked role=tooltip)
+# has no disabled attribute and is focusable (tabIndex 0, or a menu item a menu moves focus into, D073); (2) every visible button
+# with the disabled attribute carries no reason (no aria-describedby to text, no title, no role=tooltip). Positive anchor: at
+# least 5 reasoned aria-disabled controls.
+INP-026:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - js: |
+        (() => { window.__btn = 'button, a.sn-btn, [role=button], input[type=submit], input[type=button], input[type=reset]';
+          window.__name = (e) => { const l = e.getAttribute('aria-label'); if (l) return l.trim();
+            const by = e.getAttribute('aria-labelledby'); if (by) return by.split(/\s+/).map((i) => { const x = e.ownerDocument.getElementById(i); return x ? x.textContent : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+            if (e.tagName === 'INPUT') return (e.value || (e.type === 'submit' ? 'Submit' : e.type === 'reset' ? 'Reset' : '')).trim();
+            return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+          window.__words = (e) => { const c = e.cloneNode(true); c.querySelectorAll('svg, .sn-icon, .sn-sr, [aria-hidden=true], .sn-kbd, kbd').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }; })()
+    - js: |
+        (() => { window.__why = (e) => { const d = e.ownerDocument; const ids = (e.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+          const t = ids.map((i) => d.getElementById(i)).filter(Boolean).map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join(' ').trim(); return t; }; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "(() => { let k = 0; for (const d of Object.values(window.__d)) window.__q(d, '[aria-disabled=true]').forEach((e) => { if (window.__why(e)) k++; }); return k >= 5 ? true : 'only ' + k + ' reasoned aria-disabled controls found'; })()"
+    - js: |
+        window.__each((n, d, o) => {
+          window.__q(d, '[aria-disabled=true]').forEach((e) => { if (!e.matches(window.__btn + ', [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=radio], [role=tab], [role=switch]')) return; if (!window.__why(e)) return;
+            if (e.hasAttribute('disabled')) o.push(window.__ds(n, e) + ' has a reason but carries the disabled attribute');
+            if (e.tabIndex < 0 && !e.closest('[role=menu], [role=radiogroup], [role=tablist], [role=toolbar]')) o.push(window.__ds(n, e) + ' has a reason but cannot take focus'); });
+          window.__q(d, ':disabled').forEach((e) => { if (!e.matches('button, input[type=button], input[type=submit], input[type=reset]')) return; const w = window.__why(e); if (w || e.title) o.push(window.__ds(n, e) + ' is disabled but has a reason no one can reach: "' + (w || e.title).slice(0, 40) + '"'); });
+        })
+
+# INP-031: picking one of more than four options uses a SelectField. Every visible single-choice group in every preview
+# (role=radiogroup, a SegmentedControl .sn-seg, a group of radio inputs sharing a name, the menuitemradio items of one menu) offers
+# at most four options. Positive anchors: at least 10 such groups, and the SelectField preview renders a select or combobox
+# offering more than four options.
+INP-031:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '[role=radiogroup], .sn-seg').length, 0) >= 10 ? true : 'too few single-choice groups found'"
+    - js: "(() => { const d = window.__d.SelectField; if (!d) return 'no SelectField preview'; const s = Array.from(d.querySelectorAll('select, [role=combobox]')).filter((e) => (e.tagName === 'SELECT' ? e.options.length : (d.getElementById(e.getAttribute('aria-controls')) || { querySelectorAll: () => [] }).querySelectorAll('[role=option]').length) > 4); return s.length ? true : 'SelectField renders no field with more than four options'; })()"
+    - js: |
+        window.__each((n, d, o) => {
+          window.__q(d, '[role=radiogroup], .sn-seg').forEach((g) => { const k = g.querySelectorAll('[role=radio], input[type=radio]').length || g.querySelectorAll('button').length; if (k > 4) o.push(window.__ds(n, g) + ' offers ' + k + ' options'); });
+          const byName = {}; window.__q(d, 'input[type=radio][name]').forEach((r) => { if (r.closest('[role=radiogroup], .sn-seg')) return; byName[r.name] = (byName[r.name] || 0) + 1; }); for (const [k, v] of Object.entries(byName)) if (v > 4) o.push(n + ': radio name ' + k + ' offers ' + v + ' options');
+          d.querySelectorAll('[role=menu]').forEach((m) => { const k = m.querySelectorAll('[role=menuitemradio]').length; const groups = m.querySelectorAll('[role=group]'); if (groups.length) groups.forEach((g) => { const j = g.querySelectorAll('[role=menuitemradio]').length; if (j > 4) o.push(window.__ds(n, g) + ' menu group offers ' + j + ' options'); }); else if (k > 4) o.push(window.__ds(n, m) + ' menu offers ' + k + ' radio options'); });
+        })
+
+# INP-033: no Switch inside a form that has a Save button. For every visible Save button (a name starting "Save", or a
+# submit button) in every preview, its form (the form element, else the dialog, side sheet, fieldset, card or section that holds it)
+# holds no role=switch. Positive anchor: at least 5 Save buttons.
+INP-033:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - js: |
+        (() => { window.__btn = 'button, a.sn-btn, [role=button], input[type=submit], input[type=button], input[type=reset]';
+          window.__name = (e) => { const l = e.getAttribute('aria-label'); if (l) return l.trim();
+            const by = e.getAttribute('aria-labelledby'); if (by) return by.split(/\s+/).map((i) => { const x = e.ownerDocument.getElementById(i); return x ? x.textContent : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+            if (e.tagName === 'INPUT') return (e.value || (e.type === 'submit' ? 'Submit' : e.type === 'reset' ? 'Reset' : '')).trim();
+            return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+          window.__words = (e) => { const c = e.cloneNode(true); c.querySelectorAll('svg, .sn-icon, .sn-sr, [aria-hidden=true], .sn-kbd, kbd').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, window.__btn).filter((b) => /^save\\b/i.test(window.__name(b)) || b.type === 'submit').length, 0) >= 5 ? true : 'too few Save buttons found'"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, window.__btn).forEach((b) => {
+          if (!(/^save\b/i.test(window.__name(b)) || (b.type === 'submit' && b.closest('form')))) return;
+          const f = b.closest('form') || b.closest('[role=dialog], [role=alertdialog], dialog, .sn-dialog, .sn-side-sheet, fieldset, .sn-card, section'); if (!f) return;
+          const s = f.querySelectorAll('[role=switch]'); if (s.length) o.push(window.__ds(n, b) + ' shares ' + window.__ds(n, f).replace(n + ': ', '') + ' with ' + s.length + ' switch(es)');
+        }))
+
+# INP-035: filters apply live with no "Apply" button except in the phone filter sheet. (1) No visible button in any preview
+# is named "Apply" or "Apply filters" (saved-filter row actions "Apply: <name>" apply one saved filter and are RowActions);
+# (2) in the FilterRail rail layout no button in the rail commits the filters (Apply, Show N tracks, Filter, Search) and its footer
+# is hidden; (3) live: pressing a chip in the rail changes the crate count at once, with no further click.
+INP-035:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+    - js: |
+        (() => { window.__btn = 'button, a.sn-btn, [role=button], input[type=submit], input[type=button], input[type=reset]';
+          window.__name = (e) => { const l = e.getAttribute('aria-label'); if (l) return l.trim();
+            const by = e.getAttribute('aria-labelledby'); if (by) return by.split(/\s+/).map((i) => { const x = e.ownerDocument.getElementById(i); return x ? x.textContent : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+            if (e.tagName === 'INPUT') return (e.value || (e.type === 'submit' ? 'Submit' : e.type === 'reset' ? 'Reset' : '')).trim();
+            return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
+          window.__words = (e) => { const c = e.cloneNode(true); c.querySelectorAll('svg, .sn-icon, .sn-sr, [aria-hidden=true], .sn-kbd, kbd').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim(); }; })()
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "window.__each((n, d, o) => window.__q(d, window.__btn).forEach((b) => { if (/^apply( (the )?filters?)?$/i.test(window.__name(b).replace(/[.…]+$/, ''))) { const s = b.closest('.sn-filter-rail[data-layout=sheet], .sn-filter-rail__panel[role=dialog]'); if (!s) o.push(window.__ds(n, b) + ' is an Apply button outside the phone filter sheet'); } }))"
+    - js: |
+        (() => { const d = window.__d.FilterRail; if (!d) return 'no FilterRail preview'; const r = d.getElementById('rail-desk'); if (!r) return 'no rail layout in the FilterRail preview'; const f = [];
+          window.__q(r, window.__btn).forEach((b) => { if (/^(apply|show [\d,]+|show tracks|filter|search)\b/i.test(window.__name(b))) f.push('rail button "' + window.__name(b) + '"'); });
+          const ft = r.querySelector('.sn-filter-rail__foot'); if (ft && ft.checkVisibility({ visibilityProperty: true })) f.push('rail footer is visible');
+          return f.length ? f.join('; ') : true; })()
+    - js: "(() => { const d = window.__d.FilterRail; const r = d && d.getElementById('rail-desk'); const out = d && d.querySelector('[data-count-out]'); if (!r || !out) return 'no rail or count'; const t0 = out.textContent; const c = window.__q(r, 'button.sn-chip[aria-pressed]')[0]; if (!c) return 'no chip in the rail'; c.click(); const t1 = out.textContent; c.click(); return t1 !== t0 && out.textContent === t0 ? true : 'count did not change live: \"' + t0 + '\" -> \"' + t1 + '\" -> \"' + out.textContent + '\"'; })()"
+
+# INP-036: the phone filter sheet button shows the result count. In the FilterRail sheet layout the sheet opens from its
+# bar button; its footer button reads "Show <count> tracks" with the count the sheet's filters give (the phone count line), and
+# after a chip in the sheet is pressed the button's count changes with the count line.
+INP-036:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const d = window.__d.FilterRail; const r = d && d.getElementById('rail-phone'); if (!r) return 'no sheet layout in the FilterRail preview';
+          const out = d.querySelector('[data-count-out-phone]'); const bar = r.querySelector('.sn-filter-rail__bar button'); if (!bar) return 'no sheet trigger'; bar.click();
+          const btn = r.querySelector('.sn-filter-rail__foot [data-show], .sn-filter-rail__foot .sn-btn--primary'); if (!btn || !btn.checkVisibility({ visibilityProperty: true })) return 'sheet footer button not visible after opening';
+          const num = (s) => { const m = /([\d,]+)/.exec(s || ''); return m ? m[1] : null; };
+          const f = []; const chk = (tag) => { const t = btn.textContent.replace(/\s+/g, ' ').trim(); if (!/^Show [\d,]+ tracks?$/.test(t)) f.push(tag + ' button reads "' + t + '"'); else if (out && num(out.textContent) !== num(t)) f.push(tag + ' button ' + num(t) + ' differs from the count line "' + out.textContent.trim() + '"'); return num(t); };
+          const a = chk('open:'); const c = window.__q(r, 'button.sn-chip[aria-pressed]')[0]; if (!c) return 'no chip in the sheet'; c.click(); const b = chk('after a chip:'); c.click(); if (a === b) f.push('count did not change after a chip: ' + a);
+          return f.length ? f.join('; ') : true; })()
+
+# INP-038 to INP-047 (Opus-19-20261213-0120, decision D077; INP-037, 039, 044 and 045 wait on fix tasks). "The filter result count" is the count each filter rail
+# drives: [data-count-out], [data-count-out-phone] and .sn-data-table__count in the previews that hold a .sn-filter-rail
+# (FilterRail, LibraryPage); "the default" is no chip pressed, no box ticked and no select value (what Clear filters
+# leaves), so search text is not a filter (INP-039). Rail checks press chips through element.click() inside the iframes.
+
+# INP-038: in every rail each "Clear filters" button is a quiet Button (.sn-btn.sn-btn--quiet), shown (no hidden
+# attribute on it or an ancestor inside the rail) exactly when a filter differs from the default: at load (filters set),
+# after Clear filters (all hidden), after pressing one chip, after picking a Heard on show, after ticking one check.
+INP-038:
+  layer: ds
+  html: ''
+  do:
+    - js: "window.__names = ['FilterRail', 'LibraryPage']"
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length === 2 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        window.__each((n, d, o) => d.querySelectorAll('.sn-filter-rail').forEach((r) => {
+          const id = n + ' #' + r.id, w = d.defaultView;
+          const act = () => r.querySelectorAll('.sn-filter-chip[aria-pressed=true], input[type=checkbox]:checked').length + Array.from(r.querySelectorAll('select')).filter((s) => s.value).length;
+          const cl = Array.from(r.querySelectorAll('button')).filter((b) => /^clear filters$/i.test((b.textContent || '').trim()));
+          if (!cl.length) { o.push(id + ': no Clear filters button'); return; }
+          cl.forEach((b) => { if (!b.matches('.sn-btn.sn-btn--quiet')) o.push(id + ': Clear filters is ' + b.className + ', not a quiet Button'); });
+          const shown = (b) => !b.closest('[hidden]');
+          const probe = (step) => { const a = act(); cl.forEach((b) => { if (shown(b) !== a > 0) o.push(id + ' ' + step + ': ' + a + ' filter(s) set, Clear filters ' + (shown(b) ? 'shown' : 'hidden')); }); };
+          probe('at load'); if (!act()) o.push(id + ': the preview starts with no filter set');
+          cl[0].click(); probe('after Clear filters'); if (act()) o.push(id + ': Clear filters left ' + act() + ' filter(s)');
+          const c = r.querySelector('.sn-filter-chip'); c.click(); probe('one chip pressed'); c.click(); probe('chip released');
+          const s = r.querySelector('select'); if (s) { s.value = s.options[1].value; s.dispatchEvent(new w.Event('change', { bubbles: true })); probe('Heard on picked'); s.value = ''; s.dispatchEvent(new w.Event('change', { bubbles: true })); probe('Heard on reset'); }
+          const k = r.querySelector('input[type=checkbox]'); if (k) { k.click(); probe('one check ticked'); k.click(); probe('check unticked'); }
+        }))
+
+# INP-040: on phones and tablets (390 and 768 px) the LibraryPage shows each active filter as a removable chip above the
+# table: one visible .sn-filter-rail__active button per set filter, named "Remove filter: <filter>", with an icon, the list
+# ending above the top of the table; pressing the first removes that filter and its chip.
+INP-040:
+  layer: ds
+  preview: LibraryPage
+  widths: [390, 768]
+  expect:
+    - js: |
+        (() => { const f = [], r = document.querySelector('.sn-filter-rail');
+          if (!r) return 'no filter rail';
+          const act = () => r.querySelectorAll('.sn-filter-chip[aria-pressed=true], input[type=checkbox]:checked').length + Array.from(r.querySelectorAll('select')).filter((s) => s.value).length + (Array.from(r.querySelectorAll('input[type=search]')).some((q) => q.value) ? 1 : 0);
+          const vis = (e) => e.checkVisibility({ visibilityProperty: true });
+          const chips = () => Array.from(r.querySelectorAll('.sn-filter-rail__active')).filter(vis);
+          const a0 = act(), c0 = chips();
+          if (!a0) f.push('the preview starts with no filter set');
+          if (c0.length !== a0) f.push(c0.length + ' active filter chips shown for ' + a0 + ' filters');
+          c0.forEach((c) => { if (!/^Remove filter: \S/.test(c.getAttribute('aria-label') || '')) f.push('chip "' + c.textContent.trim() + '" is named "' + c.getAttribute('aria-label') + '"');
+            if (!c.querySelector('svg')) f.push('chip "' + c.textContent.trim() + '" has no remove icon'); });
+          const t = Array.from(document.querySelectorAll('.sn-data-table')).filter(vis)[0];
+          if (!t) f.push('no visible table'); else if (c0.length && c0[c0.length - 1].getBoundingClientRect().bottom > t.getBoundingClientRect().top + 0.5)
+            f.push('chips end at ' + Math.round(c0[c0.length - 1].getBoundingClientRect().bottom) + ', below the table top ' + Math.round(t.getBoundingClientRect().top));
+          if (c0.length) { c0[0].click(); if (act() !== a0 - 1 || chips().length !== a0 - 1) f.push('removing a chip left ' + act() + ' filters and ' + chips().length + ' chips (want ' + (a0 - 1) + ')'); }
+          return f.length ? f.join('; ') : true; })()
+
+# INP-041 (lint, app): filters live in the URL and in local storage key sn-filters-<page>. The one filter page is the
+# music library: storage.ts names the key sn-filters-library, and LibraryPage writes { filters, sort } to that key and the
+# same filters (filtersToParams) to the query string (setParams) in one effect.
+INP-041:
+  layer: src
+  root: app
+  files: [frontend/src/features/musicLibrary/storage.ts, frontend/src/features/musicLibrary/LibraryPage.tsx]
+  must: '\A(?=[\s\S]*export const FILTERS_KEY = ''sn-filters-library'';)|\A(?=[\s\S]*from ''\./storage'')(?=[\s\S]*useEffect\(\(\) => \{\s*lsSet\(FILTERS_KEY, \{ filters\b[^}]*\}\);\s*const next = filtersToParams\(filters\);[\s\S]{0,600}?setParams\(next)'
+
+# INP-042 (app): a shared URL wins over stored filters: LibraryPage starts from the URL's filters whenever it has any
+# (hasFilterParams) and only otherwise from the sn-filters-library store, and a later URL change replaces the filters.
+INP-042:
+  layer: src
+  root: app
+  files: frontend/src/features/musicLibrary/LibraryPage.tsx
+  must: '\A(?=[\s\S]*useState<CrateFilters>\(\(\) => \(hasFilterParams\(params\) \? filtersFromParams\(params\) : [^\n]*stored)(?=[\s\S]*if \(!hasFilterParams\(params\)\) return;\s*const fromUrl = filtersFromParams\(params\);[^\n]*\n\s*if \([^\n]*\) \{ setFilters\(fromUrl\);)'
+
+# INP-043: every visible SearchField (.sn-search-field) in every preview shows the search icon (the svg in
+# .sn-search-field__icon draws SongNodes.icon("search")) and a placeholder "Search <what>" naming what is searched
+# (Search plus at least one more word, never a bare "Search" or "Search...").
+INP-043:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-search-field').length, 0) >= 5 ? true : 'too few SearchFields found'"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, '.sn-search-field').forEach((f) => {
+          const t = d.createElement('div'); t.innerHTML = d.defaultView.SongNodes.icon('search'); const want = t.querySelector('svg').innerHTML;
+          const i = f.querySelector('.sn-search-field__icon svg');
+          if (!i || !i.checkVisibility({ visibilityProperty: true })) o.push(window.__ds(n, f) + ' shows no search icon'); else if (i.innerHTML !== want) o.push(window.__ds(n, f) + ' icon is not the search icon');
+          const p = (f.querySelector('input') || {}).placeholder || '';
+          if (!/^Search\s+[A-Za-z]\S*/.test(p)) o.push(window.__ds(n, f) + ' placeholder "' + p + '" does not name what is searched');
+        }))
+
+# INP-047: in the music library rail (LibraryPage) and the FilterRail preview the sections run Search, Pillar, Energy
+# tier, Rotation, Heard on, Tags, then the condition checkboxes, and nothing else.
+INP-047:
+  layer: ds
+  html: ''
+  do:
+    - js: "window.__names = ['FilterRail', 'LibraryPage']"
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length === 2 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        window.__each((n, d, o) => d.querySelectorAll('.sn-filter-rail').forEach((r) => {
+          const want = ['Search', 'Pillar', 'Energy tier', 'Rotation', 'Heard on', 'Tags', 'checks'];
+          const got = Array.from(r.querySelectorAll('.sn-filter-rail__section')).map((s) => s.querySelector('.sn-search-field') ? 'Search'
+            : s.querySelector('input[type=checkbox]') && !s.querySelector('.sn-filter-chip') ? 'checks'
+            : ((s.querySelector('.sn-filter-chip-group__legend, label') || {}).textContent || '?').trim());
+          if (got.join('|') !== want.join('|')) o.push(n + ' #' + r.id + ' sections ' + got.join(', '));
+        }))
+
+# INP-048, INP-050 to INP-053 and INP-060 (Opus-19-20261213-1025b, decision D096; INP-054, 057, 058 and 059 wait on
+# fix tasks, drafts in plan/agent-queue/reports/Opus-19-20261213-1025b/work/pending-checks.yaml). Rail checks run on LibraryPage, the library page pattern
+# with no fixed layout (FilterRail's own preview pins data-layout rail and sheet side by side). Form-field checks run
+# on every preview: "a field" is a visible .sn-field holding a visible text-like control; search fields (INP-043) and
+# the character count (A11Y-271) are their own rules.
+
+# INP-048: from 1024 px up the rail panel is visible, rail-w (248 px) wide, not a fixed sheet, at the left beside
+# the table (rail right edge at or left of the table, the two overlapping vertically) and the Filters button is
+# hidden. Below 1024 px the panel is closed, and the toolbar row starts with a visible "Filters (n)" button, n the
+# number of set filters, carrying the list-filter icon; pressing it opens the panel as a side sheet (fixed, full
+# height, at the right edge) and sets aria-expanded.
+INP-048:
+  layer: ds
+  preview: LibraryPage
+  widths: [390, 768, 1023, 1024, 1440]
+  do:
+    - js: |
+        (async () => { const f = window.__f048 = [], W = innerWidth, vis = (e) => !!e && e.checkVisibility({ visibilityProperty: true });
+          const r = document.querySelector('.sn-filter-rail'); if (!r) { f.push('no filter rail'); return; }
+          const panel = r.querySelector('.sn-filter-rail__panel'), trig = r.querySelector('.sn-filter-rail__trigger');
+          const t = Array.from(document.querySelectorAll('.sn-data-table')).filter(vis)[0];
+          const rw = getComputedStyle(document.documentElement).getPropertyValue('--rail-w').trim();
+          if (rw !== '248px') f.push('--rail-w is ' + rw + ', not 248px');
+          if (!panel) { f.push('no rail panel'); return; }
+          if (W >= 1024) {
+            if (!vis(panel)) f.push('rail panel hidden at ' + W + ' px');
+            else { const pb = panel.getBoundingClientRect();
+              if (Math.abs(pb.width - 248) > 0.5) f.push('rail is ' + Math.round(pb.width * 10) / 10 + ' px wide, not 248');
+              if (getComputedStyle(panel).position === 'fixed') f.push('rail is a fixed sheet at ' + W + ' px');
+              if (!t) f.push('no visible table'); else { const tb = t.getBoundingClientRect();
+                if (pb.right > tb.left + 0.5) f.push('rail right edge ' + Math.round(pb.right) + ' is not left of the table at ' + Math.round(tb.left));
+                if (pb.top >= tb.bottom || pb.bottom <= tb.top) f.push('rail is not beside the table (no vertical overlap)'); } }
+            if (vis(trig)) f.push('Filters button shown at ' + W + ' px');
+          } else {
+            if (vis(panel)) f.push('filter panel open before the Filters button is pressed at ' + W + ' px');
+            if (!vis(trig)) { f.push('no visible Filters button at ' + W + ' px'); return; }
+            const n = r.querySelectorAll('.sn-filter-chip[aria-pressed=true], input[type=checkbox]:checked').length + Array.from(r.querySelectorAll('select')).filter((s) => s.value).length;
+            const label = trig.textContent.trim().replace(/\s+/g, ' ');
+            if (!n) f.push('the preview starts with no filter set');
+            if (label !== 'Filters (' + n + ')') f.push('button reads "' + label + '", want "Filters (' + n + ')"');
+            const tmp = document.createElement('div'); tmp.innerHTML = window.SongNodes.icon('list-filter');
+            const ic = trig.querySelector('svg'); if (!ic || ic.innerHTML !== tmp.querySelector('svg').innerHTML) f.push('button icon is not list-filter');
+            const row = trig.parentElement, tr = trig.getBoundingClientRect();
+            const ctl = Array.from(row.children).filter(vis);
+            if (ctl[0] !== trig) f.push('Filters button is not first in its toolbar row');
+            ctl.forEach((c) => { if (c !== trig && Math.abs(c.getBoundingClientRect().top - tr.top) < 4 && c.getBoundingClientRect().left < tr.left) f.push('a toolbar control sits left of the Filters button'); });
+            if (t && tr.left > t.getBoundingClientRect().left + 0.5) f.push('Filters button starts right of the table edge');
+            trig.click(); await new Promise((ok) => setTimeout(ok, 450));
+            const pb = panel.getBoundingClientRect(), cs = getComputedStyle(panel);
+            if (!vis(panel)) f.push('pressing Filters did not open the panel');
+            else { if (cs.position !== 'fixed') f.push('opened panel is not a fixed side sheet (' + cs.position + ')');
+              if (Math.abs(pb.right - document.documentElement.clientWidth) > 1) f.push('opened sheet right edge ' + Math.round(pb.right) + ' is not the viewport edge');
+              if (pb.top > 0.5 || Math.abs(pb.bottom - innerHeight) > 1) f.push('opened sheet is not full height'); }
+            if (trig.getAttribute('aria-expanded') !== 'true') f.push('Filters button aria-expanded is ' + trig.getAttribute('aria-expanded') + ' after opening');
+          } })()
+  expect:
+    - js: "window.__f048 && window.__f048.length ? window.__f048.join('; ') : true"
+
+# INP-050: every visible energy tier chip (.sn-filter-chip[data-tier]) in every preview carries .sn-filter-chip__tier with
+# exactly three segments, each 4 px wide, 6, 9 and 12 px tall, filled with the tier's tokens (low energy-1, -3, -4;
+# building energy-5, -6, -7; high energy-8, -9, -10), compared with each token resolved in the same document.
+INP-050:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { const seen = {}; const r = window.__each((n, d, o) => window.__q(d, '.sn-filter-chip[data-tier]').forEach((c) => {
+          const want = { low: [1, 3, 4], building: [5, 6, 7], high: [8, 9, 10] }[c.dataset.tier];
+          if (!want) { o.push(window.__ds(n, c) + ' tier "' + c.dataset.tier + '" is not low, building or high'); return; }
+          seen[c.dataset.tier] = (seen[c.dataset.tier] || 0) + 1;
+          const bar = c.querySelector('.sn-filter-chip__tier'), seg = bar ? Array.from(bar.children) : [];
+          if (seg.length !== 3) { o.push(window.__ds(n, c) + ' bar has ' + seg.length + ' segments'); return; }
+          const probe = d.createElement('i'); d.body.appendChild(probe);
+          seg.forEach((s, i) => { const cs = d.defaultView.getComputedStyle(s), b = s.getBoundingClientRect();
+            probe.style.background = 'var(--energy-' + want[i] + ')'; const tok = d.defaultView.getComputedStyle(probe).backgroundColor;
+            if (Math.abs(b.width - 4) > 0.01) o.push(window.__ds(n, c) + ' segment ' + (i + 1) + ' is ' + b.width + ' px wide');
+            if (Math.abs(b.height - [6, 9, 12][i]) > 0.01) o.push(window.__ds(n, c) + ' segment ' + (i + 1) + ' is ' + b.height + ' px tall');
+            if (cs.backgroundColor !== tok) o.push(window.__ds(n, c) + ' segment ' + (i + 1) + ' is ' + cs.backgroundColor + ', not energy-' + want[i] + ' ' + tok); });
+          probe.remove(); }));
+          if (r !== true) return r;
+          return ['low', 'building', 'high'].every((k) => seen[k] >= 2) ? true : 'too few tier chips found: ' + JSON.stringify(seen); })()
+
+# INP-051: the tier bar is a mark: aria-hidden (itself or an ancestor), no text, no progress or meter role and no wider
+# than its three segments; the chip's visible label carries the meaning and the range (Low 1-4, Building 5-7,
+# High 8-10, an en dash between the numbers).
+INP-051:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-filter-chip[data-tier]').length, 0) >= 6 ? true : 'too few tier chips found'"
+    - js: |
+        window.__each((n, d, o) => d.querySelectorAll('.sn-filter-chip__tier').forEach((bar) => {
+          const c = bar.closest('.sn-filter-chip'), want = c && { low: 'Low 1–4', building: 'Building 5–7', high: 'High 8–10' }[c.dataset.tier];
+          if (!bar.closest('[aria-hidden=true]')) o.push(window.__ds(n, bar) + ' is not aria-hidden');
+          if (bar.textContent.trim()) o.push(window.__ds(n, bar) + ' holds text');
+          if (bar.querySelector('[role=progressbar], [role=meter], progress, meter') || /progressbar|meter/.test(bar.getAttribute('role') || '')) o.push(window.__ds(n, bar) + ' is a progress or meter fill');
+          const b = bar.getBoundingClientRect(); if (b.width > 3 * 4 + 2 * 2 + 0.01) o.push(window.__ds(n, bar) + ' is ' + b.width + ' px wide, a fill not a mark');
+          if (!c) { o.push(window.__ds(n, bar) + ' is not in a filter chip'); return; }
+          const label = Array.from(c.childNodes).filter((x) => !(x.nodeType === 1 && (x.matches('.sn-filter-chip__tier, .sn-filter-chip__count, .sn-sr')))).map((x) => x.textContent).join('').trim().replace(/\s+/g, ' ');
+          if (!want) o.push(window.__ds(n, c) + ' has no known tier'); else if (label !== want) o.push(window.__ds(n, c) + ' label "' + label + '", want "' + want + '"');
+        }))
+
+# INP-052: in every Rotation chip group (legend "Rotation") the chip labels, data-label, aria-label and title, and any
+# InfoTip or field help in the group, hold no number (a threshold); the count sits in .sn-filter-chip__count only.
+# The "How rotation is worked out" Disclosure is MUS-041's place for the run's values and is left out. Every preview
+# shows a run that has not learned its Vault threshold yet (LibraryPage: 15 days of plays), so Vault reads 0.
+INP-052:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: |
+        (() => { let groups = 0; const r = window.__each((n, d, o) => d.querySelectorAll('.sn-filter-chip-group').forEach((g) => {
+          const lg = g.querySelector('.sn-filter-chip-group__legend, legend'); if (!lg || lg.textContent.trim() !== 'Rotation') return; groups++;
+          const chips = Array.from(g.querySelectorAll('.sn-filter-chip'));
+          if (!chips.some((c) => /^Vault\b/.test((c.dataset.label || c.textContent).trim()))) o.push(n + ' rotation group has no Vault chip');
+          chips.forEach((c) => { const label = Array.from(c.childNodes).filter((x) => !(x.nodeType === 1 && x.matches('.sn-filter-chip__count, .sn-sr'))).map((x) => x.textContent).join('').trim();
+            [label, c.dataset.label || '', c.getAttribute('aria-label') || '', c.getAttribute('title') || ''].forEach((s) => { if (/\d/.test(s)) o.push(window.__ds(n, c) + ' label text "' + s + '" holds a number'); });
+            if (/^Vault\b/.test(label)) { const k = c.querySelector('.sn-filter-chip__count'); const v = k ? Array.from(k.childNodes).filter((x) => !(x.nodeType === 1 && x.matches('.sn-sr'))).map((x) => x.textContent).join('').trim() : '';
+              if (v !== '0') o.push(window.__ds(n, c) + ' Vault count reads "' + v + '" before the threshold is learned'); } });
+          g.querySelectorAll('.sn-infotip__tip, .sn-tooltip, .sn-field__help, .sn-filter-chip-group__help, [role=tooltip]').forEach((h) => { if (!h.closest('.sn-disclosure') && /\d/.test(h.textContent)) o.push(n + ' rotation help "' + h.textContent.trim().slice(0, 40) + '" holds a number'); });
+        }));
+          return r !== true ? r : groups >= 2 ? true : 'too few Rotation chip groups found: ' + groups; })()
+
+# INP-053: every visible field (.sn-field holding a visible input, select or textarea; search fields are INP-043's) has
+# a visible label (not .sn-sr) for its control (label[for] or a wrapping label) inside the field, above the control
+# (its bottom at or above the control's top), with no colon at the end, no text-transform, and in sentence case
+# (first letter a capital; a label of three or more words is not Title Case). The inline toolbar SelectField
+# (.sn-select-field--inline) keeps its label beside the control under the more specific INP-450.
+INP-053:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-field').length, 0) >= 20 ? true : 'too few fields found'"
+    - js: |
+        window.__each((n, d, o) => window.__q(d, '.sn-field').forEach((fl) => {
+          const ctl = window.__q(fl, 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=search]), select, textarea').filter((c) => !c.closest('.sn-search-field'))[0];
+          if (!ctl || ctl.closest('.sn-field') !== fl || fl.matches('.sn-select-field--inline')) return;
+          const lab = (ctl.id ? Array.from(fl.querySelectorAll('label')).find((l) => l.htmlFor === ctl.id) : null) || ctl.closest('label')
+            || (ctl.getAttribute('aria-labelledby') || '').split(/\s+/).map((i) => i && d.getElementById(i)).find((l) => l && fl.contains(l) && /^(LABEL|LEGEND)$/.test(l.tagName));
+          if (!lab) { o.push(window.__ds(n, ctl) + ' has no label in its field'); return; }
+          if (!window.__v(lab) || lab.closest('.sn-sr')) { o.push(window.__ds(n, lab) + ' label is not visible'); return; }
+          const t = Array.from(lab.childNodes).filter((x) => !(x.nodeType === 1 && x.matches('.sn-sr, .sn-text-field__count, .sn-text-field__optional, [aria-hidden=true]'))).map((x) => x.textContent).join('').trim().replace(/\s+/g, ' ');
+          const lb = lab.getBoundingClientRect(), cb = ctl.getBoundingClientRect();
+          if (lb.bottom > cb.top + 0.5) o.push(window.__ds(n, lab) + ' label is not above its control');
+          if (/:$/.test(t)) o.push(window.__ds(n, lab) + ' label ends with a colon');
+          if (d.defaultView.getComputedStyle(lab).textTransform !== 'none') o.push(window.__ds(n, lab) + ' label has text-transform ' + d.defaultView.getComputedStyle(lab).textTransform);
+          if (!/^[A-Z0-9]/.test(t)) o.push(window.__ds(n, lab) + ' label "' + t + '" does not start with a capital');
+          const w = t.split(' ').filter((x) => /^[a-z]/i.test(x));
+          if (w.length >= 3 && w.every((x) => /^[A-Z]/.test(x))) o.push(window.__ds(n, lab) + ' label "' + t + '" is in Title Case');
+        }))
+
+# INP-060: every .sn-field__error in every preview draws the ✕ glyph (its ::before content, hidden ones included) and,
+# where shown, holds text after it and no second ✕ of its own.
+INP-060:
+  layer: ds
+  html: ''
+  do:
+    - js: *inpLoad
+    - js: *inpHelp
+  expect:
+    - js: "Object.keys(window.__d).length >= 100 && window.__miss.length === 0 ? true : 'previews not loaded: ' + window.__miss.join(', ')"
+    - js: "Object.values(window.__d).reduce((s, d) => s + window.__q(d, '.sn-field__error').length, 0) >= 4 ? true : 'too few visible field errors found'"
+    - js: |
+        window.__each((n, d, o) => d.querySelectorAll('.sn-field__error').forEach((e) => {
+          const before = d.defaultView.getComputedStyle(e, '::before').content;
+          if (before !== '"✕"') o.push(window.__ds(n, e) + ' draws ' + before + ', not the ✕ glyph');
+          if (window.__v(e)) { const t = e.textContent.trim(); if (!/[A-Za-z]/.test(t)) o.push(window.__ds(n, e) + ' has no text'); if (/^✕/.test(t)) o.push(window.__ds(n, e) + ' writes its own ✕ as well'); }
+        }))

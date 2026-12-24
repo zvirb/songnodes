@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/ds/index.tsx",
+      "proposed": "b20f2652662b0984738efa98cb3d98603ce108a9b7e1a3c8f8567ae24ab361b4",
+      "baseline": "bac6ddaf78d965cc06a760904a3ddc6e79a9c775d999f223be764623a6003077"
+    },
+    {
+      "path": "frontend/src/shell/AppShell.test.tsx",
+      "proposed": "42458cff2d3b8180b00438bfed753994e99d3d2ff2ed9b1162e21c048db3af7c",
+      "baseline": "c7e541a12af395d00677c7ad2daa677fa419a6023804807418031812004ebdc8"
+    },
+    {
+      "path": "frontend/src/shell/AppShell.tsx",
+      "proposed": "57704c95068f1b150b57f4bd0382c09480135d46d4df2c7ffd6381255dfa4942",
+      "baseline": "17cfce7d1e45953743217d9e39d27feb9eac9f48929ff2d958b543d687a09484"
+    }
+  ],
+  "review": "WQ03119 Done: the AppHeader More menu Motion choices are menuitemradio with aria-checked, only the current one checked. Nothing for Markus. Review by Opus-19-int-20261212-1750 (builder Opus-19-20261212-1720): 1. Starts after WQ03094 Done: passed (dependency Done at claim). 2. OverflowItem.checked renders role menuitemradio + aria-checked + Check icon (class sn-icon, so the design-system rule .sn-overflow-menu__item[aria-checked] hides it unless true) inside the Motion role group; itemEls includes menuitemradio so arrow keys reach them: passed (diff read; browser arrow sequence Display preferences, Follow, Reduce, Full; unit test ArrowDown/End/wrap). 3. AppShell passes checked instead of the Check/NoCheck swap (NoCheck removed): passed (diff read). 4. Unit test: Motion items are menuitemradio, exactly one aria-checked true: passed (AppShell.test.tsx 6 passed, 4 of them fail on the old code; full vitest src 93 files 844 tests passed, isolated copy). 5. Q031: shots plan/agent-queue/reports/Opus-19-20261212-1720/shots/more-menu-390.png and more-menu-1440.png (check shown only on the chosen item, no overflow, no page errors); oxlint 0 errors, 46 warnings (47 before): passed. Matches the AppHeader card markup of the current design system. verify (check_design_system --strict, tsc): passed. Not run: e2e settings specs (need the stack), Codex review (not in this VM). Rollback: the apply backups and git checkout of the 3 files.",
+  "reviewer": "Opus-19-int-20261212-1750",
+  "verification": {
+    "proposal": "4c6e3880580145adb13c220b6087a4c5",
+    "agent": "Opus-19-int-20261212-1750",
+    "claim": "ec78d1acb1b0422e87347e850bc33e62",
+    "tested": "2026-12-12T06:47:05.213540+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfw9zuawcxjuzrcqgvu/tmp/snq/b98a32df1d",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/ds/index.tsx",
+        "proposed": "b20f2652662b0984738efa98cb3d98603ce108a9b7e1a3c8f8567ae24ab361b4",
+        "baseline": "bac6ddaf78d965cc06a760904a3ddc6e79a9c775d999f223be764623a6003077"
+      },
+      {
+        "path": "frontend/src/shell/AppShell.test.tsx",
+        "proposed": "42458cff2d3b8180b00438bfed753994e99d3d2ff2ed9b1162e21c048db3af7c",
+        "baseline": "c7e541a12af395d00677c7ad2daa677fa419a6023804807418031812004ebdc8"
+      },
+      {
+        "path": "frontend/src/shell/AppShell.tsx",
+        "proposed": "57704c95068f1b150b57f4bd0382c09480135d46d4df2c7ffd6381255dfa4942",
+        "baseline": "17cfce7d1e45953743217d9e39d27feb9eac9f48929ff2d958b543d687a09484"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T06:48:28.382456+00:00",
+  "deployed": false
+}

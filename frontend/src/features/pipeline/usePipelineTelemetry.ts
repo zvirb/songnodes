@@ -173,7 +173,6 @@ export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => 
     activeTarget?: string;
   }>();
 
-  const now = Date.now();
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
@@ -213,7 +212,7 @@ export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => 
     }
   });
 
-  for (const [key, worker] of workersMap.entries()) {
+  for (const [, worker] of workersMap.entries()) {
     const workerJobs = jobs.filter(j => j.kind === worker.kind && (j.payload?.source || 'unknown') === worker.source)
       .filter(j => j.status === 'succeeded' || j.status === 'dead')
       .sort((a, b) => {
@@ -229,7 +228,7 @@ export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => 
 
   return Array.from(workersMap.values()).map(w => ({
     id: `${w.kind}-${w.source}`,
-    name: w.source ? `${w.source} worker` : "",
+    name: w.source ? `${w.source} worker` : '',
     kind: w.kind,
     status: w.status,
     lastSuccessAt: w.lastSuccessAt,
@@ -239,7 +238,45 @@ export const mapJobsToWorkers = (jobs: JobResponse[]): ScraperWorkerHealth[] => 
   }));
 };
 
-export const usePipelineTelemetry = () => {
+const EMPTY_OUTBOX: OutboxStatusResponse = { consumers: [], dead_letters: 0, projection: {} };
+
+const asJobList = (value: unknown): JobResponse[] =>
+  Array.isArray(value)
+    ? value.filter((item): item is JobResponse => Boolean(item && typeof item === 'object'))
+    : [];
+
+const asOutboxStatus = (value: unknown): OutboxStatusResponse => {
+  if (!value || typeof value !== 'object') return EMPTY_OUTBOX;
+  const obj = value as Partial<OutboxStatusResponse>;
+  return {
+    consumers: Array.isArray(obj.consumers) ? obj.consumers : [],
+    dead_letters: typeof obj.dead_letters === 'number' ? obj.dead_letters : 0,
+    projection: obj.projection && typeof obj.projection === 'object' ? obj.projection : {},
+  };
+};
+
+const errorMessageOf = (err: unknown, fallback: string): string => {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+};
+
+export interface UsePipelineTelemetryResult {
+  telemetry: PipelineBatchTelemetry;
+  stages: MedallionStageInfo[];
+  workers: ScraperWorkerHealth[];
+  jobs: JobResponse[];
+  scrapeRuns: ScrapeRun[];
+  isLoading: boolean;
+  isRunsLoading?: boolean;
+  hasLoadedRuns?: boolean;
+  runsError?: string | null;
+  error: string | null;
+  lastUpdated: number;
+  source: 'live' | 'unavailable';
+  refresh: () => Promise<void>;
+}
+
+export const usePipelineTelemetry = (): UsePipelineTelemetryResult => {
   const [telemetry, setTelemetry] = useState<PipelineBatchTelemetry>({
     activeWorkers: 0,
     itemsProcessed: 0,
@@ -254,65 +291,149 @@ export const usePipelineTelemetry = () => {
   const [scrapeRuns, setScrapeRuns] = useState<ScrapeRun[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isRunsLoading, setIsRunsLoading] = useState(true);
+  const [hasLoadedRuns, setHasLoadedRuns] = useState(false);
+  const [runsError, setRunsError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<number>(Date.now());
   const [source, setSource] = useState<'live' | 'unavailable'>('unavailable');
 
   const timeoutRef = useRef<number | null>(null);
   const isMounted = useRef(true);
+  const fetchGenRef = useRef(0);
+  const latestRunsRef = useRef<ScrapeRun[]>([]);
+  const latestOutboxRef = useRef<OutboxStatusResponse | null>(null);
+  const hasErrorRef = useRef(false);
 
   const fetchData = useCallback(async () => {
-    try {
-      if (document.hidden) return;
+    if (document.hidden) return;
 
-      // See ADR-051: fetch scrape jobs separately so housekeeping ticks cannot evict them
-      const [jobsRes, scrapeRes, outboxRes] = await Promise.all([
-        api.get('/jobs?limit=200'),
-        api.get('/jobs?kind=scrape&limit=50'),
-        api.get('/outbox/status')
-      ]);
+    const gen = ++fetchGenRef.current;
+    let scrapeSettled = false;
+    let jobsSettledWithRuns = false;
+    let anySucceeded = false;
+    let firstError: string | null = null;
 
-      if (!isMounted.current) return;
+    const isStale = () => !isMounted.current || gen !== fetchGenRef.current;
 
-      const fetchedJobs = (jobsRes.data || []) as JobResponse[];
-      const outboxStatus = (outboxRes.data || { consumers: [], dead_letters: 0, projection: {} }) as OutboxStatusResponse;
+    const jobsPromise = api.get('/jobs?limit=200').then(
+      (jobsRes) => {
+        if (isStale()) return;
+        anySucceeded = true;
+        const fetchedJobs = asJobList(jobsRes?.data);
+        const pipelineJobs = fetchedJobs.filter((j) => !HOUSEKEEPING_KINDS.has(j.kind));
 
-      const scrapeJobs: JobResponse[] = scrapeRes.data || [];
-      const runs = mapScrapeRuns(scrapeJobs);
-      const pipelineJobs = fetchedJobs.filter((j) => !HOUSEKEEPING_KINDS.has(j.kind));
+        setJobs(fetchedJobs);
+        setTelemetry(mapJobsToTelemetry(pipelineJobs));
+        setWorkers(mapJobsToWorkers(pipelineJobs));
+        setSource('live');
+        setError(null);
+        hasErrorRef.current = false;
+        setLastUpdated(Date.now());
 
-      setJobs(fetchedJobs);
-      setScrapeRuns(runs);
-      setTelemetry(mapJobsToTelemetry(pipelineJobs));
-      setStages(mapPipelineStages(outboxStatus, runs));
-      setWorkers(mapJobsToWorkers(pipelineJobs));
-      setSource('live');
-      setError(null);
-      setLastUpdated(Date.now());
-    } catch (err: any) {
-      if (!isMounted.current) return;
-      setError(err.message || 'Failed to fetch pipeline data');
+        if (!scrapeSettled) {
+          const fallbackRuns = mapScrapeRuns(fetchedJobs);
+          if (fallbackRuns.length > 0) {
+            jobsSettledWithRuns = true;
+            latestRunsRef.current = fallbackRuns;
+            setScrapeRuns(fallbackRuns);
+            setIsRunsLoading(false);
+            setHasLoadedRuns(true);
+            setRunsError(null);
+            if (latestOutboxRef.current) {
+              setStages(mapPipelineStages(latestOutboxRef.current, fallbackRuns));
+            }
+          }
+        }
+      },
+      (err: unknown) => {
+        if (isStale()) return;
+        const msg = errorMessageOf(err, 'Failed to fetch pipeline jobs');
+        if (!firstError) firstError = msg;
+      },
+    );
+
+    const scrapePromise = api.get('/jobs?kind=scrape&limit=50').then(
+      (scrapeRes) => {
+        if (isStale()) return;
+        scrapeSettled = true;
+        anySucceeded = true;
+        const scrapeJobs = asJobList(scrapeRes?.data);
+        const runs = mapScrapeRuns(scrapeJobs);
+        latestRunsRef.current = runs;
+        setScrapeRuns(runs);
+        setIsRunsLoading(false);
+        setHasLoadedRuns(true);
+        setRunsError(null);
+        setSource('live');
+        setError(null);
+        hasErrorRef.current = false;
+        setLastUpdated(Date.now());
+        if (latestOutboxRef.current) {
+          setStages(mapPipelineStages(latestOutboxRef.current, runs));
+        }
+      },
+      (err: unknown) => {
+        if (isStale()) return;
+        scrapeSettled = true;
+        const msg = errorMessageOf(err, 'Failed to fetch scrape runs');
+        if (!firstError) firstError = msg;
+        if (!jobsSettledWithRuns) {
+          setRunsError(msg);
+          setIsRunsLoading(false);
+        }
+      },
+    );
+
+    const outboxPromise = api.get('/outbox/status').then(
+      (outboxRes) => {
+        if (isStale()) return;
+        anySucceeded = true;
+        const outboxStatus = asOutboxStatus(outboxRes?.data);
+        latestOutboxRef.current = outboxStatus;
+        setStages(mapPipelineStages(outboxStatus, latestRunsRef.current));
+        setSource('live');
+        setError(null);
+        hasErrorRef.current = false;
+        setLastUpdated(Date.now());
+      },
+      (err: unknown) => {
+        if (isStale()) return;
+        const msg = errorMessageOf(err, 'Failed to fetch outbox status');
+        if (!firstError) firstError = msg;
+      },
+    );
+
+    await Promise.allSettled([jobsPromise, scrapePromise, outboxPromise]);
+    if (isStale()) return;
+
+    if (!anySucceeded) {
+      const msg = firstError || 'Failed to fetch pipeline data';
+      setError(msg);
+      hasErrorRef.current = true;
       setSource('unavailable');
-    } finally {
-      if (isMounted.current) {
-        setIsLoading(false);
-      }
+      setIsRunsLoading(false);
     }
+    setIsLoading(false);
   }, []);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
+    setIsRunsLoading(true);
     await fetchData();
   }, [fetchData]);
 
   useEffect(() => {
     isMounted.current = true;
-    fetchData();
+    void fetchData();
 
-    const startPolling = (interval = 10000) => {
-      timeoutRef.current = window.setTimeout(async () => {
-        await fetchData();
-        startPolling(error ? 30000 : 10000);
+    const startPolling = () => {
+      if (!isMounted.current) return;
+      const interval = hasErrorRef.current ? 30000 : 10000;
+      timeoutRef.current = window.setTimeout(() => {
+        void fetchData().then(() => {
+          startPolling();
+        });
       }, interval);
     };
 
@@ -320,7 +441,7 @@ export const usePipelineTelemetry = () => {
 
     const handleVisibilityChange = () => {
       if (!document.hidden) {
-        fetchData();
+        void fetchData();
       }
     };
 
@@ -328,12 +449,27 @@ export const usePipelineTelemetry = () => {
 
     return () => {
       isMounted.current = false;
-      if (timeoutRef.current) {
+      if (timeoutRef.current !== null) {
         clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
       }
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [fetchData, error]);
+  }, [fetchData]);
 
-  return { telemetry, stages, workers, jobs, scrapeRuns, isLoading, error, lastUpdated, source, refresh };
+  return {
+    telemetry,
+    stages,
+    workers,
+    jobs,
+    scrapeRuns,
+    isLoading,
+    isRunsLoading,
+    hasLoadedRuns,
+    runsError,
+    error,
+    lastUpdated,
+    source,
+    refresh,
+  };
 };

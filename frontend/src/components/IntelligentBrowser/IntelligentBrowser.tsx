@@ -128,6 +128,7 @@ export const IntelligentBrowser: React.FC<IntelligentBrowserProps> = ({
         {announcement}
       </div>
 
+      {currentTrack ? (
       <button
         type="button"
         className="sn-skip"
@@ -139,6 +140,7 @@ export const IntelligentBrowser: React.FC<IntelligentBrowserProps> = ({
       >
         Skip to track recommendations
       </button>
+      ) : null}
 
       <CurrentTrack track={currentTrack} />
 
@@ -158,6 +160,7 @@ export const IntelligentBrowser: React.FC<IntelligentBrowserProps> = ({
         </>
       ) : null}
 
+      {currentTrack ? (
       <div
         ref={parentRef}
         id="recommendations-list"
@@ -186,11 +189,11 @@ export const IntelligentBrowser: React.FC<IntelligentBrowserProps> = ({
             >
               None of the {allRecommendations.length} suggestions match.
             </EmptyPanel>
-          ) : currentTrack ? (
+          ) : (
             <EmptyPanel compact icon={ListMusic} title="No suggestions for this track">
               Suggestions come from transitions DJs have played and from key, energy and tempo matches.
             </EmptyPanel>
-          ) : null
+          )
         ) : (
           <div
             style={{
@@ -205,7 +208,7 @@ export const IntelligentBrowser: React.FC<IntelligentBrowserProps> = ({
                 <TrackItem
                   key={recommendation.track.id}
                   recommendation={recommendation}
-                  currentTrack={currentTrack!}
+                  currentTrack={currentTrack}
                   isSelected={state.selectedTracks.has(recommendation.track.id)}
                   isFocused={state.focusedTrackId === recommendation.track.id}
                   showReasons={finalConfig.showReasons}
@@ -225,6 +228,7 @@ export const IntelligentBrowser: React.FC<IntelligentBrowserProps> = ({
           </div>
         )}
       </div>
+      ) : null}
 
       <details className={styles.help}>
         <summary>Keyboard shortcuts</summary>

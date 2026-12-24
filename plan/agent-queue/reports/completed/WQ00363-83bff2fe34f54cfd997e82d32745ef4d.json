@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "763d4f79379f4638dcb6c41b5a0962c5e961f51dddc3191c3ded472eaf680011",
+      "baseline": "0ecab19a050a12d9cba4b2d635e00fdc56b8464c65b017113f8148950b546302"
+    }
+  ],
+  "review": "Applied: 9 accessibility rules now have executable checks in tests/design-system/checks/A11Y.yaml (sha 763d4f79). Nothing for Markus. Review, criterion by criterion: (1) rule text, test and owner cards read: ContextMenu, EnergyBar, Heatmap, MatrixPage sources; scope readings: A11Y-117 to 120 on the ContextMenu card (the only preview with ContextMenu targets), A11Y-121 on EnergyBar, SetBuilderPage, SetSlot, TrackDetailPage, A11Y-125 to 127 on Heatmap and MatrixPage (Key tab opened first, it draws lazily), A11Y-128 on Heatmap and the 13 page previews: passed. (2) one check per rule keyed by its id in the rule-engine format, testing the statement (real Shift+F10 key presses for A11Y-118; roving tabindex moved by Home, Right, End, Left, Down for A11Y-125; every cell's label against the readout for A11Y-126): passed. (3) current system: builder 51 of 51 A11Y checks passed; integrator re-run of the 9 from the staged bytes: 9 of 9 passed (work/int-run.log); broken copies: 9 of 9 caught (work/mut1.log, mut2.log): passed. (4) no check weakened; A11Y-122, 123, 124 were taken out before staging and wait on fix tasks: passed. (5) coverage.py no longer lists the 9 (A11Y without a check 207 to 198), rule_lint 60 checked 0 failed, verify (check_design_system --strict, tsc) passed. Not run: Codex review (not in this VM). Q031 screenshots and lint: not applicable (test file only).",
+  "reviewer": "Opus-49-int-20261213-0115",
+  "verification": {
+    "proposal": "6599def7f1774536a2b76c64bbde66eb",
+    "agent": "Opus-49-int-20261213-0115",
+    "claim": "dc0601f99fcf4a10a6df95c5ab89de9e",
+    "tested": "2026-12-12T14:16:42.192073+00:00",
+    "sandbox": "/tmp/snq/6a136887c1",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "763d4f79379f4638dcb6c41b5a0962c5e961f51dddc3191c3ded472eaf680011",
+        "baseline": "0ecab19a050a12d9cba4b2d635e00fdc56b8464c65b017113f8148950b546302"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T14:18:13.873254+00:00",
+  "deployed": false
+}

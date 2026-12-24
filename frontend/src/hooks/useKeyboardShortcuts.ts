@@ -5,12 +5,12 @@ export const useKeyboardShortcuts = () => {
   const setActivePanel = useStore(state => state.setActivePanel);
   const toggleSidebar = useStore(state => state.toggleSidebar);
   const clearHighlights = useStore(state => state.clearHighlights);
-  const resetFilters = useStore(state => state.resetFilters);
   const clearSetlist = useStore(state => state.clearSetlist);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [role="alertdialog"]')) {
         return;
       }
 
@@ -47,12 +47,6 @@ export const useKeyboardShortcuts = () => {
         case 'Escape':
           clearHighlights();
           break;
-        case 'r':
-          if (e.ctrlKey || e.metaKey) {
-            e.preventDefault();
-            resetFilters();
-          }
-          break;
         case 'Delete':
           if (e.shiftKey) {
             clearSetlist();
@@ -63,5 +57,5 @@ export const useKeyboardShortcuts = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setActivePanel, toggleSidebar, clearHighlights, resetFilters, clearSetlist]);
+  }, [setActivePanel, toggleSidebar, clearHighlights, clearSetlist]);
 };

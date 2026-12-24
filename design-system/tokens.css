@@ -495,6 +495,9 @@
   --dash: 4px;
   --dash-gap: 3px;
   --field-min: 14rem;
+  --w-date: 9.5em;
+  --w-time: 6.5em;
+  --w-datetime: 15em;
   --z-base: 0;
   --z-sticky: 10;
   --z-header: 20;
@@ -535,6 +538,9 @@
   --live-glide-limit: 12;
   --live-bar-h: 8px;
   --live-mark-w: 2px;
+  --live-arrive-hold: 1000ms;
+  --live-arrive-fade: 3000ms;
+  --live-ask-cycle: 2000ms;
   --graph-edge-w-1: 1px;
   --graph-edge-w-2: 2px;
   --graph-edge-w-3: 3.5px;

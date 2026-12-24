@@ -330,24 +330,6 @@ export function analyzeHarmonicProgression(keys: CamelotKey[]): {
   };
 }
 
-export function getKeyColor(camelotKey: CamelotKey): string {
-  const wheelData = CAMELOT_WHEEL[camelotKey];
-
-  if (!wheelData) {
-    console.warn(`Invalid Camelot key: ${camelotKey}`);
-    return 'hsl(0, 50%, 50%)';
-  }
-
-  const position = wheelData.position;
-  const isMinor = camelotKey.endsWith('A');
-
-  const hue = (position * 30) % 360;
-  const saturation = isMinor ? '60%' : '80%';
-  const lightness = isMinor ? '40%' : '60%';
-
-  return `hsl(${hue}, ${saturation}, ${lightness})`;
-}
-
 export function formatCamelotKey(camelotKey: CamelotKey): string {
   return camelotKey.replace('A', 'm').replace('B', 'M');
 }

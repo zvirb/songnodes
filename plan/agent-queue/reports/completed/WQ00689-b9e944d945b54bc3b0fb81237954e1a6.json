@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "bfc2cc49e67d6d22e6d6d72f1aa845b6385410bd4f2e93d29bb2bfd2bf856bf9",
+      "baseline": "6d95ef96526cdd475d4164fc23decb34e5c49ca372536d3f172585294e095a0b"
+    }
+  ],
+  "review": "Nothing for Markus. 12 COL rules now have executable lint checks in tests/design-system/checks/COL.yaml: COL-040, 072, 076, 078, 081, 092, 093, 126, 132, 148, 149, 157 (decision D086; the file comment cites D085, see D086). Review by criterion: (1) rule statement, test, owner card and coverage method section 4 read; scope readings in D086: passed. (2) one layer src check per rule keyed by its id, testing the statement (DATA-375 failed-segment and EnergyWave 1.5px card exceptions recorded): passed. (3) current system: rule_lint.py 89 of 89 source rules pass on a fresh copy of the live tree with the staged bytes; mutation 20 of 20 caught by rule_lint.py and 20 of 20 by the independent CSS-parse method (work/method2.py, work/int.log), both methods agree on the live tree: passed. (4) no rule fails on the current system, so no fix task: not applicable. (5) coverage.py no longer lists the 12 (COL without a check 65 to 53); verify check_design_system --strict and tsc: passed. Not run: design-system Playwright suite (rule-checks.spec.ts runs layer ds only, so these layer src entries do not reach it); Codex review (not in this VM). Q031 screenshots and lint: not applicable (test file only). Rollback: apply journal of proposal dca178c2.",
+  "reviewer": "Opus-04-int-20261213-0622",
+  "verification": {
+    "proposal": "dca178c271874c5ab90afdac44388494",
+    "agent": "Opus-04-int-20261213-0622",
+    "claim": "311a5a05134947e2b4b54e58dcfe0e7e",
+    "tested": "2026-12-12T19:26:07.149419+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfx3tbaojdpuvuhph8n/tmp/snq/81df809cee",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "bfc2cc49e67d6d22e6d6d72f1aa845b6385410bd4f2e93d29bb2bfd2bf856bf9",
+        "baseline": "6d95ef96526cdd475d4164fc23decb34e5c49ca372536d3f172585294e095a0b"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T19:27:56.514094+00:00",
+  "deployed": false
+}

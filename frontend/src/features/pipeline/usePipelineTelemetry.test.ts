@@ -1,33 +1,60 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, act, cleanup } from '@testing-library/react';
+import { renderHook, cleanup } from '@testing-library/react';
 import { mapJobsToTelemetry, mapOutboxToStages, mapJobsToWorkers, mapScrapeRuns, mapPipelineStages, usePipelineTelemetry } from './usePipelineTelemetry';
 import { JobResponse, OutboxStatusResponse } from '../../utils/dataLoaderUtils';
 import { api } from '../../services/api';
 
 vi.mock('../../services/api', () => ({
   api: {
-    get: vi.fn(),
+    get: vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(),
   },
 }));
 
+const makeScrapeJob = (id: string, query: string, status: JobResponse['status'] = 'succeeded'): JobResponse => ({
+  job_id: id,
+  kind: 'scrape',
+  idempotency_key: `key-${id}`,
+  status,
+  attempts: 1,
+  max_attempts: 3,
+  run_after: '2026-12-05T00:00:00Z',
+  started_at: '2026-12-05T00:00:05Z',
+  finished_at: status === 'running' ? null : '2026-12-05T00:01:05Z',
+  last_error: null,
+  payload: { source: '1001tracklists', search_query: query },
+  result: status === 'succeeded' ? { bronze_playlists: 1, bronze_tracks: 18 } : null,
+  created_at: '2026-12-05T00:00:00Z',
+  updated_at: '2026-12-05T00:01:05Z',
+});
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
+
 describe('usePipelineTelemetry mappers', () => {
   it('mapJobsToTelemetry computes correct totals', () => {
-    const jobs: JobResponse[] = [
-      { status: 'succeeded', kind: 'scrape', finished_at: new Date().toISOString() } as any,
-      { status: 'succeeded', kind: 'scrape', finished_at: new Date().toISOString() } as any,
-      { status: 'queued', kind: 'scrape' } as any,
-      { status: 'running', kind: 'scrape' } as any,
-      { status: 'running', kind: 'enrich' } as any,
-      { status: 'dead', kind: 'scrape' } as any,
-    ];
+    const jobs = [
+      { status: 'succeeded', kind: 'scrape', finished_at: new Date().toISOString() },
+      { status: 'succeeded', kind: 'scrape', finished_at: new Date().toISOString() },
+      { status: 'queued', kind: 'scrape' },
+      { status: 'running', kind: 'scrape' },
+      { status: 'running', kind: 'enrich' },
+      { status: 'dead', kind: 'scrape' },
+    ] as unknown as JobResponse[];
 
     const t = mapJobsToTelemetry(jobs);
     expect(t.itemsProcessed).toBe(2);
     expect(t.itemsRemaining).toBe(3);
     expect(t.errorCount).toBe(1);
     expect(t.activeWorkers).toBe(2);
-    expect(t.throughputRate).toBe(2/15);
+    expect(t.throughputRate).toBe(2 / 15);
   });
 
   it('mapOutboxToStages handles empty data without inventing progress', () => {
@@ -49,7 +76,7 @@ describe('usePipelineTelemetry mappers', () => {
         result: { bronze_playlists: 2, bronze_tracks: 31 } },
       { ...base, job_id: 'a', status: 'succeeded', payload: { source: 'mixesdb', search_query: 'Deadmau5 Strobe' }, created_at: '2026-10-27T09:12:13Z', started_at: '2026-10-27T09:12:13Z', finished_at: '2026-10-27T09:17:28Z',
         result: { found_nothing: true, bronze_playlists: 0, bronze_tracks: 0, scraper: { duration_seconds: 315.07 } } },
-    ] as JobResponse[]);
+    ] as unknown as JobResponse[]);
     expect(runs.map(r => [r.id, r.state])).toEqual([['c', 'running'], ['b', 'done'], ['a', 'found_nothing']]);
     expect(runs[2].seconds).toBeCloseTo(315.07);
     expect(runs[1].tracks).toBe(31);
@@ -80,24 +107,24 @@ describe('usePipelineTelemetry mappers', () => {
 
   it('mapJobsToWorkers correctly creates worker health lists', () => {
     const now = new Date();
-    const jobs: JobResponse[] = [
-      { status: 'succeeded', kind: 'scrape', payload: { source: '1001tracklists' }, finished_at: now.toISOString() } as any,
-      { status: 'succeeded', kind: 'scrape', payload: { source: '1001tracklists' }, finished_at: now.toISOString() } as any,
-      { status: 'dead', kind: 'scrape', payload: { source: '1001tracklists' } } as any,
-      { status: 'running', kind: 'enrich', payload: { source: 'spotify' }, search_query: 'test' } as any,
-      { status: 'running', kind: 'projection_consume', payload: {} } as any,
-    ];
+    const jobs = [
+      { status: 'succeeded', kind: 'scrape', payload: { source: '1001tracklists' }, finished_at: now.toISOString() },
+      { status: 'succeeded', kind: 'scrape', payload: { source: '1001tracklists' }, finished_at: now.toISOString() },
+      { status: 'dead', kind: 'scrape', payload: { source: '1001tracklists' } },
+      { status: 'running', kind: 'enrich', payload: { source: 'spotify' }, search_query: 'test' },
+      { status: 'running', kind: 'projection_consume', payload: {} },
+    ] as unknown as JobResponse[];
 
     const workers = mapJobsToWorkers(jobs);
     expect(workers.length).toBe(3);
 
-    const w1 = workers.find(w => w.name === "1001tracklists worker");
+    const w1 = workers.find(w => w.name === '1001tracklists worker');
     expect(w1).toBeDefined();
-    expect(w1!.successRate).toBeCloseTo(66.67, 1);
+    expect(w1?.successRate).toBeCloseTo(66.67, 1);
 
-    const w2 = workers.find(w => w.name === "spotify worker");
+    const w2 = workers.find(w => w.name === 'spotify worker');
     expect(w2).toBeDefined();
-    expect(w2!.status).toBe('running');
+    expect(w2?.status).toBe('running');
 
     const noSourceWorker = workers.find(w => w.kind === 'projection_consume');
     expect(noSourceWorker?.name).toBe('');
@@ -116,7 +143,7 @@ describe('usePipelineTelemetry hook', () => {
   });
 
   it('fetches data successfully initially', async () => {
-    (api.get as any).mockImplementation((url: string) => {
+    vi.mocked(api.get).mockImplementation((url: string) => {
       if (url.includes('/jobs')) return Promise.resolve({ data: [] });
       if (url.includes('/outbox')) return Promise.resolve({ data: { consumers: [], dead_letters: 0, projection: {} } });
       return Promise.reject(new Error('Unknown url'));
@@ -125,28 +152,165 @@ describe('usePipelineTelemetry hook', () => {
     const { result } = renderHook(() => usePipelineTelemetry());
 
     expect(result.current.isLoading).toBe(true);
+    expect(result.current.isRunsLoading).toBe(true);
+    expect(result.current.hasLoadedRuns).toBe(false);
     expect(result.current.source).toBe('unavailable');
 
     await vi.waitFor(() => {
-      if (result.current.isLoading) throw new Error("still loading");
+      if (result.current.isLoading) throw new Error('still loading');
     }, { timeout: 1000 });
 
     expect(result.current.isLoading).toBe(false);
+    expect(result.current.isRunsLoading).toBe(false);
+    expect(result.current.hasLoadedRuns).toBe(true);
     expect(result.current.source).toBe('live');
     expect(result.current.error).toBeNull();
+    expect(result.current.runsError).toBeNull();
   });
 
   it('handles api errors gracefully initially', async () => {
-    (api.get as any).mockRejectedValue(new Error('API Error'));
+    vi.mocked(api.get).mockRejectedValue(new Error('API Error'));
 
     const { result } = renderHook(() => usePipelineTelemetry());
 
     await vi.waitFor(() => {
-      if (result.current.isLoading) throw new Error("still loading");
+      if (result.current.isLoading) throw new Error('still loading');
     }, { timeout: 1000 });
 
     expect(result.current.isLoading).toBe(false);
+    expect(result.current.isRunsLoading).toBe(false);
+    expect(result.current.hasLoadedRuns).toBe(false);
     expect(result.current.source).toBe('unavailable');
     expect(result.current.error).toBe('API Error');
+    expect(result.current.runsError).toBe('API Error');
+  });
+
+  it('publishes scrapeRuns immediately when jobs endpoints answer while outbox/status is still pending', async () => {
+    const outboxDeferred = deferred<{ data: OutboxStatusResponse }>();
+    const scrapeJobs = [makeScrapeJob('run-1', 'Bicep Glue'), makeScrapeJob('run-2', 'Fred again', 'running')];
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/jobs?kind=scrape&limit=50') return Promise.resolve({ data: scrapeJobs });
+      if (url === '/jobs?limit=200') return Promise.resolve({ data: scrapeJobs });
+      if (url === '/outbox/status') return outboxDeferred.promise;
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+
+    const { result } = renderHook(() => usePipelineTelemetry());
+
+    await vi.waitFor(() => {
+      expect(result.current.isRunsLoading).toBe(false);
+      expect(result.current.hasLoadedRuns).toBe(true);
+      expect(result.current.scrapeRuns).toHaveLength(2);
+    }, { timeout: 1000 });
+
+    expect(result.current.source).toBe('live');
+    expect(result.current.isLoading).toBe(true);
+
+    outboxDeferred.resolve({ data: { consumers: [], dead_letters: 0, projection: {} } });
+
+    await vi.waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.stages).toHaveLength(4);
+    }, { timeout: 1000 });
+  });
+
+  it('seeds scrapeRuns from /jobs?limit=200 if /jobs?kind=scrape&limit=50 is slower and updates when scrape query finishes', async () => {
+    const scrapeDeferred = deferred<{ data: JobResponse[] }>();
+    const outboxDeferred = deferred<{ data: OutboxStatusResponse }>();
+    const initialRun = makeScrapeJob('run-1', 'Bicep Glue');
+    const fullRuns = [initialRun, makeScrapeJob('run-2', 'Overmono Good Lies')];
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/jobs?limit=200') return Promise.resolve({ data: [initialRun] });
+      if (url === '/jobs?kind=scrape&limit=50') return scrapeDeferred.promise;
+      if (url === '/outbox/status') return outboxDeferred.promise;
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+
+    const { result } = renderHook(() => usePipelineTelemetry());
+
+    await vi.waitFor(() => {
+      expect(result.current.isRunsLoading).toBe(false);
+      expect(result.current.hasLoadedRuns).toBe(true);
+      expect(result.current.scrapeRuns.map(r => r.id)).toEqual(['run-1']);
+    }, { timeout: 1000 });
+
+    scrapeDeferred.resolve({ data: fullRuns });
+    outboxDeferred.resolve({ data: { consumers: [], dead_letters: 0, projection: {} } });
+
+    await vi.waitFor(() => {
+      expect(result.current.scrapeRuns.map(r => r.id)).toEqual(['run-1', 'run-2']);
+      expect(result.current.isLoading).toBe(false);
+    }, { timeout: 1000 });
+  });
+
+  it('keeps isRunsLoading true when /jobs?limit=200 has only housekeeping jobs while /jobs?kind=scrape&limit=50 is pending', async () => {
+    const scrapeDeferred = deferred<{ data: JobResponse[] }>();
+    const housekeepingOnly: JobResponse[] = [
+      {
+        job_id: 'hk-1',
+        kind: 'projection_consume',
+        idempotency_key: 'hk',
+        status: 'succeeded',
+        attempts: 1,
+        max_attempts: 3,
+        run_after: '2026-12-05T00:00:00Z',
+        started_at: '2026-12-05T00:00:00Z',
+        finished_at: '2026-12-05T00:00:01Z',
+        last_error: null,
+        payload: {},
+        result: {},
+        created_at: '2026-12-05T00:00:00Z',
+        updated_at: '2026-12-05T00:00:01Z',
+      },
+    ];
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/jobs?limit=200') return Promise.resolve({ data: housekeepingOnly });
+      if (url === '/jobs?kind=scrape&limit=50') return scrapeDeferred.promise;
+      if (url === '/outbox/status') return Promise.resolve({ data: { consumers: [], dead_letters: 0, projection: {} } });
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+
+    const { result } = renderHook(() => usePipelineTelemetry());
+
+    await vi.waitFor(() => {
+      expect(result.current.jobs).toHaveLength(1);
+    }, { timeout: 1000 });
+
+    expect(result.current.isRunsLoading).toBe(true);
+    expect(result.current.hasLoadedRuns).toBe(false);
+
+    scrapeDeferred.resolve({ data: [makeScrapeJob('run-9', 'Four Tet')] });
+
+    await vi.waitFor(() => {
+      expect(result.current.isRunsLoading).toBe(false);
+      expect(result.current.hasLoadedRuns).toBe(true);
+      expect(result.current.scrapeRuns.map(r => r.id)).toEqual(['run-9']);
+    }, { timeout: 1000 });
+  });
+
+  it('surfaces scrapeRuns even when /outbox/status fails', async () => {
+    const scrapeJobs = [makeScrapeJob('run-1', 'Bicep Glue')];
+
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/jobs?kind=scrape&limit=50') return Promise.resolve({ data: scrapeJobs });
+      if (url === '/jobs?limit=200') return Promise.resolve({ data: scrapeJobs });
+      if (url === '/outbox/status') return Promise.reject(new Error('Outbox timeout'));
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    });
+
+    const { result } = renderHook(() => usePipelineTelemetry());
+
+    await vi.waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    }, { timeout: 1000 });
+
+    expect(result.current.isRunsLoading).toBe(false);
+    expect(result.current.hasLoadedRuns).toBe(true);
+    expect(result.current.runsError).toBeNull();
+    expect(result.current.source).toBe('live');
+    expect(result.current.scrapeRuns).toHaveLength(1);
   });
 });

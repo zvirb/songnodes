@@ -1,4 +1,4 @@
-<!-- @dsCard group="Inputs" height=365 subtitle="Native select for short lists: default, inline sort, help, error, disabled; when to switch to a searchable combobox" -->
+<!-- @dsCard group="Inputs" height=430 subtitle="Native select for short lists: default, inline sort, help, error, disabled, a long chosen name shown in full; when to switch to a searchable combobox" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>SelectField — preview</title>
@@ -31,6 +31,12 @@
       <label for="sf-src">Spotify playlist</label>
       <select class="sn-select" id="sf-src" disabled aria-describedby="sf-src-why"><option>Connect Spotify first</option></select>
       <span class="sn-field__help" id="sf-src-why">Connect Spotify in Services to list your playlists.</span>
+    </div>
+    <div class="sn-field sn-select-field sn-select-field__narrow">
+      <label for="sf-crate">Crate</label>
+      <select class="sn-select" id="sf-crate">
+        <option>Warm-up</option><option selected>Late-night deep house, vinyl rips and white-label edits</option><option>Peak time</option><option>Closing</option>
+      </select>
     </div>
   </div>
   <div class="sn-preview__row" style="justify-content: space-between; border-top: 1px solid var(--line); padding-top: var(--space-3)">

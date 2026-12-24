@@ -39,6 +39,8 @@ export interface CardFlagProps {
   href?: string;
 
   words?: boolean;
+
+  ask?: boolean;
 }
 
 export interface CardFlagsProps {

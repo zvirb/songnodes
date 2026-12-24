@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/DIA.yaml",
+      "proposed": "9263f23096cb6763e8230fc5a5272cddb88c2be022cc5bf6444d0e1f23e1da6e",
+      "baseline": null
+    }
+  ],
+  "review": "Independent review by Opus-49-int-20261213-0625 of 23 DIA coverage tasks (DIA-001, 002, 006, 007, 010, 011, 013, 014, 017, 019, 020, 021, 022, 023, 024, 025, 026, 028, 029, 031, 033, 035, 036). Criterion 1 (method): each check follows coverage-method.md section 4 and the scope readings in D085 (js = the helper on the blank host or Diagnostics preview; page = *Page previews): checked by reading each block against its rule statement. Criterion 2 (check in DIA.yaml keyed by id, tests the rule as stated): checked, 23 keys, staged sha 9263f230 equals the reviewed file. Criterion 3 (runs and fails when broken): integrator re-run from the staged bytes CHECKS=DIA rule-checks.spec.ts 19 of 19 passed (work/int-run.log), rule_lint DIA-002/006/024/035 4 of 4 passed; builder mutation 23 of 23 caught (work/mutation-logs.tgz, work/src-mutation.log). Criterion 4 (failing rules handed back): the 8 failing rules (DIA-004, 005, 009, 012, 027, 032, 034, 037) are not in this proposal and wait on fix tasks WQ03218-WQ03222. Criterion 5 (coverage.py no longer lists them, suite passes): coverage.py --app . DIA without a check 31 -> 8, none of the 23; verify gates (check_design_system --strict, tsc) passed. Not run: Codex review (not in this VM); live-stack app run (no app-layer check in this file). Q031 screenshots and lint: not applicable (check file only).",
+  "reviewer": "Opus-49-int-20261213-0625",
+  "verification": {
+    "proposal": "7778b7a0617f46d98939e7a0ee721fe7",
+    "agent": "Opus-49-int-20261213-0625",
+    "claim": "b38e0b80427448d18d2b9d5f42aac875",
+    "tested": "2026-12-12T19:25:52.848313+00:00",
+    "sandbox": "/tmp/snq/3c1c87b3fa",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/DIA.yaml",
+        "proposed": "9263f23096cb6763e8230fc5a5272cddb88c2be022cc5bf6444d0e1f23e1da6e",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T19:27:35.315181+00:00",
+  "deployed": false
+}

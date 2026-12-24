@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "chat-markus-20261207-2200",
+  "reviewer": "chat-markus-20261207-2200-review",
+  "review": "Done: add, amend, transition and release-retired refuse to run without --agent and log the named run; Nothing for Markus. Evidence: (1) criterion 1 - CLI without --agent exits 1 naming --agent, with --agent X the event run is X (test_add_amend_and_transition_record_the_calling_run, both store modes); defer now passes its agent too. (2) criterion 2 - python3 -m pytest -o addopts= --noconftest tests/test_agent_queue.py on the device VM: 152 passed, 6 skipped in 85 s (shadow and authoritative); validate exit 0. (3) Also in this change (Markus in chat 7 Dec, D055): Retired no longer locks a path an open task owns (Q040), new release-retired command lifts a lock only where an open task owns the path, its event is kept in QUEUE.md; RUN-GUIDE Commands show --agent. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03113-retired-20261207 and _archive/test_agent_queue.py.pre-wq03113-20261207. Review: independent read-only review of the diff found three gaps (defer still logged planner; release-retired event missing from QUEUE.md; release-retired could lift locks no open task owns), all fixed and covered by tests before this close.",
+  "applied": "2026-12-07T11:12:17.126883+00:00",
+  "deployed": false
+}

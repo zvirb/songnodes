@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/TargetTracksManager.test.tsx",
+      "proposed": "be96de65520477aa9dadafc258c6af2b90afcd1ee3c5a86695cfb71e01cd0a00",
+      "baseline": "5c726e5048481edd479bf28720b1a4f26aacfefcab8e5c380013376af1d5d439"
+    },
+    {
+      "path": "frontend/src/components/TargetTracksManager.tsx",
+      "proposed": "08ae46b378cb375f3c05dfafdf8cdce3d84c79fa7016608d488371153c25e519",
+      "baseline": "c4b8c1b96836200210ec7181837a122b2860ca353dbb900df432e43519bbdfc3"
+    },
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.rows.test.tsx",
+      "proposed": "38c526c9918ca01d3dba791f87cccffd9ae5b7fbff07c92cf8391d70d7299920",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.tsx",
+      "proposed": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5",
+      "baseline": "9798cff4fd1adcb6d7b9adb32090f65943a0d416f856c2da6865c4f056bf36e9"
+    }
+  ],
+  "review": "Done: /pipeline/runs and /sources/targets rows now draw their actions with SongNodes.rowActions. Nothing for Markus. Criteria review (Opus-49-int-20261212-0706): (1) Stripped design system on main and synced: passed (WQ03110 gate lifted, bundle.js has rowActions/rowMenus). (2) Rules read and design system followed: passed (RAC-050, SUG-001, SUG-009 and the RowActions card; only sn-* classes and bundle icons; no hex or px). (3) Every repeated row with actions uses SongNodes.rowActions: passed for /pipeline/runs (View stages / Close stages icon action, labelled Stages column removed) and /sources/targets (target rows: Edit..., Search now or Retry search, Pause or Resume, Archive or Restore as icons with Tooltips, Delete target track... in the kebab per the card's Target track row; suggestion cards: Add to target tracks and Dismiss icons); /library/review rows have no row actions (inline EditableCells and a bulk bar only), so no change there; ModulePages.tsx only lazy-loads TargetTracksManager, so the row code changed in TargetTracksManager.tsx (resources amended). Controls shown once keep labelled buttons. (4) Row heights unchanged and tests: passed at 1440 px (runs 65 px, targets 137/136 px before and after) and targets at 390 px; runs at 390 px stacked rows are 14 px shorter because the stacked Stages line is gone. Tests: RunsPage.rows.test.tsx (new, 1 run row) and TargetTracksManager.test.tsx (new target-row test plus 3 updated); vitest src/components, src/features/pipeline, src/pages 242 passed. (5) Q031: screenshots from the isolated copy in reports/Opus-49-20261212-0650/shots (new-runs-390.png, new-runs-1440.png, new-runs-1440-icon-tip.png, new-runs-1440-open.png, new-targets-390.png, new-targets-1440.png, new-targets-1440-icon-tip.png, new-targets-1440-kebab.png, base-* for before), no horizontal overflow, no page errors; oxlint on the 4 files 0 errors (warnings only; the RowApi casts follow ADR-064). precheck and verify passed (design-system strict check exit 0, tsc exit 0). Not run: e2e against a running stack (no Docker in the device VM), Codex review (not waited for, Q024). Rollback: apply journal backups; new test file can move to _to_delete (Q027).",
+  "reviewer": "Opus-49-int-20261212-0706",
+  "verification": {
+    "proposal": "52ea53b8cb194d6e96fd5086d9d4cc1d",
+    "agent": "Opus-49-int-20261212-0706",
+    "claim": "8e1e35b7c0a94de09dcc6853b146001a",
+    "tested": "2026-12-11T20:07:30.719036+00:00",
+    "sandbox": "/tmp/snq/dd385c62c6",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/TargetTracksManager.test.tsx",
+        "proposed": "be96de65520477aa9dadafc258c6af2b90afcd1ee3c5a86695cfb71e01cd0a00",
+        "baseline": "5c726e5048481edd479bf28720b1a4f26aacfefcab8e5c380013376af1d5d439"
+      },
+      {
+        "path": "frontend/src/components/TargetTracksManager.tsx",
+        "proposed": "08ae46b378cb375f3c05dfafdf8cdce3d84c79fa7016608d488371153c25e519",
+        "baseline": "c4b8c1b96836200210ec7181837a122b2860ca353dbb900df432e43519bbdfc3"
+      },
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.rows.test.tsx",
+        "proposed": "38c526c9918ca01d3dba791f87cccffd9ae5b7fbff07c92cf8391d70d7299920",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.tsx",
+        "proposed": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5",
+        "baseline": "9798cff4fd1adcb6d7b9adb32090f65943a0d416f856c2da6865c4f056bf36e9"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T20:08:30.269037+00:00",
+  "deployed": false
+}

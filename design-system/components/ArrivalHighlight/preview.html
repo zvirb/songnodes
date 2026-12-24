@@ -1,0 +1,41 @@
+<!-- @dsCard group="Feedback" height=520 subtitle="The item a link brought the reader to: info wash and 2px outline for 1 s, one 3 s fade (a still outline for 4 s under Reduce motion); a second arrival restarts; a missing item gets a warn Banner" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ArrivalHighlight — preview</title>
+<style>
+  .pv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-3); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-preview__label">Same-page links: press one; a second press during the fade starts a fresh highlight</div>
+  <div class="sn-preview__row">
+    <button type="button" class="sn-btn sn-btn--sm" data-arrive-to="trk-glue">Go to Bicep – Glue</button>
+    <button type="button" class="sn-btn sn-btn--sm" data-arrive-to="set-friday">Go to Peak time Friday</button>
+    <button type="button" class="sn-btn sn-btn--sm" data-arrive-to="trk-missing">Go to a track not on this page</button>
+  </div>
+  <div class="sn-tablebox">
+    <table class="sn-table">
+      <caption class="sn-sr">Crate tracks</caption>
+      <thead><tr><th scope="col">Track</th><th scope="col" class="num">BPM</th><th scope="col">Key</th></tr></thead>
+      <tbody>
+        <tr data-arrive-id="trk-delilah" data-now><td>Fred again.. – Delilah (pull me out of this)<span class="sn-sr"> Now playing</span></td><td class="num">138</td><td>–</td></tr>
+        <tr data-arrive-id="trk-glue"><td>Bicep – Glue</td><td class="num">130</td><td>8A</td></tr>
+        <tr data-arrive-id="trk-slow"><td>Interplanetary Criminal – Slow Burner</td><td class="num">128</td><td>9A</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pv-cards">
+    <section class="sn-card" data-arrive-id="set-sunday" aria-label="Sunday sunrise"><b>Sunday sunrise</b><p>90 min · 18 tracks</p></section>
+    <section class="sn-card" data-arrive-id="set-friday" aria-label="Peak time Friday"><b>Peak time Friday</b><p>120 min · 24 tracks</p></section>
+  </div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes;
+  var ar = S.arrive.mount({ wait: true, missingMessage: function (id) { return "The track " + id + " is not in this crate. It may have been removed."; }, noticeHost: document.getElementById("root") });
+  ar.ready();
+})();
+</script>
+</body>
+</html>

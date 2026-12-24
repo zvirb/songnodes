@@ -41,7 +41,7 @@ Fills an empty panel, says what will appear and offers one filling action.
 ## Content
 
 - **WRT-141** EmptyState copy shall not use "Oops", "Nothing here" or exclamation marks.
-- **FBK-230** An empty crate, set or day shall say why it is empty in the empty state’s why line, not only that it is empty.
+- **FBK-234** An empty crate, set or day shall say why it is empty in the empty state’s why line, not only that it is empty.
 
 ## Accessibility
 

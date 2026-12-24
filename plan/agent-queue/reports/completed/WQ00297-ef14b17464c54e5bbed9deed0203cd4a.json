@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "5b850c48de17e081a3f2346b0f6b14afc2020da18845d13f3df8b3e5d769d2d9",
+      "baseline": "495f2f0adf896a1511420edd0d8913f9e64476084a09569f96a9b7611826c4d6"
+    }
+  ],
+  "review": "Applied: A11Y-030 and A11Y-039 now have executable checks in tests/design-system/checks/A11Y.yaml. Nothing for Markus. Review by Opus-49-int-20261212-1925 (builder Opus-49-20261212-1849), each criterion: (1) rule read in rules.yaml and the coverage method (rule-engine Check in A11Y.yaml, layer ds, shared a11yLoad loader): passed. (2) Tests the statement: A11Y-030 opens Dialog (native modal), SideSheet and NavDrawer and closes each by Escape and by its close control (NavDrawer also scrim), 7 closes, focus must be the opener; A11Y-039 on 12 shell page previews wants header.sn-app-header, nav labelled Main, exactly one main, every aside labelled, FilterRail panel an aside labelled Filters: passed; 'footer only where there is one' has no page footer to test (not run). (3) Run and mutation: CHECKS=A11Y 15 of 15 passed on the proposal bytes (sha 5b850c48); mutants failed as expected (Dialog close focusing another button, SideSheet and NavDrawer without focus return: 7 findings; nav label 'Site', main made a div, rail aside unlabelled: 3 findings): passed. (4) n/a, both pass. (5) coverage.py no longer lists A11Y-030 or A11Y-039 (A11Y 230 without a check, was 232); all rule checks 54 of 54 passed; rule_lint 40 checked 0 failed; verify (check_design_system --strict, tsc) passed. Not run: full design-system Playwright suite beyond rule-checks; Codex review (not in this VM); Q031 screenshots (no route change).",
+  "reviewer": "Opus-49-int-20261212-1925",
+  "verification": {
+    "proposal": "1b1ed28a6bc34b4a9f3c2891417f983a",
+    "agent": "Opus-49-int-20261212-1925",
+    "claim": "fffc0d1541294d1da39a483e4ab5bd3f",
+    "tested": "2026-12-12T08:27:13.203817+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftjnfjnfpskepzcwcw/snq-tmp/snq/dccc1eb7df",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "5b850c48de17e081a3f2346b0f6b14afc2020da18845d13f3df8b3e5d769d2d9",
+        "baseline": "495f2f0adf896a1511420edd0d8913f9e64476084a09569f96a9b7611826c4d6"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T08:29:01.403942+00:00",
+  "deployed": false
+}

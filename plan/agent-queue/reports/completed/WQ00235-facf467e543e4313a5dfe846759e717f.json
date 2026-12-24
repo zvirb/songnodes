@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/shell/PageParts.test.tsx",
+      "proposed": "2a91db2171fbb4d10c387b5c2646c1ecdaf5c0f5dcc99d961f08ffb212353442",
+      "baseline": "59707ccace247d49d82dc399d49b3ac638c710f7234485a6797d671ed2c6c38a"
+    },
+    {
+      "path": "frontend/src/shell/PageParts.tsx",
+      "proposed": "5b48b7511c116e5f4bbcb77aa32f07263c589c05c79c5ad4b981ab92d944e385",
+      "baseline": "bb5e7e866407f785a222850b8fd01891b66a19d8b7cf4f8821726fadf43a502e"
+    }
+  ],
+  "review": "Done; Nothing for Markus. WQ00235 PageParts.tsx and PageParts.test.tsx applied after independent verify passed (check_design_system --strict exit 0, tsc --noEmit exit 0). Criteria: 1) DATA-164 and PageHeader rules verified, sn-* classes only and design-system/ untouched; 2) PageHeader validates stamp Date, adds optional stampNotYet, and omits stamp when missing or invalid without rendering verb + en dash; 3) PageParts.test.tsx covers known time (<time>), unknown/invalid time (omitted), and stampNotYet (Not",
+  "reviewer": "agy-i-wq00235-20261207",
+  "verification": {
+    "proposal": "a2ec715d45d748d5939ec19f4438432f",
+    "agent": "agy-i-wq00235-20261207",
+    "claim": "1d5b54b2798c4a448b961990d1f76fbb",
+    "tested": "2026-12-07T09:29:28.764629+00:00",
+    "sandbox": "C:\\Users\\marku\\AppData\\Local\\Temp\\snq\\cc6f9069cc",
+    "results": [
+      {
+        "command": [
+          "C:\\Users\\marku\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/shell/PageParts.test.tsx",
+        "proposed": "2a91db2171fbb4d10c387b5c2646c1ecdaf5c0f5dcc99d961f08ffb212353442",
+        "baseline": "59707ccace247d49d82dc399d49b3ac638c710f7234485a6797d671ed2c6c38a"
+      },
+      {
+        "path": "frontend/src/shell/PageParts.tsx",
+        "proposed": "5b48b7511c116e5f4bbcb77aa32f07263c589c05c79c5ad4b981ab92d944e385",
+        "baseline": "bb5e7e866407f785a222850b8fd01891b66a19d8b7cf4f8821726fadf43a502e"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-07T09:29:50.812442+00:00",
+  "deployed": false
+}

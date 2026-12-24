@@ -1,0 +1,60 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/OnboardingOverlay.tsx",
+      "proposed": null,
+      "baseline": "2b0bee8fd2cf37af88773a2ffa950db20f1db7267324bbcc587143f34111d8e6",
+      "retire": true
+    }
+  ],
+  "review": "Done: OnboardingOverlay.tsx retired to _to_delete/frontend/src/components/OnboardingOverlay.tsx (IA-024). Nothing for Markus; delete _to_delete when convenient. Review: integrator Opus-04-int-20261212-1540, builder Opus-04-20261212-1540. 1 Gate: rules.yaml holds the stripped rule set and frontend styles are synced (WQ03110 answered, 9111a464, 33bca032): passed. 2 IA-024 read (Onboarding overlay retired, first-run EmptyState and ShortcutSheet replace it); no edits to design-system/ or synced styles: passed. 3 File moved into _to_delete by the queue's retire list (Q027, WQ03118), not deleted; no test or style used only by it (grep across frontend, scripts, tests: only the file itself and docs mentions): passed. 4 grep OnboardingOverlay frontend/src finds nothing in the isolated copy; vite build passed; vitest run src 93 files 843 tests passed (VM-home copy, npm ci); verify gates design-system strict and tsc passed: passed. Not run: browser screenshots (no route renders this file, Q031 not triggered). Separately: frontend/LINTING.md and docs/design-system/audits/DS11.md still name the file as history; left unchanged.",
+  "reviewer": "Opus-04-int-20261212-1540",
+  "verification": {
+    "proposal": "9de91c854375425c82cc2b2268210bda",
+    "agent": "Opus-04-int-20261212-1540",
+    "claim": "aba1900ce3544cbcb12d6a0f0f55a3af",
+    "tested": "2026-12-12T04:30:58.688047+00:00",
+    "sandbox": "/sessions/rcw-01nvwnftfhkn6pkqhttzgiq9/tmp/snq/9ee43a934e",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/OnboardingOverlay.tsx",
+        "proposed": null,
+        "baseline": "2b0bee8fd2cf37af88773a2ffa950db20f1db7267324bbcc587143f34111d8e6",
+        "retire": true
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T04:31:49.545768+00:00",
+  "deployed": false
+}

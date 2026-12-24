@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/BRD.yaml",
+      "proposed": "e89d8a6505f697cbb2ede082303010b8820c33195b1459c35bc742e797cb1334",
+      "baseline": null
+    }
+  ],
+  "review": "6 BRD rules now have executable checks in tests/design-system/checks/BRD.yaml (Done). Nothing for Markus. Review, by criterion, for WQ00514-519 (BRD-038, 039, 044, 045, 046, 047): (1) rule, test and owner card (README.md) read; method of docs/design-system/coverage-method.md section 4 followed: passed. (2) one check per rule keyed by id, testing the statement: 038 four theme options, Dark base token set, System follows the OS; 039 no absolute font size in screen rules plus S/L/XL scaling of 7 sample elements; 044 gradients, glows, glass, accent cards, emoji, status on categories, one primary per surface over 15 page previews; 045 the 8-module icon map and goIcon drawing; 046 no hand-drawn icon svg; 047 inline-safe standalone pages: passed (scope readings in DECISIONS D062). (3) clean run: rule-checks CHECKS=A11Y,BRD,COL,TYP,worked 21 passed, rule_lint 43 source rules 0 failed; mutation copies: every check failed with the expected message (ds: 6 of 6 tests; src: 6 of 6 rules): passed. (4) n/a, all six pass on the current system. (5) coverage.py: BRD 4 without a check (the 4 that wait on WQ03131-3133): passed. precheck and verify (check_design_system --strict, tsc): passed. Not run: Codex review (not in this VM); Q031 screenshots n/a (no route change). Rollback: apply journal of proposal b30e4fd1.",
+  "reviewer": "Opus-04-int-20261212-1842",
+  "verification": {
+    "proposal": "b30e4fd1b6b84eca8458d4ebed658b28",
+    "agent": "Opus-04-int-20261212-1842",
+    "claim": "11a7e4a5b0074eb2a7245980a24ffdd8",
+    "tested": "2026-12-12T07:43:58.664035+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfu6zhtdyn2jw9ut8ct/tmp/snq/a650b96c01",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/BRD.yaml",
+        "proposed": "e89d8a6505f697cbb2ede082303010b8820c33195b1459c35bc742e797cb1334",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T07:45:15.999106+00:00",
+  "deployed": false
+}

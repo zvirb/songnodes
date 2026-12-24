@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { ExternalLink, Check, RefreshCw } from 'lucide-react';
+// See ADR-093: row actions
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Check, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button, StatusPill, DataTable, type DataTableColumn, ConfirmDialog, StagedProgress } from '../../components/ds';
 import { loadLibrary, type LibraryTrack } from './data';
@@ -55,6 +56,25 @@ function readTrackStore(track: LibraryTrack): string | null {
     if (trimmed !== '') return trimmed;
   }
   return track.bp ? 'Beatport' : null;
+}
+
+interface RowActionDef { id: string; name: string; icon?: string; tip?: string; menu?: boolean; danger?: boolean; state?: string }
+interface RowApi {
+  rowActions(list: RowActionDef[], o: { row?: string; id?: string }): string;
+  rowMenus(onAct: (act: string | null, item: Element, kebab: Element | null) => void): void;
+  suggestionTips(): void;
+}
+const ROW_API = (): RowApi => window.SongNodes as unknown as RowApi;
+
+function beatportSearchUrl(r: Pick<BuyTrackItem, 'artist' | 'title'>): string {
+  return `https://www.beatport.com/search?q=${encodeURIComponent(`${r.artist} ${r.title}`)}`;
+}
+
+function buyRowActionsHtml(r: BuyTrackItem): string {
+  return ROW_API().rowActions([
+    { id: 'buy', name: 'Mark bought', icon: 'check', tip: 'Records the local file path so the next Rekordbox XML export links it.' },
+    { id: 'beatport', name: 'Search on Beatport', icon: 'search', tip: 'Opens a Beatport search for this track in a new tab.' },
+  ], { row: `${r.artist} – ${r.title}`, id: `ra-buy-${r.id.replace(/[^\w-]/g, '')}` });
 }
 
 export const BuyListPage: React.FC = () => {
@@ -158,6 +178,36 @@ export const BuyListPage: React.FC = () => {
     setSelectedIds(new Set());
   };
 
+  const startBuy = (r: BuyTrackItem) => {
+    setBuyingTrack(r);
+    setLocalPathInput(`/Music/DJ/${r.artist} - ${r.title}.mp3`);
+  };
+  const runRowAction = (act: string | null, id: string | null) => {
+    const r = id ? filteredTracks.find((t) => t.id === id) : undefined;
+    if (!r || !act) return;
+    if (act === 'buy') startBuy(r);
+    else if (act === 'beatport') window.open(beatportSearchUrl(r), '_blank', 'noopener,noreferrer');
+  };
+  const runRowActionRef = useRef(runRowAction);
+  useEffect(() => { runRowActionRef.current = runRowAction; });
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const host = mainRef.current;
+    const onClick = (e: MouseEvent) => {
+      const btn = e.target instanceof Element ? e.target.closest('.sn-sugact__btn[data-act]') : null;
+      if (!btn || btn.getAttribute('aria-disabled') === 'true') return;
+      runRowActionRef.current(btn.getAttribute('data-act'), btn.closest('[data-buy-id]')?.getAttribute('data-buy-id') ?? null);
+    };
+    host?.addEventListener('click', onClick);
+    const rowApi = ROW_API();
+    rowApi.suggestionTips();
+    rowApi.rowMenus((act, _item, kebab) => {
+      const cell = kebab?.closest('[data-buy-id]');
+      if (cell && mainRef.current?.contains(cell)) runRowActionRef.current(act, cell.getAttribute('data-buy-id'));
+    });
+    return () => { host?.removeEventListener('click', onClick); };
+  }, []);
+
   const columns = useMemo<DataTableColumn<BuyTrackItem>[]>(
     () => {
       const baseColumns: DataTableColumn<BuyTrackItem>[] = [
@@ -224,42 +274,13 @@ export const BuyListPage: React.FC = () => {
         });
       }
 
-      baseColumns.push({
-        id: 'actions',
-        header: 'Action',
-        cell: (r) => (
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <button
-              type="button"
-              className="sn-btn sn-btn--sm"
-              onClick={() => {
-                setBuyingTrack(r);
-                setLocalPathInput(`/Music/DJ/${r.artist} - ${r.title}.mp3`);
-              }}
-            >
-              Mark bought
-            </button>
-            <a
-              href={`https://www.beatport.com/search?q=${encodeURIComponent(`${r.artist} ${r.title}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="sn-btn sn-btn--quiet sn-btn--icon sn-btn--sm"
-              title="Search on Beatport"
-              aria-label={`Search ${r.artist} – ${r.title} on Beatport`}
-            >
-              <ExternalLink size={14} />
-            </a>
-          </div>
-        ),
-      });
-
       return baseColumns;
     },
     [hasPriceColumn],
   );
 
   return (
-    <main className="sn-page__main" id="main" tabIndex={-1}>
+    <main ref={mainRef} className="sn-page__main" id="main" tabIndex={-1}>
       <PageHeader
         mod="library"
         here="Buy list"
@@ -362,6 +383,9 @@ export const BuyListPage: React.FC = () => {
           title: 'No tracks to buy',
           body: 'All High and Standard rotation tracks are currently owned.',
         }}
+        rowActions={(r) => (
+          <div data-buy-id={r.id} dangerouslySetInnerHTML={{ __html: buyRowActionsHtml(r) }} />
+        )}
       />
 
       {buyingTrack && (

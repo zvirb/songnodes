@@ -1,14 +1,79 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Play, Copy, Check, ExternalLink, ArrowLeft, Radio, Disc, Music, Layers, Share2 } from 'lucide-react';
-import { SN, Bpm, KeyBadge, EnergyBar } from '../../lib/songnodes';
-import { Button, StatusPill, EmptyPanel, SectionHeading } from '../../components/ds';
+import { Copy, Check, ExternalLink, Disc, Music } from 'lucide-react';
+import { SN, SnIcon, Bpm, KeyBadge, EnergyBar } from '../../lib/songnodes';
+import { readLastGood } from '../../lib/lastGood';
+import { Button, EmptyPanel, SectionHeading } from '../../components/ds';
 import { HarmonicCompatibility } from '../../components/HarmonicCompatibility';
 import { useGraphNodes, useGraphEdges } from '../../store/useStore';
-import { fetchLibraryTracks } from '../../services/unifiedTrackService';
-import type { UnifiedTrack } from '../../types/unifiedTrack';
 import { usePageHeader } from '../../shell/AppShell';
 import { PageHeader } from '../../shell/PageParts';
+
+interface LibraryTrackRow {
+  id: string;
+  a: string;
+  t: string;
+  m?: string | null;
+  d?: number | null;
+  bpm?: number | null;
+  k?: string | null;
+  e?: number | null;
+  src?: string[];
+  g?: string | null;
+  lbl?: string | null;
+  tidal?: string | null;
+}
+
+function formatSourceName(id: string): string {
+  if (id === 'ARIA_Club') return 'ARIA Club Chart';
+  return id
+    .replace(/^PBS_/, 'PBS ')
+    .replace(/^RRR_/, '3RRR ')
+    .replace(/^triplej_/, 'triple j ')
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
+function isTrackRow(value: unknown): value is LibraryTrackRow {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'a' in value &&
+    typeof value.a === 'string' &&
+    't' in value &&
+    typeof value.t === 'string'
+  );
+}
+
+function extractTrackRows(json: unknown): LibraryTrackRow[] {
+  if (Array.isArray(json)) {
+    return json.filter(isTrackRow);
+  }
+  if (typeof json === 'object' && json !== null && 'tracks' in json && Array.isArray(json.tracks)) {
+    return json.tracks.filter(isTrackRow);
+  }
+  return [];
+}
+
+async function fetchLibraryTrackById(id: string): Promise<LibraryTrackRow | null> {
+  const findTrack = (rows: LibraryTrackRow[]) => rows.find((t) => t.id === id) ?? null;
+  try {
+    const res = await fetch('/api/v1/library/search?limit=5000');
+    if (!res.ok) {
+      throw new Error(`Library search failed with status ${res.status}`);
+    }
+    const json: unknown = await res.json();
+    return findTrack(extractTrackRows(json));
+  } catch (err) {
+    const saved = await readLastGood<{ tracks?: unknown }>('library').catch(() => null);
+    if (saved?.data && Array.isArray(saved.data.tracks)) {
+      return findTrack(saved.data.tracks.filter(isTrackRow));
+    }
+    throw err;
+  }
+}
 
 function getCompatibleKeys(key: string | null): string[] {
   if (!key) return [];
@@ -54,7 +119,7 @@ export const TrackDetailPage: React.FC = () => {
   const graphNodes = useGraphNodes();
   const graphEdges = useGraphEdges();
 
-  const [libraryTrack, setLibraryTrack] = useState<UnifiedTrack | null>(null);
+  const [libraryTrack, setLibraryTrack] = useState<LibraryTrackRow | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -62,20 +127,22 @@ export const TrackDetailPage: React.FC = () => {
     setLibraryTrack(null);
     setIsLoading(true);
 
-    fetchLibraryTracks()
-      .then((data) => {
-        if (cancelled) return;
-        const found = data.tracks.find((t) => t.id === id);
-        if (found) {
-          setLibraryTrack(found);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load library:', err);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+    if (id) {
+      fetchLibraryTrackById(id)
+        .then((found) => {
+          if (!cancelled && found) {
+            setLibraryTrack(found);
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to load library:', err);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoading(false);
+        });
+    } else {
+      setIsLoading(false);
+    }
 
     return () => {
       cancelled = true;
@@ -87,23 +154,31 @@ export const TrackDetailPage: React.FC = () => {
     return graphNodes.find((n) => n.id === id || n.track?.id === id) ?? null;
   }, [graphNodes, id]);
 
-  const rawArtist = libraryTrack?.artist || graphNode?.track?.artist || graphNode?.artist || '';
-  const rawTitle = libraryTrack?.title || graphNode?.track?.name || graphNode?.title || graphNode?.label || '';
+  const rawArtist = libraryTrack?.a || graphNode?.track?.artist || graphNode?.artist || '';
+  const rawTitle = libraryTrack?.t || graphNode?.track?.name || graphNode?.title || graphNode?.label || '';
   const hasTrack = Boolean(libraryTrack || graphNode);
   const trackName = hasTrack
     ? (rawArtist && rawTitle ? `${rawArtist} – ${rawTitle}` : (rawTitle || rawArtist))
     : '';
   const artist = rawArtist || '–';
   const title = rawTitle || '–';
-  const bpm = libraryTrack?.bpm ?? graphNode?.track?.bpm ?? graphNode?.bpm ?? null;
-  const rawKey = libraryTrack?.key ?? graphNode?.track?.key ?? graphNode?.key ?? null;
+  const rawBpm = libraryTrack?.bpm ?? graphNode?.track?.bpm ?? graphNode?.bpm ?? null;
+  const bpm = rawBpm != null && Number.isFinite(rawBpm) && rawBpm > 0
+    ? Math.round(rawBpm * 10) / 10
+    : null;
+  const rawKey = libraryTrack?.k ?? graphNode?.track?.key ?? graphNode?.key ?? null;
   const key = rawKey ? (SN.camelot ? SN.camelot(rawKey) : rawKey) : null;
-  const energy = libraryTrack?.energy ?? graphNode?.track?.energy ?? null;
-  const durationSec = libraryTrack?.durationSec ?? graphNode?.track?.duration ?? null;
-  const genre = libraryTrack?.genre ?? graphNode?.track?.genre ?? null;
-  const label = libraryTrack?.label ?? null;
-  const source = libraryTrack?.source || (graphNode ? 'Graph' : 'Library');
-  const tidalUrl = libraryTrack?.tidalUrl || null;
+  const energy = libraryTrack?.e ?? graphNode?.track?.energy ?? null;
+  const durationSec = libraryTrack?.d ?? graphNode?.track?.duration ?? null;
+  const genre = libraryTrack?.g ?? graphNode?.track?.genre ?? null;
+  const label = libraryTrack?.lbl ?? null;
+  const tidalUrl = libraryTrack?.tidal || null;
+  const sources = useMemo(() => {
+    if (!Array.isArray(libraryTrack?.src)) return [];
+    return libraryTrack.src
+      .filter((s): s is string => typeof s === 'string' && s.trim().length > 0 && s !== 'library-fixture')
+      .map(formatSourceName);
+  }, [libraryTrack]);
 
   usePageHeader(
     trackName
@@ -170,23 +245,9 @@ export const TrackDetailPage: React.FC = () => {
   return (
     <main className="sn-page__main sn-page-track" id="main" tabIndex={-1}>
       <div className="sn-page__section">
-        <nav className="sn-breadcrumbs" aria-label="Breadcrumb" style={{ marginBottom: 'var(--space-2)' }}>
-          <ol className="sn-breadcrumbs__list" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', listStyle: 'none', padding: 0, margin: 0, fontSize: '0.875rem' }}>
-            <li>
-              <Link to="/library" className="sn-link sn-m-library" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                <ArrowLeft size={14} />
-                <span>Library</span>
-              </Link>
-            </li>
-            <li className="sn-dim">/</li>
-            <li><span>{artist}</span></li>
-            <li className="sn-dim">/</li>
-            <li aria-current="page"><span className="body-strong">{title}</span></li>
-          </ol>
-        </nav>
-
         <PageHeader
           mod="library"
+          here={rawTitle || rawArtist || undefined}
           lead="Track"
           title={trackName || `${artist} – ${title}`}
           actions={
@@ -198,7 +259,7 @@ export const TrackDetailPage: React.FC = () => {
                 kind="primary"
                 size="sm"
                 onClick={() => {
-                  navigate(`/sets?add=${id}`);
+                  void navigate(`/sets?add=${id}`);
                 }}
               >
                 Add to set
@@ -227,8 +288,14 @@ export const TrackDetailPage: React.FC = () => {
               Musical key
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              {key ? <KeyBadge value={key} /> : <span className="sn-none">–</span>}
-              <span className="body-strong">{key && SN.keyName(key) ? SN.keyName(key) : '–'}</span>
+              {key ? (
+                <>
+                  <KeyBadge value={key} />
+                  {SN.keyName(key) ? <span className="body-strong">{SN.keyName(key)}</span> : null}
+                </>
+              ) : (
+                <span className="sn-none">–</span>
+              )}
             </div>
           </div>
 
@@ -270,23 +337,26 @@ export const TrackDetailPage: React.FC = () => {
             <span className="label caption" style={{ color: 'var(--fg-3)', display: 'block', marginBottom: 'var(--space-1)' }}>
               Source
             </span>
-            <StatusPill raw="info" label={source} />
+            {sources.length > 0 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
+                {sources.map((srcLabel, idx) => (
+                  <span key={`${srcLabel}-${idx}`} className="sn-source-badge__name">
+                    <SnIcon name="radio-tower" size={14} />
+                    {srcLabel}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="sn-none">–</span>
+            )}
           </div>
         </div>
       </div>
 
-      <div
-        className="sn-page__cols"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 340px',
-          gap: 'var(--space-6)',
-          alignItems: 'start',
-        }}
-      >
+      <div className="sn-page__cols">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
           <section className="sn-card" style={{ padding: 'var(--space-4)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
               <SectionHeading
                 title="Plays well with: Connected tracks"
                 count={`${transitions.length} ${transitions.length === 1 ? 'connection' : 'connections'}`}
@@ -348,31 +418,41 @@ export const TrackDetailPage: React.FC = () => {
             )}
           </section>
 
-          <section className="sn-card" style={{ padding: 'var(--space-4)' }}>
-            <SectionHeading title="Heard on" count={source} />
-            <div className="sn-tablebox" tabIndex={0} role="region" aria-label={`Sources and plays for ${artist} – ${title}`} style={{ marginTop: 'var(--space-3)' }}>
-              <table className="sn-table">
-                <caption className="sn-sr">Sources and plays for {artist} – {title}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Source</th>
-                    <th scope="col">Feed / Origin</th>
-                    <th scope="col" className="num">Rotation</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>
-                      <span className="body-strong">{source}</span>
-                    </td>
-                    <td>{libraryTrack ? 'Melbourne DJ Library ledger' : 'Scraped tracklist network'}</td>
-                    <td className="num data">
-                      <StatusPill raw="ok" label="Active" />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <section className="sn-card" style={{ padding: 'var(--space-4)' }} aria-label="Heard on">
+            <SectionHeading
+              title="Heard on"
+              count={`${sources.length} ${sources.length === 1 ? 'source' : 'sources'}`}
+            />
+            {sources.length > 0 ? (
+              <div className="sn-tablebox" style={{ marginTop: 'var(--space-3)' }}>
+                <table className="sn-table">
+                  <caption className="sn-sr">Sources for {artist} – {title}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sources.map((srcLabel, idx) => (
+                      <tr key={`${srcLabel}-${idx}`}>
+                        <td>
+                          <span className="sn-source-badge">
+                            <span className="sn-source-badge__name">
+                              <SnIcon name="radio-tower" size={14} />
+                              {srcLabel}
+                            </span>
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p style={{ marginTop: 'var(--space-3)', marginBottom: 0 }}>
+                <span className="sn-none">–</span>
+              </p>
+            )}
           </section>
 
           <details className="sn-disclosure sn-disclosure--boxed">

@@ -1,0 +1,78 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/BuyListPage.rows.test.tsx",
+      "proposed": "98a86e8ac01d571f9592a496d14623b3a412578852d2b58ed371ad1a7e9717b3",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+      "proposed": "9efa799a45a3d4c13fc4327a20bb361e2b0d9952f02541228a375ba18f5e3214",
+      "baseline": "94365d887433e915c8348953bc26e1b2f8458d21a62cbfb57029154c16198c5b"
+    },
+    {
+      "path": "frontend/tests/e2e/features/buy-list.spec.ts",
+      "proposed": "76eec62a6fcbd65c151f30c87df6d931de1e7986333734c9934ec22da12f9d50",
+      "baseline": "059a5aa2845863c84998782bb741c251cf8919a9a6f1d0c93e0b26d60bc1ae65"
+    }
+  ],
+  "review": "Applied: /library/buy rows show Mark bought and Search on Beatport as SongNodes.rowActions icon actions with Tooltips; nothing for Markus. Criteria review (integrator Opus-49-20261212-0749-int-20261212-0817, builder Opus-49-20261212-0749): 1. RAC-050, SUG-001, SUG-009 and the RowActions/SuggestionActions behaviour in the synced bundle read; the change adds no hex, rgb(), px font size or emoji (diff read) - passed. 2. rowActions draws 'Mark bought' (check) and 'Search on Beatport' (search), 2 of max 4 icons, no kebab needed; rowMenus and suggestionTips installed once in one effect - passed (diff read; unit test). 3. Row height at 1440 px 65,65,65 px before and after (same Playwright harness on baseline and proposal); names 'Mark bought: Bravo Artist \u2013 Night Bus' and 'Search on Beatport: ...'; Tooltips lead with the action name - passed (unit test, browser measurement, screenshot buy-list-1440-tooltip.png). 4. BuyListPage.rows.test.tsx 3 passed; src/features/musicLibrary 12 files 103 tests passed - passed. 5. Q031: screenshots plan/agent-queue/reports/Opus-49-20261212-0749/shots/buy-list-390.png and buy-list-1440.png (+ tooltip shots) from the isolated copy; oxlint on changed files 0 warnings 0 errors - passed. verify (design-system strict check, tsc): passed. e2e buy-list.spec.ts against vite dev with routed API: 10 failed / 2 passed on baseline and proposal alike (pre-existing), changed test's new assertions pass. Codex review: not run (no Codex in this run). Live stack check: not run.",
+  "reviewer": "Opus-49-20261212-0749-int-20261212-0817",
+  "verification": {
+    "proposal": "588957071d3742fcb0dbb22d2545d480",
+    "agent": "Opus-49-20261212-0749-int-20261212-0817",
+    "claim": "1e990af732134712bf7b0accf6d3ce73",
+    "tested": "2026-12-11T21:20:40.638075+00:00",
+    "sandbox": "/tmp/snq/d235e9520a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/BuyListPage.rows.test.tsx",
+        "proposed": "98a86e8ac01d571f9592a496d14623b3a412578852d2b58ed371ad1a7e9717b3",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/features/musicLibrary/BuyListPage.tsx",
+        "proposed": "9efa799a45a3d4c13fc4327a20bb361e2b0d9952f02541228a375ba18f5e3214",
+        "baseline": "94365d887433e915c8348953bc26e1b2f8458d21a62cbfb57029154c16198c5b"
+      },
+      {
+        "path": "frontend/tests/e2e/features/buy-list.spec.ts",
+        "proposed": "76eec62a6fcbd65c151f30c87df6d931de1e7986333734c9934ec22da12f9d50",
+        "baseline": "059a5aa2845863c84998782bb741c251cf8919a9a6f1d0c93e0b26d60bc1ae65"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T21:21:34.428270+00:00",
+  "deployed": false
+}

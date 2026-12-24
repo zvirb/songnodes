@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
 import { SN } from '../lib/songnodes';
@@ -10,6 +10,68 @@ import HomePage from './HomePage';
 describe('HomePage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('renders skeleton loading state without en dashes while sources are pending', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => {}));
+    void loadLibrary(true).catch(() => {});
+
+    const { container } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+    const skeletons = container.querySelectorAll('.sn-skel');
+    expect(skeletons.length).toBeGreaterThanOrEqual(13);
+    expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(13);
+    expect(screen.queryByText('–')).toBeNull();
+
+    expect(screen.getByRole('link', { name: /Set builder: Saved sets/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Pathfinder: Route finder/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Graph: Adjacency/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Library: Melbourne crate/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Key & mood: Camelot wheel/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Sources: Target tracks/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Pipeline: Scrapers and jobs/ })).toBeTruthy();
+  });
+
+  it('shows en dashes only after sources answer with no value or error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/api/v1/library/search')) {
+        return new Response('err', { status: 500 });
+      }
+      if (url.includes('/api/v1/library/sets')) {
+        return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/graph/stats')) {
+        return new Response(
+          JSON.stringify({ graph_stats: { nodes: { total_nodes: null }, edges: { total_edges: null } } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('err', { status: 500 });
+    });
+
+    await loadLibrary(true).catch(() => {});
+
+    const { container } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.sn-skel').length).toBe(0);
+      expect(screen.getAllByText('–').length).toBeGreaterThanOrEqual(10);
+      expect(screen.getByText(/0 saved sets/)).toBeTruthy();
+    });
   });
 
   it('renders and does not contain old pipeline summary text', () => {
@@ -141,16 +203,105 @@ describe('HomePage', () => {
       expect(screen.getByText(/1,420 tracks and 8,903 adjacency edges across 312 sets/i)).toBeTruthy();
 
       expect(screen.getByText(/3 tracks/)).toBeTruthy();
-      expect(screen.getByText('1 need an energy check')).toBeTruthy();
+      expect(screen.getByText('1 needs an energy check')).toBeTruthy();
       expect(screen.getByText(/2 routeable tracks/)).toBeTruthy();
-      expect(screen.getByText(/1 keys in use/)).toBeTruthy();
+      expect(screen.getByText(/1 key in use/)).toBeTruthy();
       expect(screen.getByText('tracks in 8A')).toBeTruthy();
 
-      expect(screen.getByText(/1 saved sets/)).toBeTruthy();
+      expect(screen.getByText(/1 saved set$/)).toBeTruthy();
       expect(screen.getByText('1 h 30 min')).toBeTruthy();
 
       expect(screen.getByText(/2 target tracks/)).toBeTruthy();
-      expect(screen.getByText(/1 active jobs/)).toBeTruthy();
+      expect(screen.getByText(/1 active job$/)).toBeTruthy();
+      expect(screen.getByText('API key saved')).toBeTruthy();
+    });
+  });
+
+  it('uses singular count words for 1 item and plural for 2 items', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/api/v1/library/search')) {
+        return new Response(
+          JSON.stringify([
+            { id: 't1', a: 'Bicep', t: 'Glue', k: '8A', e: 6, bpm: 130, rev: true },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/api/v1/library/sets')) {
+        return new Response(
+          JSON.stringify([
+            { id: 1, name: 'Warmup', minutes: 45, updated: '2026-10-25T10:00:00Z', tracks: [{ id: 't1', tgt: 6 }] },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/api/graph/stats')) {
+        return new Response(
+          JSON.stringify({
+            graph_stats: {
+              nodes: { total_nodes: 1 },
+              edges: { total_edges: 1 },
+            },
+            database_stats: { total_playlists: 1 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/api/v1/target-tracks')) {
+        return new Response(
+          JSON.stringify([
+            {
+              track_id: 'tg1',
+              artist: 'Joy Orbison',
+              title: 'flight fm',
+              priority: 'high',
+              is_active: true,
+              last_searched: '2026-10-24T00:00:00Z',
+              search_jobs: { queued: 0, running: 0, succeeded: 0, dead: 1, finished_at: '2026-10-24T00:05:00Z', last_error: 'timeout' },
+            },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.includes('/api/v1/jobs')) {
+        return new Response(
+          JSON.stringify([
+            { job_id: 'j1', kind: 'scrape', status: 'running' },
+            { job_id: 'j2', kind: 'scrape', status: 'queued' },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+
+    await loadLibrary(true);
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/1 connection$/)).toBeTruthy();
+      expect(screen.getByText(/1 track and 1 adjacency edge across 1 set\./i)).toBeTruthy();
+      expect(screen.getByText('node')).toBeTruthy();
+      expect(screen.getAllByText('edge').length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText(/1 track$/)).toBeTruthy();
+      expect(screen.getByText('track')).toBeTruthy();
+      expect(screen.getByText('1 needs an energy check')).toBeTruthy();
+      expect(screen.getByText(/1 routeable track$/)).toBeTruthy();
+      expect(screen.getByText('routeable track')).toBeTruthy();
+      expect(screen.getByText(/1 key in use$/)).toBeTruthy();
+      expect(screen.getByText('track in 8A')).toBeTruthy();
+      expect(screen.getByText(/1 saved set$/)).toBeTruthy();
+      expect(screen.getByText('track in the latest')).toBeTruthy();
+      expect(screen.getByText(/1 target track$/)).toBeTruthy();
+      expect(screen.getByText('active target')).toBeTruthy();
+      expect(screen.getByText('1 search failed')).toBeTruthy();
+      expect(screen.getByText(/2 active jobs$/)).toBeTruthy();
     });
   });
 });

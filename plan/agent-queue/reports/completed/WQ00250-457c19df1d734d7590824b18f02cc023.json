@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+      "proposed": "80ccc1ce9f9e9dae3c31bb0b07cf30d494eb589dbc8571b63de4cc2902ab3a20",
+      "baseline": "d33e6ecdb413fda68fe7b776ed53091e4c083fc58662dab21ec13e294d9256b9"
+    }
+  ],
+  "review": "WQ00250 applied: /sets export note and toast speak in plain words, and on a phone More actions now holds Export and Send to TIDAL. Nothing for Markus. Review by Opus-19-int-20261212-0520 (builder Opus-04-20261212-0412), each criterion: 1. Rules read (WRT-074, NAV-061, PAT-027, PAT-028 in design-system/rules/rules.yaml): passed, tokens and sn-* classes only in the diff. 2. No file name or folder path as running text: passed by reading the diff (note and toast now name the inbox folder in words; artifact_sets.json is only the download name, WRT-074). 3. Saved sets layout: passed against the current design system, not the criterion's older wording: PAT-028 puts saved sets in the 320/360 px left column from 1100 px and PAT-027 a SetCard grid; seen in evidence/shot-1440-sets-built.png; the system wins (AGENTS.md). 4. Primary at 390 fills the row: passed, seen in evidence/shot-390-sets-built.png and shot-390-sets-menu.png (Build set fills the row beside More actions). 5. Q031: screenshots plan/agent-queue/reports/Opus-04-20261212-0412/evidence/shot-390-sets-{empty,built,menu}.png and shot-1440-sets-{empty,built,menu}.png from the builder's isolated copy, reviewed here, not re-rendered by the integrator; lint 0 errors (evidence/lint-proposal.txt); type-check and test:unit passed per builder evidence (type-check.txt, test-unit.txt), not re-run here. Integrator verify: design-system strict check passed, tsc passed. Codex review: not run (no Codex CLI in the device VM). tests/e2e/sets.spec.ts against a live stack: not run (no backend in the VM). Separately: at 390 px the More actions menu opens off the left edge of the screen (sn-overflow-menu__menu is right-aligned while narrow PageHeader puts the kebab on the left), so the narrow-only items are clipped; pre-existing, design-system CSS, added to WQ03116 (same file).",
+  "reviewer": "Opus-19-int-20261212-0520",
+  "verification": {
+    "proposal": "179b445a0f3d441d97e21ecd9e12c4f3",
+    "agent": "Opus-19-int-20261212-0520",
+    "claim": "dd3da9edcee64bd3976ea6117f42352c",
+    "tested": "2026-12-11T18:21:35.560606+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfwmi4mcgmom2hezeam/tmp/snq/715d471387",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/SetBuilderPage.tsx",
+        "proposed": "80ccc1ce9f9e9dae3c31bb0b07cf30d494eb589dbc8571b63de4cc2902ab3a20",
+        "baseline": "d33e6ecdb413fda68fe7b776ed53091e4c083fc58662dab21ec13e294d9256b9"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "99568edc53fabd6120625af847e031cc4d4f6b92d73cf47d890596294b02ab2e",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T18:23:10.009261+00:00",
+  "deployed": false
+}

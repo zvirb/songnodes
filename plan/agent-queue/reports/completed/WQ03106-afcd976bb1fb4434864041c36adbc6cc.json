@@ -1,0 +1,88 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/camelot/CamelotPage.tsx",
+      "proposed": "10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415",
+      "baseline": "10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415"
+    },
+    {
+      "path": "frontend/src/features/pipeline/RunsPage.tsx",
+      "proposed": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5",
+      "baseline": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5"
+    },
+    {
+      "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+      "proposed": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314",
+      "baseline": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314"
+    },
+    {
+      "path": "frontend/src/pages/ModulePages.tsx",
+      "proposed": "faaadd57c720059d40deec93d17ecbdcd67a738e342c1ab9768773e4571edf87",
+      "baseline": "faaadd57c720059d40deec93d17ecbdcd67a738e342c1ab9768773e4571edf87"
+    }
+  ],
+  "review": "Nothing for Markus. SR6 train closed with no code change: /harmony (WQ03104), /sources/targets (WQ03105), /pipeline/runs (WQ03106) and track detail (WQ03108) have no optional columns or sections, so COG-117 asks for no Decision views; proposal equals baseline. Review by Opus-04-int-20261212-0915 (builder Opus-04-20261212-0905). Criteria: (1) stripped rule set on main and synced: passed (rules.yaml COG-117/COG-118 carry id, statement, check_type, test, owner, section; bundle.css holds sn-decision-views). (2) COG-117, COG-118 and the DecisionViews card read; no edit: passed. (3) optional parts listed by two methods, both none: render from the isolated copy with test data (no column, section or view chooser, 0 data-part; harmony fixed Track/BPM/Key/Energy table, its View as table toggle is the chart's table alternative; runs 7 fixed DataTable columns, status chips filter rows only; targets fixed list rows; track detail fixed cards, Raw stored data is a closed disclosure) and source scan (0 defaultVisible/visibleColumns/data-part/decisionViews markers in CamelotPage, MoveNext, ModulePages, TargetTracksManager, RunsPage, TrackDetailPage): passed. (4-6) chip bar, hide-only views, switch-reload test: not applicable (no optional parts). (7) Q031 shots reports/Opus-04-20261212-0905/shots/harmony-390/1440.png, sources-targets-390/1440.png, pipeline-runs-390/1440.png, track-detail-390/1440.png, no page errors, no horizontal overflow; oxlint --type-aware on the 4 files 0 errors 24 warnings: passed. verify (design-system strict check, tsc): passed. Live stack with real rows: not run (no Docker in the device VM). Codex review: not run. Rollback: nothing to roll back (no file changed).",
+  "reviewer": "Opus-04-int-20261212-0915",
+  "verification": {
+    "proposal": "7a99ed1976c7454b8f31cc608c41c6d8",
+    "agent": "Opus-04-int-20261212-0915",
+    "claim": "49814b98d0e54c5280774840b8b81de1",
+    "tested": "2026-12-11T22:15:42.105006+00:00",
+    "sandbox": "/tmp/snq/926835a4d6",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/camelot/CamelotPage.tsx",
+        "proposed": "10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415",
+        "baseline": "10d29a1fdec5b7470f139f0021cd10cce368b26386a8166222439f7c57a6d415"
+      },
+      {
+        "path": "frontend/src/features/pipeline/RunsPage.tsx",
+        "proposed": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5",
+        "baseline": "b81aa4420a884989fc7d734c122483cd0c69293ac55ca49af1503ba53722b6c5"
+      },
+      {
+        "path": "frontend/src/features/trackDetail/TrackDetailPage.tsx",
+        "proposed": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314",
+        "baseline": "c36748f1b37050210b834c6cc8a7ede0580ee72ab664f745e2da74213c321314"
+      },
+      {
+        "path": "frontend/src/pages/ModulePages.tsx",
+        "proposed": "faaadd57c720059d40deec93d17ecbdcd67a738e342c1ab9768773e4571edf87",
+        "baseline": "faaadd57c720059d40deec93d17ecbdcd67a738e342c1ab9768773e4571edf87"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T22:16:36.711133+00:00",
+  "deployed": false
+}

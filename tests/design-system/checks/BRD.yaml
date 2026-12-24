@@ -1,0 +1,204 @@
+# Executable checks for BRD rules (design-system README.md; coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts. Standalone pages are the repo's pages that
+# inline the design system: docs/design-system/reference.standalone.html and the data-flow report pages in documentation/.
+
+# BRD-001: every page that uses the design system loads tokens.css, then components/bundle.css, then components/bundle.js,
+# by URL (link href / script src, as reference.html) or inlined (a <style> or <script> element that starts with the
+# inliner's "/* design-system/... */" marker or the bundle's own "@ds-bundle:" header). A file name in the page text is not
+# a load. Nothing of the bundle may load before tokens.css, and bundle.js not before bundle.css.
+BRD-001:
+  layer: src
+  root: app
+  files: [docs/design-system/reference.html, docs/design-system/reference.standalone.html, documentation/data-flow-analysis/report/index.html, documentation/data-flow-analysis/report/print-sheet.html]
+  must: '(?s)\A(?:(?!(?:design-system/components/bundle\.(?:css|js)"|<style>/\* design-system/components/bundle\.css|@ds-bundle:)).)*?(?:href="[^"]*design-system/tokens\.css"|<style>/\* design-system/tokens\.css)(?:(?!(?:design-system/components/bundle\.js"|@ds-bundle:)).)*?(?:href="[^"]*design-system/components/bundle\.css"|<style>/\* design-system/components/bundle\.css).*?(?:src="[^"]*design-system/components/bundle\.js"|<script>\s*(?:/\* design-system/components/bundle\.js \*/\s*)?/\* @ds-bundle:)'
+
+# BRD-038: the Preferences panel offers exactly four themes, System, Dark, Light and Booth; Dark is the default token set
+# (the ":root, [data-theme=dark]" block), so a page with no theme set is dark unless the OS asks for light (read with
+# the rule that the default theme is System, dark when the OS states no preference); the three themes differ; System
+# follows the OS (prefs.setTheme("system") gives light only when the OS asks for light, else dark).
+BRD-038:
+  layer: ds
+  preview: PreferencesPanel
+  themes: [dark, light]
+  expect:
+    - count: { selector: '.sn-preferences-panel__theme', eq: 4 }
+    - js: |
+        (() => {
+          const o = [], r = document.documentElement, S = window.SongNodes;
+          const got = Array.from(document.querySelectorAll('.sn-preferences-panel__theme')).map((b) => b.getAttribute('data-value') + ':' + b.textContent.replace(/✓/g, '').trim()).sort();
+          const want = ['booth:Booth', 'dark:Dark', 'light:Light', 'system:System'];
+          if (JSON.stringify(got) !== JSON.stringify(want)) o.push('theme options ' + JSON.stringify(got) + ', want ' + JSON.stringify(want));
+          const prev = r.getAttribute('data-theme'), bg = () => getComputedStyle(r).getPropertyValue('--bg').trim(), t = {};
+          for (const k of ['dark', 'light', 'booth']) { r.setAttribute('data-theme', k); t[k] = bg(); }
+          r.removeAttribute('data-theme'); const def = bg();
+          const osLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+          if (def !== (osLight ? t.light : t.dark)) o.push('with no theme set and the OS ' + (osLight ? 'light' : 'without a light preference') + ', --bg is ' + def + ', want ' + (osLight ? t.light : t.dark));
+          let base = false; const walk = (rs) => { for (const x of Array.from(rs)) { if (x.selectorText && /^:root\s*,\s*\[data-theme="dark"\]$/.test(x.selectorText.trim()) && x.style.getPropertyValue('--bg').trim() === t.dark) base = true; if (x.cssRules) walk(x.cssRules); } };
+          for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules); } catch (e) {} }
+          if (!base) o.push('no ":root, [data-theme=dark]" token block: Dark is not the default token set');
+          if (new Set([t.dark, t.light, t.booth]).size !== 3) o.push('themes are not distinct ' + JSON.stringify(t));
+          if (!S || !S.prefs || typeof S.prefs.setTheme !== 'function') o.push('SongNodes.prefs.setTheme missing');
+          else {
+            const keep = S.prefs.get().theme; S.prefs.setTheme('system');
+            const os = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            if (r.getAttribute('data-theme') !== os) o.push('System gives ' + r.getAttribute('data-theme') + ' while the OS asks for ' + os);
+            if (S.prefs.get().theme !== 'system') o.push('after System, prefs.get().theme is ' + S.prefs.get().theme);
+            S.prefs.setTheme(keep);
+          }
+          if (prev) r.setAttribute('data-theme', prev); else r.removeAttribute('data-theme');
+          return o;
+        })()
+
+# BRD-039: type sizes are relative. Method 1: no screen style rule in tokens.css or bundle.css sets font-size, the size in
+# a font shorthand (line-height after "/" excluded) or a --fs-* token in an absolute unit (px, pt, pc, cm, mm, in, q);
+# print rules are exempt (PRT rules set print type in pt). Method 2: text size S, L and XL scale the root size and every
+# sample element (title, body, pill, button, BPM figure, small, code) by the same factor.
+BRD-039:
+  layer: ds
+  themes: [dark, booth]
+  expect:
+    - js: |
+        (() => {
+          const o = [], r = document.documentElement; let n = 0;
+          const abs = /(?:^|[\s,(])-?(?:\d+\.?\d*|\.\d+)(?:px|pt|pc|cm|mm|in|q)\b/i;
+          const walk = (rs, print) => { for (const x of Array.from(rs)) {
+            const pm = print || (!!x.media && /\bprint\b/i.test(x.media.mediaText) && !/\bscreen\b/i.test(x.media.mediaText));
+            if (x.style && !pm) { const s = x.style, at = x.selectorText || '@rule'; n++;
+              const fs = s.getPropertyValue('font-size'); if (fs && abs.test(fs)) o.push(at + ' font-size: ' + fs);
+              const f = s.getPropertyValue('font'); if (f && abs.test(f.replace(/\/\s*[^\s,]+/g, ''))) o.push(at + ' font: ' + f);
+              for (let i = 0; i < s.length; i++) if (/^--(?:fs|font-size|text-size)/.test(s[i]) && abs.test(s.getPropertyValue(s[i]))) o.push(at + ' ' + s[i] + ': ' + s.getPropertyValue(s[i])); }
+            if (x.cssRules) walk(x.cssRules, pm); } };
+          for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules, false); } catch (e) {} }
+          if (n < 500) o.push('only ' + n + ' screen style rules read');
+          const host = document.createElement('div');
+          host.innerHTML = '<h1 class="sn-title title-l">Graph</h1><p>Body text</p><span class="sn-pill">Done</span><button class="sn-btn" type="button">Go</button><span class="sn-bpm"><b>124</b></span><small class="sn-dim">note</small><code>8A</code>';
+          document.body.appendChild(host);
+          const els = Array.from(host.querySelectorAll('*')), size = () => els.map((e) => parseFloat(getComputedStyle(e).fontSize)), root = () => parseFloat(getComputedStyle(r).fontSize);
+          const prev = r.getAttribute('data-text-size'); r.removeAttribute('data-text-size'); const m = size(), rm = root();
+          for (const t of ['s', 'l', 'xl']) { r.setAttribute('data-text-size', t); const k = root() / rm;
+            if (Math.abs(k - 1) < 0.01) o.push('text size ' + t + ' does not change the root size');
+            size().forEach((v, i) => { if (Math.abs(v - m[i] * k) > 0.6) o.push(t + ': ' + els[i].tagName.toLowerCase() + ' ' + m[i] + 'px became ' + v + 'px, want ' + (m[i] * k).toFixed(1)); }); }
+          if (prev) r.setAttribute('data-text-size', prev); else r.removeAttribute('data-text-size'); host.remove();
+          return o;
+        })()
+
+# BRD-044: no decoration the system forbids. Over every style rule of tokens.css and bundle.css: (1) no colour gradient
+# in a background or border image, that is two different colours blending over a distance (hard stops, one-colour
+# layers and patterns are shapes, not gradients; masks fade content, not colour; selectors naming a placeholder are the
+# rule's image-placeholder exception); (2) no glow: no box-shadow, text-shadow or drop-shadow with zero offset and a
+# blur, shadow tokens included; (3) no glass: no backdrop-filter (the keywords none, unset, initial, inherit, revert and
+# revert-layer, which all: unset expands to, are not glass; WQ03163); (4) no accent card: no card, tile, panel, callout,
+# notice or banner with a left border 2px or wider than its right border or an inset shadow drawn as a side bar (the
+# now-row and current-page inset bars are rules of their own); (5) no emoji (emoji presentation, or a pictograph with
+# the emoji selector; text arrows such as the external-link arrow are not emoji) in CSS content; (6) no status colour
+# on a category tag. Over the 15 page previews (group Pages), loaded in frames: (7) no emoji in the text and (8) at
+# most one visible primary button per surface: the page, and each dialog (a dialog shown open as a picture is its own
+# surface with its own primary).
+BRD-044:
+  layer: ds
+  widths: [1280]
+  do:
+    - js: |
+        (async () => { const N = ['AuthCallbackPage', 'DailyViewPage', 'ErrorPage', 'GraphExplorerPage', 'HomePage', 'LibraryPage', 'LogPage', 'MatrixPage', 'MonitoringPage', 'PrintSheet', 'RetiredPageNotice', 'SetBuilderPage', 'SettingsPage', 'TrackDetailPage', 'WeeklyGridPage'];
+          window.__pg = {}; window.__miss = [];
+          const one = (n) => new Promise((ok) => { const f = document.createElement('iframe'); f.style.cssText = 'width:1280px;height:900px;border:0;display:block'; const t0 = Date.now();
+            f.onload = () => { const tick = () => { const w = f.contentWindow; if (w && w.SongNodes && w.document.readyState === 'complete') setTimeout(() => { window.__pg[n] = f; ok(); }, 300); else if (Date.now() - t0 > 8000) { window.__miss.push(n); ok(); } else setTimeout(tick, 50); }; tick(); };
+            f.src = '/preview/' + n + '.html?theme=' + (document.documentElement.getAttribute('data-theme') || 'dark'); document.body.appendChild(f); });
+          await Promise.all(N.map(one)); })()
+  expect:
+    - js: |
+        (() => {
+          const o = [], root = document.documentElement, rules = [];
+          const walk = (rs) => { for (const r of Array.from(rs)) { if (r.style) rules.push(r); if (r.cssRules) walk(r.cssRules); } };
+          for (const sh of Array.from(document.styleSheets)) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } walk(rs); }
+          if (rules.length < 500) o.push('only ' + rules.length + ' style rules read');
+          const split = (s, sep) => { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(') d++; else if (ch === ')') d--; if (ch === sep && d === 0) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+          const resolve = (p) => { const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.*))?\)$/.exec(p); if (!m) return p; const v = getComputedStyle(root).getPropertyValue(m[1]).trim(); return v || (m[2] ? resolve(m[2].trim()) : ''); };
+          const isCol = (p) => { if (/^(?:calc|min|max|clamp)\(/i.test(p)) return false; const v = resolve(p); return !!v && !/^(?:calc|min|max|clamp)\(/i.test(v) && CSS.supports('color', v); };
+          const grads = (v) => { const out = []; const re = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/g; let m; while ((m = re.exec(v))) { let d = 1, i = re.lastIndex; while (i < v.length && d) { if (v[i] === '(') d++; else if (v[i] === ')') d--; i++; } out.push(v.slice(re.lastIndex, i - 1)); } return out; };
+          const blend = (g) => { const st = split(g, ',').map((a) => { const parts = split(a, ' '); const col = parts.filter(isCol); return { col: col.join(' '), pos: parts.filter((p) => !isCol(p)) }; }).filter((s) => s.col);
+            for (let i = 1; i < st.length; i++) { const a = st[i - 1], b = st[i]; if (resolve(a.col) === resolve(b.col)) continue; const aEnd = a.pos[a.pos.length - 1], bStart = b.pos[0];
+              if (bStart !== undefined && /^(?:0|0px|0%)$/.test(bStart)) continue; if (aEnd !== undefined && aEnd === bStart) continue; return a.col + ' to ' + b.col; } return null; };
+          const probe = document.createElement('div'); probe.style.display = 'block'; document.body.appendChild(probe);
+          const shadows = (prop, v) => { probe.removeAttribute('style'); probe.style.setProperty(prop, v); const c = getComputedStyle(probe).getPropertyValue(prop); probe.removeAttribute('style');
+            if (!c || c === 'none') return []; const list = prop === 'filter' ? (c.match(/drop-shadow\((.*?px[^)]*)\)/g) || []).map((x) => x.slice(12, -1)) : split(c, ',');
+            return list.map((s) => { const n = (s.match(/-?[\d.]+px/g) || []).map(parseFloat); return { inset: /\binset\b/.test(s), x: n[0] || 0, y: n[1] || 0, blur: n[2] || 0 }; }); };
+          let seen = 0; const emo = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u, card = /card|tile|panel|callout|notice|banner/i;
+          const names = new Set();
+          for (const r of rules) { const s = r.style, at = r.selectorText || '@rule';
+            for (let i = 0; i < s.length; i++) if (s[i].startsWith('--')) names.add(s[i]);
+            const bg = new Set(['background', 'background-image', 'border-image', 'border-image-source'].map((p) => s.getPropertyValue(p)).filter(Boolean));
+            for (const v of bg) for (const g of grads(v)) { seen++; if (/placeholder/i.test(at)) continue; const b = blend(g); if (b) o.push('gradient ' + at + ': ' + b); }
+            for (const p of ['box-shadow', 'text-shadow', 'filter']) { const v = s.getPropertyValue(p); if (!v || v === 'none') continue;
+              for (const sh of shadows(p, v)) { if (!sh.inset && sh.x === 0 && sh.y === 0 && sh.blur > 0) o.push('glow ' + at + ' ' + p + ': ' + v);
+                if (card.test(at) && sh.inset && Math.abs(sh.x) >= 2 && sh.y === 0 && sh.blur === 0) o.push('accent bar ' + at + ' ' + p + ': ' + v); } }
+            for (const p of ['backdrop-filter', '-webkit-backdrop-filter']) { const v = s.getPropertyValue(p).trim(); if (v && !/^(?:none|unset|initial|inherit|revert|revert-layer)$/i.test(v)) o.push('glass ' + at + ' ' + p + ': ' + v); }
+            if (/border-(?:left|inline-start)/.test(s.cssText)) { probe.removeAttribute('style'); probe.style.cssText = s.cssText + ';display:block;position:static'; const c = getComputedStyle(probe);
+              const lw = c.borderLeftStyle === 'none' ? 0 : parseFloat(c.borderLeftWidth), rw = c.borderRightStyle === 'none' ? 0 : parseFloat(c.borderRightWidth);
+              if (card.test(at) && lw >= 2 && lw > rw + 0.5) o.push('left accent border ' + at + ': ' + lw + 'px against ' + rw + 'px'); probe.removeAttribute('style'); }
+            const ct = s.getPropertyValue('content'); if (ct && emo.test(ct)) o.push('emoji in content ' + at + ': ' + ct);
+            if (/category/i.test(at) && /--status-/.test(s.cssText)) o.push('status colour on a category ' + at); }
+          for (const nm of names) if (/^--shadow/.test(nm)) for (const sh of shadows('box-shadow', 'var(' + nm + ')')) if (!sh.inset && sh.x === 0 && sh.y === 0 && sh.blur > 0) o.push('glow token ' + nm);
+          if (seen < 5) o.push('only ' + seen + ' gradients parsed');
+          probe.remove();
+          const pg = window.__pg || {}; if ((window.__miss || []).length) o.push('previews not loaded: ' + window.__miss.join(', '));
+          if (Object.keys(pg).length !== 15) o.push(Object.keys(pg).length + ' of 15 page previews loaded');
+          for (const [n, f] of Object.entries(pg)) { const d = f.contentDocument, w = f.contentWindow;
+            const txt = d.body ? d.body.innerText : ''; const em = txt.match(/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/gu); if (em) o.push(n + ' shows emoji ' + Array.from(new Set(em)).join(' '));
+            const vis = Array.from(d.querySelectorAll('.sn-btn--primary')).filter((e) => { const b = e.getBoundingClientRect(), c = w.getComputedStyle(e); return b.width > 0 && b.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; });
+            const by = new Map(); for (const e of vis) { const k = e.closest('dialog, [role="dialog"], [class~="sn-dialog"]') || d.body; by.set(k, (by.get(k) || []).concat([e])); }
+            for (const [k, l] of by) if (l.length > 1) o.push(n + (k === d.body ? ' page' : ' dialog') + ' shows ' + l.length + ' primary buttons: ' + l.slice(0, 3).map((e) => JSON.stringify(e.textContent.trim().slice(0, 24))).join(', ')); }
+          return o;
+        })()
+
+# BRD-045: the eight module icons follow the mapping, in SongNodes.modules (the one source the header, drawer and home
+# use) and as drawn: each named icon is in the icon set and SongNodes.goIcon() draws it for that module.
+BRD-045:
+  layer: ds
+  expect:
+    - js: |
+        (() => {
+          const o = [], S = window.SongNodes;
+          const want = { graph: ['Graph', 'share-2'], library: ['Library', 'library-big'], sets: ['Set builder', 'list-music'], paths: ['Pathfinder', 'route'], harmony: ['Key & mood', 'piano'], sources: ['Sources', 'radio-tower'], pipeline: ['Pipeline', 'activity'], services: ['Services', 'plug'] };
+          const mods = (S && S.modules) || [];
+          if (mods.length !== 8) o.push(mods.length + ' modules, want 8');
+          const names = (S && S.iconNames) || [];
+          for (const [k, [label, icon]] of Object.entries(want)) { const m = mods.find((x) => x.key === k);
+            if (!m) { o.push('no module ' + k); continue; }
+            if (m.label !== label) o.push(k + ' is labelled ' + m.label + ', want ' + label);
+            if (m.icon !== icon) o.push(label + ' icon is ' + m.icon + ', want ' + icon);
+            if (!names.includes(icon)) o.push(icon + ' is not in SongNodes.iconNames');
+            if (S && typeof S.goIcon === 'function') { const h = S.goIcon(k), g = S.icon(icon, { cls: 'sn-go__glyph' }); if (h.indexOf(g) < 0) o.push('SongNodes.goIcon("' + k + '") does not draw ' + icon); } else o.push('SongNodes.goIcon missing'); }
+          return o;
+        })()
+
+# BRD-046: icons come from SongNodes.icon (the one <svg class="sn-icon"> builder in bundle.js) or lucide-react. No
+# hand-drawn icon: no other <svg> with a small square viewBox (0 0 n n, n under 100), the same small width and height, or
+# the round line caps and joins of an icon set, in the design-system script, its component previews or frontend/src.
+# Data graphics are not icons: the ProgressRing ring (sn-progress-ring__svg), ChartFrame legend keys
+# (sn-chart-frame__keysvg), and charts and wheels, whose boxes are not small squares.
+BRD-046:
+  layer: src
+  root: app
+  files: [design-system/components/bundle.js, 'design-system/components/*/preview.html', 'frontend/src/**/*.ts', 'frontend/src/**/*.tsx']
+  mustNot: '<svg\b(?![^>]*\b(?:sn-icon|sn-progress-ring__svg|sn-chart-frame__keysvg)\b)[^>]*?\bviewBox\s*=\s*\\?[''"{`]*\s*0 0 (\d{1,2}) \1\b|<svg\b(?![^>]*\b(?:sn-icon|sn-progress-ring__svg|sn-chart-frame__keysvg)\b)[^>]*?\bwidth\s*=\s*\\?[''"{]*(\d{1,2})\b[''"}]*[^>]*?\bheight\s*=\s*\\?[''"{]*\2\b|<svg\b(?![^>]*\bsn-icon\b)[^>]*\bstroke-linecap\s*=\s*\\?[''\"]round\b[^>]*\bstroke-linejoin'
+
+# BRD-047: on every standalone page the inlined tokens.css, bundle.css and bundle.js are inline-safe: no "<!--" inside a
+# script element, no "<!--" or "</script" inside a style element, and no element closed early (a second "</script>"
+# or "</style>" with no opening tag between them, which is what an unescaped "</script" or "</style" in the inlined
+# file leaves behind). The anchor keeps the check honest if a page stops inlining.
+BRD-047:
+  layer: src
+  root: app
+  files: [docs/design-system/reference.standalone.html, documentation/data-flow-analysis/report/index.html, documentation/data-flow-analysis/report/print-sheet.html]
+  must: '<style>/\* design-system/tokens\.css'
+  mustNot: '(?s)<script\b[^>]*>(?:(?!</script).)*?<!--|<style\b[^>]*>(?:(?!</style).)*?(?:<!--|</script)|</script>(?:(?!<script\b).)*?</script>|</style>(?:(?!<style\b).)*?</style>'
+
+# BRD-048: on a standalone page bundle.js is inlined in a plain <script> element (no type, so a classic script), after
+# the inlined tokens.css and then bundle.css, and no type="module" script carries or loads it.
+BRD-048:
+  layer: src
+  root: app
+  files: [docs/design-system/reference.standalone.html, documentation/data-flow-analysis/report/index.html, documentation/data-flow-analysis/report/print-sheet.html]
+  must: '(?s)\A(?:(?!design-system/components/bundle\.js"|@ds-bundle:).)*?<style>/\* design-system/tokens\.css(?:(?!design-system/components/bundle\.js"|@ds-bundle:).)*?<style>/\* design-system/components/bundle\.css(?:(?!design-system/components/bundle\.js"|@ds-bundle:).)*?<script>\s*(?:/\* design-system/components/bundle\.js \*/\s*)?/\* @ds-bundle:'
+  mustNot: '(?s)<script\b[^>]*\btype\s*=\s*[''"]?module\b[^>]*>(?:(?!</script).)*?(?:components/bundle\.js|@ds-bundle:)|<script\b[^>]*\btype\s*=\s*[''"]?module\b[^>]*\bbundle\.js'

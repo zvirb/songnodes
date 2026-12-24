@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/auth/LoginPage.test.tsx",
+      "proposed": "35b5656b64fd27464c519bdc8a0314ea88e8a7cc93cad0258bcf5364bd983b56",
+      "baseline": "859939826f894076487868ab3deb327ef979aaa9f31aee6365f1880a24234364"
+    },
+    {
+      "path": "frontend/src/features/auth/LoginPage.tsx",
+      "proposed": "2f4d2e998ae9c37ca74c2a3a324ec434f6ed4597d5a09223460146bcab52322a",
+      "baseline": "8a668479b37585a7e40d19caa5efa992ff43e80481638c20101e8ba2f38628b1"
+    }
+  ],
+  "review": "Applied. /login now shows empty Username or email and Password fields: no example account and no password dots. Nothing for Markus. Criteria review: 1. Design system read (rules.yaml INP-053, INP-054, INP-057; 12-inputs.md Form fields); the change only removes two placeholder attributes, no styles, tokens or new copy; passed. 2. No example account, no dots, no hint needed (the label names the format): checked in the rendered page (both inputs have no placeholder attribute at 390 and 1440) and by the new unit test, which fails on the old file and passes on the proposal; passed. 3. LoginPage.test.tsx 11 tests passed; passed. 4. Q031: screenshots plan/agent-queue/reports/Opus-04-20261212-1404/shots/login-390.png and login-1440.png (before shots beside them), viewed: fields empty, no horizontal scroll, 0 page errors; oxlint --type-aware on the 2 files 0 errors (1 warning on an unchanged test line); tsc --noEmit passed; vitest run src 93 files, 840 tests passed; precheck and verify passed. Not run: full npm run lint over src; a live check on the running stack. Builder Opus-04-20261212-1404, integrator Opus-04-int-20261212-1424.",
+  "reviewer": "Opus-04-int-20261212-1424",
+  "verification": {
+    "proposal": "247fecdad63c4a60b9e14574b45e3211",
+    "agent": "Opus-04-int-20261212-1424",
+    "claim": "b75b37c3e6794e04a7ee2989f7a0a304",
+    "tested": "2026-12-12T03:26:31.129708+00:00",
+    "sandbox": "/tmp/snq/13870e0e2a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/auth/LoginPage.test.tsx",
+        "proposed": "35b5656b64fd27464c519bdc8a0314ea88e8a7cc93cad0258bcf5364bd983b56",
+        "baseline": "859939826f894076487868ab3deb327ef979aaa9f31aee6365f1880a24234364"
+      },
+      {
+        "path": "frontend/src/features/auth/LoginPage.tsx",
+        "proposed": "2f4d2e998ae9c37ca74c2a3a324ec434f6ed4597d5a09223460146bcab52322a",
+        "baseline": "8a668479b37585a7e40d19caa5efa992ff43e80481638c20101e8ba2f38628b1"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T03:27:24.074256+00:00",
+  "deployed": false
+}

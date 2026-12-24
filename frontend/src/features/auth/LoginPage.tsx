@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card, Title, Button, TextField } from '../../components/ds';
 import { useAuth } from './AuthContext';
 
@@ -6,20 +6,43 @@ export interface LoginPageProps {
   onSuccess?: () => void;
 }
 
+const checkSignInFields = (name: string, pass: string) => ({
+  username: name.trim() ? undefined : 'Enter your username or email.',
+  password: pass ? undefined : 'Enter your password.',
+});
+
 export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
   const { login, isAuthenticated, user, logout } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
+  const [invalidPress, setInvalidPress] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (invalidPress === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [invalidPress]);
+
+  const recheckOnBlur = () => {
+    if (!fieldErrors.username && !fieldErrors.password) return;
+    const next = checkSignInFields(username, password);
+    setFieldErrors({ username: fieldErrors.username && next.username, password: fieldErrors.password && next.password });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password) {
-      setError('Please provide both username and password.');
+    if (submitting) return;
+    const next = checkSignInFields(username, password);
+    if (next.username || next.password) {
+      setFieldErrors(next);
+      setInvalidPress((n) => n + 1);
       return;
     }
 
+    setFieldErrors({});
     setError(null);
     setSubmitting(true);
     try {
@@ -71,21 +94,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
               </div>
             ) : null}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <form ref={formRef} noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               <TextField
                 label="Username or email"
                 value={username}
                 onChange={setUsername}
+                onBlur={recheckOnBlur}
+                error={fieldErrors.username}
                 type="text"
-                placeholder="dj@songnodes.local"
               />
 
               <TextField
                 label="Password"
                 value={password}
                 onChange={setPassword}
+                onBlur={recheckOnBlur}
+                error={fieldErrors.password}
                 type="password"
-                placeholder="••••••••"
               />
 
               <Button
@@ -93,7 +118,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess }) => {
                 type="submit"
                 busy={submitting}
                 busyLabel="Signing in..."
-                disabled={submitting || !username.trim() || !password}
               >
                 Sign in with Duo MFA
               </Button>

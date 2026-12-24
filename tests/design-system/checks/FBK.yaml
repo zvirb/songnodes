@@ -1,0 +1,188 @@
+# Executable checks for FBK rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Lint train (layer src, run by design-system/tests/rule_lint.py; Opus-04-20261213-1005, decision D095): FBK-009, 029, 049 and 050.
+# Files: bundle.css, bundle.js, the component previews and app code under frontend/src except the synced styles/design-system copy.
+# Checks for FBK-011, 026, 028 and 064 to 068 fail on the current system and wait on linked fix tasks; drafts in
+# plan/agent-queue/reports/Opus-04-20261213-1005/work/pending-checks.yaml.
+# Lint train 2 (Opus-04-20261213-1104, decision D097): FBK-077, 084, 116, 153 and 171. Checks for FBK-073, 076, 133, 149 and 167
+# fail on the current system and wait on fix tasks WQ03266-WQ03271; drafts in plan/agent-queue/reports/Opus-04-20261213-1104/work/pending-checks.yaml.
+
+# FBK-009: no CSS rule on a loading, busy, spinner, wait, pending or progress selector is position: fixed over the whole viewport (inset 0, or 100vw / 100vh / 100% size), and no inline style, utility class (fixed inset-0, h-screen, w-screen) or component makes a fixed full-viewport layer that holds a spinner, a loading state, aria-busy or "Loading" text, or is named a loading overlay, screen, mask, backdrop or scrim. A loading layer inside a panel (position absolute) is not full-page and passes. Anchor: .sn-spinner is inline-block.
+FBK-009:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - design-system/components/*/preview.html
+  - frontend/index.html
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=.*?^\.sn-spinner\s*\{[^}]*display:\s*inline-block)|(?!.*?^\.sn-spinner\s*\{))
+  mustNot: (?:^|[{}])[ \t]*[^{}\n]*(?:load|busy|spinner|wait|pending|progress)[^{}\n]*\{(?=[^}]*position:\s*fixed)(?=[^}]*(?:(?<![-\w])inset:\s*0(?![.\d])|(?:width|height|min-height):\s*100(?:vw|vh|dvh|svh|%)))|position:\s*[\'"]?fixed[\'"]?(?=(?:[^\n]*\n){0,6}?[^\n]*?(?<![-\w])inset:\s*[\'"]?0(?![.\d]))(?=(?:[^\n]*\n){0,25}?[^\n]*?(?:sn-spinner|sn-loading-state|aria-busy|>\s*Loading|[\'"]Loading))|(?:className|class)=[\'"{`][^\n]*?\bfixed\b[^\n]*?\b(?:inset-0|h-screen|w-screen)\b(?=(?:[^\n]*\n){0,25}?[^\n]*?(?:sn-spinner|sn-loading-state|aria-busy|>\s*Loading|[\'"]Loading))|(?:className|class)=[\'"{`][^\n]*?(?<![\w-])[\w-]*(?:loading|loader|busy)[\w-]*-?(?:overlay|screen|fullscreen|mask|backdrop|scrim)\b|<(?:FullPage|FullScreen|Page)?Loading(?:Overlay|Screen)\b
+
+# FBK-029: no app retry loop (for or while on an attempt, try or retry counter) and no retry wrapper (retry, withRetry, pRetry and the like) around a POST, PUT, PATCH or DELETE request, and no retry library import; a person pressing Retry is not automatic. Anchor: SongNodes.save (send() in bundle.js) retries the same save up to TRIES times with backoff.
+FBK-029:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.js
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=.*?if \(n >= TRIES\) throw err;\s*return wait\(backoff\(n\)\)\.then\(function \(\) \{ return attempt\(n \+ 1\); \}\);)|(?!.*?function send\(root, key, save, back, opts\)))
+  mustNot: ^(?![^\n]*\b(?:expect|toBe|toEqual|toMatch|toContain|toHaveTextContent)\()[^\n]*?(?:\bfor\s*\(\s*(?:let|var)\s+\w*(?:attempt|tr(?:y|ies)|retr)\w*\b|\bwhile\s*\([^\n]*?(?:attempt|tr(?:y|ies)|retr))(?=(?:[^\n]*\n){0,30}?[^\n]*?(?:method:\s*[\'"](?:POST|PUT|PATCH|DELETE)[\'"]|\.(?:post|put|patch|delete)\s*[(<]))|^(?![^\n]*\b(?:expect|toBe|toEqual|toMatch|toContain|toHaveTextContent)\()[^\n]*?\b(?:withRetry|retryable|fetchWithRetry|retryFetch|pRetry|asyncRetry|retryRequest|retry)\s*\((?=(?:[^\n]*\n){0,12}?[^\n]*?(?:method:\s*[\'"](?:POST|PUT|PATCH|DELETE)[\'"]|\.(?:post|put|patch|delete)\s*[(<]))|from\s+[\'"](?:axios-retry|p-retry|fetch-retry|async-retry|retry-axios)[\'"]
+
+# FBK-049: no call of alert, confirm or prompt, bare or through window, globalThis, self, top, parent or a bracketed name, in bundle.js, the component previews, frontend/index.html and app code. design-system/fixtures/violations.html (the linter's deliberate-violation fixture) is left out.
+FBK-049:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.js
+  - design-system/components/**/*.html
+  - frontend/index.html
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  - frontend/src/**/*.js
+  mustNot: (?<!function )(?:(?<![\w$.])(?:alert|confirm|prompt)|\b(?:window|globalThis|self|top|parent)\.(?:alert|confirm|prompt)|\[\s*[\'"](?:alert|confirm|prompt)[\'"]\s*\])\s*\(
+
+# FBK-050: in bundle.js, the previews and app display code (frontend/src/services left out), no emoji outside comments and console calls, no "Success!" and no string literal holding two or more "\n- " or "\n• " bullet lines. The status glyphs ✓ and ✕ and the music signs ♭ ♮ ♯ are not emoji.
+FBK-050:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.js
+  - design-system/components/*/preview.html
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!et]*/**/*.ts
+  - frontend/src/se[!r]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!et]*/**/*.tsx
+  - frontend/src/se[!r]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  mustNot: '^(?![ \t]*(?://|/\*|\*))(?![^\n]*\bconsole\.\w+\()(?:(?!//|/\*)[^\n])*?(?:[\U0001F000-\U0001FAFF\u2600-\u266C\u2670-\u26FF\u2700-\u2712\u2714\u2716-\u27BF\u2B05-\u2B07\u2B1B\u2B1C\u2B50\u2B55\u3030\u303D\uFE0F]|\bSuccess!)|[\''"`][^\''"`\n]*?\\n\s*[\u2022\u00b7*-] [^\''"`\n]*?\\n\s*[\u2022\u00b7*-] '
+
+# FBK-077: no element whose class list holds sn-toast or sn-toast__region carries role="alert" (tag, JSX, an HTML string in JS, or a role set within six lines of the class string); the toast card's LiveChange toast (sn-lc-toast) is another component. Anchor: SongNodes.toast makes its region role="status".
+FBK-077:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.js
+  - design-system/components/*/preview.html
+  - frontend/index.html
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=.*?r\.className = "sn-toast__region";.*?r\.setAttribute\("data-sn-toasts", ""\); r\.setAttribute\("role", "status"\);)|(?!.*?function toastCount\())
+  mustNot: <[A-Za-z][\w.]*(?=[^<>]*?\b(?:class|className)=[\'"{`][^\'"`}]*?(?<![\w-])sn-toast(?:__region)?(?![\w-]))(?=[^<]*?\brole[\'"]?\s*[:=,]\s*\{?[\'"]alert[\'"])|[\'"]sn-toast(?:__region)?[\'"](?=(?:[^\n]*\n){0,6}?[^\n]*?role[\'"]?\s*[:=,]\s*\{?[\'"]alert[\'"])
+
+# FBK-084: no title, data-tooltip or data-tip on an sn-infotip__btn (markup or a script setting title within three lines) and no Tooltip element around an InfoTip. Anchors: HOVER_DELAY = 500 drives the hover timer, focusin and a tap (click) call show() at once.
+FBK-084:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.js
+  - design-system/components/*/preview.html
+  - frontend/index.html
+  - frontend/src/*.ts
+  - frontend/src/[!s]*/**/*.ts
+  - frontend/src/s[!t]*/**/*.ts
+  - frontend/src/st[!y]*/**/*.ts
+  - frontend/src/styles/*.ts
+  - frontend/src/styles/[!d]*/**/*.ts
+  - frontend/src/*.tsx
+  - frontend/src/[!s]*/**/*.tsx
+  - frontend/src/s[!t]*/**/*.tsx
+  - frontend/src/st[!y]*/**/*.tsx
+  - frontend/src/styles/*.tsx
+  - frontend/src/styles/[!d]*/**/*.tsx
+  must: (?s)\A(?:(?=.*?HOVER_DELAY = 500;)(?=.*?showTimer = setTimeout\(function \(\) \{ show\(w, false\); \}, HOVER_DELAY\))(?=.*?addEventListener\("focusin", function \(e\) \{(?:(?!setTimeout)[^}])*?open !== w\) show\(w, false\);)(?=.*?var b = e\.target\.closest\("\.sn-infotip > \.sn-infotip__btn"\);[^\n]*\n[^\n]*?show\(w, true\))|(?!.*?function infoTips\(\)))
+  mustNot: <[A-Za-z][\w.]*(?=[^<>]*?\b(?:class|className)=[\'"{`][^\'"`}]*?(?<![\w-])sn-infotip__btn(?![\w-]))(?=[^<>]*?\s(?:title|data-tooltip|data-tip)=)|<Tooltip\b[^<]*>\s*(?:<[^>]*>\s*)?<[^>]*?(?<![\w-])sn-infotip|sn-infotip__btn(?=(?:[^\n]*\n){0,3}?[^\n]*?(?:setAttribute\(\s*[\'"]title[\'"]|\.title\s*=[^=]))
+
+# FBK-116: .sn-error-state--panel sets border 0, border-radius 0 and background transparent, after the base .sn-error-state rule (same specificity, so order decides); no rule in bundle.css or app CSS ending in .sn-error-state--panel puts a border, radius or background back.
+FBK-116:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  must: (?s)\A(?:(?=.*?^\.sn-error-state\s*\{.*?^\.sn-error-state--panel\s*\{(?=[^}]*(?<![-\w])border:\s*0\s*;)(?=[^}]*(?<![-\w])border-radius:\s*0\s*;)(?=[^}]*(?<![-\w])background:\s*transparent\s*;))|(?!.*?^\.sn-error-state\s*\{))
+  mustNot: \.sn-error-state--panel(?::[\w-]+(?:\([^)]*\))?)*\s*(?:,[^{}]*)?\{(?=[^}]*(?<![-\w])(?:border(?:-(?:top|right|bottom|left|width|style|color))?|border-radius|background(?:-color)?):\s*(?!\s|0\s*[;}]|none\s*[;}]|transparent\s*[;}]))
+
+# FBK-153: .sn-infotip__btn is var(--space-6) square in var(--fg-2) with no visible border at rest (0, none or 1px solid transparent: the transparent border keeps the box the same size when hover shows line-strong), its .sn-icon is 16px, and under pointer: coarse its ::before hit area grows to var(--touch-min).
+FBK-153:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  must: '(?s)\A(?=.*?^\.sn-infotip__btn\s*\{(?=[^}]*(?<![-\w])width:\s*var\(--space-6\)\s*;)(?=[^}]*(?<![-\w])height:\s*var\(--space-6\)\s*;)(?=[^}]*(?<![-\w])color:\s*var\(--fg-2\)\s*;)(?=[^}]*(?<![-\w])border:\s*(?:0|none|1px solid transparent)\s*;))(?=.*?^\.sn-infotip__btn \.sn-icon\s*\{(?=[^}]*(?<![-\w])width:\s*16px\s*;)(?=[^}]*(?<![-\w])height:\s*16px\s*;))(?=.*?@media \(pointer: coarse\)\s*\{\s*\.sn-infotip__btn::before\s*\{(?=[^}]*position:\s*absolute)(?=[^}]*inset:\s*calc\(\(var\(--touch-min\) - var\(--space-6\)\) / -2\)))'
+
+# FBK-171: .sn-inline-message text is var(--fg-2), --boxed text var(--fg), and its ::before glyph var(--s); no other rule on an inline message (bundle.css or app CSS, the dismiss button left out) colours text with --s or a status token.
+FBK-171:
+  layer: src
+  root: app
+  files:
+  - design-system/components/bundle.css
+  - frontend/src/*.css
+  - frontend/src/[!s]*/**/*.css
+  - frontend/src/s[!t]*/**/*.css
+  - frontend/src/st[!y]*/**/*.css
+  - frontend/src/styles/*.css
+  - frontend/src/styles/[!d]*/**/*.css
+  must: (?s)\A(?:(?=.*?^\.sn-inline-message\s*\{[^}]*(?<![-\w])color:\s*var\(--fg-2\)\s*;)(?=.*?^\.sn-inline-message::before\s*\{[^}]*(?<![-\w])color:\s*var\(--s\)\s*;)(?=.*?^\.sn-inline-message--boxed\s*\{[^}]*(?<![-\w])color:\s*var\(--fg\)\s*;)|(?!.*?^\.sn-inline-message\s*\{))
+  mustNot: (?:^|[{}])[ \t]*(?![^{}\n]*::before)[^{}\n]*\.sn-inline-message(?![\w-]*__dismiss)[^{}\n]*\{[^}]*?(?<![-\w])color:\s*var\(--(?:s|s-[\w-]+|status-[\w-]+)\)

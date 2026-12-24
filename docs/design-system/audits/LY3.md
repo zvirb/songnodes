@@ -43,7 +43,7 @@
 - `class sn-page__body`: This class is still used in `frontend/src/features/aiSetlists/AISetlistsPage.tsx:222` which is outside the scope of my owned files.
 
 ## Missing Patterns
-- `DataTable`, `TrackCell`, `Popover`, `SearchField`, and `InlineMessage` are documented in `design-system/api/components/` as standard `<SongNodes.*>` React components, but they are not exported from `frontend/src/components/ds/index.tsx`. The current implementation requires falling back to standard CSS classes from `bundle.css` or reimplementing standard DS component markup inline (like for `SearchField` and `Popover`).
+- `DataTable`, `TrackCell`, `Popover`, `SearchField`, and `InlineMessage` are documented in `design-system/components/` as standard `<SongNodes.*>` React components, but they are not exported from `frontend/src/components/ds/index.tsx`. The current implementation requires falling back to standard CSS classes from `bundle.css` or reimplementing standard DS component markup inline (like for `SearchField` and `Popover`).
 
 ## Checks run / not run
 - Run: `python scripts/check_design_system.py --check`

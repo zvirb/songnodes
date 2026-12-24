@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+      "proposed": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d",
+      "baseline": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d"
+    }
+  ],
+  "review": "Nothing for Markus. /library/review has no optional columns or sections, so it needs no Decision views; closed with no code change (proposal equals baseline). Criteria review: 1) stripped design system in place: rules.yaml rows carry id, statement, check_type, test, owner, section (aliases where set) and the synced bundle.css holds sn-decision-views: passed. 2) COG-117, COG-118 and the DecisionViews card read: passed. 3) optional parts listed by two methods, both none: render from the isolated copy (6 columns Track, Issue, Energy, Pillar, Rotation, Local path, no chooser, no data-part, no optional section) and source (no defaultVisible false, no visibleColumns on the DataTable); shots plan/agent-queue/reports/Opus-19-20261212-0819/shots/library-review-390.png and -1440.png: passed. 4-6) chip bar, hide-only views and the switch-reload test: not applicable (no optional parts). 7) Q031: both shots above, no page errors, no horizontal overflow; oxlint --type-aware on ReviewQueuePage.tsx 0 errors 8 warnings: passed. verify (design-system check strict, tsc): passed. Live stack with real rows: not run. Codex review: not run.",
+  "reviewer": "Opus-19-int-20261212-0830",
+  "verification": {
+    "proposal": "300d69662569455aaabac1ed13046165",
+    "agent": "Opus-19-int-20261212-0830",
+    "claim": "c4042bde37964146b27464431103b96f",
+    "tested": "2026-12-11T21:31:58.167069+00:00",
+    "sandbox": "/tmp/snq/a7a67216c7",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/musicLibrary/ReviewQueuePage.tsx",
+        "proposed": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d",
+        "baseline": "2ed9b3a73255641b9f4e10aee0e0a973412c05e6ce3d9c3b7c1860f2ac83847d"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "d6abbfd37fc2950c30149054c67b290594bc51686d43616947de5a8356f83173",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-11T21:32:44.337860+00:00",
+  "deployed": false
+}

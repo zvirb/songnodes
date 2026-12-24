@@ -2556,6 +2556,7 @@
   - Flag table
   - Content
   - Accessibility
+  - Decision flag
   - Print
   - API
   - Placement
@@ -2613,6 +2614,17 @@
   - heading: Classes
     md: '`sn-cflags`, `sn-cflag`, `sn-cflag--words`, `sn-cflag__btn`, `sn-cflag__btn--n`, `sn-cflag__n`, `sn-cflag__w`, `sn-cflag__tip`,
       `sn-cflag__head`, `sn-cflag__line`, `sn-cflag__src`, `td.sn-cflags-cell`; tone in `data-tone`, flag in `data-flag`.'
+  - heading: Decision flag
+    md: |-
+      Ported from Bean Alliance in 2.2.0 (19 Dec 2026). A flag whose choice only a person can make, on this page, takes `ask: true`: a still edge in its tone and a glyph that fades slowly and returns, all in step, until the choice is saved. It is the one blink the system allows (MOT-090).
+
+      ```html
+      <span class="sn-infotip sn-cflag sn-cflag--ask" data-tone="warn" data-flag="duplicate">
+        <button type="button" class="sn-infotip__btn sn-cflag__btn" aria-label="Twice in this set" aria-expanded="false" aria-controls="cf-s4-dup" aria-describedby="cf-s4-dup">…copy…</button>
+        <span class="sn-tooltip sn-infotip__tip sn-cflag__tip" id="cf-s4-dup" role="tooltip" hidden><b class="sn-cflag__head">Twice in this set</b><span class="sn-cflag__line">Also in slot 11.</span>…source link “Go to slot 11”…</span>
+      </span>
+      <!-- SongNodes.cardFlag({ flag: "duplicate", id: "cf-s4-dup", data: { other: 11 }, href: "#slot-11", ask: true }) -->
+      ```
 - path: components/ConfirmDialog/README.md
   title: ConfirmDialog
   summary: ConfirmDialog confirms a destructive action, with typed and armed-button variants for other stakes.
@@ -3927,6 +3939,7 @@
   - Behaviour
   - Alignment
   - Responsive
+  - Fitted table
   - Structure
   - Keyboard row navigation
   - States
@@ -3945,6 +3958,7 @@
             td.sn-data-table__actions row end
             td[data-label]       every other cell
           tr.sn-group            group rows
+          tr.sn-data-table__detail   stepped-out columns of a --fit table (2.2.0)
       ```
   - heading: Keyboard row navigation
     md: |-
@@ -3958,6 +3972,33 @@
       | X | Toggle its checkbox |
 
       Scroll box: `tabindex="0"`, `data-keyboard`, `aria-keyshortcuts="J K Enter Space T"`.
+  - heading: Fitted table
+    md: |-
+      Ported from Bean Alliance in 2.2.0 (19 Dec 2026). The table steps its least needed columns out as its box narrows, and each row can show them under it. Behaviour: `SongNodes.tableFit`; styles: `bundle.css`.
+
+      ```html
+      <table class="sn-table sn-table--fit">
+        <caption>Library, 1,284 tracks. Headers are sortable.</caption>
+        <thead><tr>
+          <th class="sn-data-table__sel">…</th><th>Track</th>
+          <th class="num" data-p="2">BPM</th><th data-p="2">Key</th>
+          <th data-p="3">Label</th><th data-p="4">Added</th>
+          <th class="sn-data-table__actions"><span class="sn-sr">Actions</span></th>
+        </tr></thead>
+        <tbody>…</tbody>
+      </table>
+      <!-- when Label and Added have stepped out, each row's actions cell starts with:
+           <button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-data-table__more" aria-expanded="false" aria-label="More about Bicep – Glue">…chevron-down…</button>
+           and a press adds under the row:
+           <tr class="sn-data-table__detail"><td colspan="5"><dl class="sn-data-table__detail-list"><div><dt>Label</dt><dd>Ninja Tune</dd></div>…</dl></td></tr> -->
+      ```
+
+      | `th[data-p]` | Steps out |
+      |---|---|
+      | none or `1` | never |
+      | `2`, `3`, … | higher numbers first; the rightmost first on a tie |
+
+      `table[data-detail="page"]`: no row opener; the page shows the stepped-out columns in its SideSheet. API: `SongNodes.tableFit.fit(table)`, `.out(table)`, `.showAll(table, on)`, `.refit()`.
 - path: components/DecisionViews/README.md
   title: DecisionViews
   summary: A chip bar of named views, each named after the decision it serves, with Everything last and Choose columns beside
@@ -5490,6 +5531,8 @@
       </div>
       ```
       Modifiers: `sn-select-field--inline` (label beside, 32px tall), `sn-select-field__narrow` (max 16rem).
+
+      A chosen option longer than the select: `SongNodes.selectFull` adds `<span class="sn-select-field__full" aria-hidden="true">…</span>` right after the select and takes it away when the option fits (INP-519, INP-520); the page adds nothing.
 - path: components/SettingsPage/README.md
   title: SettingsPage
   summary: Services module page for streaming connections, API keys, preferences and data import and export.
@@ -5781,7 +5824,191 @@
       | Vocal lane (18px) | rounded rect `surface-2`, 1px `line-strong`, dots r 1 every 5px `fg-3`, "Vocal" chip on `--chart-surface` |
       | Time axis | m:ss, data font 11px `chart-axis`; 0:30 at 1×, 0:15 at 2×, 0:10 at 4×+ |
       | Playhead | 2px `--now` line + time tag |
+- path: components/ArrivalHighlight/README.md
+  title: ArrivalHighlight
+  summary: ArrivalHighlight marks the item a link, button or icon brought the reader to, holds for 1 s and fades slowly back to
+    normal, so they see where to look, on links from other pages and within the same page.
+  order:
+  - Consumer provides
+  - Shared module and link format
+  - Revealing, scrolling and missing items
+  - Appearance, motion, accessibility and print
+  - Markup
+  - Module
+  - Not ported
+  blocks:
+  - heading: Consumer provides
+    md: |-
+      Ported from Bean Alliance in 2.2.0 (19 Dec 2026). Built by `SongNodes.arrive` (in `components/bundle.js`); styles are `bundle.css` (`.sn-arrived`, `.sn-arrived--fade`).
 
+      Each target item marked with its stable id (`data-arrive-id="<id>"`, or `data-focus-item`, `data-track-id`, `data-id`); a `reveal(id)` callback when the item can be hidden behind a tab, a filter, a Disclosure or a SideSheet; and a call to `ready()` once the data is drawn.
+  - heading: Markup
+    md: |-
+      ```html
+      <!-- target items carry a stable id -->
+      <tr data-arrive-id="trk_8f21c">…Bicep – Glue…</tr>
+      <li class="sn-set-slot" data-arrive-id="slot-11">…</li>
+
+      <!-- same-page link or button -->
+      <button type="button" class="sn-btn sn-btn--sm" data-arrive-to="slot-11">Go to slot 11</button>
+      <!-- link from another page (opens in a new tab, as every source link does) -->
+      <a class="sn-link" href="/library?item=trk_8f21c" target="_blank" rel="noopener">Bicep – Glue</a>
+      ```
+  - heading: Module
+    md: |-
+      ```js
+      const ar = SongNodes.arrive.mount({
+        wait: true,
+        params: ["item", "track"],
+        reveal: async (id) => { /* clear the filter, open the tab or SideSheet, redraw */ }
+      });
+      // after the data is read and drawn:
+      ar.ready();
+      // on a same-page action:
+      ar.go("slot-11");
+      ```
+
+      `SongNodes.arrive.url(href, id)` builds a `?item=` link that keeps the page's other parameters; `SongNodes.arrive.stats()` gives arrivals, found, missing and interrupted.
+
+      | Token | Value | Use |
+      |---|---|---|
+      | `live-arrive-hold` | 1000ms | full highlight |
+      | `live-arrive-fade` | 3000ms | one fade to normal |
+      | `live-mark-w` | 2px | outline |
+      | `status-info-bg`, `status-info` | per theme | wash, outline |
+  - heading: Not ported
+    md: |-
+      Bean Alliance's arrival also clears a FocusItem scroll restore that is waiting (its FCI-026). `SongNodes.resp.focusItem` has no such hook yet, so on a page that uses both the remembered scroll can win over an arrival; that hook is open for a later release.
+- path: components/TreeTable/README.md
+  title: TreeTable
+  summary: A DataTable whose rows have sub-items, such as a track and its versions or a release and its tracks, drawn as one band a group, with a card view.
+  order:
+  - When to use
+  - Consumer provides
+  - Anatomy
+  - Markup
+  - Behaviour
+  - Cards
+  - Fitted
+  - Accessibility
+  - Print
+  - Module
+  - Not ported
+  blocks:
+  - heading: Consumer provides
+    md: |-
+      Ported from Bean Alliance in 2.3.0 (19 Dec 2026). Built by `SongNodes.tree` (in `components/bundle.js`); styles are `bundle.css` (`.sn-treeview`, `.sn-table--tree`, `.sn-tree__*`, `.sn-tree-cards`, `.sn-tree-card*`, `.sn-tree-partof`). Everything else of a DataTable (caption, sort, selection, row actions, states) holds as its card says.
+
+      The rows in order, one `tbody` a top-level item, each row with `data-level`, `data-id` and `data-name`; `data-card` on the header cells a card should show; the unit in `data-unit` ("version|versions"); a page key in `data-tree` so what is closed is remembered; and, for search, filters and sort, calls to `SongNodes.tree.filter` and `SongNodes.tree.sort`. The script adds the toggle, the count, the indent, the parent path, the scopes and the cards.
+  - heading: Markup
+    md: |-
+      ```html
+      <div class="sn-data-table sn-treeview" data-tree="library-versions" data-unit="version|versions">
+        <div class="sn-data-table__bar">
+          <span class="sn-data-table__count">4 tracks · 8 versions</span>
+          <div class="sn-data-table__bar-end">
+            <button class="sn-btn sn-btn--sm" type="button" data-tree-act="expand">Expand all</button>
+            <button class="sn-btn sn-btn--sm" type="button" data-tree-act="collapse">Collapse all</button>
+            <div class="sn-seg" role="group" aria-label="View" data-tree-view>
+              <button type="button" data-view="table" aria-pressed="true">Table</button><button type="button" data-view="cards" aria-pressed="false">Cards</button>
+            </div>
+          </div>
+        </div>
+        <div class="sn-tablebox sn-data-table__box">
+          <table class="sn-table sn-table--tree sn-table--fit">
+            <caption class="sn-sr">Crate tracks with their versions</caption>
+            <thead><tr><th scope="col">Track</th><th scope="col" class="num" data-card="2">BPM</th><th scope="col" data-card="2">Key</th>
+              <th scope="col" data-card="1" data-p="3">Label</th><th scope="col" class="sn-data-table__actions" data-card="act"><span class="sn-sr">Actions</span></th></tr></thead>
+            <tbody>
+              <tr data-level="0" data-id="So U Kno" data-name="Overmono – So U Kno"><th scope="row">Overmono – So U Kno</th><td class="num" data-label="BPM">130</td>…</tr>
+              <tr data-level="1" data-id="So U Kno extended" data-name="Extended mix"><th scope="row">Extended mix</th>…</tr>
+            </tbody>
+            <tbody>…one top-level item…</tbody>
+          </table>
+        </div>
+      </div>
+      <!-- drawn: <th scope="rowgroup"><span class="sn-tree__line"><span class="sn-tree__slot"><button class="sn-btn sn-btn--sm sn-btn--icon sn-btn--quiet sn-tree__toggle" aria-expanded="true" aria-controls="…" aria-label="3 versions of Overmono – So U Kno">…chevron-right…</button></span>
+           <span class="sn-tree__name"><span class="sn-tree__label">Overmono – So U Kno</span><span class="sn-tree__count">3 versions</span></span></span></th>
+           a sub-item: <span class="sn-tree__path" aria-hidden="true">So U Kno ›</span> before its name and <span class="sn-sr sn-tree__of">, version of Overmono – So U Kno</span> after it -->
+      <span class="sn-tag sn-tree-partof">Part of Overmono – So U Kno</span>   <!-- a version shown away from its track -->
+      ```
+
+      | Header cell | The card shows it |
+      |---|---|
+      | no `data-card` | never (the name is always shown) |
+      | `data-card="1"` | on the item's card |
+      | `data-card="2"` | on the item's card and on each sub-item |
+      | `data-card="act"` | the row's actions, on the item and each sub-item |
+  - heading: Module
+    md: |-
+      ```js
+      const t = document.querySelector("table.sn-table--tree");
+      SongNodes.tree.filter(t, (tr) => tr.dataset.name.toLowerCase().includes(q));   // null shows all; returns { shown, total }
+      SongNodes.tree.sort(t, (a, b) => a.dataset.bpm - b.dataset.bpm);           // within each level, kept when rows are redrawn
+      SongNodes.tree.all(t, true);       // Expand all (true) or Collapse all (false)
+      SongNodes.tree.view(t, "cards");   // "table" or "cards"; with no name, the view shown now
+      SongNodes.tree.draw(t);            // draw now; rows the page adds or redraws are drawn by themselves
+      ```
+
+      Kept on this device: `localStorage` `sn-tree:<data-tree>` (the view and what is closed). A fitted TreeTable also takes `SongNodes.tableFit` 1.1.0 (DataTable, Fitted table).
+  - heading: Not ported
+    md: |-
+      Bean Alliance draws an accent rule down the left edge of each band and each group card. SongNodes leaves it out: BRD-044 forbids a coloured left-border accent, and a row's inset bar is the now-playing bar (DATA-123). The band, the gap and the count carry the grouping.
+- path: components/ListEditor/README.md
+  title: ListEditor
+  summary: 'The one editor of a short list other pages choose from, such as genres or mood words: add, rename, retire, put back, merge and reorder, each change dated with who and why, and a table of settings with their defaults.'
+  order:
+  - When to use
+  - Consumer provides
+  - Markup
+  - The file
+  - What is drawn
+  - Changing it
+  - Who may
+  - Settings (fixed)
+  - Reading the list
+  - Module
+  - Not ported
+  blocks:
+  - heading: Consumer provides
+    md: |-
+      Ported from Bean Alliance in 2.4.0 (19 Dec 2026). Built by `SongNodes.listEditor` (in `components/bundle.js`); styles are `bundle.css` (`.sn-list-editor`, `.sn-list-editor__*`). It draws with the system's own parts: a fitted DataTable (`SongNodes.tableFit`), RowActions icon actions and kebab (`SongNodes.rowActions`), OrderList-style Move buttons, Dialog, TextField, SelectField, InlineMessage, EmptyState and Toast.
+
+      The file the list is kept in and its starting rows (the list that was in code), the signed-in person's name, whether they may change the list, the fields a row carries beside its name, how many records use a row when the page can count them, and `onSave`, which reads the file again, applies the change and writes it. OrderList only reorders a fixed set; ChipInput and Checklist pick from a list, they do not keep it.
+  - heading: Markup
+    md: |-
+      ```html
+      <div class="sn-section-heading"><h2 class="sn-title title-s"><span class="sn-lead">Library:</span> Genres</h2></div>
+      <div id="genres"></div>
+      ```
+
+      ```js
+      SongNodes.listEditor.mount(document.getElementById("genres"), {
+        noun: "genre", file: stored || SongNodes.listEditor.seed(GENRES), person: () => me.name, canEdit: me.canEdit,
+        fields: [{ key: "pillar", label: "Pillar", type: "select", required: true, options: [["house", "House"], ["techno", "Techno"], ["ukg", "UK garage"], ["other", "Other"]] }],
+        uses: (row) => tracksTagged(row.id), unit: "track|tracks", usesTip: "Tracks in the crate tagged with this genre, merged ones included.",
+        onSave: async (change) => { const f = SongNodes.listEditor.apply(await readGenres() || SongNodes.listEditor.seed(GENRES), change); await writeGenres(f); return f; }
+      });
+      ```
+
+      A field may carry `p`, its column's priority for `SongNodes.tableFit` (INP-521): `p: 1` keeps the column on a phone, a higher number steps it out sooner, and a field without `p` keeps 2 and steps out after Last change (4) and Used by (3); the name and the actions always stay.
+
+      Drawn: `div.sn-list-editor` > `.sn-list-editor__bar` (Add a genre…, Show retired (n), or the sign-in line `.sn-list-editor__note`), `.sn-list-editor__msg` (a failed one-press change), and a `.sn-data-table` holding `.sn-tablebox` > `table.sn-table.sn-table--fit.sn-list-editor__table` or a compact EmptyState. A row's actions cell holds `.sn-list-editor__acts`: `.sn-list-editor__move` (Move up, Move down) and the RowActions zone (Change, or Put back on a retired row; the kebab with Merge into another… and Retire…). A retired row is `tr.sn-list-editor__old` with `.sn-tag.sn-list-editor__tag`. The dialogs are `dialog.sn-dialog.sn-list-editor__dialog` with `.sn-list-editor__fields`, `.sn-list-editor__lede`, `.sn-list-editor__history` and `.sn-list-editor__who` in the foot.
+  - heading: Module
+    md: |-
+      ```js
+      const L = SongNodes.listEditor;            // 1.1.0
+      L.seed(["Deep house", { id: "ukg", name: "UK garage" }]);   // the file made from a list that was in code
+      L.choices(file, track.genre);            // the rows to offer, in order, and the held value when it is retired
+      L.find(file, "Garage");                  // the row a stored id or name means today, after renames and merges; null when unknown
+      L.label(file, stored);                   // its name, else the stored value itself
+      L.apply(file, change);                   // the file with one change; throws Error.code duplicate, gone, last, locked or empty
+      const ed = L.mount(host, options);       // { draw(file), file(), el }
+      ```
+
+      The file: `{ v: 1, rows: [{ id, name, retired, into, aka, locked, def, …fields }], log: [{ at, by, type, id, name, was, now, why }] }`. Options and types: `components/index.d.ts` (`ListEditorOptions`, `ListFile`). Nothing is kept on the device and nothing is fetched: the page reads and writes the file.
+  - heading: Not ported
+    md: Bean Alliance opens Add and Change in a side drawer and picks the person in a WhoIsUsing box. In SongNodes the SideSheet is a non-modal panel beside the content (A11Y-141), so Add and Change open a Dialog (INP-212), and the person is whoever is signed in. Bean Alliance draws all five row actions as icons; SongNodes keeps Move up and Move down as the row's own controls (RAC-051) and puts Merge into another… and Retire…, which ask first, in the row's kebab. Bean Alliance's dates are always Melbourne time; SongNodes dates go through `SongNodes.format` like every other date.
 - path: 23-choosing-components.md
   title: Choosing components
   summary: Look-alike groups for a desktop music library, when to use each, and the pairs that shall not be used together.

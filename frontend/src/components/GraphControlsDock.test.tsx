@@ -1,16 +1,38 @@
 /** @vitest-environment jsdom */
+import React from 'react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
-  CAMELOT_CODES, GENRE_SLOTS, GraphControlsDock, zoomLabel, zoomStep, type GraphControlsDockProps,
+  CAMELOT_CODES,
+  GENRE_SLOTS,
+  GraphControlsDock,
+  zoomLabel,
+  zoomStep,
+  type GraphControlsDockProps,
 } from './GraphControlsDock';
 
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const props = (over: Partial<GraphControlsDockProps> = {}): GraphControlsDockProps => ({
-  zoom: 1, paused: false, nodes: 1284, links: 5210, announcement: '',
-  onZoomIn: vi.fn(), onZoomOut: vi.fn(), onFit: vi.fn(), onReset: vi.fn(), onTogglePause: vi.fn(), ...over,
+  zoom: 1,
+  paused: false,
+  nodes: 1284,
+  links: 5210,
+  announcement: '',
+  onZoomIn: vi.fn<() => void>(),
+  onZoomOut: vi.fn<() => void>(),
+  onFit: vi.fn<() => void>(),
+  onReset: vi.fn<() => void>(),
+  onTogglePause: vi.fn<() => void>(),
+  ...over,
 });
+
+const dockElement = (over: Partial<GraphControlsDockProps> = {}): React.ReactElement => (
+  <GraphControlsDock {...props(over)} />
+);
 
 describe('zoomStep', () => {
   it('steps ×1.25 and stays inside 25–400%', () => {
@@ -27,7 +49,7 @@ describe('zoomStep', () => {
 
 describe('GraphControlsDock', () => {
   it('names every control and shows the count and zoom', () => {
-    render(<GraphControlsDock {...props()} />);
+    render(dockElement());
     for (const name of ['Zoom in', 'Zoom out', 'Fit graph to screen', 'Reset view', 'Pause layout']) {
       expect(screen.getByRole('button', { name }).getAttribute('title')).toBe(name);
     }
@@ -49,10 +71,10 @@ describe('GraphControlsDock', () => {
 
   it('disables zoom in at 400% and zoom out at 25%', () => {
     const { rerender } = render(<GraphControlsDock {...props({ zoom: 4 })} />);
-    expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom in' })).disabled).toBe(true);
-    expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom out' })).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom in' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom out' }).disabled).toBe(false);
     rerender(<GraphControlsDock {...props({ zoom: 0.25 })} />);
-    expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom out' })).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Zoom out' }).disabled).toBe(true);
   });
 
   it('shows the paused state with a Resume label, an idle pill and the live line', () => {
@@ -63,8 +85,12 @@ describe('GraphControlsDock', () => {
   });
 
   it('keeps pointer and wheel events on the dock away from the canvas zoom', () => {
-    const outer = vi.fn();
-    render(<div onPointerDown={outer} onWheel={outer} onClick={outer}><GraphControlsDock {...props()} /></div>);
+    const outer = vi.fn<() => void>();
+    render(
+      <div role="presentation" onPointerDown={outer} onWheel={outer} onClick={outer}>
+        <GraphControlsDock {...props()} />
+      </div>,
+    );
     const button = screen.getByRole('button', { name: 'Zoom in' });
     fireEvent.pointerDown(button);
     fireEvent.wheel(button);
@@ -79,6 +105,78 @@ describe('GraphControlsDock', () => {
     expect(screen.getByRole('button', { name: 'Neighbourhood' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Whole library' }));
     expect(onViewChange).toHaveBeenCalledWith('library');
+  });
+
+  it('offers +N weaker links quiet button under the count in Neighbourhood view and hides it in Whole library', () => {
+    const onExpandWeakerLinks = vi.fn<() => void>();
+    const outer = vi.fn<() => void>();
+    const { rerender } = render(
+      <div role="presentation" onPointerDown={outer} onWheel={outer} onClick={outer}>
+        <GraphControlsDock
+          {...props({
+            view: 'neighbourhood',
+            nodes: 36,
+            ofNodes: 1284,
+            links: 35,
+            weakerLinks: 164,
+            onExpandWeakerLinks,
+          })}
+        />
+      </div>,
+    );
+    const btn = screen.getByRole('button', { name: '+164 weaker links' });
+    expect(btn.classList.contains('sn-btn--quiet')).toBe(true);
+    fireEvent.pointerDown(btn);
+    fireEvent.wheel(btn);
+    fireEvent.click(btn);
+    expect(onExpandWeakerLinks).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.getByText('Added 164 weaker links', { selector: 'p' }).getAttribute('aria-live')).toBe('polite');
+
+    rerender(
+      <GraphControlsDock
+        {...props({
+          view: 'library',
+          nodes: 1284,
+          links: 5210,
+          weakerLinks: 164,
+          onExpandWeakerLinks,
+        })}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: '+164 weaker links' })).toBeNull();
+  });
+
+  it('shows Connected clusters vs All tracks toggle only in Whole library, defaulting to Connected clusters and persisting choice', () => {
+    const onLibraryScopeChange = vi.fn<(scope: 'clusters' | 'all') => void>();
+    const onViewChange = vi.fn<(v: 'neighbourhood' | 'library') => void>();
+    const { rerender } = render(
+      <GraphControlsDock {...props({ view: 'neighbourhood', onViewChange, onLibraryScopeChange })} />,
+    );
+    expect(screen.queryByRole('group', { name: 'Library tracks' })).toBeNull();
+
+    rerender(<GraphControlsDock {...props({ view: 'library', onViewChange, onLibraryScopeChange })} />);
+    const scopeGroup = screen.getByRole('group', { name: 'Library tracks' });
+    expect(Array.from(scopeGroup.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+      'Connected clusters',
+      'All tracks',
+    ]);
+    expect(screen.getByRole('button', { name: 'Connected clusters' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'All tracks' }).getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'All tracks' }));
+    expect(screen.getByRole('button', { name: 'All tracks' }).getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('sn-graph-library-scope')).toBe('all');
+    expect(onLibraryScopeChange).toHaveBeenCalledWith('all');
+    expect(screen.getByText('Whole library: all tracks', { selector: 'p' }).getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('restores remembered Whole library scope on mount and follows a controlled libraryScope prop', () => {
+    localStorage.setItem('sn-graph-library-scope', 'all');
+    const { rerender } = render(<GraphControlsDock {...props({ view: 'library' })} />);
+    expect(screen.getByRole('button', { name: 'All tracks' }).getAttribute('aria-pressed')).toBe('true');
+    rerender(<GraphControlsDock {...props({ view: 'library', libraryScope: 'clusters' })} />);
+    expect(screen.getByRole('button', { name: 'Connected clusters' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('counts a cut neighbourhood against the library, with a note saying why', () => {
@@ -102,7 +200,12 @@ describe('GraphControlsDock', () => {
   it('offers Colour by with Neutral first and pressed by default, and explains the neutral legend', () => {
     render(<GraphControlsDock {...props()} />);
     const group = screen.getByRole('group', { name: 'Colour by' });
-    expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Neutral', 'Energy', 'Key', 'Genre']);
+    expect(Array.from(group.querySelectorAll('button')).map((b) => b.textContent)).toEqual([
+      'Neutral',
+      'Energy',
+      'Key',
+      'Genre',
+    ]);
     expect(screen.getByRole('button', { name: 'Neutral' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('All tracks alike; only states carry colour.')).toBeTruthy();
   });
@@ -137,25 +240,33 @@ describe('GraphControlsDock', () => {
     const { container } = render(<GraphControlsDock {...props({ colourMode: 'genre' })} />);
     const items = Array.from(container.querySelectorAll<HTMLElement>('[data-genre]'));
     expect(items.map((li) => li.textContent)).toEqual([...GENRE_SLOTS]);
-    expect(items[0].querySelector<HTMLElement>('.sn-graph-controls__dot')?.style.getPropertyValue('--c')).toBe('var(--chart-1)');
-    expect(items[7].querySelector<HTMLElement>('.sn-graph-controls__dot')?.style.getPropertyValue('--c')).toBe('var(--chart-8)');
+    expect(items[0].querySelector<HTMLElement>('.sn-graph-controls__dot')?.style.getPropertyValue('--c')).toBe(
+      'var(--chart-1)',
+    );
+    expect(items[7].querySelector<HTMLElement>('.sn-graph-controls__dot')?.style.getPropertyValue('--c')).toBe(
+      'var(--chart-8)',
+    );
   });
 
   it('ends every mode with the Selected and Now playing rings, Path when a path is drawn, then the strength sample', () => {
     for (const colourMode of ['none', 'energy', 'key', 'genre'] as const) {
-      const { container, unmount } = render(<GraphControlsDock {...props({ colourMode, hasPath: colourMode === 'key' })} />);
+      const { container, unmount } = render(
+        <GraphControlsDock {...props({ colourMode, hasPath: colourMode === 'key' })} />,
+      );
       const legend = container.querySelector('.sn-graph-controls__legend');
-      if (!legend) throw new Error('legend missing');
-      expect(legend.getAttribute('data-mode')).toBe(colourMode);
-      const states = Array.from(legend.querySelectorAll('[data-state]')).map((li) => li.getAttribute('data-state'));
+      expect(legend).not.toBeNull();
+      expect(legend?.getAttribute('data-mode')).toBe(colourMode);
+      const states = Array.from(legend?.querySelectorAll('[data-state]') ?? []).map((li) =>
+        li.getAttribute('data-state'),
+      );
       expect(states).toEqual(colourMode === 'key' ? ['selected', 'now', 'path'] : ['selected', 'now']);
-      const ring = legend.querySelector<HTMLElement>('[data-state="now"] .sn-graph-controls__ring');
+      const ring = legend?.querySelector<HTMLElement>('[data-state="now"] .sn-graph-controls__ring');
       expect(ring?.style.getPropertyValue('--c')).toBe('var(--now)');
-      const items = Array.from(legend.children);
+      const items = Array.from(legend?.children ?? []);
       const firstBand = items.findIndex((li) => li.hasAttribute('data-band'));
       const lastState = items.map((li) => li.hasAttribute('data-state')).lastIndexOf(true);
       expect(firstBand).toBeGreaterThan(lastState);
-      expect(legend.querySelector('[data-band="4"]')?.textContent).toBe('Very strong');
+      expect(legend?.querySelector('[data-band="4"]')?.textContent).toBe('Very strong');
       unmount();
     }
   });

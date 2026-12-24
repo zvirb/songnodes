@@ -1,37 +1,29 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { AlertTriangle, CheckCircle2, Search } from 'lucide-react';
 import { usePageHeader } from '../../shell/AppShell';
 import { PageHeader } from '../../shell/PageParts';
-import { StatusPill, SnIcon } from '../../lib/songnodes';
+import { StatusPill, SN } from '../../lib/songnodes';
 import {
   DataTable,
   type DataTableColumn,
   EditableCell,
+  type EditableCellOption,
   EmptyPanel,
   LoadingPanel,
   showToast,
   Button,
 } from '../../components/ds';
 import { API_BASE_URL } from '../../lib/apiBase';
+import {
+  loadReviewQueue,
+  applyReviewOverrideToLibraryCache,
+  type ReviewQueueItem,
+} from './data';
+import { sourceName } from './setBuilder';
 
-export interface ReviewQueueItem {
-  track_id: string;
-  artist: string;
-  title: string;
-  mix_version?: string | null;
-  bpm?: number | null;
-  key?: string | null;
-  energy_score?: number | null;
-  genre?: string | null;
-  genre_pillar?: string | null;
-  rotation_status?: string | null;
-  local_path?: string | null;
-  reason: string;
-  bpm_method?: string | null;
-  source_method?: string | null;
-  crate?: string | null;
-}
+export type { ReviewQueueItem } from './data';
 
-const PILLAR_OPTIONS = [
+const PILLAR_OPTIONS: EditableCellOption[] = [
   { value: 'House', label: 'House' },
   { value: 'Techno', label: 'Techno' },
   { value: 'UKG', label: 'UKG' },
@@ -40,11 +32,21 @@ const PILLAR_OPTIONS = [
   { value: 'Dance', label: 'Dance' },
 ];
 
-const ROTATION_OPTIONS = [
+const ROTATION_OPTIONS: EditableCellOption[] = [
   { value: 'High Rotation', label: 'High Rotation' },
   { value: 'Standard', label: 'Standard' },
   { value: 'Cold Crash', label: 'Cold Crash' },
 ];
+
+function optionsWithCurrent(base: EditableCellOption[], current: string | null | undefined): EditableCellOption[] {
+  if (!current) {
+    return [{ value: '', label: '–' }, ...base];
+  }
+  if (base.some((o) => o.value === current)) {
+    return base;
+  }
+  return [{ value: current, label: current }, ...base];
+}
 
 export const ReviewQueuePage: React.FC = () => {
   usePageHeader({ lead: 'Library', title: 'Review queue', current: 'library' });
@@ -58,15 +60,11 @@ export const ReviewQueuePage: React.FC = () => {
   const [bulkPillar, setBulkPillar] = useState('House');
   const [bulkRotation, setBulkRotation] = useState('Standard');
 
-  const fetchQueue = useCallback(async () => {
+  const fetchQueue = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/library/review-queue?limit=500`);
-      if (!res.ok) {
-        throw new Error(`Failed to load review queue: ${res.statusText}`);
-      }
-      const data: ReviewQueueItem[] = await res.json();
+      const data = await loadReviewQueue(forceRefresh);
       setItems(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load review queue');
@@ -76,7 +74,7 @@ export const ReviewQueuePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    void fetchQueue();
+    void fetchQueue(false);
   }, [fetchQueue]);
 
   const handleSaveOverride = useCallback(
@@ -104,6 +102,8 @@ export const ReviewQueuePage: React.FC = () => {
         const errData = await res.json().catch(() => ({ detail: 'Failed to save override' }));
         throw new Error(errData.detail || 'Failed to save override');
       }
+
+      applyReviewOverrideToLibraryCache(track.track_id, patch);
 
       setItems((prev) =>
         prev
@@ -173,19 +173,24 @@ export const ReviewQueuePage: React.FC = () => {
         id: 'track',
         header: 'Track',
         width: '28%',
-        cell: (row) => (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontWeight: 600 }}>{row.artist}</span>
-            <span style={{ color: 'var(--fg-2)', fontSize: '0.8125rem' }}>
-              {row.title} {row.mix_version ? <span className="sn-muted">({row.mix_version})</span> : null}
-            </span>
-            {row.crate ? (
-              <span className="sn-muted" style={{ fontSize: '0.75rem', fontFamily: 'var(--font-data)' }}>
-                {row.crate}
+        cell: (row) => {
+          const sourcesLabel = row.src && row.src.length > 0
+            ? row.src.map(sourceName).join(', ')
+            : row.crate;
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+              <span style={{ fontWeight: 600 }}>{row.artist}</span>
+              <span style={{ color: 'var(--fg-2)', fontSize: '0.8125rem' }}>
+                {row.title} {row.mix_version ? <span className="sn-muted">({row.mix_version})</span> : null}
               </span>
-            ) : null}
-          </div>
-        ),
+              {sourcesLabel ? (
+                <span className="sn-muted" style={{ fontSize: '0.75rem', fontFamily: 'var(--font-data)' }}>
+                  {sourcesLabel}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
       },
       {
         id: 'reason',
@@ -206,14 +211,20 @@ export const ReviewQueuePage: React.FC = () => {
         header: 'Energy',
         width: '12%',
         cell: (row) => (
-          <EditableCell<number>
+          <EditableCell
             type="number"
             min={1}
             max={10}
             step={1}
-            value={row.energy_score != null ? Math.round(row.energy_score) : 6}
+            value={row.energy_score != null ? Math.round(row.energy_score) : ''}
             ariaLabel={`Energy for ${row.artist} – ${row.title}`}
-            onSave={(val) => handleSaveOverride(row, { energy_score: val })}
+            onSave={(val) => {
+              const n = Number(val);
+              if (Number.isFinite(n) && n >= 1 && n <= 10) {
+                return handleSaveOverride(row, { energy_score: n });
+              }
+              return Promise.resolve();
+            }}
           />
         ),
       },
@@ -224,10 +235,15 @@ export const ReviewQueuePage: React.FC = () => {
         cell: (row) => (
           <EditableCell<string>
             type="select"
-            value={row.genre_pillar || 'House'}
-            options={PILLAR_OPTIONS}
+            value={row.genre_pillar || ''}
+            options={optionsWithCurrent(PILLAR_OPTIONS, row.genre_pillar)}
             ariaLabel={`Genre pillar for ${row.artist} – ${row.title}`}
-            onSave={(val) => handleSaveOverride(row, { genre_pillar: val })}
+            onSave={(val) => {
+              if (val) {
+                return handleSaveOverride(row, { genre_pillar: val });
+              }
+              return Promise.resolve();
+            }}
           />
         ),
       },
@@ -238,10 +254,15 @@ export const ReviewQueuePage: React.FC = () => {
         cell: (row) => (
           <EditableCell<string>
             type="select"
-            value={row.rotation_status || 'Standard'}
-            options={ROTATION_OPTIONS}
+            value={row.rotation_status || ''}
+            options={optionsWithCurrent(ROTATION_OPTIONS, row.rotation_status)}
             ariaLabel={`Rotation for ${row.artist} – ${row.title}`}
-            onSave={(val) => handleSaveOverride(row, { rotation_status: val })}
+            onSave={(val) => {
+              if (val) {
+                return handleSaveOverride(row, { rotation_status: val });
+              }
+              return Promise.resolve();
+            }}
           />
         ),
       },
@@ -271,7 +292,7 @@ export const ReviewQueuePage: React.FC = () => {
         title="Review queue"
         desc="Curate tracks needing metadata verification, energy score estimates, and rotation confirmation before weekly run."
         actions={
-          <Button kind="secondary" size="sm" onClick={() => void fetchQueue()}>
+          <Button kind="secondary" size="sm" onClick={() => void fetchQueue(true)}>
             Refresh queue
           </Button>
         }
@@ -295,7 +316,7 @@ export const ReviewQueuePage: React.FC = () => {
             aria-pressed={activeFilter === 'all'}
             onClick={() => setActiveFilter('all')}
           >
-            All <span className="sn-filter-chip__count">{counts.all}</span>
+            All <span className="sn-filter-chip__count">{SN.format.count(counts.all)}</span>
           </button>
           <button
             type="button"
@@ -303,7 +324,7 @@ export const ReviewQueuePage: React.FC = () => {
             aria-pressed={activeFilter === 'missing_bpm'}
             onClick={() => setActiveFilter('missing_bpm')}
           >
-            Missing BPM <span className="sn-filter-chip__count">{counts.missing_bpm}</span>
+            Missing BPM <span className="sn-filter-chip__count">{SN.format.count(counts.missing_bpm)}</span>
           </button>
           <button
             type="button"
@@ -311,7 +332,7 @@ export const ReviewQueuePage: React.FC = () => {
             aria-pressed={activeFilter === 'energy_estimate'}
             onClick={() => setActiveFilter('energy_estimate')}
           >
-            Energy estimate <span className="sn-filter-chip__count">{counts.energy_estimate}</span>
+            Energy estimate <span className="sn-filter-chip__count">{SN.format.count(counts.energy_estimate)}</span>
           </button>
           <button
             type="button"
@@ -319,7 +340,7 @@ export const ReviewQueuePage: React.FC = () => {
             aria-pressed={activeFilter === 'needs_review'}
             onClick={() => setActiveFilter('needs_review')}
           >
-            Needs check <span className="sn-filter-chip__count">{counts.needs_review}</span>
+            Needs check <span className="sn-filter-chip__count">{SN.format.count(counts.needs_review)}</span>
           </button>
         </div>
 
@@ -348,16 +369,16 @@ export const ReviewQueuePage: React.FC = () => {
       {loading ? (
         <LoadingPanel message="Loading review queue tracks…" rows={5} />
       ) : error ? (
-        <EmptyPanel icon={SnIcon as any} title="Failed to load review queue" actions={<Button onClick={() => void fetchQueue()}>Try again</Button>}>
+        <EmptyPanel icon={AlertTriangle} title="Failed to load review queue" actions={<Button onClick={() => void fetchQueue(true)}>Try again</Button>}>
           {error}
         </EmptyPanel>
       ) : items.length === 0 ? (
-        <EmptyPanel icon={SnIcon as any} title="Review queue is clear">
+        <EmptyPanel icon={CheckCircle2} title="Review queue is clear">
           All tracks have verified metadata. The weekly run has no pending checks.
         </EmptyPanel>
       ) : filteredItems.length === 0 ? (
         <EmptyPanel
-          icon={SnIcon as any}
+          icon={Search}
           title="No tracks match filter"
           actions={<Button onClick={() => { setActiveFilter('all'); setSearchQuery(''); }}>Clear filters</Button>}
         >

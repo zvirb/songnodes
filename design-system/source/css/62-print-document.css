@@ -12,12 +12,12 @@
   :is(.sn-app-header, .sn-nav-drawer, .sn-skip, .sn-filter-rail, .sn-toast__region, .sn-tooltip, .sn-command-palette, .sn-overflow-menu, .sn-copy-button, [data-print="hide"]) { display: none; }
   [data-print="show"] { display: revert; }
   .sn-print-doc { page: doc; }
-  .sn-print-wide { page: wide; width: var(--print-wide-w); max-width: none; }   /* the change of named page breaks; consecutive wide blocks share a landscape page */
+  .sn-print-wide { page: wide; width: var(--print-wide-w); max-width: none; }
   .sn-print-doc .sn-page__main { padding: 0; max-width: none; }
   .sn-print-wide .sn-figure__canvas > svg { max-height: var(--print-wide-h); width: auto; max-width: 100%; }
   .sn-table { width: 100%; }
   .sn-table :is(th, td) { overflow-wrap: anywhere; }
-  .sn-table :is(.sn-tag, .sn-pill), .sn-key-value-grid__id, .sn-key-value-grid dd code { white-space: normal; overflow-wrap: anywhere; }   /* nothing may widen the page: Chromium then shrinks every page to fit */
+  .sn-table :is(.sn-tag, .sn-pill), .sn-key-value-grid__id, .sn-key-value-grid dd code { white-space: normal; overflow-wrap: anywhere; }
   .sn-table thead th { position: static; }
   .sn-table tbody tr:nth-child(-n+3) { break-after: avoid; }
   .sn-table tbody tr:nth-last-child(-n+3) { break-before: avoid; }
@@ -32,14 +32,10 @@
   svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
-/* 1.11.0 (from LedgerSchedule v5.6 GPR-081, PRT-080): printed tables carry a hairline between columns as well as rows, portrait and landscape */
 @media print {
   .sn-table th + th, .sn-table td + td { border-left: 1px solid var(--line); }
 }
 
-/* 1.14.0 (from LedgerSchedule v4.24 and v5.6): the PrintSheet takes the named page "sheet", whose bottom-right margin box prints
-   "Page n of N" at the top of the margin, clear of the sheet's own footer line; the page number typed in the footer is for the
-   screen only. On paper colour is never the only carrier: a status keeps its glyph and word, an icon keeps its word beside it. */
 @media print {
   .sn-page-print__paper { page: sheet; }
   .sn-page-print__pageno { display: none; }

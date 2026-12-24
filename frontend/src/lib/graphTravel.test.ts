@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it } from 'vitest';
 import { cssEase, interpolateSeats, seatTracks, SEAT_MORPH_MS } from './graphLayout';
-import { seatsNow, startTravel, travelCamera, travelFrame, travelMs, travelProgress } from './graphTravel';
+import { previousAnchorAfter, seatsNow, startTravel, travelCamera, travelFrame, travelMs, travelProgress } from './graphTravel';
+import { resolvePolarDurationMs, startTraversalPulse, traversalPulseFrame } from '../components/GraphBreadcrumbTrail';
 
 const from = { a: { x: 0, y: 0, ring: 0 }, b: { x: 100, y: 0, ring: 1 }, c: { x: 0, y: 80, ring: 1 } };
 const to = { a: { x: -100, y: 0, ring: 1 }, b: { x: 0, y: 0, ring: 0 }, c: { x: -60, y: 60, ring: 1 }, d: { x: 90, y: 0, ring: 1 } };
@@ -112,5 +113,42 @@ describe('travelCamera', () => {
     expect(anchor).toBe('q');
     expect(seats.q.x).toBeCloseTo(0, 9);
     expect(seats.q.y).toBeCloseTo(0, 9);
+  });
+});
+
+describe('travel cues (GraphStyles DATA-170, MOT-065, MOT-073)', () => {
+  it('records the former anchor as the previous anchor on each anchor change, and keeps it otherwise', () => {
+    let prev: string | null = null;
+    prev = previousAnchorAfter(prev, null, 'a');
+    expect(prev).toBeNull();
+    prev = previousAnchorAfter(prev, 'a', 'b');
+    expect(prev).toBe('a');
+    prev = previousAnchorAfter(prev, 'b', 'b');
+    expect(prev).toBe('a');
+    prev = previousAnchorAfter(prev, 'b', 'c');
+    expect(prev).toBe('b');
+    prev = previousAnchorAfter(prev, 'c', null);
+    expect(prev).toBe('c');
+  });
+
+  const startPt = { x: 0, y: 0 }, endPt = { x: 100, y: 0 };
+
+  it('plays the pulse once after the seats have moved and never loops', () => {
+    const pulse = startTraversalPulse({ fromId: 'a', toId: 'b', hasLink: true, now: 1000, afterMs: SEAT_MORPH_MS, durationMs: 200, reducedMotion: false });
+    expect(pulse).not.toBeNull();
+    if (!pulse) return;
+    expect(pulse.startsAt).toBe(1000 + SEAT_MORPH_MS);
+    expect(traversalPulseFrame(pulse, 1000 + SEAT_MORPH_MS - 1, startPt, endPt, null, 9).state).toBe('waiting');
+    expect(traversalPulseFrame(pulse, 1000 + SEAT_MORPH_MS + 100, startPt, endPt, null, 9).state).toBe('active');
+    for (const later of [200, 201, 400, 2000, 20000]) {
+      expect(traversalPulseFrame(pulse, pulse.startsAt + later, startPt, endPt, null, 9).state).toBe('done');
+    }
+  });
+
+  it('draws no pulse and no animation under reduced motion', () => {
+    expect(startTraversalPulse({ fromId: 'a', toId: 'b', hasLink: true, now: 1000, afterMs: SEAT_MORPH_MS, reducedMotion: true })).toBeNull();
+    expect(resolvePolarDurationMs(true)).toBe(0);
+    expect(travelMs(SEAT_MORPH_MS, true)).toBe(0);
+    expect(startTravel(from, to, 1000, travelMs(SEAT_MORPH_MS, true))).toBeNull();
   });
 });

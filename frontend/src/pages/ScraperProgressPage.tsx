@@ -1,21 +1,53 @@
 import React, { useState, useRef, useEffect, FormEvent } from 'react';
-import { RefreshCw, Activity, CheckCircle2, ServerCrash, Clock, Zap, AlertTriangle, XCircle, ListFilter } from 'lucide-react';
+import { RefreshCw, Activity, CheckCircle2, Server, ServerCrash, Clock, AlertTriangle, XCircle, ListFilter, ChevronRight } from 'lucide-react';
 import TargetTracksManager from '../components/TargetTracksManager';
 import { SN } from '../lib/songnodes';
-import { ConfirmDialog, showToast, StatusPill } from '../components/ds';
-import { formatThroughput } from '../utils/dataLoaderUtils';
+import { ConfirmDialog, showToast, StatusPill, SectionHeading, TextField, SegmentedControl, Button, LoadingPanel } from '../components/ds';
 import { usePipelineTelemetry, type ScrapeRun } from '../features/pipeline/usePipelineTelemetry';
 import { ScrapeJobStages } from '../features/pipeline/ScrapeJobStages';
 import { ScrapeWindowCard } from '../features/pipeline/ScrapeWindowCard';
 import { useRunMonitor } from '../features/pipeline/RunMonitor';
-import RunsPage from '../features/pipeline/RunsPage';
+import { RunsPage } from '../features/pipeline/RunsPage';
 import { api } from '../services/api';
 import { usePageHeader } from '../shell/AppShell';
 import { PageHeader } from '../shell/PageParts';
+import { API_BASE_URL } from '../lib/apiBase';
 import './ScraperProgressPage.css';
 
-import { SectionHeading, TextField, SegmentedControl, Button } from '../components/ds';
-import { API_BASE_URL } from '../lib/apiBase';
+const FIGURE_TILE_LABELS = ['Last run', 'Resolve yield', 'Review queue', 'Last backup'] as const;
+
+const STATE_ALIASES: Record<string, { raw: string; label?: string }> = {
+  done: { raw: 'completed' },
+  succeeded: { raw: 'completed' },
+  dead: { raw: 'failed' },
+  warn: { raw: 'warning' },
+  found_nothing: { raw: 'warning', label: 'Found nothing' },
+  waiting: { raw: 'idle', label: 'Waiting' },
+};
+
+const formatFallbackStateLabel = (key: string): string => {
+  const cleaned = key.replace(/[_-]+/g, ' ').trim();
+  if (!cleaned || cleaned === '–' || cleaned === '-') return 'Idle';
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+};
+
+export const resolvePipelineStatus = (rawState?: string | null): { raw: string; label: string } => {
+  const key = (rawState ?? '').trim().toLowerCase();
+  if (!key || key === '–' || key === '-') {
+    const idle = SN.status('idle');
+    return { raw: 'idle', label: idle.label };
+  }
+  const alias = STATE_ALIASES[key];
+  const lookupKey = alias ? alias.raw : key;
+  const mapped = SN.status(lookupKey);
+  const label = alias?.label
+    ?? (mapped.label.toLowerCase() === lookupKey && lookupKey.includes('_')
+      ? formatFallbackStateLabel(lookupKey)
+      : mapped.label === '–'
+        ? 'Idle'
+        : mapped.label);
+  return { raw: lookupKey, label };
+};
 
 const ScraperProgressPage: React.FC = () => {
   const [view, setView] = useState<'health' | 'runs'>(() => {
@@ -28,7 +60,48 @@ const ScraperProgressPage: React.FC = () => {
   });
 
   usePageHeader({ lead: 'Pipeline', title: view === 'runs' ? 'Run history' : 'Health', current: 'pipeline' });
-  const { telemetry, stages, workers, jobs, scrapeRuns, isLoading, error, lastUpdated, source: telemetrySource, refresh } = usePipelineTelemetry();
+  const {
+    telemetry,
+    stages,
+    workers,
+    jobs,
+    scrapeRuns,
+    isLoading,
+    isRunsLoading,
+    hasLoadedRuns,
+    runsError,
+    error,
+    lastUpdated,
+    source: telemetrySource,
+    refresh,
+  } = usePipelineTelemetry();
+
+  const [hasSettledOnce, setHasSettledOnce] = useState(() => !isLoading);
+  if (!isLoading && !hasSettledOnce) {
+    setHasSettledOnce(true);
+  }
+
+  const hasLivePayload =
+    telemetrySource === 'live' &&
+    (!isLoading || hasLoadedRuns === true || stages.length > 0 || workers.length > 0 || jobs.length > 0 || scrapeRuns.length > 0);
+  const [hasConnectedOnce, setHasConnectedOnce] = useState(() => hasLivePayload);
+  if (hasLivePayload && !hasConnectedOnce) {
+    setHasConnectedOnce(true);
+  }
+
+  const isRunsSlotLoading = (isRunsLoading ?? isLoading) && !hasSettledOnce && !hasLoadedRuns && scrapeRuns.length === 0 && !runsError && !error;
+  const isStagesSlotLoading = isLoading && !hasSettledOnce && stages.length === 0 && !error;
+  const isWorkersSlotLoading = isLoading && !hasSettledOnce && workers.length === 0 && jobs.length === 0 && !hasLoadedRuns && !error;
+
+  const [slowTilesReady, setSlowTilesReady] = useState(false);
+  useEffect(() => {
+    if (!isRunsSlotLoading) return undefined;
+    const timer = window.setTimeout(() => setSlowTilesReady(true), 1000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlowTilesReady(false);
+    };
+  }, [isRunsSlotLoading]);
 
   // See ADR-071: read dedicated count contract instead of assuming paginated list
   const [reviewQueueTotal, setReviewQueueTotal] = useState<number | null>(null);
@@ -81,9 +154,9 @@ const ScraperProgressPage: React.FC = () => {
     try {
       await api.post(`/jobs/${jobId}/retry`);
       await refresh();
-    } catch (e) {
-      console.error('Failed to retry job:', e);
-      setRetryError(e instanceof Error ? e.message : 'Failed to retry job');
+    } catch (err) {
+      console.error('Failed to retry job:', err);
+      setRetryError(err instanceof Error ? err.message : 'Failed to retry job');
     } finally {
       setRetryingJob(null);
     }
@@ -160,7 +233,7 @@ const ScraperProgressPage: React.FC = () => {
 
       if (response.status === 202) {
         if (data.created === false) {
-          showToast(`Already queued`);
+          showToast('Already queued');
         } else {
           showToast(`Queued ${query} on ${source}`);
         }
@@ -178,8 +251,8 @@ const ScraperProgressPage: React.FC = () => {
           showToast(`Could not queue the scrape (HTTP ${response.status})`);
         }
       }
-    } catch (e) {
-      console.error('Failed to queue job:', e);
+    } catch (err) {
+      console.error('Failed to queue job:', err);
       showToast('Could not queue the scrape');
     } finally {
       setIsSubmitting(false);
@@ -187,69 +260,54 @@ const ScraperProgressPage: React.FC = () => {
   };
 
   const deadJobs = jobs.filter((j) => j.status === 'dead');
-  const STAGE_PILL: Record<string, [string, string]> = {
-    done: ['completed', 'Done'],
-    running: ['running', 'Running'],
-    waiting: ['idle', 'Waiting'],
-    warning: ['warning', 'Warning'],
-    failed: ['failed', 'Failed'],
-    cancelled: ['cancelled', 'Cancelled'],
-  };
-  const RUN_PILL: Record<string, [string, string]> = {
-    queued: ['queued', 'Queued'],
-    running: ['running', 'Running'],
-    found_nothing: ['warning', 'Found nothing'],
-    done: ['success', 'Done'],
-    failed: ['failed', 'Failed'],
-  };
 
   if (view === 'runs') {
     return <RunsPage onBack={() => setView('health')} />;
   }
 
-  if (error && telemetrySource === 'unavailable') {
+  if (!hasConnectedOnce && !isLoading && error && telemetrySource === 'unavailable') {
     return (
       <main className="sn-page__main" id="main" tabIndex={-1}>
         <PageHeader mod="pipeline" lead="Pipeline" title="Health" />
-        <section
-          className="sn-page__section sn-empty-state"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '300px',
-            backgroundColor: 'var(--surface-1)',
-            borderRadius: 'var(--radius-card)',
-            border: '1px solid var(--line)',
-          }}
-        >
-          <ServerCrash size={48} color="var(--status-bad)" style={{ marginBottom: 'var(--space-4)' }} />
-          <h2 className="heading-3" style={{ marginBottom: 'var(--space-2)' }}>
-            Pipeline telemetry unavailable
+        <section className="sn-error-state" data-status="bad" aria-labelledby="pipeline-error-title">
+          <div className="sn-error-state__icon" aria-hidden="true">
+            <Server size={20} strokeWidth={2} />
+          </div>
+          <h2 className="sn-error-state__title" id="pipeline-error-title">
+            SongNodes couldn’t load pipeline health
           </h2>
-          <p className="body" style={{ color: 'var(--fg-2)', marginBottom: 'var(--space-4)' }}>
-            {error}
+          <div className="sn-error-state__text">
+            The pipeline service didn’t answer. Your saved scrapes and configuration are unaffected.
+          </div>
+          <p className="sn-error-state__retry">
+            Try again in a few minutes.
           </p>
-          <button className="sn-btn sn-btn--primary" onClick={() => { void refresh(); }}>
-            <RefreshCw size={16} aria-hidden="true" /> Retry connection
-          </button>
+          <div className="sn-error-state__actions">
+            <button type="button" className="sn-btn" onClick={() => { void refresh(); }}>
+              Try again
+            </button>
+          </div>
+          <details className="sn-disclosure" style={{ gridColumn: '1 / -1', marginTop: 'var(--space-2)' }}>
+            <summary>
+              <span className="sn-disclosure__chev" aria-hidden="true">
+                <ChevronRight size={16} strokeWidth={2} />
+              </span>
+              Technical details
+            </summary>
+            <div className="sn-disclosure__body">
+              <p className="sn-mono">{error}</p>
+            </div>
+          </details>
         </section>
-
-        {confirmRetryId && (
-          <ConfirmDialog
-            open={!!confirmRetryId}
-            title="Retry Job"
-            confirmLabel="Retry Job"
-            onConfirm={handleRetryJob}
-            onCancel={() => setConfirmRetryId(null)}
-          >
-            <p>Are you sure you want to retry this job? It will be moved back to the queue.</p>
-          </ConfirmDialog>
-        )}
       </main>
     );
   }
+
+  const lastRunPill = resolvePipelineStatus(lastFinishedRun?.state ?? activeRuns[0]?.state ?? 'idle');
+  const yieldPill = yieldMetrics.isYieldAlert
+    ? { raw: 'degraded', label: 'Yield drop' }
+    : resolvePipelineStatus('healthy');
+  const backupPill = resolvePipelineStatus('not_configured');
 
   return (
     <main className="sn-page-monitor sn-page__main" id="main" tabIndex={-1}>
@@ -259,16 +317,6 @@ const ScraperProgressPage: React.FC = () => {
           lead="Pipeline"
           title="Health"
           desc="Is anything broken right now? Scrapers, proxies and enrichment that feed the graph and the library."
-          pill={
-            <span
-              className="sn-connection-status"
-              data-state={telemetrySource === 'live' ? 'live' : 'offline'}
-              role="status"
-              title={telemetrySource === 'live' ? 'Live updates connected' : 'Offline'}
-            >
-              {telemetrySource === 'live' ? 'Live' : 'Offline'}
-            </span>
-          }
           actions={
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <button
@@ -285,7 +333,7 @@ const ScraperProgressPage: React.FC = () => {
                 type="button"
                 onClick={() => { void refresh(); }}
                 disabled={isLoading}
-                title={`Last synced ${SN.format.time(new Date(lastUpdated))}`}
+                title={hasConnectedOnce ? `Last synced ${SN.format.time(new Date(lastUpdated))}` : undefined}
                 aria-live="polite"
               >
                 <RefreshCw size={14} aria-hidden="true" className={isLoading ? 'sn-spinner' : ''} />
@@ -295,7 +343,7 @@ const ScraperProgressPage: React.FC = () => {
           }
         />
 
-        {worstCondition && (
+        {!isRunsSlotLoading && worstCondition && (
           <div
             className="sn-banner"
             data-status={worstCondition.status}
@@ -325,72 +373,89 @@ const ScraperProgressPage: React.FC = () => {
           </div>
         )}
 
-        {telemetrySource !== 'live' && !worstCondition && (
-          <div className="sn-banner" data-status="info" style={{ marginBottom: 'var(--space-4)' }}>
-            <Activity size={20} />
-            <div>
-              <strong>Live telemetry unavailable.</strong> The REST API did not answer /api/v1/jobs or /api/v1/outbox/status.
+        {hasConnectedOnce && !isLoading && Boolean(error) && !worstCondition && (
+          <div className="sn-banner" data-status="warn" style={{ marginBottom: 'var(--space-4)' }}>
+            <span className="sn-banner__icon">
+              <Activity size={18} aria-hidden="true" />
+            </span>
+            <div className="sn-banner__body">
+              <p className="sn-banner__content">
+                <span className="sn-banner__title">Live telemetry unavailable.</span> The REST API did not answer /api/v1/jobs or /api/v1/outbox/status.
+              </p>
             </div>
           </div>
         )}
       </div>
 
-      <div className="sn-figure-tile-row" role="list" aria-label="Pipeline at a glance" style={{ marginBottom: 'var(--space-6)' }}>
-        <div className="sn-figure-tile" role="listitem">
-          <span className="sn-figure-tile__figure">
-            {lastFinishedRun?.finishedAt ? SN.format.time(lastFinishedRun.finishedAt) : '–'}
-          </span>
-          <span className="sn-figure-tile__label">Last run</span>
-          <span className="sn-figure-tile__delta">
-            {lastFinishedRun ? `${lastFinishedRun.source} · ${SN.format.count(lastFinishedRun.tracks ?? 0)} tracks` : 'No runs recorded'}
-          </span>
-          <div className="sn-figure-tile__foot">
-            <StatusPill
-              raw={lastFinishedRun?.state === 'done' ? 'succeeded' : lastFinishedRun?.state || 'idle'}
-              label={lastFinishedRun?.state === 'done' ? 'Done' : lastFinishedRun?.state || '–'}
-            />
-          </div>
+      {isRunsSlotLoading ? (
+        <div
+          className="sn-figure-tile-row sn-skeleton sn-skeleton--grid"
+          role="list"
+          aria-label="Pipeline at a glance"
+          aria-busy="true"
+          data-slow={slowTilesReady ? '' : undefined}
+          style={{ marginBottom: 'var(--space-6)' }}
+        >
+          <output className="sn-skeleton__say">Loading pipeline health…</output>
+          {FIGURE_TILE_LABELS.map((tileLabel) => (
+            <div key={tileLabel} className="sn-figure-tile sn-figure-tile--skeleton" role="listitem">
+              <span className="sn-skel" aria-hidden="true" />
+              <span className="sn-figure-tile__label">{tileLabel}</span>
+              <span className="sn-skel sn-skeleton__bar" data-w="3" aria-hidden="true" />
+            </div>
+          ))}
         </div>
+      ) : (
+        <div className="sn-figure-tile-row" role="list" aria-label="Pipeline at a glance" style={{ marginBottom: 'var(--space-6)' }}>
+          <div className="sn-figure-tile" role="listitem">
+            <span className="sn-figure-tile__figure">
+              {lastFinishedRun?.finishedAt ? SN.format.time(lastFinishedRun.finishedAt) : '–'}
+            </span>
+            <span className="sn-figure-tile__label">Last run</span>
+            <span className="sn-figure-tile__delta">
+              {lastFinishedRun ? `${lastFinishedRun.source} · ${SN.format.count(lastFinishedRun.tracks ?? 0)} tracks` : 'No runs recorded'}
+            </span>
+            <div className="sn-figure-tile__foot">
+              <StatusPill raw={lastRunPill.raw} label={lastRunPill.label} />
+            </div>
+          </div>
 
-        <div className="sn-figure-tile" role="listitem">
-          <span className="sn-figure-tile__figure">
-            {yieldMetrics.currentYield > 0 ? SN.format.count(yieldMetrics.currentYield) : '–'}
-          </span>
-          <span className="sn-figure-tile__label">Resolve yield</span>
-          <span className="sn-figure-tile__delta">
-            {yieldMetrics.avgYield > 0 ? `Avg ${Math.round(yieldMetrics.avgYield)} across last 4 runs` : 'Baseline establishing'}
-          </span>
-          <div className="sn-figure-tile__foot">
-            {yieldMetrics.isYieldAlert ? (
-              <StatusPill raw="warn" label="Yield drop" />
-            ) : (
-              <StatusPill raw="ok" label="Healthy" />
-            )}
+          <div className="sn-figure-tile" role="listitem">
+            <span className="sn-figure-tile__figure">
+              {yieldMetrics.currentYield > 0 ? SN.format.count(yieldMetrics.currentYield) : '–'}
+            </span>
+            <span className="sn-figure-tile__label">Resolve yield</span>
+            <span className="sn-figure-tile__delta">
+              {yieldMetrics.avgYield > 0 ? `Avg ${Math.round(yieldMetrics.avgYield)} across last 4 runs` : 'Baseline establishing'}
+            </span>
+            <div className="sn-figure-tile__foot">
+              <StatusPill raw={yieldPill.raw} label={yieldPill.label} />
+            </div>
           </div>
-        </div>
 
-        <div className="sn-figure-tile" role="listitem">
-          <span className="sn-figure-tile__figure">
-            {reviewQueueTotal === null ? '–' : SN.format.count(reviewQueueTotal)}
-          </span>
-          <span className="sn-figure-tile__label">Review queue</span>
-          <span className="sn-figure-tile__delta">Tracks needing curator review</span>
-          <div className="sn-figure-tile__foot">
-            <a className="sn-link sn-m-pipeline" href="/library/review">
-              Open review queue
-            </a>
+          <div className="sn-figure-tile" role="listitem">
+            <span className="sn-figure-tile__figure">
+              {reviewQueueTotal === null ? '–' : SN.format.count(reviewQueueTotal)}
+            </span>
+            <span className="sn-figure-tile__label">Review queue</span>
+            <span className="sn-figure-tile__delta">Tracks needing curator review</span>
+            <div className="sn-figure-tile__foot">
+              <a className="sn-link sn-m-pipeline" href="/library/review">
+                Open review queue
+              </a>
+            </div>
           </div>
-        </div>
 
-        <div className="sn-figure-tile" role="listitem">
-          <span className="sn-figure-tile__figure">None</span>
-          <span className="sn-figure-tile__label">Last backup</span>
-          <span className="sn-figure-tile__delta">No backup recorded</span>
-          <div className="sn-figure-tile__foot">
-            <StatusPill raw="warn" label="Not configured" />
+          <div className="sn-figure-tile" role="listitem">
+            <span className="sn-figure-tile__figure">None</span>
+            <span className="sn-figure-tile__label">Last backup</span>
+            <span className="sn-figure-tile__delta">No backup recorded</span>
+            <div className="sn-figure-tile__foot">
+              <StatusPill raw={backupPill.raw} label={backupPill.label} />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <details className="sn-disclosure sn-disclosure--boxed" style={{ marginBottom: 'var(--space-6)' }}>
         <summary>
@@ -423,13 +488,13 @@ const ScraperProgressPage: React.FC = () => {
               />
             </div>
             <div>
-              <SegmentedControl
+              <SegmentedControl<'mixesdb' | '1001tracklists'>
                 options={[
                   { value: 'mixesdb', label: 'MixesDB' },
                   { value: '1001tracklists', label: '1001Tracklists' },
                 ]}
                 value={source}
-                onChange={(v) => setSource(v as 'mixesdb' | '1001tracklists')}
+                onChange={setSource}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
@@ -454,7 +519,7 @@ const ScraperProgressPage: React.FC = () => {
 
       <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
-          <SectionHeading title="Recent scrape runs" count={`${SN.format.count(scrapeRuns.length)} total`} />
+          <SectionHeading title="Recent scrape runs" count={isRunsSlotLoading ? undefined : `${SN.format.count(scrapeRuns.length)} total`} />
           <button
             type="button"
             className="sn-btn sn-btn--quiet sn-btn--sm"
@@ -463,7 +528,9 @@ const ScraperProgressPage: React.FC = () => {
             View all in run history
           </button>
         </div>
-        {scrapeRuns.length > 0 ? (
+        {isRunsSlotLoading ? (
+          <LoadingPanel rows={4} message="Loading recent scrape runs…" />
+        ) : scrapeRuns.length > 0 ? (
           <div className="sn-tablebox">
             <table className="sn-table" aria-label="Recent scrape runs">
               <thead>
@@ -478,35 +545,38 @@ const ScraperProgressPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {scrapeRuns.slice(0, 10).map((r) => (
-                  <tr key={r.id}>
-                    <td className="body-strong">
-                      {r.query || <span className="sn-none">–</span>}
-                    </td>
-                    <td>{r.source || <span className="sn-none">–</span>}</td>
-                    <td>
-                      <StatusPill
-                        raw={RUN_PILL[r.state]?.[0] || 'idle'}
-                        label={RUN_PILL[r.state]?.[1] || r.state}
-                        title={r.error || undefined}
-                      />
-                    </td>
-                    <td>
-                      <time dateTime={r.createdAt} title={SN.format.dateTime(r.createdAt)}>
-                        {SN.format.time(r.createdAt)}
-                      </time>
-                    </td>
-                    <td className="num data">
-                      {r.seconds !== null ? `${Math.round(r.seconds)} s` : <span className="sn-none">–</span>}
-                    </td>
-                    <td className="num data">
-                      {r.playlists !== null ? SN.format.count(r.playlists) : <span className="sn-none">–</span>}
-                    </td>
-                    <td className="num data">
-                      {r.tracks !== null ? SN.format.count(r.tracks) : <span className="sn-none">–</span>}
-                    </td>
-                  </tr>
-                ))}
+                {scrapeRuns.slice(0, 10).map((r) => {
+                  const runPill = resolvePipelineStatus(r.state);
+                  return (
+                    <tr key={r.id}>
+                      <td className="body-strong">
+                        {r.query || <span className="sn-none">–</span>}
+                      </td>
+                      <td>{r.source || <span className="sn-none">–</span>}</td>
+                      <td>
+                        <StatusPill
+                          raw={runPill.raw}
+                          label={runPill.label}
+                          title={r.error || undefined}
+                        />
+                      </td>
+                      <td>
+                        <time dateTime={r.createdAt} title={SN.format.dateTime(r.createdAt)}>
+                          {SN.format.time(r.createdAt)}
+                        </time>
+                      </td>
+                      <td className="num data">
+                        {r.seconds !== null ? `${Math.round(r.seconds)} s` : <span className="sn-none">–</span>}
+                      </td>
+                      <td className="num data">
+                        {r.playlists !== null ? SN.format.count(r.playlists) : <span className="sn-none">–</span>}
+                      </td>
+                      <td className="num data">
+                        {r.tracks !== null ? SN.format.count(r.tracks) : <span className="sn-none">–</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -517,50 +587,56 @@ const ScraperProgressPage: React.FC = () => {
 
       <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
         <SectionHeading title="Medallion pipeline flow" count="4 stages" />
-        <div style={{ border: '1px solid var(--line)', padding: 'var(--space-5)', backgroundColor: 'var(--surface-1)', borderRadius: 'var(--radius-card)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          {stages.map((stg) => {
-            const pct = stg.total > 0 ? Math.round((stg.done / stg.total) * 100) : 0;
+        {isStagesSlotLoading ? (
+          <LoadingPanel rows={4} message="Loading pipeline stages…" />
+        ) : (
+          <div style={{ border: '1px solid var(--line)', padding: 'var(--space-5)', backgroundColor: 'var(--surface-1)', borderRadius: 'var(--radius-card)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            {stages.map((stg) => {
+              const pct = stg.total > 0 ? Math.round((stg.done / stg.total) * 100) : 0;
+              const stagePill = resolvePipelineStatus(stg.state);
 
-            return (
-              <div key={stg.id} style={{ border: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-3)', backgroundColor: 'var(--surface-2)', borderRadius: 'var(--radius-control)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    {stg.state === 'done' && <CheckCircle2 size={18} color="var(--status-ok)" />}
-                    {stg.state === 'running' && <RefreshCw size={18} className="sn-spinner" color="var(--brand)" />}
-                    {stg.state === 'waiting' && <Clock size={18} color="var(--fg-2)" aria-hidden="true" />}
-                    {stg.state === 'failed' && <XCircle size={18} color="var(--status-bad)" />}
-                    {stg.state === 'warning' && <AlertTriangle size={18} color="var(--status-warn)" />}
+              return (
+                <div key={stg.id} style={{ border: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', padding: 'var(--space-3)', backgroundColor: 'var(--surface-2)', borderRadius: 'var(--radius-control)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                      {stg.state === 'done' && <CheckCircle2 size={18} color="var(--status-ok)" />}
+                      {stg.state === 'running' && <RefreshCw size={18} className="sn-spinner" color="var(--brand)" />}
+                      {stg.state === 'waiting' && <Clock size={18} color="var(--fg-2)" aria-hidden="true" />}
+                      {stg.state === 'failed' && <XCircle size={18} color="var(--status-bad)" />}
+                      {stg.state === 'warning' && <AlertTriangle size={18} color="var(--status-warn)" />}
 
-                    <span className="body-strong">
-                      {stg.name}
-                    </span>
-                    <StatusPill raw={STAGE_PILL[stg.state][0]} label={STAGE_PILL[stg.state][1]} />
+                      <span className="body-strong">
+                        {stg.name}
+                      </span>
+                      <StatusPill raw={stagePill.raw} label={stagePill.label} />
+                    </div>
+
+                    <div className="data">
+                      {stg.done === 0 && stg.total === 0 ? <span className="sn-none">–</span> : `${SN.format.count(stg.done)} / ${SN.format.count(stg.total)} (${pct}%)`}
+                    </div>
                   </div>
 
-                  <div className="data">
-                    {stg.done === 0 && stg.total === 0 ? <span className="sn-none">–</span> : `${SN.format.count(stg.done)} / ${SN.format.count(stg.total)} (${pct}%)`}
+                  <div className="caption" style={stg.state === 'warning' ? { color: 'var(--status-warn)' } : undefined}>
+                    {stg.state === 'warning' ? stg.detail : <>{stg.description}{stg.detail ? `. ${stg.detail}` : ''}</>}
                   </div>
+
+                  {stg.total > 0 && (
+                    <div style={{ height: 'var(--space-2)', width: '100%', backgroundColor: 'var(--surface-3)', borderRadius: 'var(--radius-pill)', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${pct}%`, backgroundColor: stg.state === 'done' ? 'var(--status-ok)' : 'var(--brand)', transition: 'width var(--duration-base) var(--ease-standard)' }} />
+                    </div>
+                  )}
                 </div>
-
-                <div className="caption" style={stg.state === 'warning' ? { color: 'var(--status-warn)' } : undefined}>
-                  {stg.state === 'warning' ? stg.detail : <>{stg.description}{stg.detail ? `. ${stg.detail}` : ''}</>}
-                </div>
-
-                {stg.total > 0 && (
-                  <div style={{ height: '8px', width: '100%', backgroundColor: 'var(--surface-3)', borderRadius: 'var(--radius-pill)', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, backgroundColor: stg.state === 'done' ? 'var(--status-ok)' : 'var(--brand)', transition: 'width var(--duration-base) var(--ease-standard)' }} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Scraper Worker Pool Status Table */}
       <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
-        <SectionHeading title="Workers" count={`${SN.format.count(workers.length)} ${workers.length === 1 ? 'worker' : 'workers'}`} />
-        {workers.length > 0 ? (
+        <SectionHeading title="Workers" count={isWorkersSlotLoading ? undefined : `${SN.format.count(workers.length)} ${workers.length === 1 ? 'worker' : 'workers'}`} />
+        {isWorkersSlotLoading ? (
+          <LoadingPanel rows={3} message="Loading workers…" />
+        ) : workers.length > 0 ? (
           <div className="sn-tablebox" style={{ overflowX: 'auto' }}>
             <table className="sn-table" aria-label="Worker health">
               <thead>
@@ -574,32 +650,35 @@ const ScraperProgressPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {workers.map((w) => (
-                  <tr key={w.id}>
-                    <td className="body-strong">
-                      {w.name || <span className="sn-none">–</span>}
-                    </td>
-                    <td>{w.kind}</td>
-                    <td>
-                      <StatusPill raw={w.status === 'running' ? 'ok' : w.status === 'error' ? 'error' : 'idle'} />
-                    </td>
-                    <td className="num data">
-                      {w.successRate > 0 ? `${w.successRate.toFixed(1)}%` : <span className="sn-none">–</span>}
-                    </td>
-                    <td className="num data">
-                      {SN.format.count(w.jobsToday)}
-                    </td>
-                    <td>
-                      {w.activeTarget ? (
-                        <span className="data">
-                          {w.activeTarget}
-                        </span>
-                      ) : (
-                        <span className="caption">Idle</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {workers.map((w) => {
+                  const workerPill = resolvePipelineStatus(w.status);
+                  return (
+                    <tr key={w.id}>
+                      <td className="body-strong">
+                        {w.name || <span className="sn-none">–</span>}
+                      </td>
+                      <td>{w.kind}</td>
+                      <td>
+                        <StatusPill raw={workerPill.raw} label={workerPill.label} />
+                      </td>
+                      <td className="num data">
+                        {w.successRate > 0 ? `${w.successRate.toFixed(1)}%` : <span className="sn-none">–</span>}
+                      </td>
+                      <td className="num data">
+                        {SN.format.count(w.jobsToday)}
+                      </td>
+                      <td>
+                        {w.activeTarget ? (
+                          <span className="data">
+                            {w.activeTarget}
+                          </span>
+                        ) : (
+                          <span className="caption">Idle</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -608,7 +687,6 @@ const ScraperProgressPage: React.FC = () => {
         )}
       </section>
 
-      {/* Dead Jobs Retry Section */}
       {deadJobs.length > 0 && (
         <section className="sn-page__section" style={{ marginBottom: 'var(--space-6)' }}>
           <SectionHeading title="Dead jobs requiring retry" count={`${deadJobs.length} jobs`} />
@@ -655,7 +733,6 @@ const ScraperProgressPage: React.FC = () => {
         </section>
       )}
 
-      {/* Target Tracks Queue Section */}
       <section className="sn-page__section">
         <SectionHeading title="Pending & failed scrape targets queue" />
         <div style={{ border: '1px solid var(--line)', padding: 'var(--space-4)', backgroundColor: 'var(--surface-1)', borderRadius: 'var(--radius-card)' }}>

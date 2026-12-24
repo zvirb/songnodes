@@ -110,12 +110,15 @@ describe('AutocompleteSearchField', () => {
     expect(input().value).toBe('');
   });
 
-  it('pressing an option with the pointer chooses it', () => {
+  it('chooses an option on pointer up (click), not on pointer down (A11Y-068)', () => {
     const onSelect = vi.fn<(v: string, o?: AutocompleteOption) => void>();
     render(<Harness onSelect={onSelect} />);
     fireEvent.focus(input());
     fireEvent.change(input(), { target: { value: 'ov' } });
-    fireEvent.mouseDown(screen.getByRole('option'));
+    const option = screen.getByRole('option');
+    expect(fireEvent.mouseDown(option)).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(option);
     expect(onSelect).toHaveBeenCalledWith('Overmono', VOCAB[3]);
   });
 

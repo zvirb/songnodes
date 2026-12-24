@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/COG.yaml",
+      "proposed": "c3bcdf534fefa4869facb34333eefad0bb1455c7386d80aadb5e81c2bd4733af",
+      "baseline": "920bc2932419c66ab8deeaed1996b48a6c7e0759134f8aabbb9323cc1a75f3db"
+    }
+  ],
+  "review": "Nothing for Markus. COG-018 now has an executable check: tests/design-system/checks/COG.yaml (SettingsPage preview, 1440 px). Independent review by Opus-49-int-20261213-0150 (builder Opus-04-20261213-0105): 1. Method criterion (read COG-018 and follow the coverage method): passed, entry is layer ds keyed COG-018 in the rule-engine format, scope reading recorded as D076. 2. Tests what the rule states: passed, every overview card must show a snippet and an Open setting page link to /settings/:settingId and hold no full control; API keys, density, reduce motion and Clear credentials must sit only on a setting page an overview card links to. 3. Runs on the current system and fails when broken: passed, CHECKS=COG npx playwright test rule-checks.spec.ts on an isolated copy with the staged bytes (sha c3bcdf53): 9 of 9 passed; two mutants of components/SettingsPage/preview.html in the copy each fail COG-018 naming the cause (A: password input on each card -> 'Streaming services: 1 full controls on its overview card'; B: snippet class removed -> 'no control snippet'). Method 2 (Playwright locators): 6 cards, 0 controls on cards, 6 Open setting page links, 6 snippets, all 4 setting pages titled as a card: agrees. 4. Not failing on current system, so no hand-back: passed. 5. coverage.py --list no longer lists COG-018 (live 1, copy 0; COG 75 -> 74): passed; full rule-checks.spec.ts 149 of 149 passed (4 workers, 2.2 min); queue verify (design-system check, tsc) passed. Other design-system spec files (a11y, previews, contrast, helpers, motion-live, save-resp, settled-rules, tokens): not run, they do not read the checks folder. Codex review: not run (not available). Screenshots: n/a, no route change. Rollback: queue rollback of proposal 204c0f7aff634420ba680deeb3d76543.",
+  "reviewer": "Opus-49-int-20261213-0150",
+  "verification": {
+    "proposal": "204c0f7aff634420ba680deeb3d76543",
+    "agent": "Opus-49-int-20261213-0150",
+    "claim": "5c89b446f9bd4930bee89960a6157de6",
+    "tested": "2026-12-12T14:51:07.016426+00:00",
+    "sandbox": "/tmp/snq/92677b1018",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/COG.yaml",
+        "proposed": "c3bcdf534fefa4869facb34333eefad0bb1455c7386d80aadb5e81c2bd4733af",
+        "baseline": "920bc2932419c66ab8deeaed1996b48a6c7e0759134f8aabbb9323cc1a75f3db"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T15:12:40.044978+00:00",
+  "deployed": false
+}

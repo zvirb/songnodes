@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/DATA.yaml",
+      "proposed": "4f5790f346f8212fea151e1e5f3c14409f41f1686fd2abd39b1d224d46e983da",
+      "baseline": null
+    }
+  ],
+  "review": "Nothing for Markus. DATA-024 now has an executable check in tests/design-system/checks/DATA.yaml (new file). Criteria review by Opus-19-int-20261213-0615: (1) read DATA-024 and the coverage method (section 4): check is layer ds in DATA.yaml keyed DATA-024 in the rule-engine format: passed; (2) tests the statement (comma-space between names, ' & ' before the last; and/x/vs/slash/semicolon/plus fail) over TrackCell artists, 'Artists -' spans and whole 'Artists - Title' lines in all 111 previews, with a positive anchor (at least one multi-artist string): passed; (3) run on the current system: CHECKS=DATA 1 of 1 passed on the builder copy and on a fresh copy of the live tree with the staged bytes (work/integrator-run.txt); broken copies (PrintSheet 'Skrillex, Fred again.., Flowdan' and 'Skrillex / Flowdan') each fail naming DATA-024: passed; method 2 Python scan agrees (82 artist strings, 1 multi-artist, 0 bad); (4) not failing, so no hand-back. verify (check_design_system --strict, tsc): passed. Full design-system suite beyond DATA: not run; Codex review: not run (not available); Q031 screenshots n/a. Decision D084.",
+  "reviewer": "Opus-19-int-20261213-0615",
+  "verification": {
+    "proposal": "e395e0d3b46c4a849ef8411d6176cf37",
+    "agent": "Opus-19-int-20261213-0615",
+    "claim": "5a1d2fc53d69414594e594ac101a32c4",
+    "tested": "2026-12-12T19:16:36.070777+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfufjemnyyqf2fwunz2/tmp/snq/cfc2a21328",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/DATA.yaml",
+        "proposed": "4f5790f346f8212fea151e1e5f3c14409f41f1686fd2abd39b1d224d46e983da",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T19:18:28.056106+00:00",
+  "deployed": false
+}

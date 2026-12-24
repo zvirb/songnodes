@@ -12,6 +12,8 @@ Styled native select for choosing one option from a short fixed list.
 ```
 Modifiers: `sn-select-field--inline` (label beside, 32px tall), `sn-select-field__narrow` (max 16rem).
 
+A chosen option longer than the select: `SongNodes.selectFull` adds `<span class="sn-select-field__full" aria-hidden="true">…</span>` right after the select and takes it away when the option fits (INP-519, INP-520); the page adds nothing.
+
 ## Anatomy
 
 - **INP-450** The inline SelectField variant (sn-select-field--inline) shall place the label beside the control at control-sm (32px) tall, for toolbars.
@@ -27,10 +29,12 @@ Modifiers: `sn-select-field--inline` (label beside, 32px tall), `sn-select-field
 - **INP-453** A 'no filter' SelectField shall start with a neutral first option (e.g. 'Any show') and never a blank row.
 - **WRT-162** SelectField options shall be sentence case, named as the item is named elsewhere. *Review: Reviewer compares option text with item names.*
 - **WRT-163** A required placeholder option shall read 'Choose a <thing>', and leaving it shall raise an error naming what to choose (e.g. 'Choose a track pool to build the set from.').
+- **INP-519** A SelectField whose chosen option is longer than its select can show, even at the width it is given (a long crate or playlist name on a phone or in `sn-select-field__narrow`), shall keep its place and width, and the option's full words shall stand on a `span.sn-select-field__full` line right after the select, drawn and taken away by `SongNodes.selectFull`; the page shall add nothing but the bundle.
 
 ## Accessibility
 
 - **INP-454** Changing a SelectField shall not submit a form or navigate.
+- **INP-520** The `sn-select-field__full` line shall be hidden from a screen reader (`aria-hidden="true"`), which reads the words from the select, and shall not print; a script that sets a select's value with nothing else changing on the page shall call `SongNodes.selectFull.measure()`. *Review: Reviewer checks the line carries aria-hidden, the select keeps its label, and every script that sets a SelectField's value without an input or change event calls `SongNodes.selectFull.measure()`.*
 
 ## Responsive
 

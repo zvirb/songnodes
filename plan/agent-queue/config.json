@@ -2,7 +2,7 @@
   "project_root": "../..",
   "timezone": "Australia/Sydney",
   "mode": "apply-verified",
-  "stale_seconds": 7200,
+  "stale_seconds": 1800,
   "writable": [
     "."
   ],

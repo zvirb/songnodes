@@ -1,0 +1,107 @@
+<!-- @dsCard group="Data" height=860 subtitle="A DataTable whose rows have sub-items: each track with its versions as one band, a toggle and a count on the parent, the parent's name before each version; Expand all, Collapse all, search that keeps parents, sort within each level, Table / Cards; cards under 768px; fitted, its row opener reads More; a version shown away from its track carries Part of" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TreeTable — preview</title>
+<style>
+  .pv-fitbox { resize: horizontal; overflow: hidden; width: 100%; max-width: 100%; min-width: 240px; padding-right: var(--space-2); border-right: 2px dashed var(--line-strong); }
+  .pv-search { width: min(18rem, 100%); }
+</style>
+</head>
+<body>
+<div class="sn-preview" id="root">
+  <div class="sn-preview__label">Tracks and their versions (drag the box narrower: Label, then Length step out and each row's More shows them)</div>
+  <div class="pv-fitbox">
+    <div class="sn-data-table sn-treeview" data-tree="preview-versions" data-unit="version|versions" id="tv">
+      <div class="sn-data-table__bar">
+        <span class="sn-data-table__count" id="count" aria-live="polite"></span>
+        <div class="sn-data-table__bar-end">
+          <form class="sn-search-field pv-search" role="search" onsubmit="return false">
+            <label class="sn-sr" for="q">Search tracks and versions</label>
+            <div class="sn-search-field__box"><span class="sn-search-field__icon" id="q-icon"></span>
+              <input class="sn-input sn-search-field__input" type="search" id="q" placeholder="Search tracks and versions" autocomplete="off" spellcheck="false"></div>
+          </form>
+          <div class="sn-seg" role="group" aria-label="Sort" id="sort">
+            <button type="button" aria-pressed="true" data-v="name">A to Z</button><button type="button" aria-pressed="false" data-v="bpm">BPM</button>
+          </div>
+          <button class="sn-btn sn-btn--sm" type="button" data-tree-act="expand">Expand all</button>
+          <button class="sn-btn sn-btn--sm" type="button" data-tree-act="collapse">Collapse all</button>
+          <div class="sn-seg" role="group" aria-label="View" data-tree-view>
+            <button type="button" data-view="table" aria-pressed="true">Table</button><button type="button" data-view="cards" aria-pressed="false">Cards</button>
+          </div>
+        </div>
+      </div>
+      <div class="sn-tablebox sn-data-table__box">
+        <table class="sn-table sn-table--tree sn-table--fit" id="tree">
+          <caption class="sn-sr">Crate tracks with their versions</caption>
+          <thead><tr>
+            <th scope="col">Track</th>
+            <th scope="col" class="num" data-card="2">BPM</th>
+            <th scope="col" data-card="2">Key</th>
+            <th scope="col" class="num" data-card="2" data-p="2">Length</th>
+            <th scope="col" data-card="1" data-p="3">Label</th>
+            <th scope="col" class="sn-data-table__actions" data-card="act"><span class="sn-sr">Actions</span></th>
+          </tr></thead>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="sn-preview__label">A version shown away from its track (a search result, a SideSheet, a toast) names its track</div>
+  <div class="sn-preview__row"><span>Extended mix</span><span class="sn-tag sn-tree-partof">Part of Overmono – So U Kno</span></div>
+</div>
+<script>
+(function () {
+  var S = window.SongNodes;
+  var TRACKS = [
+    { name: "Overmono – So U Kno", id: "So U Kno", b: 130, k: "9A", len: 372, rec: "XL Recordings", v: [
+      { name: "Original mix", b: 130, k: "9A", len: 245 },
+      { name: "Extended mix", b: 130, k: "9A", len: 372 },
+      { name: "Dub", b: 130, k: "9A", len: 340, v: [{ name: "Extended dub", b: 130, k: "9A", len: 418 }] }
+    ] },
+    { name: "Bicep – Glue", id: "Glue", b: 130, k: "8A", len: 269, rec: "Ninja Tune", v: [
+      { name: "Original mix", b: 130, k: "8A", len: 269 },
+      { name: "Radio edit", b: 130, k: "8A", len: 211 }
+    ] },
+    { name: "Josh Baker – Lost In Muzik", id: "Lost In Muzik", b: 126, k: "8A", len: 398, rec: "Solid Grooves" },
+    { name: "Sammy Virji – If U Need It", id: "If U Need It", b: 136, k: "4A", len: 223, rec: "Warner", v: [
+      { name: "Original mix", b: 136, k: "4A", len: 223 },
+      { name: "Extended mix", b: 136, k: "4A", len: 302 }
+    ] }
+  ];
+  var n = 0, versions = 0, tbl = document.getElementById("tree");
+  function row(x, lv, top) {
+    var nm = lv ? x.name + " of " + top.name : x.name;
+    var acts = S.rowActions([
+      { id: "add", name: "Add to set", icon: "plus", tip: "Add to set: puts " + nm + " in the next free slot of Peak time Friday." },
+      { id: "play", name: "Preview", icon: "play", tip: "Preview: plays 30 seconds from the drop.", pressed: false }
+    ], { row: nm, id: "tv-r" + (++n) });
+    return '<tr data-level="' + lv + '" data-id="' + S.esc(x.id || x.name) + '" data-name="' + S.esc(x.name) + '" data-bpm="' + x.b + '">' +
+      '<th scope="row">' + S.esc(x.name) + '</th>' +
+      '<td class="num" data-label="BPM">' + S.format.bpm(x.b) + '</td>' +
+      '<td data-label="Key">' + S.html.key(x.k) + '</td>' +
+      '<td class="num" data-label="Length">' + S.format.duration(x.len) + '</td>' +
+      '<td data-label="Label">' + (x.rec ? S.esc(x.rec) : (lv ? "" : '<span class="sn-none">–</span>')) + '</td>' +
+      '<td class="sn-data-table__actions">' + acts + '</td></tr>';
+  }
+  function walk(x, lv, top, out) { out.push(row(x, lv, top)); if (lv) versions++; (x.v || []).forEach(function (k) { walk(k, lv + 1, top, out); }); return out; }
+  TRACKS.forEach(function (t) { var b = document.createElement("tbody"); b.innerHTML = walk(t, 0, t, []).join(""); tbl.appendChild(b); });
+  var countEl = document.getElementById("count");
+  function countText(r) { countEl.textContent = r && r.shown !== r.total ? r.shown + " of " + r.total + " rows match" : TRACKS.length + " tracks · " + versions + " versions"; }
+  document.getElementById("q-icon").innerHTML = S.icon("search");
+  S.tree.sort(tbl, function (a, c) { return a.getAttribute("data-name").localeCompare(c.getAttribute("data-name")); });
+  countText(S.tree.draw(tbl));
+  document.getElementById("q").addEventListener("input", function (e) {
+    var q = e.target.value.trim().toLowerCase();
+    countText(S.tree.filter(tbl, q ? function (tr) { return tr.getAttribute("data-name").toLowerCase().indexOf(q) >= 0; } : null));
+  });
+  document.getElementById("sort").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-v]"); if (!b) return;
+    this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    S.tree.sort(tbl, b.getAttribute("data-v") === "bpm"
+      ? function (a, c) { return (+a.getAttribute("data-bpm")) - (+c.getAttribute("data-bpm")) || a.getAttribute("data-name").localeCompare(c.getAttribute("data-name")); }
+      : function (a, c) { return a.getAttribute("data-name").localeCompare(c.getAttribute("data-name")); });
+  });
+  S.suggestionTips();
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
  * label neighbours, the "Now" tag offset and the timing helpers that keep D3 zoom out of React's render cycle.
  * Pure: no PIXI, React or DOM, so a later renderer (GX9) can reuse it unchanged.
  */
+// See ADR-093: ring guide geometry and dashes
 
 export interface Point { x: number; y: number }
 
@@ -150,4 +151,62 @@ export function debounce<A extends unknown[]>(
 /** True when at least `everyMs` has passed since `lastAt` (or nothing was published yet). */
 export function due(lastAt: number | null, now: number, everyMs: number): boolean {
   return lastAt === null || now - lastAt >= everyMs;
+}
+
+export interface RingGuide { ring: number; rx: number; ry: number }
+
+export const RING_GUIDE_DASH = { on: 2, off: 4, width: 1 } as const;
+
+export const RING_GUIDE_MAX_DASHES = 1500;
+
+export function ringGuides(
+  seats: Iterable<{ x: number; y: number; ring: number } | null | undefined>,
+  view: 'neighbourhood' | 'library',
+  spacing: { first?: number; step?: number; aspect?: number } = {},
+): { centre: Point; rings: RingGuide[] } {
+  const centre = { x: 0, y: 0 };
+  if (view !== 'neighbourhood') return { centre, rings: [] };
+  const first = spacing.first ?? 58, step = spacing.step ?? 40, aspect = spacing.aspect ?? 1.7;
+  const occupied = new Set<number>();
+  for (const s of seats) {
+    if (!s || !Number.isFinite(s.ring)) continue;
+    if (s.ring === 0) { centre.x = s.x; centre.y = s.y; } else if (s.ring > 0) occupied.add(Math.round(s.ring));
+  }
+  const rings: RingGuide[] = [];
+  const outer = Math.max(0, ...occupied);
+  for (let ring = 1; ring <= outer; ring++) {
+    if (!occupied.has(ring)) continue;
+    const ry = first + (ring - 1) * step;
+    rings.push({ ring, rx: ry * aspect, ry });
+  }
+  return { centre, rings };
+}
+
+export function ellipseDashes(
+  centre: Point, rx: number, ry: number, on: number, off: number, maxDashes: number = RING_GUIDE_MAX_DASHES,
+): Array<[Point, Point]> {
+  if (!(rx > 0) || !(ry > 0) || !(on > 0) || !(off >= 0)) return [];
+  const h = ((rx - ry) / (rx + ry)) ** 2;
+  const perimeter = Math.PI * (rx + ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+  let period = on + off;
+  if (perimeter / period > maxDashes) { const s = perimeter / (period * maxDashes); on *= s; off *= s; period = on + off; }
+  const samples = Math.min(20000, Math.max(96, Math.ceil(perimeter / (Math.min(on, Math.max(off, on)) / 2))));
+  const at = (t: number): Point => ({ x: centre.x + rx * Math.cos(t), y: centre.y + ry * Math.sin(t) });
+  const out: Array<[Point, Point]> = [];
+  let prev = at(-Math.PI / 2), phase = 0, dashStart: Point | null = prev;
+  for (let i = 1; i <= samples; i++) {
+    const next = at(-Math.PI / 2 + (2 * Math.PI * i) / samples);
+    let from = prev, segLen = Math.hypot(next.x - prev.x, next.y - prev.y);
+    while (segLen > 0) {
+      const inDash = phase < on, left = inDash ? on - phase : period - phase;
+      if (segLen < left) { phase += segLen; break; }
+      const u = left / segLen, point = { x: from.x + (next.x - from.x) * u, y: from.y + (next.y - from.y) * u };
+      if (inDash) { if (dashStart) out.push([dashStart, point]); dashStart = null; phase = on; }
+      else { dashStart = point; phase = 0; }
+      segLen -= left; from = point;
+    }
+    prev = next;
+  }
+  if (dashStart && phase > 0 && phase < on) out.push([dashStart, prev]);
+  return out;
 }

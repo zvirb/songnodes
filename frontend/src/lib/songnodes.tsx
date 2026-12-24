@@ -74,3 +74,11 @@ export const StatusPill: React.FC<{ raw: string; label?: string }> = ({ raw, lab
 export const CompatPill: React.FC<{ level: CompatLevel; label?: string }> = ({ level, label }) => (
   <span className="sn-pill" data-compat={level}>{label ?? level}</span>
 );
+
+export type MotionChoice = 'system' | 'reduce' | 'full';
+
+export const MOTION_CHOICES: { value: MotionChoice; label: string; announce: string }[] = [
+  { value: 'system', label: 'Follow this device’s setting', announce: 'Motion follows this device' },
+  { value: 'reduce', label: 'Reduce motion', announce: 'Motion reduced' },
+  { value: 'full', label: 'Full motion', announce: 'Full motion on' },
+];

@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/features/auth/LoginPage.test.tsx",
+      "proposed": "859939826f894076487868ab3deb327ef979aaa9f31aee6365f1880a24234364",
+      "baseline": "b7d7b703a1f18bf63c897b5279fce8d9ff0fad01b6d3bff797c8abe6cebab5e4"
+    },
+    {
+      "path": "frontend/src/shell/AppShell.tsx",
+      "proposed": "17cfce7d1e45953743217d9e39d27feb9eac9f48929ff2d958b543d687a09484",
+      "baseline": "e2130924c7e08f3b3f983e32ba9083cf59ee72a43e8db9025e3b9e29c7146620"
+    }
+  ],
+  "review": "Done: /login now shows the AppHeader with the SongNodes wordmark only (no menu button, page title, connection status, Search or More actions) and the NavDrawer is not mounted there; signed-in pages unchanged (PAT-081). Nothing for Markus. Review by criterion: (1) PAT-081 and NAV-136 read; change uses the existing sn-app-header classes only, design-system strict check passed in verify. (2) /login: harness from the isolated copy at 390 and 1440 px, before = 7 header buttons, title 'SongNodes: Home', Search, drawer; after = 0 buttons, no title, no connection status, no Search, no #sn-nav, Ctrl+K stays on /login, no horizontal overflow. (3) Signed-in: /library keeps 7 header buttons and the drawer (harness); AppShell.test.tsx 5 passed; LoginPage.test.tsx 10 passed incl. 2 new AppShell cases (the /login case fails on the old AppShell). LoginPage.tsx unchanged. (4) Q031 shots: plan/agent-queue/reports/Opus-49-20261212-1245/shots/login-390-before.png, login-390-after.png, login-1440-before.png, login-1440-after.png, library-390-after.png, library-1440-after.png; oxlint --type-aware on the 3 files 0 errors, 13 warnings (13 before, none new); tsc --noEmit exit 0; vitest run src 91 files, 824 tests passed. verify passed (check_design_system --strict, tsc). Not run: live stack with real sign-in, Codex review. Builder Opus-49-20261212-1245, integrator Opus-49-int-20261212-1300. Report plan/agent-queue/reports/Opus-49-20261212-1245/REPORT.md.",
+  "reviewer": "Opus-49-int-20261212-1300",
+  "verification": {
+    "proposal": "ea2da14730594d2d822ba13c3abdc764",
+    "agent": "Opus-49-int-20261212-1300",
+    "claim": "7a9ba0ff732044e6aceac04a8a05b8d2",
+    "tested": "2026-12-12T01:53:51.354862+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvpvied5itrnhxftmx/snq-tmp/snq/592cc64a3a",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/features/auth/LoginPage.test.tsx",
+        "proposed": "859939826f894076487868ab3deb327ef979aaa9f31aee6365f1880a24234364",
+        "baseline": "b7d7b703a1f18bf63c897b5279fce8d9ff0fad01b6d3bff797c8abe6cebab5e4"
+      },
+      {
+        "path": "frontend/src/shell/AppShell.tsx",
+        "proposed": "17cfce7d1e45953743217d9e39d27feb9eac9f48929ff2d958b543d687a09484",
+        "baseline": "e2130924c7e08f3b3f983e32ba9083cf59ee72a43e8db9025e3b9e29c7146620"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T01:54:39.486396+00:00",
+  "deployed": false
+}

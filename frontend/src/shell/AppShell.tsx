@@ -2,13 +2,15 @@
  * App shell: AppHeader + NavDrawer + page outlet (design-system AppHeader, NavDrawer).
  * Markup and classes follow design-system/components/AppHeader and NavDrawer exactly.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+// See ADR-093: Motion choices and the search shortcut
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { SN, SnIcon, MODULE_ROUTES, moduleOf, type ModuleKey } from '../lib/songnodes';
+import { SN, SnIcon, MODULE_ROUTES, MOTION_CHOICES, moduleOf, type ModuleKey, type MotionChoice } from '../lib/songnodes';
 import { SlidersHorizontal } from 'lucide-react';
 import { LoadingPanel, OverflowMenu, ToastRegion, type OverflowItem } from '../components/ds';
 import { CreditsFooter } from './CreditsFooter';
 import { useFailedRuns, type FailedRuns } from '../hooks/useFailedRuns';
+import { ensureNetworkListeners, installFetchObserver, useConnectionState, type ConnectionState } from './connection';
 
 interface HeaderState {
   lead: string;
@@ -39,6 +41,11 @@ const GROUPS: [string, ModuleKey[]][] = [
 
 const HEADER_ACTIONS: OverflowItem[] = [
   { id: 'display', label: 'Display preferences', icon: SlidersHorizontal, group: 'View' },
+];
+
+export const headerMenuItems = (motion: MotionChoice): OverflowItem[] => [
+  ...HEADER_ACTIONS,
+  ...MOTION_CHOICES.map((m) => ({ id: `motion-${m.value}`, label: m.label, checked: motion === m.value, group: 'Motion' })),
 ];
 
 const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -131,10 +138,42 @@ const NavDrawer: React.FC<{ open: boolean; onClose: () => void; current: HeaderS
   );
 };
 
-type ConnectionState = 'live' | 'offline';
+const CONNECTION: Record<ConnectionState, { status: string; label: string }> = {
+  live: { status: 'ok', label: 'Live' },
+  partial: { status: 'warn', label: 'SongNodes API unreachable' },
+  offline: { status: 'bad', label: 'Offline' },
+};
+
+const SIGNED_OUT_PATHS = new Set(['/login']);
+
+const SignedOutHeader: React.FC = () => (
+  <header className="sn-app-header">
+    <div className="sn-app-header__bar">
+      <div className="sn-app-header__start">
+        <span className="sn-app-header__wordmark">SongNodes</span>
+      </div>
+    </div>
+  </header>
+);
 
 const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; drawerOpen: boolean; onOpenDrawer: () => void; menuRef: React.RefObject<HTMLButtonElement | null> }> = ({ state, connection, drawerOpen, onOpenDrawer, menuRef }) => {
   const navigate = useNavigate();
+  const [motion, setMotion] = useState<MotionChoice>(() => SN.prefs.get().motion);
+  const [announce, setAnnounce] = useState('');
+  const onMenu = (id: string) => {
+    if (id === 'display') { navigate('/settings#display'); return; }
+    const choice = MOTION_CHOICES.find((m) => `motion-${m.value}` === id);
+    if (!choice) return;
+    SN.prefs.setMotion(choice.value);
+    setMotion(choice.value);
+    setAnnounce(choice.announce);
+  };
+  useEffect(() => {
+    const sync = () => setMotion(SN.prefs.get().motion);
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    return () => mo.disconnect();
+  }, []);
   const stamp = state.updatedAt ? new Date(state.updatedAt) : null;
   return (
     <header className="sn-app-header">
@@ -155,16 +194,16 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
               <time dateTime={stamp.toISOString()} title={`Updated ${SN.format.stamp(stamp)}`}>{SN.format.relative(stamp)}</time>
             </span>
           ) : null}
-          <span className="sn-pill sn-app-header__conn" data-status={connection === 'live' ? 'ok' : 'bad'}>
-            <span className="sn-app-header__conn-text">{connection === 'live' ? 'Live' : 'Offline'}</span>
-            <span className="sn-sr"> live updates</span>
+          <span className="sn-pill sn-app-header__conn" data-status={CONNECTION[connection].status} role="status" title={CONNECTION[connection].label}>
+            <span className="sn-app-header__conn-text">{CONNECTION[connection].label}</span>
           </span>
           <button className="sn-btn sn-btn--sm sn-app-header__search" type="button" aria-keyshortcuts="Control+K Meta+K /" onClick={() => navigate('/library?focus=search')}>
             <SnIcon name="search" size={16} />
             <span className="sn-app-header__search-label">Search</span>
             <kbd aria-hidden="true">{isApple ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
-          <OverflowMenu small items={HEADER_ACTIONS} onSelect={(id) => { if (id === 'display') navigate('/settings#display'); }} />
+          <OverflowMenu small items={headerMenuItems(motion)} onSelect={onMenu} />
+          <p className="sn-sr" role="status">{announce}</p>
         </div>
       </div>
     </header>
@@ -174,14 +213,13 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
 /** Shell used by every page except the OAuth return page. */
 export const AppShell: React.FC = () => {
   const [state, setState] = useState<HeaderState>({ lead: 'SongNodes', title: 'Home', current: 'home' });
-  const [connection, setConnection] = useState<ConnectionState>(() => (
-    typeof navigator === 'undefined' || navigator.onLine ? 'live' : 'offline'
-  ));
+  const connection = useConnectionState();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const failedRuns = useFailedRuns();
+  const signedOut = SIGNED_OUT_PATHS.has(location.pathname);
 
   const set = useCallback((s: HeaderState) => setState(s), []);
   const closeDrawer = useCallback(() => {
@@ -191,30 +229,22 @@ export const AppShell: React.FC = () => {
 
   useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
 
-  useEffect(() => {
-    const handleOnline = () => setConnection('live');
-    const handleOffline = () => setConnection('offline');
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
+  useLayoutEffect(() => {
+    ensureNetworkListeners();
+    return installFetchObserver();
   }, []);
 
-  // Ctrl/⌘ K and / (outside text fields) jump to search (AppHeader contract).
   useEffect(() => {
+    if (signedOut) return undefined;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      const typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable;
-      if (((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
+      if (((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !SN.prefs.singleKeyBlocked(e))) {
         e.preventDefault();
         navigate('/library?focus=search');
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, signedOut]);
 
   const ctx = useMemo(() => set, [set]);
 
@@ -222,7 +252,11 @@ export const AppShell: React.FC = () => {
     <HeaderCtx.Provider value={ctx}>
       <a className="sn-skip" href="#main">Skip to content</a>
       <div className="sn-shell" inert={drawerOpen ? true : undefined}>
-        <AppHeader state={state} connection={connection} drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} menuRef={menuRef} />
+        {signedOut ? (
+          <SignedOutHeader />
+        ) : (
+          <AppHeader state={state} connection={connection} drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} menuRef={menuRef} />
+        )}
         <React.Suspense
           fallback={(
             <main className="sn-page__main" id="main" tabIndex={-1} aria-busy="true">
@@ -234,7 +268,7 @@ export const AppShell: React.FC = () => {
         </React.Suspense>
         <CreditsFooter />
       </div>
-      <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} failedRuns={failedRuns} />
+      {signedOut ? null : <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} failedRuns={failedRuns} />}
       {/* One toast region for the whole app, mounted at start (design-system Toast). */}
       <ToastRegion />
     </HeaderCtx.Provider>

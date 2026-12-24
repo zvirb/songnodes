@@ -310,9 +310,15 @@ LIVE = [("live-glide-short","150ms","LiveChange glide under one row of travel (L
         ("live-sweep","1600ms","One pass of a generating placeholder's sweep; runs until filled; stands still under reduced motion."),
         ("live-stall","60000ms","A placeholder not filled in this time becomes a failed item."),
         ("live-glide-limit","12","More items than this gliding at once: nothing glides, markers only (LedgerSchedule's value, kept: a set rebuild that moves more slots shows markers, which matches Layout stability)."),
-        ("live-bar-h","8px","Height of a placeholder bar in an item being generated."),("live-mark-w","2px","Width of the changed-elsewhere, waiting and put-back outline.")]
+        ("live-bar-h","8px","Height of a placeholder bar in an item being generated."),("live-mark-w","2px","Width of the changed-elsewhere, waiting and put-back outline, and of the ArrivalHighlight outline (2.2.0).")]
 
 SIZE += [("field-min","14rem","Form alignment: the narrowest a field in a .sn-field-row may be before the row wraps to another line (1.14.0).")]
+SIZE += [("w-date","9.5em","Layout fit (2.2.0, ported from Bean Alliance): the least width of a date field, so its whole value shows; follows the text size (em). bundle.css only, never a literal on a page."),
+         ("w-time","6.5em","Layout fit (2.2.0): the least width of a time field; follows the text size (em). bundle.css only."),
+         ("w-datetime","15em","Layout fit (2.2.0): the least width of a date-and-time field; follows the text size (em). bundle.css only.")]
+LIVE += [("live-arrive-hold","1000ms","ArrivalHighlight (2.2.0, ported from Bean Alliance): the highlight on the item a link brought the reader to holds this long before it fades."),
+         ("live-arrive-fade","3000ms","ArrivalHighlight: one slow fade back to normal after the hold; under reduced motion the still outline stays for hold plus fade, then clears."),
+         ("live-ask-cycle","2000ms","CardFlag --ask (2.2.0, ported from Bean Alliance): one slow fade and return of a decision flag's glyph; still under reduced motion.")]
 
 def fam(lst, note=None):
     d = {"tokens": [{"name": n, "value": v, "usage": u} for n, v, u in lst]}
@@ -357,7 +363,7 @@ for _g in TYPE["groups"]:
                       ("fw-" + _s["name"], str(_s["fontWeight"]), "Font weight of the %s style." % _s["name"])]
 
 tok = {
- "name": "SongNodes", "version": "2.1.0",
+ "name": "SongNodes", "version": "2.7.0",
  "meta": {"source": "Decisions page 24 Oct 2026 + songnodes repo audit + Naarm Set Builder", "generator": "source/build_tokens.py"},
  "color": {"themes": [{"id": t, "name": n} for t, n in THEMES], "tokens": tokens},
  "type": TYPE,

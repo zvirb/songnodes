@@ -1,0 +1,13 @@
+[
+ {
+  "origin": "chat:2026-12-19-instruction-audit:precheck-flags-queue-py",
+  "role": "frontend",
+  "type": "tooling",
+  "priority": 1,
+  "dependencies": [],
+  "resources": ["file:plan/agent-queue/tools/queue.py"],
+  "source": "Found by Claude chat (Markus) Sat 19 Dec 2026 while staging WQ03331 (rule Q046)",
+  "description": "No change to plan/agent-queue/tools/queue.py can be staged: precheck's windows-safe-precheck (WQ03287) scans every staged .py file's strings and fails on queue.py's own pattern definitions and messages at lines 124-142 ('cp -r', 'rm -rf', 'ln -s' labels and the /tmp/ regex). Make the check skip its own definitions without weakening it for other files, for example by building those label strings so they no longer match the patterns, or by exempting only the lines that define POSIX_SHELL_PATTERNS, HARD_TMP_SLASH_RE and _check_posix_argv. Unblocks WQ03331 (proposal kept at plan/agent-queue/reports/Claude-chat-build-r2/proposal).",
+  "criteria": ["precheck on a proposal containing only an unchanged copy of tools/queue.py passes", "precheck still fails on a test .sh file containing 'rm -rf /tmp/x' and a .py file calling subprocess with ['cp','-r',...] (both reported, as before)"]
+ }
+]

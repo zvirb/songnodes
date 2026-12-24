@@ -1,0 +1,68 @@
+{
+  "outputs": [
+    {
+      "path": "frontend/src/components/IntelligentBrowser/IntelligentBrowser.test.tsx",
+      "proposed": "445a47b68b01e7ba168e000abdd12df35cac88f6c0939fa249c1ce5f1530bc8c",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/IntelligentBrowser/IntelligentBrowser.tsx",
+      "proposed": "4eef725bb42c17a4c45a8d69b0a1b38ee58f08d4b3546e4eba6e0474cdc5eed4",
+      "baseline": "fa76010aef4a02c0e278974fc816777b161b056b4c7298dd8d4f70163653bde1"
+    }
+  ],
+  "review": "Done: /graph side panel with nothing playing now shows only 'Nothing playing yet' and the Keyboard shortcuts disclosure; the empty bordered 240-519 px box is gone (FBK-094). Nothing for Markus. Review by criterion: (1) FBK-094 read; diff adds no styles, tokens or classes, design-system strict check passed in verify. (2) No track: harness on the isolated copy, before = list present 240 px at 390 and 519 px at 1440 with 1px border; after = no #recommendations-list, EmptyState and shortcuts only, no horizontal overflow; with a track: unit test keeps listbox and skip link; browser check with a picked track not run (needs a PIXI canvas pick). (3) The frame is the .list listbox in IntelligentBrowser.tsx, not in the three files first listed (resources amended before building, those files unchanged); also the Skip to track recommendations button is hidden when there is no list to skip to. (4) Q031 shots: plan/agent-queue/reports/Opus-49-20261212-1225/shots/graph-390-before.png, graph-390-after.png, graph-1440-before.png, graph-1440-after.png, graph-panel-*-after.png; oxlint --type-aware on the 2 changed files 0 errors, 5 warnings (6 before, all pre-existing); tsc --noEmit exit 0; vitest run src 91 files, 822 tests passed (new IntelligentBrowser.test.tsx fails on the old file, passes on the new). verify passed (check_design_system --strict, tsc). Not run: live stack, Codex review. Builder Opus-49-20261212-1225, integrator Opus-49-int-20261212-1243. Report plan/agent-queue/reports/Opus-49-20261212-1225/REPORT.md.",
+  "reviewer": "Opus-49-int-20261212-1243",
+  "verification": {
+    "proposal": "02f25f708d694976a680f5818cee1e27",
+    "agent": "Opus-49-int-20261212-1243",
+    "claim": "488aaed1ce2b4245a0dd1792806682ba",
+    "tested": "2026-12-12T01:43:43.016409+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfvpvied5itrnhxftmx/snq-tmp/snq/a87f81d69f",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "frontend/src/components/IntelligentBrowser/IntelligentBrowser.test.tsx",
+        "proposed": "445a47b68b01e7ba168e000abdd12df35cac88f6c0939fa249c1ce5f1530bc8c",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/IntelligentBrowser/IntelligentBrowser.tsx",
+        "proposed": "4eef725bb42c17a4c45a8d69b0a1b38ee58f08d4b3546e4eba6e0474cdc5eed4",
+        "baseline": "fa76010aef4a02c0e278974fc816777b161b056b4c7298dd8d4f70163653bde1"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T01:44:23.657803+00:00",
+  "deployed": false
+}

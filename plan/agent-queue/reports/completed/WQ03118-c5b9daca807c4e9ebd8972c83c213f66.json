@@ -1,0 +1,9 @@
+{
+  "kind": "tooling",
+  "outputs": [],
+  "builder": "Opus-04-20261212-1504",
+  "reviewer": "Opus-04-int-20261212-1504",
+  "review": "Done: proposals can retire a file into _to_delete (Q027) through precheck, stage, verify, apply and rollback. Nothing for Markus. Evidence: tests/test_agent_queue.py on the device VM 160 passed, 6 skipped (8 new retirement tests, both store modes); CLI end-to-end smoke (reports/Opus-04-20261212-1504/cli_smoke.py) every step exit 0, task Done, file moved; live validate passed; report plan/agent-queue/reports/Opus-04-20261212-1504/REPORT.md. Rollback: plan/agent-queue/_archive/queue.py.pre-wq03118-20261212, test_agent_queue.py.pre-wq03118-20261212, RUN-GUIDE.md.pre-wq03118-20261212. Review: reviewer Opus-04-int-20261212-1504, builder Opus-04-20261212-1504. 1 reports/RUN/retire.json list; stage refuses paths outside claim resources (test_retirement_refusals) and requires the claim baseline snapshot: passed. 2 verify/precheck snapshot leaves retired files out and fails if present; apply moves to _to_delete/<same path> with -2 on clash, journals the retired map, rollback moves it back (two tests): passed. 3 tests cover stage, verify, apply, rollback of a retirement and pass: passed. 4 closed by a different run id: this note. Not run: a live retirement on the real queue (WQ03091 does it). Decision D060.",
+  "applied": "2026-12-12T04:12:26.845219+00:00",
+  "deployed": false
+}

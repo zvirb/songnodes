@@ -1,0 +1,82 @@
+# Executable checks for ICO rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts (layer src, run by design-system/tests/rule_lint.py).
+# Scope readings: plan/agent-queue/DECISIONS.md D093 (ICO lint coverage train, Opus-19-20261213-0825 and -0850).
+# Wordmark rules are checked on the design system CSS (components/bundle.css), every rule whose selector names a
+# *__wordmark class; comments that mention the wordmark are not selectors and are skipped.
+
+# ICO-004: no *__wordmark rule sets a gradient, a text or drop shadow, clipped-text fill, or a colour other than
+# var(--brand), var(--brand-strong) or var(--on-brand) (the brand family ICO-003 allows). Anchor: the app header wordmark
+# rule sets var(--brand).
+ICO-004:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  mustNot: '__wordmark[^{}]*\{[^}]*?(?:gradient|text-shadow|drop-shadow|background-clip:\s*text|text-fill-color|(?<![-\w])color:(?!\s*var\(--(?:brand|brand-strong|on-brand)\)\s*[;}]))'
+  must: '\.sn-app-header__wordmark\s*\{[^}]*?(?<![-\w])color:\s*var\(--brand\)'
+
+# ICO-006: no *__wordmark rule sets a font size below 0.875rem: a rem size under 0.875, a px size under 14, a relative
+# size (em, %, vw, vh, ch, ex) or a smaller keyword, in font or font-size. Anchor: the app header wordmark is 1.125rem.
+ICO-006:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  mustNot: '__wordmark[^{}]*\{[^}]*?\bfont(?:-size)?:[^;}]*?(?<![\w.-])(?:0?\.(?:[0-7]\d*|8(?:[0-6]\d*|7(?:[0-4]\d*)?)?)rem\b|0rem\b|(?:\d|1[0-3])(?:\.\d+)?px\b|\d*\.?\d+(?:em|%|vw|vh|vmin|vmax|ch|ex)(?![\w-])|(?:xx?-)?small\b|smaller\b)'
+  must: '\.sn-app-header__wordmark\s*\{[^}]*?\bfont:\s*800\s+1\.125rem'
+
+# ICO-016: frontend/index.html does not hold the old title "SongNodes DJ - Interactive Mixing Assistant" (any dash);
+# anchor: it has a title element.
+ICO-016:
+  layer: src
+  root: app
+  files: frontend/index.html
+  flags: i
+  mustNot: 'SongNodes\s+DJ\s*[-–—]\s*Interactive\s+Mixing\s+Assistant'
+  must: '<title>[^<]+</title>'
+
+# ICO-021: icons are Lucide. Every standalone SVG in design-system/assets/Icons and frontend/src opens with the
+# lucide-static provenance comment, app code imports no icon from another icon set, and frontend/package.json lists no
+# other icon package (lucide and lucide-react are the allowed sources).
+ICO-021:
+  layer: src
+  root: app
+  files: ['design-system/assets/Icons/*.svg', 'frontend/src/**/*.svg', 'frontend/src/**/*.ts', 'frontend/src/**/*.tsx', 'frontend/package.json']
+  mustNot: '\A\s*(?:<\?xml[^>]*>\s*)?<svg\b[^>]*>(?!\s*<!--\s*lucide-static\b)|(?:\bfrom\s+|\brequire\(\s*|\bimport\(\s*|^import\s+)[''"](?:react-icons|@heroicons/|@mui/icons-material|@fortawesome/|@tabler/icons|phosphor-react|@phosphor-icons/|react-feather|feather-icons|@radix-ui/react-icons|ionicons|@iconify/|bootstrap-icons|material-icons|material-symbols|@ant-design/icons|@primer/octicons|remixicon|boxicons)|"(?:react-icons|@heroicons/react|@mui/icons-material|@fortawesome/[\w-]+|@tabler/icons[\w-]*|phosphor-react|@phosphor-icons/react|react-feather|feather-icons|@radix-ui/react-icons|ionicons|@iconify/[\w-]+|bootstrap-icons|material-icons|material-symbols|@ant-design/icons|@primer/octicons-react|remixicon|boxicons)"\s*:'
+
+# ICO-025: icons take their colour from currentColor. The base .sn-icon rule sets stroke: currentColor, and no rule
+# whose selector names .sn-icon sets stroke to anything else (setting color to a token is allowed: the stroke follows it).
+ICO-025:
+  layer: src
+  root: ds
+  files: components/bundle.css
+  mustNot: '\.sn-icon\b[^{}]*\{[^}]*?(?<![-\w])stroke:(?!\s*currentColor\s*[;}])'
+  must: '(?:^|\})\s*\.sn-icon\s*\{[^}]*?(?<![-\w])stroke:\s*currentColor\s*;'
+
+# ICO-027: the icon stroke width does not change with icon size. No .sn-icon rule (size modifiers and contextual size
+# rules included) sets a stroke-width other than 2, app TSX never passes Lucide's absoluteStrokeWidth (which rescales
+# the stroke from the size), and no strokeWidth prop is computed from a size, scale, width, height or zoom value.
+ICO-027:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.css', 'frontend/src/**/*.tsx']
+  mustNot: '\.sn-icon\b[^{}]*\{[^}]*?stroke-width:(?!\s*2\s*[;}])|\babsoluteStrokeWidth\b|\bstrokeWidth=\{[^}]*\b(?:size|scale|width|height|zoom)\b'
+
+# ICO-042: compatibility verdicts use the design system glyphs, never a check mark, a cross mark, a tilde or a double
+# check. Compat UI is the SongNodes.compat helper and GLYPH map (bundle.js), the .sn-pill[data-compat] rules (bundle.css),
+# HarmonicCompatibility.tsx, utils/harmonicCompatibility.ts and features/camelot. A check mark used as CSS content for a
+# pressed chip or a passed checklist item (content: "...") is not a verdict and is skipped; CamelotWheel's selected-key
+# tick is a selection mark, not a verdict, and is outside this list.
+ICO-042:
+  layer: src
+  root: app
+  files: ['design-system/components/bundle.js', 'design-system/components/bundle.css', 'frontend/src/components/HarmonicCompatibility.tsx', 'frontend/src/utils/harmonicCompatibility.ts', 'frontend/src/features/camelot/*.ts', 'frontend/src/features/camelot/*.tsx']
+  mustNot: '(?<!content: ")[✓✔✗✘]|--s-glyph:\s*[''"]\s*~|\b(?:perfect|compatible|possible|clash)[''"]?\s*:\s*[''"`]\s*~|[''"`>]\s*~\s*[''"`<]'
+
+# ICO-063: SaveMark (the mark() function of the outbox helper in bundle.js) shows only the Lucide icons check, clock,
+# triangle-alert and refresh-cw: every icon('...') and every btn(label, '...') icon inside mark() is one of them and no icon
+# name is passed as a variable. Anchor: mark() shows icon('check').
+ICO-063:
+  layer: src
+  root: ds
+  files: components/bundle.js
+  mustNot: 'function mark\(r, state, words, withButtons\) \{(?:(?!\n  function )[\s\S])*?(?:(?:\bicon\(\s*|\bbtn\(\s*''[^'']*'',\s*)''(?!(?:check|clock|triangle-alert|refresh-cw)'')[\w-]+''|\bicon\(\s*(?![''\s)]))'
+  must: 'function mark\(r, state, words, withButtons\) \{(?:(?!\n  function )[\s\S])*?\bicon\(''check''\)'

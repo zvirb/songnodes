@@ -2545,6 +2545,8 @@ export interface CardFlagProps {
   href?: string;
 
   words?: boolean;
+
+  ask?: boolean;
 }
 
 export interface CardFlagsProps {
@@ -2719,3 +2721,97 @@ export interface SongNodesHelpers {
   decisionViews(host: HTMLElement, o: { page: string; views: Array<{ id: string; label: string; hide: string[] }>; parts: Array<{ id: string; label: string; optional?: boolean; fixed?: boolean }>; scope?: ParentNode; label?: string; choose?: string; start?: string; onChange?(state: { view: string; hidden: string[] }): void }): { el: HTMLElement; get(): { view: string; hidden: string[] }; set(viewId: string): void; show(partId: string, on: boolean): void };
 }
 declare global { interface Window { SongNodes: SongNodesHelpers } }
+
+export interface TableFitResult { out: number[]; stacked: boolean; fits: boolean; skipped: boolean; }
+
+export interface ArrivalOptions {
+  wait?: boolean;
+  params?: string[];
+  id?: string;
+  find?(id: string): HTMLElement | null;
+  reveal?(id: string, h: { find(id?: string): HTMLElement | null; open(el: HTMLElement): void }): Promise<HTMLElement | void> | HTMLElement | void;
+  getName?(el: HTMLElement): string;
+  missingMessage?(id: string): string;
+  noticeHost?: HTMLElement;
+  root?: ParentNode;
+  listen?: boolean;
+  links?: boolean;
+}
+
+export interface ArrivalResult { ok: boolean; el: HTMLElement | null; id: string; name?: string; reason: "highlighted" | "missing" | "superseded" | "waiting" | "empty" | "destroyed"; notice?: HTMLElement | null; }
+
+export interface SongNodesFitApi {
+  tableFit: { version: string; fit(table: HTMLTableElement): TableFitResult; showAll(table: HTMLTableElement, on: boolean): TableFitResult; out(table: HTMLTableElement): string[]; refit(): void };
+  fit: { version: string; place(el: HTMLElement): number; frame(el: HTMLElement): { left: number; top: number; right: number; bottom: number }; watch(selector: string): void };
+  arrive: {
+    version: string; PARAM: "item";
+    readId(o?: { params?: string[] }): string;
+    url(href: string, id: string, extra?: Record<string, string | number | null>): string;
+    go(idOrEl: string | HTMLElement, o?: ArrivalOptions): Promise<ArrivalResult>;
+    mount(o?: ArrivalOptions): { ready(): Promise<ArrivalResult | null>; go(idOrEl: string | HTMLElement, o?: ArrivalOptions & { now?: boolean }): Promise<ArrivalResult>; clear(): void; pending(): boolean; current(): string | null; destroy(): void };
+    clear(): void;
+    stats(): { arrivals: number; found: number; missing: number; interrupted: number; activeId: string | null };
+  };
+}
+
+export interface TreeFilterResult { shown: number; total: number; }
+
+export interface SongNodesTreeApi {
+  tree: {
+    version: string;
+    draw(table: HTMLTableElement): TreeFilterResult;
+    filter(table: HTMLTableElement, fn: ((tr: HTMLTableRowElement) => boolean) | null): TreeFilterResult;
+    sort(table: HTMLTableElement, cmp: ((a: HTMLTableRowElement, b: HTMLTableRowElement) => number) | null): void;
+    all(table: HTMLTableElement, open: boolean): void;
+    view(table: HTMLTableElement, name?: "table" | "cards"): "table" | "cards";
+  };
+  oneBox: {
+    version: string;
+    quiet(el: Element): boolean;
+  };
+}
+
+export interface ListRow {
+  id: string;
+  name: string;
+  retired?: boolean;
+  into?: string;
+  aka?: string[];
+  locked?: boolean | string;
+  def?: Record<string, unknown>;
+  [field: string]: unknown;
+}
+export interface ListLogEntry { at: string; by: string; type: ListChangeType; id: string; name: string; was: Record<string, unknown>; now: Record<string, unknown>; why: string; }
+export interface ListFile { v: 1; rows: ListRow[]; log: ListLogEntry[]; }
+export type ListChangeType = "add" | "edit" | "retire" | "restore" | "merge" | "move" | "default";
+export interface ListChange { type: ListChangeType; id?: string; values?: Record<string, unknown>; into?: string; dir?: -1 | 1; newId?: string; why?: string; by?: string; at?: string; }
+export interface ListField { key: string; label: string; type?: "text" | "number" | "select" | "check"; options?: Array<[string | number, string]>; unit?: string; min?: number; max?: number; required?: boolean; tip?: string;  p?: number; }
+export interface ListEditorOptions {
+  noun: string;
+  nouns?: string;
+  file: ListFile;
+  person: () => string;
+  canEdit?: boolean;
+  onSave: (change: ListChange) => ListFile | Promise<ListFile>;
+  fields?: ListField[];
+  uses?: (row: ListRow) => number | string;
+  unit?: string;
+  usesTip?: string;
+  order?: boolean;
+  fixed?: boolean;
+  now?: () => string;
+}
+export interface SongNodesListEditor {
+  version: string;
+  seed(list: Array<string | Partial<ListRow>>): ListFile;
+  choices(file: ListFile, held?: string): ListRow[];
+  find(file: ListFile, value: string): ListRow | null;
+  label(file: ListFile, value: string): string;
+  apply(file: ListFile, change: ListChange): ListFile;
+  mount(host: HTMLElement, options: ListEditorOptions): { draw(file?: ListFile): void; file(): ListFile; el: HTMLElement };
+}
+export interface SongNodesTipHold { version: string;  place(tip: HTMLElement): boolean; }
+export interface SongNodesListApi { listEditor: SongNodesListEditor; tipHold: SongNodesTipHold; }
+
+export interface SongNodesSelectFull { version: string;  measure(): void; }
+export interface SongNodesSelectFullApi { selectFull: SongNodesSelectFull; }

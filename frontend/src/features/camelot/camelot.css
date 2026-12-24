@@ -1,3 +1,7 @@
+.sn-camelot-page__section {
+  margin-bottom: var(--space-6);
+}
+
 .sn-camelot-page__grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -19,6 +23,12 @@
   align-items: center;
 }
 
+.sn-camelot-page__wheel-card .sn-camelot-wheel__count,
+.sn-camelot-page__wheel-card .sn-camelot-wheel__ring-label {
+  font-size: var(--fs-data-s);
+  line-height: var(--lh-data-s);
+}
+
 .sn-camelot-page__stats {
   margin-top: var(--space-4);
   color: var(--fg-2);
@@ -31,6 +41,41 @@
 
 .sn-camelot-page__stats p + p {
   margin-top: var(--space-1);
+}
+
+.sn-camelot-page__card-head {
+  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sn-camelot-page__brand-icon {
+  color: var(--brand);
+}
+
+.sn-camelot-page__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.sn-camelot-page__summary div {
+  min-width: 0;
+}
+
+.sn-camelot-page__summary dt {
+  color: var(--fg-2);
+}
+
+.sn-camelot-page__summary dd {
+  margin: 0;
+  color: var(--fg);
 }
 
 .sn-camelot-page__moves-grid {
@@ -48,7 +93,7 @@
   width: 100%;
   font: inherit;
   color: inherit;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 
 .sn-camelot-page__move-btn:hover {

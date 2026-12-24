@@ -1,0 +1,58 @@
+{
+  "outputs": [
+    {
+      "path": "tests/design-system/checks/A11Y.yaml",
+      "proposed": "33e20dbf90b427a8e0d73859ad068fed75988e2780096b9872fcd4df8777a2f2",
+      "baseline": "0eadba007bf5740b70ad0d75f1de32c88506c4e8070b106b456b90242dba847b"
+    }
+  ],
+  "review": "Done: 7 A11Y rules now have executable checks in tests/design-system/checks/A11Y.yaml (A11Y-002, 062, 067, 085, 088, 109, 159). Nothing for Markus. Review per criterion: (1) read each rule statement, test and owner card in rules.yaml and followed docs/design-system/coverage-method.md section 4 (ds layer for contrast and rendered state, src layer with must anchors for source text): checked. (2) one check per rule keyed by id in the rule-engine Check format; contrast checks resolve tokens in the browser and apply the pair list of the generator contrast report (source/build_tokens.py) at the rule's threshold (7:1 booth for 002, 4.5:1 text for 085, 3:1 non-text for 088, focus on bg, surface-1..3 and sunk); 062 renders DataTable on a hover-none touch context, actions visible at rest and with focus; 067 forbids devicemotion/orientation, swipe, shake and touch-coordinate tracking in bundle.js and frontend/src; 109 pins the capture-phase Escape listener inside infoTips() with the open guard, preventDefault and stopPropagation; 159 renders Disclosure before and after opening with no role, aria-expanded or aria-controls: checked by reading A11Y.yaml. (3) clean run passes: design-system rule-checks.spec.ts CHECKS=A11Y 9 of 9 passed, rule_lint 41 checked 0 failed; mutation: 2 combined mutant copies (booth fg-3, dark line-strong, light fg-2 and brand, booth bg 050505, chart-8 removed, hidden or invisible row actions, Disclosure role and toggle-set aria-expanded) failed every one of the 7 ds rules with the expected message (13 failures), and 9 src mutants (devicemotion, onSwipeLeft, onShake, shake, touches[0], no capture, no stopPropagation, no open guard, renamed infoTips) all failed their rule, handshake/shakers control passed: passed. Method 2: the generator's own need() pair list computed in Python on tokens.css: 0 report fails, booth text min 8.30:1, all text >=4.5, non-text >=3: agrees with the browser check. (4) no check failed on the current system for these 7: n/a; the 11 sibling rules that fail are handed back separately. (5) coverage.py no longer lists the 7 (A11Y 241 -> 234); validate.py fails only its coverage line; verify (check_design_system --strict, tsc) passed; YAML parses identically in Python and the JS yaml package. Not run: full design-system Playwright suite beyond CHECKS=A11Y; Codex review (not in this VM); Q031 browser screenshots n/a (no route change). Rollback: apply journal backup of A11Y.yaml (held A11Y-026 only).",
+  "reviewer": "Opus-49-int-20261212-1610",
+  "verification": {
+    "proposal": "a31953f976314e578a3f24347ea73b16",
+    "agent": "Opus-49-int-20261212-1610",
+    "claim": "ec4f1d7b323a4e2f98080c15bc0aaaec",
+    "tested": "2026-12-12T05:11:38.486020+00:00",
+    "sandbox": "/tmp/snq/597303f2db",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "tests/design-system/checks/A11Y.yaml",
+        "proposed": "33e20dbf90b427a8e0d73859ad068fed75988e2780096b9872fcd4df8777a2f2",
+        "baseline": "0eadba007bf5740b70ad0d75f1de32c88506c4e8070b106b456b90242dba847b"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "139cda2e37be33bdbf3f8848894b3196548210a0d0fb2effbd33efb57b9400c4",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-12T05:12:39.600699+00:00",
+  "deployed": false
+}
