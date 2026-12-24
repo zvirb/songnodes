@@ -53,9 +53,11 @@ Since Q026 the main branch's store is qdb/queue.db; QUEUE.md and state.json are 
 | Q042 | Session-token integrator fencing (WQ03289, P-20261214-3; sharpens Q012, Q014, Q026 and Q029). claim and stage record host and session id (rcw- basename of $HOME in the device VM, else an explicit --session value; never hostname or parent PID; missing session id logged unfenced). claim --role integrator, verify, apply and complete refuse when the integrator or reviewer session id equals the stager or builder session id, regardless of run name. | 2026-12-16, Markus approved Improve System P-20261214-3 (audit-2026-12-14) | Active |
 | Q043 | Subset staging and in-place path widening (WQ03288, P-20261214-2; sharpens Q003, Q008 and Q023). stage --only <task ids> --drop <task ids> [--note ...] partitions a multi-task claim in one write: kept tasks' resources must cover every staged output, the proposal/report/stored claim name only kept tasks, and dropped tasks return to Ready with the note. claim --claim TOKEN --add-paths <file:...> widens an open claim in place under the same token, enforces role scope (Q028), _shared, retired-resource and BUSY checks all-or-none (changing nothing on refusal), snapshots newly added baselines, and updates the task's own resources. | 2026-12-16, Markus approved Improve System P-20261214-2 (audit-2026-12-14) | Active |
 | Q044 | Claim-time environment preflight (WQ03285, P-20261128-1; sharpens Q003, Q031 and Q038). tools/queue.py preflight prints JSON and exits 1 when any environment check fails, and tools/queue.py claim runs preflight before creating any claim or touching state.json or queue.db: at least 250 MB free on TMPDIR, at least 512 MB free on the repo root, and for route-changing frontend or e2e tasks a headless Playwright Chromium launch probe cached 15 minutes per host. | 2026-12-16, Markus approved Improve System P-20261128-1 (audit-2026-12-14) | Active |
-| Q045 | Supersedes Q005 in part. 30-minute heartbeat watchdog (WQ03286, P-20261128-2; partly supersedes Q005). plan/agent-queue/config.json sets stale_seconds to 1800 (30 minutes), and tools/queue.py housekeep automatically releases every active claim with no heartbeat for more than stale_seconds back to Ready with note 'stopped: no heartbeat', fencing the old token so it can no longer heartbeat, stage, verify, apply or release. break-stale remains available for named-run operator recovery. | 2026-12-16, Improve System P-20261128-2 approved by Markus | Active |
-| Q046 | Every issue a run finds (a defect, a failing or stale check, a pre-existing fault, a missing tool or file) is added as a task in the same run with queue.py add (or as a Markus/human task when only Markus can act), unless an open or done task already covers it: search the queue first, and if a task covers it name its id in the report instead. A report has no 'not queued' list; it lists 'Queued' (new ids) and 'Already queued' (existing ids). Findings with one cause and one fix go in one task; the no-standing-task, task-shape and hard-boundary rules still hold. | Markus in chat, Sat 19 Dec 2026: 'Please always perform this action when issues found unless already existing queue rows exist' (after a Bean Alliance run listed 15 stale checksums as Not queued; also Bean Alliance A13 and Personal Dashboard R48) | Active |
+| Q045 | Supersedes Q005 in part. 30-minute heartbeat watchdog (WQ03286, P-20261128-2; partly supersedes Q005). plan/agent-queue/config.json sets stale_seconds to 1800 (30 minutes), and tools/queue.py housekeep automatically releases every active claim with no heartbeat for more than stale_seconds back to Ready with note 'stopped: no heartbeat', fencing the old token so it can no longer heartbeat, stage, verify, apply or release. break-stale remains available for named-run operator recovery. | 2026-12-16, Improve System P-20261128-2 approved by Markus | Active, partly superseded by Q049 |
+| Q046 | Every issue a run finds (a defect, a failing or stale check, a pre-existing fault, a missing tool or file) is added as a task in the same run with queue.py add (or as a Markus/human task when only Markus can act), unless an open or done task already covers it: search the queue first, and if a task covers it name its id in the report instead. A report has no 'not queued' list; it lists 'Queued' (new ids) and 'Already queued' (existing ids). Findings with one cause and one fix go in one task; the no-standing-task, task-shape and hard-boundary rules still hold. | Markus in chat, Sat 19 Dec 2026: 'Please always perform this action when issues found unless already existing queue rows exist' (after a Bean Alliance run listed 15 stale checksums as Not queued; also Bean Alliance A13 and Personal Dashboard R48) | Superseded by Q048 |
 | Q047 | Supersedes Q004, Q014, Q015, Q028, Q039 in part. Every row ends with a commit step (Markus in chat, Sat 19 Dec 2026, every row, every queue). (a) The run that applies a row's verified proposal (Q014) commits it before recording Done; a row that changed no files records 'commit: none (no file changes)'. Any folder outside a repo that a row writes gets a local repo first: git init -b main plus a .gitignore, then a first commit. (b) Commit only the row's owned paths (AGENTS.md rule 2): git add <paths>, never -A or ., message '<row id>: <title>' (AGENTS.md rule 4 and .gitmessage). Never commit .env, secrets, .runtime/, locks, leases, staged output or anything config.json forbids. (c) GitHub (zvirb/songnodes): test access with git ls-remote origin. With access, push branch queue/<row id> (never a branch switch in the main checkout: use a worktree under .codex-worktrees or push the commit as a new branch), open a PR into main (gh pr create), merge it (gh pr merge --squash --delete-branch) once its checks pass and it has no conflict, then pull main so the local checkout is in sync. Never force-push, never take one side of a conflict wholesale (AGENTS.md rule 2). With no access (the Cowork VM has none, cloud runs may lack gh) or a PR that cannot merge yet, add one completable task 'Push and merge <row id>' for an agent with GitHub access (Antigravity or Claude Code on tuf-boi) naming the commit, branch and PR; never a standing task. (d) Cowork VM shell: git deletes its own lock files, so call device_request_delete_permission for E:\songnodes before the first git command; if not granted, run no git and add the task in (c). (e) The STATUS evidence gives the commit hash and PR link or follow-up task id; verify checks the commit exists and holds the row's files. (f) Partly supersedes the push, merge and PR bans in Q004, Q014, Q015, Q028 and Q039 for this step only; deployment, container, service and DB actions keep their rules. | 2026-12-19, Markus in chat: 'add a commit step to every single queue row regardless of if there is a git set up or not' | Active |
+| Q048 | Supersedes Q046. What a run does with what it finds. (a) A small finding (a fault with a small fix in or beside the files already held, a stale check, a split of the run's own work) is fixed in the held task, widening the claim with claim --add-paths when needed, or noted in that task. It does not become a new task. (b) A real fault that affects people using SongNodes and cannot be fixed in the held task gets one task, after searching open and done tasks; findings with one cause and one fix share a task. (c) A rule check that fails on the current system is never weakened or skipped: fix the fault in the held task when small, else release that task with --wait-on the open fix task for the same file, and add one fix task only when none exists. (d) A small question is settled by the run from earlier decisions, else by the recommended option, and recorded in the task note and DECISIONS.md. Questions about money, privacy, security, releases or anything irreversible still go to Markus as one human task. (e) What Markus asks for always goes in as a task. (f) Every bug fixed gets a test that would have caught it. | Markus in chat, 24 Dec 2026 (Get this project's work queue finishing faster; card answer 'Settle and record') | Active |
+| Q049 | Supersedes Q045 in part. Picking and handing back; supersedes Q045 in part. (a) Pick only with queue.py next: VERIFY offers are taken first by another run and session than the builder, then REBUILD, then the first build train that fits the run; claim all of a train's tasks together. Any worker model may take any Ready task next offers. (b) Order is unblock-first: tasks that free the most others, then other app and design work, rule-check tasks last. next leaves the nightly cloud run's families (config.json next.cloud_lane) to that run. (c) A train is finished in one visit: stage the passing tasks with --only and --drop, or hand back part with release --tasks, and never release a whole claim to re-claim a part. A task that cannot pass until another lands is handed back with --wait-on that task. (d) A second hand-back for the same reason puts the task on hold (Waiting); the planner clears the cause, then transition --state Ready. (e) A stopped or failed integrator run leaves staged work Waiting, never Ready, unless release --rebuild says it must be built again. (f) Move to a newer shared version only when the page is being changed anyway. After a failed test run repeat only the failed tests; reuse a pass when no input file changed. (g) The builder leaves exact commands, results and the way back in the stage note. No task is parked, split or handed back to save tokens. | Markus in chat, 24 Dec 2026 (Get this project's work queue finishing faster; card answer 'Unblockers first, checks last') | Active |
 
 Rule numbers are permanent. Supersede with a new rule and a DECISIONS.md entry;
 never delete historical rationale. Project timezone is Australia/Sydney; timestamps
@@ -870,13 +872,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00805-47bcb698f5444cedaabc32772d2e41d0 | Ready | 3 | Coverage: an executable check for design-system rule DATA-086 (visual, components/GraphStyles/README.md): The key_compatibility edge shall be drawn as round dots and shown only when the key layer is on. |
 | WQ00806-174e0e14174b4de0a4b1e878d0fd23a4 | Ready | 3 | Coverage: an executable check for design-system rule DATA-087 (lint, components/GraphStyles/README.md): Graph edges shall be fg-3 at their strength band's opacity and drawn weakest first; a hovered or selected track's edges shall be brand at full opacity while eve |
 | WQ00807-8bda6875e3b44f0db59de04d72355c6c | Ready | 3 | Coverage: an executable check for design-system rule DATA-089 (dom, components/GraphControls/README.md): Graph node fill mode shall be chosen by a "Colour by" SegmentedControl in GraphControls, Neutral (default, fg-2), Energy (energy-1…10), Key (key-* colours) or G |
-| WQ00808-41edaba0aa9f46778947b668a571588a | Ready | 3 | Coverage: an executable check for design-system rule DATA-091 (lint, components/GraphStyles/README.md): In Neutral mode, the default, every graph node shall be filled fg-2 (`--g-node`) with a 1.5px `sunk` outline, and only node states shall carry colour. |
+| WQ00808-41edaba0aa9f46778947b668a571588a | Ready | 1 | Coverage: an executable check for design-system rule DATA-091 (lint, components/GraphStyles/README.md): In Neutral mode, the default, every graph node shall be filled fg-2 (`--g-node`) with a 1.5px `sunk` outline, and only node states shall carry colour. |
 | WQ00809-0b2007cd65d742afbd937c3b3a67d7fc | Ready | 3 | Coverage: an executable check for design-system rule DATA-093 (dom, components/GraphStyles/README.md): The Neutral legend shall read "All tracks alike; only the rings carry colour" and list only the state rings Selected, Now and In path. |
 | WQ00810-876062012cf54ce6922d804b7309ab57 | Ready | 3 | Coverage: an executable check for design-system rule DATA-094 (visual, components/GraphStyles/README.md): In Energy mode nodes shall be filled with energy-1 to energy-10 by track energy and unknown energy shall be hollow. |
 | WQ00811-ff62a0a1e26a469d9b5d380464bce91c | Ready | 3 | Coverage: an executable check for design-system rule DATA-095 (dom, components/GraphStyles/README.md): The Energy legend shall show the 1–10 ramp with gaps after 4 and 7 and the tier words Low · Building · High. |
 | WQ00812-cc951e87e6ce4db0befff4c4cb02513c | Ready | 3 | Coverage: an executable check for design-system rule DATA-096 (visual, components/GraphStyles/README.md): In Key mode nodes shall be filled with the key-* Camelot colour and unknown key shall be hollow. |
 | WQ00813-2da10ec0eb2641dda94f0c49a9e58fe1 | Ready | 3 | Coverage: an executable check for design-system rule DATA-097 (dom, components/GraphStyles/README.md): The Key legend shall show key-wheel dots with codes and the selected track's clean mixes first. |
-| WQ00814-199092eaaf614f0c8a1dd2ac8f780f42 | Ready | 3 | Coverage: an executable check for design-system rule DATA-098 (lint, components/GraphStyles/README.md): In Genre mode nodes shall use chart-1 to chart-8 in the fixed order House, Techno, UK garage, Electro, Breaks, Drum and bass, Ambient, with the tail grouped as  |
+| WQ00814-199092eaaf614f0c8a1dd2ac8f780f42 | Ready | 1 | Coverage: an executable check for design-system rule DATA-098 (lint, components/GraphStyles/README.md): In Genre mode nodes shall use chart-1 to chart-8 in the fixed order House, Techno, UK garage, Electro, Breaks, Drum and bass, Ambient, with the tail grouped as  |
 | WQ00815-b5b20b4aedfb439c8901162095fe5c74 | Ready | 3 | Coverage: an executable check for design-system rule DATA-099 (dom, components/GraphStyles/README.md): The Genre legend shall show a swatch and the genre name. |
 | WQ00816-2a03f81ac35b45f8b02dc4908b2cb213 | Ready | 3 | Coverage: an executable check for design-system rule DATA-100 (visual, components/GraphStyles/README.md): Selected and now rings shall sit on top of every colour mode. |
 | WQ00817-69db6332f4c44780bfe612412ecbb9e1 | Ready | 3 | Coverage: an executable check for design-system rule DATA-108 (lint, components/FigureTile/README.md): FigureTile shall show the figure first and its label below it in fg-2, read in that order. |
@@ -889,9 +891,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00824-201ea6a994524dc59df8200e3bf7482b | Ready | 3 | Coverage: an executable check for design-system rule DATA-119 (dom, 11-data-display.md): Last heard, Links and ID columns shall be optional and added through the column chooser. |
 | WQ00825-2197770291dd416481eb8a79f3f486dd | Ready | 3 | Coverage: an executable check for design-system rule DATA-121 (dom, components/DataTable/README.md): A selected DataTable row shall carry `data-selected` and `aria-selected="true"` and use brand-soft. |
 | WQ00826-52f3366afb5b448aabb0d9f216bfe6ae | Ready | 3 | Coverage: an executable check for design-system rule DATA-122 (dom, components/DataTable/README.md): A flagged DataTable row shall carry data-flag with flag-bg and a CardFlag in its Flags cell giving the ▲ warn glyph and the reason in words, so flag-bg is never |
-| WQ00827-b4be12396f9d4239856b4b0b623d71c3 | Ready | 3 | Coverage: an executable check for design-system rule DATA-123 (lint, components/DataTable/README.md): The now-playing DataTable row (tr[data-now]) or now SetSlot (data-now) shall carry a 3px amber now inset bar from its own token, never brand or brand-soft, and  |
+| WQ00827-b4be12396f9d4239856b4b0b623d71c3 | Ready | 1 | Coverage: an executable check for design-system rule DATA-123 (lint, components/DataTable/README.md): The now-playing DataTable row (tr[data-now]) or now SetSlot (data-now) shall carry a 3px amber now inset bar from its own token, never brand or brand-soft, and  |
 | WQ00828-3747ac7e83a44038a9fac6d8a38ba380 | Ready | 3 | Coverage: an executable check for design-system rule DATA-125 (dom, components/DataTable/README.md): An empty DataTable shall show EmptyState inside the box and keep the header row. |
-| WQ00829-aebbe47f2bfb4c938cfcd3a10149735f | Ready | 3 | Coverage: an executable check for design-system rule DATA-126 (lint, components/KeyValueGrid/README.md): KeyValueGrid labels shall use fg-3 body-s and values fg body. |
+| WQ00829-aebbe47f2bfb4c938cfcd3a10149735f | Ready | 1 | Coverage: an executable check for design-system rule DATA-126 (lint, components/KeyValueGrid/README.md): KeyValueGrid labels shall use fg-3 body-s and values fg body. |
 | WQ00830-d82db08cb2304d53aa765b1e9c1b649e | Ready | 3 | Coverage: an executable check for design-system rule DATA-128 (visual, components/KeyValueGrid/README.md): The sn-key-value-grid--cols-2 variant shall show two label/value pairs per row on wide screens and one pair per row below 600px. |
 | WQ00831-bd8b4eee809342a5b5ae634e5b10d438 | Done | 3 | Coverage: an executable check for design-system rule DATA-131 (lint, components/Heatmap/README.md): Heatmap counts shall use one single-hue ramp of 7 classed steps (data-step 0–6) from surface-2 to chart-1: 0 surface-2, 1–5 chart-1 mixed in oklab at 18, 34, 50 |
 | WQ00832-730d2e62594b47f7b26036f6ece9b6b3 | Ready | 3 | Coverage: an executable check for design-system rule DATA-133 (dom, components/Heatmap/README.md): Every measured Heatmap cell shall show its count only on hover and focus, never at rest: a 2px fg ring on hover or a 2px focus ring on focus, with the count ins |
@@ -900,9 +902,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ00835-fa70b17040b44eaa9c128904eeeaead5 | Ready | 3 | Coverage: an executable check for design-system rule DATA-136 (dom, components/SetCard/README.md): SetCard shall hold __head (shape CategoryTag), __name (set name in Sora title-s), __stats (mono, like "92 min · 18 tracks · 3 peaks"), __wave (one bar per slot  |
 | WQ00836-236a721d376d4d1783369969a4a01010 | Ready | 3 | Coverage: an executable check for design-system rule DATA-137 (dom, components/SetCard/README.md): SetCard shall be tonal (sn-card sn-card--tonal sn-set-card) inside an sn-m-sets scope wherever it appears. |
 | WQ00837-fe00826e7b4a4baaa0181f0987869f5c | Ready | 3 | Coverage: an executable check for design-system rule DATA-138 (dom, components/SetSlot/README.md): The running order shall be ol.sn-set-slot-list of li.sn-set-slot, each a grid of __n (slot number in mono), __energy (EnergyBar), __track (TrackCell), __data (B |
-| WQ00838-c64a437f2ac245fc9496c4a4a5340f26 | Ready | 3 | Coverage: an executable check for design-system rule DATA-140 (lint, components/TransitionNote/README.md): TransitionNote shall sit between slots on the sunk surface, set in mono at 0.75rem. |
+| WQ00838-c64a437f2ac245fc9496c4a4a5340f26 | Ready | 1 | Coverage: an executable check for design-system rule DATA-140 (lint, components/TransitionNote/README.md): TransitionNote shall sit between slots on the sunk surface, set in mono at 0.75rem. |
 | WQ00839-ab6fd959f2924eb6a58573c9c3d0ac32 | Ready | 3 | Coverage: an executable check for design-system rule DATA-141 (dom, 11-data-display.md): Every chart shall sit in ChartFrame with a title-s title stating the finding, direct labels for up to three series or a legend row above the plot for more, a "V |
-| WQ00840-e310c62ec20c460b86d1a404cc091504 | Ready | 3 | Coverage: an executable check for design-system rule DATA-143 (lint, 11-data-display.md): Module meaning in charts shall use mod-* tokens and energy shall use energy-* tokens. |
+| WQ00840-e310c62ec20c460b86d1a404cc091504 | Ready | 1 | Coverage: an executable check for design-system rule DATA-143 (lint, 11-data-display.md): Module meaning in charts shall use mod-* tokens and energy shall use energy-* tokens. |
 | WQ00841-478daebb4bc24879a3e72b7e9b1ffa1d | Ready | 3 | Coverage: an executable check for design-system rule DATA-147 (visual, components/EnergyWave/README.md): EnergyWave shall draw bars per slot in energy-* with the set shape's target wave dashed in chart-ref behind the slot bars. |
 | WQ00842-e3c1c84a9b5d4a79b3a50fe531ad5d33 | Ready | 3 | Coverage: an executable check for design-system rule DATA-149 (visual, components/EnergyWave/README.md): EnergyWave shall mark the current slot with an amber --now line and a "Now" tag while the selected slot stays brand. |
 | WQ00843-640cc510de684aa6b34cf4920c6c294d | Ready | 3 | Coverage: an executable check for design-system rule DATA-152 (lint, 11-data-display.md): Progress text shall read "312 of 500 · 62%", with aria-valuetext naming the unit ("312 of 500 tracklists, 62%"). |
@@ -3189,7 +3191,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ03124-0ab08858745642e3a635f739aee80922 | Done | 3 | A11Y interaction states in the design-system CSS break 7 rules (A11Y-003, 004, 005, 006, 007, 008, 013): fix in design-system/source/css with the design system's own build scripts so the coverage checks for those rules can pass |
 | WQ03125-67412fde3b1d427794ce7a4cc2800a23 | Done | 3 | A11Y keyboard and pointer handlers in the app break 4 rules (A11Y-068, 076, 078, 258): fix the three files so the coverage checks for those rules can pass |
 | WQ03126-f2fef702f10d4587b0941172dc02a7d3 | Ready | 3 | Toast wrapping in the design-system CSS breaks BAN-130 at 390 px in dark and light: fix .sn-toast / .sn-toast__text in design-system/source/css/50-feedback.css with the design system's own build scripts so the BAN-130 coverage check (WQ00510) passes |
-| WQ03127-599f57d8ad9a4faaaa4afb26fd186a8d | Ready | 3 | A11Y state markup in the design-system components breaks 4 rules (A11Y-009, 012, 017, 019): selection, now-playing, busy and invalid states are drawn without their ARIA state; fix in the components and source CSS with the design system's own scripts so the coverage checks for those rules can pass |
+| WQ03127-599f57d8ad9a4faaaa4afb26fd186a8d | Done | 3 | A11Y state markup in the design-system components breaks 4 rules (A11Y-009, 012, 017, 019): selection, now-playing, busy and invalid states are drawn without their ARIA state; fix in the components and source CSS with the design system's own scripts so the coverage checks for those rules can pass |
 | WQ03128-4218da3a07e2459e9e3d872a04e6201a | Ready | 3 | Disabled controls in the design-system previews break A11Y-014 and A11Y-015: buttons use the disabled attribute instead of aria-disabled="true" and give no reason nearby or in aria-describedby |
 | WQ03129-fc17fdc4a25e4b7e8d2514da3bf59216 | Ready | 3 | Invalid and selected/pressed states in the design-system CSS break A11Y-018 and A11Y-021: an invalid input outside a field wrapper keeps a 1px border, DateField puts its error above the field, and some states change colour only |
 | WQ03130-0f8e0bb3ccbe44f38600facb65751ca3 | Ready | 3 | Focus handling breaks A11Y-028 and A11Y-029: a toast covers a focused control at the bottom of the viewport, and the NavDrawer with no current row focuses its close button instead of the first row |
@@ -3392,16 +3394,17 @@ are stored as UTC offsets with this timezone named explicitly in events.
 | WQ03327-97b1a1e1b9d140e8b0bbd6a98145671a | Ready | 2 | Switch /graph to Sigma.js and retire the PIXI canvas |
 | WQ03328-0ecabeafd53c47fc8df58fbf6cfbf569 | Ready | 1 | Design-system rules: judge crowding by area, grouping and competing emphasis, and drop the page-wide limits on words, controls, boxes and page height |
 | WQ03329-09e3064fa469482fbc474b9dddc17738 | Retired | 2 | GEMINI.md is meant to be a copy of AGENTS.md for Gemini/Antigravity but has drifted: diff shows 208 differing lines (checked 19 Dec 2026). Agents in Antigravity and Claude therefore follow different rules. Make GEMINI.md identical to AGENTS.md, keeping any GEMINI-only line that is still true by moving it into AGENTS.md first (list each one in the report). Copy the old GEMINI.md to _archive first; never delete. |
-| WQ03330-99a45b2988db4acbb8e26241a2fa62b2 | Ready | 2 | Every run that falls back to SongNodes is told to read plan/agent-queue/DECISIONS.md in full: about 24,500 words (19 Dec 2026) before it does any work, most of it unrelated to the task it claims. Add a read-only queue.py command that prints only the decisions relevant to one task (by the D-ids, paths or rule ids the task names, plus every decision still marked binding), and change RUN-GUIDE.md to tell runs to use it instead of reading the file whole. The scheduled task prompts also say to read DECISIONS.md: name that line for Markus in the report, since runs cannot edit scheduled tasks. |
+| WQ03330-99a45b2988db4acbb8e26241a2fa62b2 | Done | 2 | Every run that falls back to SongNodes is told to read plan/agent-queue/DECISIONS.md in full: about 24,500 words (19 Dec 2026) before it does any work, most of it unrelated to the task it claims. Add a read-only queue.py command that prints only the decisions relevant to one task (by the D-ids, paths or rule ids the task names, plus every decision still marked binding), and change RUN-GUIDE.md to tell runs to use it instead of reading the file whole. The scheduled task prompts also say to read DECISIONS.md: name that line for Markus in the report, since runs cannot edit scheduled tasks. |
 | WQ03331-f604dd763e414be78a4e5839e7f5d994 | Ready | 3 | Checked against Anthropic's prompting best practices on 19 Dec 2026: GOVERNANCE.md (5,600 words, 45 rules) and AGENTS.md give almost no reasons for their rules (about 1 reason per 7-10 'never' rules), and replaced rules still print their full text. Propose, as a new Q rule under the existing rule tool (never editing or renumbering old rules), a generated 'operative' view that prints only rules not superseded, each with a one-clause reason taken from its own history or DECISIONS entry; where no reason is recorded, list the rule for Markus rather than inventing one. |
 | WQ03332-f0c57c5ce8fc4e8798f8546b16b0f541 | Ready | 1 | No change to plan/agent-queue/tools/queue.py can be staged: precheck's windows-safe-precheck (WQ03287) scans every staged .py file's strings and fails on queue.py's own pattern definitions and messages at lines 124-142 ('cp -r', 'rm -rf', 'ln -s' labels and the /tmp/ regex). Make the check skip its own definitions without weakening it for other files, for example by building those label strings so they no longer match the patterns, or by exempting only the lines that define POSIX_SHELL_PATTERNS, HARD_TMP_SLASH_RE and _check_posix_argv. Unblocks WQ03331 (proposal kept at plan/agent-queue/reports/Claude-chat-build-r2/proposal). |
 | WQ03333-a7317b8c83d04a1c96de5b471ec0dfcb | Ready | 1 | Commit the queue backlog left uncommitted on E:\songnodes main since 486c1aa2 (7 Dec): git status shows 577 changed or new paths (420 under plan/agent-queue, 70 frontend/src, 60 design-system, plus tests, docs and scripts) from about 400 rows closed Done between 9 and 19 Dec before rule Q047 added the commit step. Follow Q047(b): commit only owned paths, never -A or '.', one commit per Done row where the row's apply journal names its files (message '<row id>: <title>'), and one grouped commit per remaining area naming the row ids in the message; never commit .env, .runtime/, locks, leases or staged output. Then Q047(c): push and merge through a PR only once Markus has said yes in chat for this push (project rule); 486c1aa2 is already one commit ahead of origin/main and waits on the same yes. |
-| WQ03334-7a4277b3a9ba46e0bd1c08953783f8f9 | Ready | 2 | The app's copy of the design system in frontend/src/styles/design-system/ is out of date: its bundle.css differs from design-system/components/bundle.css and still carries 4 comments citing old decision records (DR-022 line 563, DR-047 line 1321, DR-035 line 2118, DR-009 line 2565), which WQ03100's criterion 5 says frontend/src no longer has; the source bundle has none. Re-sync the copy from the current design system with scripts/sync-design-system.sh (docs/design-system/README.md step 1), never by hand (AGENTS.md), then build and test the frontend against it. |
+| WQ03334-7a4277b3a9ba46e0bd1c08953783f8f9 | Done | 2 | The app's copy of the design system in frontend/src/styles/design-system/ is out of date: its bundle.css differs from design-system/components/bundle.css and still carries 4 comments citing old decision records (DR-022 line 563, DR-047 line 1321, DR-035 line 2118, DR-009 line 2565), which WQ03100's criterion 5 says frontend/src no longer has; the source bundle has none. Re-sync the copy from the current design system with scripts/sync-design-system.sh (docs/design-system/README.md step 1), never by hand (AGENTS.md), then build and test the frontend against it. |
+| WQ03335-3aec55e084ec406eb5a9e5ad11bd1453 | Ready | 4 | docs/design-system/reference.html: the example selected DataTable row has data-selected only, so since WQ03127 (styles now key on aria-selected) it shows no selection wash although its checkbox is ticked |
 
 <!-- AUTHORITATIVE STATE -->
 ```json
 {
-  "next_id": 3335,
+  "next_id": 3336,
   "tasks": [
     {
       "type": "deviation",
@@ -69935,12 +69938,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [
         "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
       ],
-      "priority": 3,
+      "priority": 1,
       "role": "frontend",
       "notes": [
         "Nothing for Markus yet. Released to split the train: DATA-091, 098, 123, 126, 140 and 143 pass with lint checks and are re-claimed as Opus-49-20261213-1840b to stage; DATA-108, 115 and 152 fail on the current system (Q020) and wait on new fix tasks WQ03281, WQ03282, WQ03283; DATA-159 waits on question WQ03284. Drafts: plan/agent-queue/reports/Opus-49-20261213-1840/work/pending-checks.yaml.",
         "Proposal staged; verification and integration required",
-        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild."
+        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild.",
+        "Amended: Verified draft waiting, not lost: plan/agent-queue/reports/Opus-49-20261213-1840b/proposal holds checks for these six tasks and its base file is unchanged on 24 Dec 2026. Claim all six together, run precheck on that folder, stage it; another run and session verifies. (priority 1)"
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/1ba83ea5b2004eeeaf498d167be357a1.json"
@@ -69966,7 +69970,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-06T03:29:47.461226+00:00",
       "started": null,
-      "updated": "2026-12-13T08:09:22.132967+00:00",
+      "updated": "2026-12-23T22:41:29.346202+00:00",
       "completed": null
     },
     {
@@ -70139,12 +70143,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [
         "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
       ],
-      "priority": 3,
+      "priority": 1,
       "role": "frontend",
       "notes": [
         "Nothing for Markus yet. Released to split the train: DATA-091, 098, 123, 126, 140 and 143 pass with lint checks and are re-claimed as Opus-49-20261213-1840b to stage; DATA-108, 115 and 152 fail on the current system (Q020) and wait on new fix tasks WQ03281, WQ03282, WQ03283; DATA-159 waits on question WQ03284. Drafts: plan/agent-queue/reports/Opus-49-20261213-1840/work/pending-checks.yaml.",
         "Proposal staged; verification and integration required",
-        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild."
+        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild.",
+        "Amended: Verified draft waiting, not lost: plan/agent-queue/reports/Opus-49-20261213-1840b/proposal holds checks for these six tasks and its base file is unchanged on 24 Dec 2026. Claim all six together, run precheck on that folder, stage it; another run and session verifies. (priority 1)"
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/1ba83ea5b2004eeeaf498d167be357a1.json"
@@ -70170,7 +70175,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-06T03:29:47.556423+00:00",
       "started": null,
-      "updated": "2026-12-13T08:09:22.132974+00:00",
+      "updated": "2026-12-23T22:41:29.346291+00:00",
       "completed": null
     },
     {
@@ -70582,12 +70587,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [
         "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
       ],
-      "priority": 3,
+      "priority": 1,
       "role": "frontend",
       "notes": [
         "Nothing for Markus yet. Released to split the train: DATA-091, 098, 123, 126, 140 and 143 pass with lint checks and are re-claimed as Opus-49-20261213-1840b to stage; DATA-108, 115 and 152 fail on the current system (Q020) and wait on new fix tasks WQ03281, WQ03282, WQ03283; DATA-159 waits on question WQ03284. Drafts: plan/agent-queue/reports/Opus-49-20261213-1840/work/pending-checks.yaml.",
         "Proposal staged; verification and integration required",
-        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild."
+        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild.",
+        "Amended: Verified draft waiting, not lost: plan/agent-queue/reports/Opus-49-20261213-1840b/proposal holds checks for these six tasks and its base file is unchanged on 24 Dec 2026. Claim all six together, run precheck on that folder, stage it; another run and session verifies. (priority 1)"
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/1ba83ea5b2004eeeaf498d167be357a1.json"
@@ -70613,7 +70619,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-06T03:29:47.761803+00:00",
       "started": null,
-      "updated": "2026-12-13T08:09:22.132980+00:00",
+      "updated": "2026-12-23T22:41:29.346318+00:00",
       "completed": null
     },
     {
@@ -70654,12 +70660,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [
         "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
       ],
-      "priority": 3,
+      "priority": 1,
       "role": "frontend",
       "notes": [
         "Nothing for Markus yet. Released to split the train: DATA-091, 098, 123, 126, 140 and 143 pass with lint checks and are re-claimed as Opus-49-20261213-1840b to stage; DATA-108, 115 and 152 fail on the current system (Q020) and wait on new fix tasks WQ03281, WQ03282, WQ03283; DATA-159 waits on question WQ03284. Drafts: plan/agent-queue/reports/Opus-49-20261213-1840/work/pending-checks.yaml.",
         "Proposal staged; verification and integration required",
-        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild."
+        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild.",
+        "Amended: Verified draft waiting, not lost: plan/agent-queue/reports/Opus-49-20261213-1840b/proposal holds checks for these six tasks and its base file is unchanged on 24 Dec 2026. Claim all six together, run precheck on that folder, stage it; another run and session verifies. (priority 1)"
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/1ba83ea5b2004eeeaf498d167be357a1.json"
@@ -70685,7 +70692,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-06T03:29:47.793888+00:00",
       "started": null,
-      "updated": "2026-12-13T08:09:22.132983+00:00",
+      "updated": "2026-12-23T22:41:29.346339+00:00",
       "completed": null
     },
     {
@@ -71021,12 +71028,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [
         "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
       ],
-      "priority": 3,
+      "priority": 1,
       "role": "frontend",
       "notes": [
         "Nothing for Markus yet. Released to split the train: DATA-091, 098, 123, 126, 140 and 143 pass with lint checks and are re-claimed as Opus-49-20261213-1840b to stage; DATA-108, 115 and 152 fail on the current system (Q020) and wait on new fix tasks WQ03281, WQ03282, WQ03283; DATA-159 waits on question WQ03284. Drafts: plan/agent-queue/reports/Opus-49-20261213-1840/work/pending-checks.yaml.",
         "Proposal staged; verification and integration required",
-        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild."
+        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild.",
+        "Amended: Verified draft waiting, not lost: plan/agent-queue/reports/Opus-49-20261213-1840b/proposal holds checks for these six tasks and its base file is unchanged on 24 Dec 2026. Claim all six together, run precheck on that folder, stage it; another run and session verifies. (priority 1)"
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/1ba83ea5b2004eeeaf498d167be357a1.json"
@@ -71052,7 +71060,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-06T03:29:47.937224+00:00",
       "started": null,
-      "updated": "2026-12-13T08:09:22.132988+00:00",
+      "updated": "2026-12-23T22:41:29.346358+00:00",
       "completed": null
     },
     {
@@ -71093,12 +71101,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [
         "WQ00267-63bf150c18334001ac1d1f2f2c5e22e8"
       ],
-      "priority": 3,
+      "priority": 1,
       "role": "frontend",
       "notes": [
         "Nothing for Markus yet. Released to split the train: DATA-091, 098, 123, 126, 140 and 143 pass with lint checks and are re-claimed as Opus-49-20261213-1840b to stage; DATA-108, 115 and 152 fail on the current system (Q020) and wait on new fix tasks WQ03281, WQ03282, WQ03283; DATA-159 waits on question WQ03284. Drafts: plan/agent-queue/reports/Opus-49-20261213-1840/work/pending-checks.yaml.",
         "Proposal staged; verification and integration required",
-        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild."
+        "Next: another run claims these six as integrator, verifies and applies proposal 1ba83ea5 with reports/Opus-49-20261213-1840/work/apply-note.txt (about 5 min). Verify passed here at 19:10 Melbourne; apply not run: auto mode refused an apply in the session that built the proposal. Do not rebuild.",
+        "Amended: Verified draft waiting, not lost: plan/agent-queue/reports/Opus-49-20261213-1840b/proposal holds checks for these six tasks and its base file is unchanged on 24 Dec 2026. Claim all six together, run precheck on that folder, stage it; another run and session verifies. (priority 1)"
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/1ba83ea5b2004eeeaf498d167be357a1.json"
@@ -71124,7 +71133,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-06T03:29:47.989121+00:00",
       "started": null,
-      "updated": "2026-12-13T08:09:22.132990+00:00",
+      "updated": "2026-12-23T22:41:29.346376+00:00",
       "completed": null
     },
     {
@@ -156588,7 +156597,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 3,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "stopped: no heartbeat"
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "opus-49-20261212-1754:toast-wrap-css",
@@ -156597,6 +156608,8 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "resources": [
         "file:design-system/components/bundle.css",
         "file:design-system/source/css/50-feedback.css",
+        "file:design-system/source/css/63-report.css",
+        "file:design-system/tests/toast-meta.spec.ts",
         "folder:frontend/src/styles/design-system"
       ],
       "source": "Opus-49-20261212-1754, coverage task WQ00510 (BAN-130), Markus's coverage request of Sun 6 Dec 2026 and Q020",
@@ -156614,7 +156627,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-12T07:05:11.105651+00:00",
       "started": null,
-      "updated": "2026-12-12T07:05:11.105675+00:00",
+      "updated": "2026-12-24T14:32:01.562351+00:00",
       "completed": null
     },
     {
@@ -156623,23 +156636,43 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "priority": 3,
       "role": "frontend",
       "notes": [
-        "Recovered by operator-markus-20261213-1400; operator attested abandoned run; inspect staged outputs"
+        "Recovered by operator-markus-20261213-1400; operator attested abandoned run; inspect staged outputs",
+        "Proof claim by the queue-speed job, 24 Dec 2026: claiming works again with a browser. No work started, nothing changed.",
+        "Nothing changed yet; re-claimed in this same run together with WQ03334, whose re-sync is the same work",
+        "Proposal staged; verification and integration required"
       ],
-      "evidence": [],
-      "rollback": null,
+      "evidence": [
+        ".runtime/0d6e4079e36703ebd37c/reports/2daa6a2dce7f4c3284680fa3e759fe61.json",
+        "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/4b74c1d3e340433993eac13056710cd2/apply/journal.json"
+      ],
+      "rollback": "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/4b74c1d3e340433993eac13056710cd2/apply/journal.json",
       "origin": "opus-04-20261212-1705:a11y-state-markup",
       "description": "A11Y state markup in the design-system components breaks 4 rules (A11Y-009, 012, 017, 019): selection, now-playing, busy and invalid states are drawn without their ARIA state; fix in the components and source CSS with the design system's own scripts so the coverage checks for those rules can pass",
       "observation": "Found by Opus-04-20261212-1705 while adding coverage checks (12 Dec 2026); draft checks in plan/agent-queue/reports/Opus-04-20261212-1705/work/pending-checks-all12.yaml. (A11Y-009) DataTable selection is styled and set only through data-selected, never aria-selected: source/css/30-data.css:145, :146, :152, :179 (bundle.css .sn-data-table tr[data-selected] ...). (A11Y-012) the now-playing row or item is marked data-now / data-current with no aria-current=\"true\": DataTable, EnergyWave and TrackCell rows, SetSlot li.sn-set-slot (components/*/preview.html), KeyPicker button.sn-key-picker__key data-current (components/KeyPicker/preview.html:27). (A11Y-017) a spinner shows busy with no aria-busy=\"true\" around it: FreshnessStamp span.sn-freshness-stamp__busy (components/FreshnessStamp/preview.html:24), LoadingState span.sn-loading-state__inline role=status (components/LoadingState/preview.html:59). (A11Y-019) SliderGroup div.sn-slider-group 'Time in the set' has aria-invalid=\"true\" with no aria-describedby (components/SliderGroup/preview.html).",
       "resources": [
+        "file:design-system/components/ArrivalHighlight/preview.html",
         "file:design-system/components/DataTable/preview.html",
         "file:design-system/components/EnergyWave/preview.html",
         "file:design-system/components/FreshnessStamp/preview.html",
+        "file:design-system/components/KeyPicker/README.md",
         "file:design-system/components/KeyPicker/preview.html",
+        "file:design-system/components/LoadingState/README.md",
         "file:design-system/components/LoadingState/preview.html",
+        "file:design-system/components/LogPage/preview.html",
+        "file:design-system/components/SetSlot/README.md",
         "file:design-system/components/SetSlot/preview.html",
         "file:design-system/components/SliderGroup/preview.html",
         "file:design-system/components/TrackCell/preview.html",
         "file:design-system/components/bundle.css",
+        "file:design-system/rules/pages.yaml",
+        "file:design-system/tests/aria-state.spec.ts",
+        "file:frontend/src/components/ArtistAttributionManager.tsx",
+        "file:frontend/src/components/GraphVisualization.tsx",
+        "file:frontend/src/components/MusicServiceSearch.tsx",
+        "file:frontend/src/components/ds/DataTable.test.tsx",
+        "file:frontend/src/components/ds/DataTable.tsx",
+        "file:frontend/src/components/ds/FreshnessStamp.tsx",
+        "file:tests/design-system/checks/COL.yaml",
         "folder:design-system/source/css",
         "folder:frontend/src/styles/design-system"
       ],
@@ -156653,13 +156686,413 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "Never write a design-system version number into notes; say 'the current design system'"
       ],
       "id": "WQ03127-599f57d8ad9a4faaaa4afb26fd186a8d",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-12T07:21:30.051008+00:00",
       "started": null,
-      "updated": "2026-12-13T03:05:05.574149+00:00",
-      "completed": null
+      "updated": "2026-12-24T08:24:27.489943+00:00",
+      "completed": "2026-12-24T08:24:27.489959+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "design-system/components/bundle.css",
+            "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+            "baseline": "3d45c3d1d6a6e3f51b949f204285eda9e00a3631f7e35c5275f7294154328b2b"
+          },
+          {
+            "path": "design-system/components/ArrivalHighlight/preview.html",
+            "proposed": "9ad60c8dad4d1193df436a4394a52a2263f6590272fe7bfc774cb77d7cc01b73",
+            "baseline": "2493ea75c75f21074f005809451af0f5cc96798cc97c3b37a7c56e4adae671ea"
+          },
+          {
+            "path": "design-system/components/DataTable/preview.html",
+            "proposed": "4415a060486739fb3760c2d9b113b5d195433e8b7dd5bc306077c77c794ca3c1",
+            "baseline": "c2693a7d04e94c8a84e7df237115f6d34e067587861513d9c10c22c0b3587f12"
+          },
+          {
+            "path": "design-system/components/EnergyWave/preview.html",
+            "proposed": "96edecd3b0db0e777c9b4fd1c55799bdaad16f3fdf0aad875fd18635f495895b",
+            "baseline": "66fde7f0e5aca3a8565e424c787d820afd15cc3a4b6be96364f88a4a1c552f28"
+          },
+          {
+            "path": "design-system/components/FreshnessStamp/preview.html",
+            "proposed": "08281a6b66b554dc356c484e7601ed849962eb48e749146a09ed2b9150dd85a1",
+            "baseline": "1fae1901e124d2bae34a36ea90eb28d5749719696a66e579db2fb259837fdea6"
+          },
+          {
+            "path": "design-system/components/KeyPicker/preview.html",
+            "proposed": "3f9ca9de45d62e9795f31a37ab399d14e6d769cba11f159e6dd9d7ea843adead",
+            "baseline": "9851bf2c4fdbc0ba3daf9e3506b30a738a6939f939f730cd81e2cf6393a1c37a"
+          },
+          {
+            "path": "design-system/components/KeyPicker/README.md",
+            "proposed": "55af82d67b7b40f2d5d88e096ef353d34e9e263ae20e59062ec88c614ccfbe77",
+            "baseline": "03a2a9852865d1f2e65447bdbb732f0fa67cac49d6def1d135dd8bbdb621df2f"
+          },
+          {
+            "path": "design-system/components/LoadingState/preview.html",
+            "proposed": "84cba224f6d2d736a7a342993393aebb213dcb5e83a3c30696dfe0f3a1b7da57",
+            "baseline": "0750fd1f0f8d4952b58f5374cb618a2ace045f9f6116b4d39fdd8c7eb2c90a71"
+          },
+          {
+            "path": "design-system/components/LoadingState/README.md",
+            "proposed": "ebb60d6663b1c32094d913d1a835fc9934abe61827726f876a0cb7522cde24ac",
+            "baseline": "d25a204096f982c0bd83f46e5bfec4492f01cc8a2e996117d0a855921666a5f3"
+          },
+          {
+            "path": "design-system/components/LogPage/preview.html",
+            "proposed": "59ff0a26974b699971aaed8f260603821039f547d9d03d2475ec241f2b6b5c8c",
+            "baseline": "164301c7b8b698a43fa8c2b1f3755a566b8b353789a09c279179bbc20b71ccf4"
+          },
+          {
+            "path": "design-system/components/SetSlot/preview.html",
+            "proposed": "702e97f7cce5fdf2bfb87a9d82d72867e52be426b73ffea90ea33379191b1223",
+            "baseline": "7a25214d58a2bf280d99eba0c3851d68a8da7c312dcd35140d53ce9c228d1bf3"
+          },
+          {
+            "path": "design-system/components/SetSlot/README.md",
+            "proposed": "40d880c5ac44e068ed53a22413a38556966e1a66002b1dff6c5f6e0b240ddd0b",
+            "baseline": "5f75b059903554d706652d0f00f8eb46602b63ff90bfe45bd993a130ffb32c78"
+          },
+          {
+            "path": "design-system/components/SliderGroup/preview.html",
+            "proposed": "a15679bd19ac40d8ca546aeca1500cb7f52d031c3c69f93aab9f95b4d0bee5c4",
+            "baseline": "8d3d8113f7656b1aa301c1ac49f37dad8959dcfe5ceac81bebac2fe65eb29e01"
+          },
+          {
+            "path": "design-system/components/TrackCell/preview.html",
+            "proposed": "ed722a4553858bb9b17544f4e776ee3bd027afb61b46da8d745622a7fb587df9",
+            "baseline": "3cc7d2a579ef6889d18ca7380b1cf21cd91d08c00b9e38b385760a9b5c545e41"
+          },
+          {
+            "path": "design-system/rules/pages.yaml",
+            "proposed": "c20deb1c4415e50033b330e70b704e54845596b21fcabddf30710566519f7d47",
+            "baseline": "801a75e1a181b24e83417eccfbe875a0a6a901720992aa754dee799b32221e5e"
+          },
+          {
+            "path": "design-system/source/css/30-data.css",
+            "proposed": "901365eedfd7fb482c623812aa8695b06bc9dbc948a2035736a689eba82be229",
+            "baseline": "b2e5ab4b3f418db9d5f69147c163528c8aca10ed357f9695acded0eb29d57bb4"
+          },
+          {
+            "path": "design-system/tests/aria-state.spec.ts",
+            "proposed": "98a94d36cd8027fd1a7a28668ab8e81424457bbc9beb2e4ff093317cdef7799b",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/components/ArtistAttributionManager.tsx",
+            "proposed": "eb3f6eccd34ba10f22a6deeda4cdfd42682ad026b1c071e81d0281c785da7744",
+            "baseline": "571086c656f1b80a0f0fda95e1ed8f201b67f14f4d59b06cf463a970e052b2de"
+          },
+          {
+            "path": "frontend/src/components/GraphVisualization.tsx",
+            "proposed": "8d0a86bf664e808bd8ede97b6f12d179a0163fc71c617902da03a0faf12dba9c",
+            "baseline": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476"
+          },
+          {
+            "path": "frontend/src/components/MusicServiceSearch.tsx",
+            "proposed": "2303c24aa6d1a70ec8a25a5e98c54acd30e0417febefceee29b345cfe4fca6c8",
+            "baseline": "ebea21ee551167cc627009ad5ff91903d435a3a1c69c0ff44355f8b488f546e0"
+          },
+          {
+            "path": "frontend/src/components/ds/DataTable.test.tsx",
+            "proposed": "1a1b7f00187ddb3571ed02e64681b8aafb26427396395ada708a7e08574e8959",
+            "baseline": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c"
+          },
+          {
+            "path": "frontend/src/components/ds/DataTable.tsx",
+            "proposed": "1cece3eb8de2be799b4b054f4688990a2925dc22dfd570519f98a5f9fea30cb2",
+            "baseline": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74"
+          },
+          {
+            "path": "frontend/src/components/ds/FreshnessStamp.tsx",
+            "proposed": "383c7d236c04f599cadf01493b948a5466640405d6e235988c394bd0356996e9",
+            "baseline": "ce507ee393a28aae15fde93a39117b1cc923d4ed6d4284109b974ed090c81600"
+          },
+          {
+            "path": "frontend/src/styles/design-system/bundle.css",
+            "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+            "baseline": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e"
+          },
+          {
+            "path": "frontend/src/styles/design-system/bundle.js",
+            "proposed": "4411d61a3eab78b31edf6bc58eb5533852c29f4a9dc7fba25ba9366d5d7d4f63",
+            "baseline": "862857bd175fb0930040c8b2a6b67863e4294e1ea3cc0c6af172b8c094528a5b"
+          },
+          {
+            "path": "frontend/src/styles/design-system/index.d.ts",
+            "proposed": "465d015f502f57fd4c66cbf2e7cc7e6192faacaebd9b6640d823665edb810f64",
+            "baseline": "2409ae3b52a06f80047c12e61dfe3b8f26e5d2521707ddda7d5054c8cea121d8"
+          },
+          {
+            "path": "frontend/src/styles/design-system/README.md",
+            "proposed": "20f7c7a9919f94e4935b29047784f31f80435aea562bc4768a776d5ebca043d3",
+            "baseline": "0fea382d0404b7e80d7426df27d066f18dd1680652a49a8cb026cd3ee3a25def"
+          },
+          {
+            "path": "frontend/src/styles/design-system/tokens.css",
+            "proposed": "609033988ad49d72c2b2fd54def11c7f53fd057947aa50ebb4c9fb16826c685c",
+            "baseline": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          },
+          {
+            "path": "frontend/src/styles/design-system/VERSION",
+            "proposed": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae",
+            "baseline": "c28fcca53637bc88e124af1725df13cb98c69dedefd62fb3cdbe1cdb6b760624"
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/73-flags-actions.d.ts",
+            "proposed": "e2764c2375e29e6b5035c3d51dd45ca54e28326e6dc512e9919c9f84847234de",
+            "baseline": "4c523d443392a090618490a1a88a9aa21b7a5641dc01acc6396443deac0941a0"
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/74-fit-arrive.d.ts",
+            "proposed": "e775e444c5cf7810acc7c01dc79a4146338c4edae36079204c1ac47248815777",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/75-tree-one-box.d.ts",
+            "proposed": "a81e57fa47f8c6a85ffc16d55340b4d99391347f1a9d7d945b83864ac64f71a9",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/76-list-editor.d.ts",
+            "proposed": "4f8014199f3630cb360e1ab4a66ff18fedf30634610c6a0623f7f97a98e446e9",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/77-select-full.d.ts",
+            "proposed": "101b50cc111bbff0f34ce0ca455b52fd0950c11736e877c3fdf03e5d21a95467",
+            "baseline": null
+          },
+          {
+            "path": "tests/design-system/checks/COL.yaml",
+            "proposed": "9fc8c18d3b616365e9ccca9b7ad0a252cc3058a103de12e08841fd5116e64efc",
+            "baseline": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb"
+          }
+        ],
+        "review": "Done. Nothing for Markus. Selected, now-playing, busy and invalid states now carry their ARIA state; app design-system copy matches the source (WQ03334). Review by Sonnet :11, run id and session differ from the builder. WQ03127: (1) built by the design system scripts: verify passed (design-system strict check, tsc); validate.py output not conclusive in this review, builder reports only the coverage line fails. (2) A11Y-009/012/017/019 fixed: aria-state.spec.ts 16 of 16 passed here in an isolated copy; (3) draft checks A11Y-009, 012, 017, 019: 4 of 4 passed here; rule_lint COL-100 passed, the 4 failing source rules (COL-009, COL-119, FBK-084, MOT-008) fail the same on the live tree. (4) renders 390/1440 dark, light, booth: builder screenshots in reports/Opus-49-20261224-1550/evidence, DataTable-390-dark and LogPage-1440-light opened here, not the rest. (5) precheck passed by builder. WQ03334: 4 files byte-identical to source (cmp), no DR- refs in frontend/src, tsc and design-system check passed, DataTable.test.tsx 4 of 4 here; full unit suite not re-run (builder: 767 passed, 5 failed, same 5 before); / and /graph renders in evidence/app (builder, not opened here); e2e partly run by builder, real backend not run. Gap found: docs/design-system/reference.html has one hand-written selected row with data-selected only and loses its wash; filed as a follow-up task. commit: left uncommitted (shares files with other uncommitted applied rows), covered by WQ03333. Way back: queue rollback of proposal 2daa6a2dce7f4c3284680fa3e759fe61.",
+        "reviewer": "Sonnet-11-int-20261224-1918",
+        "verification": {
+          "proposal": "2daa6a2dce7f4c3284680fa3e759fe61",
+          "agent": "Sonnet-11-int-20261224-1918",
+          "host": "claude",
+          "session": "rcw-01nvwnfuvp2qdtrmcu8hge23",
+          "claim": "4b74c1d3e340433993eac13056710cd2",
+          "tested": "2026-12-24T08:15:04.012321+00:00",
+          "sandbox": "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/snq-tmp/snq/c07c5f45f2",
+          "results": [
+            {
+              "command": [
+                "/usr/bin/python3",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "design-system/components/bundle.css",
+              "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+              "baseline": "3d45c3d1d6a6e3f51b949f204285eda9e00a3631f7e35c5275f7294154328b2b"
+            },
+            {
+              "path": "design-system/components/ArrivalHighlight/preview.html",
+              "proposed": "9ad60c8dad4d1193df436a4394a52a2263f6590272fe7bfc774cb77d7cc01b73",
+              "baseline": "2493ea75c75f21074f005809451af0f5cc96798cc97c3b37a7c56e4adae671ea"
+            },
+            {
+              "path": "design-system/components/DataTable/preview.html",
+              "proposed": "4415a060486739fb3760c2d9b113b5d195433e8b7dd5bc306077c77c794ca3c1",
+              "baseline": "c2693a7d04e94c8a84e7df237115f6d34e067587861513d9c10c22c0b3587f12"
+            },
+            {
+              "path": "design-system/components/EnergyWave/preview.html",
+              "proposed": "96edecd3b0db0e777c9b4fd1c55799bdaad16f3fdf0aad875fd18635f495895b",
+              "baseline": "66fde7f0e5aca3a8565e424c787d820afd15cc3a4b6be96364f88a4a1c552f28"
+            },
+            {
+              "path": "design-system/components/FreshnessStamp/preview.html",
+              "proposed": "08281a6b66b554dc356c484e7601ed849962eb48e749146a09ed2b9150dd85a1",
+              "baseline": "1fae1901e124d2bae34a36ea90eb28d5749719696a66e579db2fb259837fdea6"
+            },
+            {
+              "path": "design-system/components/KeyPicker/preview.html",
+              "proposed": "3f9ca9de45d62e9795f31a37ab399d14e6d769cba11f159e6dd9d7ea843adead",
+              "baseline": "9851bf2c4fdbc0ba3daf9e3506b30a738a6939f939f730cd81e2cf6393a1c37a"
+            },
+            {
+              "path": "design-system/components/KeyPicker/README.md",
+              "proposed": "55af82d67b7b40f2d5d88e096ef353d34e9e263ae20e59062ec88c614ccfbe77",
+              "baseline": "03a2a9852865d1f2e65447bdbb732f0fa67cac49d6def1d135dd8bbdb621df2f"
+            },
+            {
+              "path": "design-system/components/LoadingState/preview.html",
+              "proposed": "84cba224f6d2d736a7a342993393aebb213dcb5e83a3c30696dfe0f3a1b7da57",
+              "baseline": "0750fd1f0f8d4952b58f5374cb618a2ace045f9f6116b4d39fdd8c7eb2c90a71"
+            },
+            {
+              "path": "design-system/components/LoadingState/README.md",
+              "proposed": "ebb60d6663b1c32094d913d1a835fc9934abe61827726f876a0cb7522cde24ac",
+              "baseline": "d25a204096f982c0bd83f46e5bfec4492f01cc8a2e996117d0a855921666a5f3"
+            },
+            {
+              "path": "design-system/components/LogPage/preview.html",
+              "proposed": "59ff0a26974b699971aaed8f260603821039f547d9d03d2475ec241f2b6b5c8c",
+              "baseline": "164301c7b8b698a43fa8c2b1f3755a566b8b353789a09c279179bbc20b71ccf4"
+            },
+            {
+              "path": "design-system/components/SetSlot/preview.html",
+              "proposed": "702e97f7cce5fdf2bfb87a9d82d72867e52be426b73ffea90ea33379191b1223",
+              "baseline": "7a25214d58a2bf280d99eba0c3851d68a8da7c312dcd35140d53ce9c228d1bf3"
+            },
+            {
+              "path": "design-system/components/SetSlot/README.md",
+              "proposed": "40d880c5ac44e068ed53a22413a38556966e1a66002b1dff6c5f6e0b240ddd0b",
+              "baseline": "5f75b059903554d706652d0f00f8eb46602b63ff90bfe45bd993a130ffb32c78"
+            },
+            {
+              "path": "design-system/components/SliderGroup/preview.html",
+              "proposed": "a15679bd19ac40d8ca546aeca1500cb7f52d031c3c69f93aab9f95b4d0bee5c4",
+              "baseline": "8d3d8113f7656b1aa301c1ac49f37dad8959dcfe5ceac81bebac2fe65eb29e01"
+            },
+            {
+              "path": "design-system/components/TrackCell/preview.html",
+              "proposed": "ed722a4553858bb9b17544f4e776ee3bd027afb61b46da8d745622a7fb587df9",
+              "baseline": "3cc7d2a579ef6889d18ca7380b1cf21cd91d08c00b9e38b385760a9b5c545e41"
+            },
+            {
+              "path": "design-system/rules/pages.yaml",
+              "proposed": "c20deb1c4415e50033b330e70b704e54845596b21fcabddf30710566519f7d47",
+              "baseline": "801a75e1a181b24e83417eccfbe875a0a6a901720992aa754dee799b32221e5e"
+            },
+            {
+              "path": "design-system/source/css/30-data.css",
+              "proposed": "901365eedfd7fb482c623812aa8695b06bc9dbc948a2035736a689eba82be229",
+              "baseline": "b2e5ab4b3f418db9d5f69147c163528c8aca10ed357f9695acded0eb29d57bb4"
+            },
+            {
+              "path": "design-system/tests/aria-state.spec.ts",
+              "proposed": "98a94d36cd8027fd1a7a28668ab8e81424457bbc9beb2e4ff093317cdef7799b",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/components/ArtistAttributionManager.tsx",
+              "proposed": "eb3f6eccd34ba10f22a6deeda4cdfd42682ad026b1c071e81d0281c785da7744",
+              "baseline": "571086c656f1b80a0f0fda95e1ed8f201b67f14f4d59b06cf463a970e052b2de"
+            },
+            {
+              "path": "frontend/src/components/GraphVisualization.tsx",
+              "proposed": "8d0a86bf664e808bd8ede97b6f12d179a0163fc71c617902da03a0faf12dba9c",
+              "baseline": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476"
+            },
+            {
+              "path": "frontend/src/components/MusicServiceSearch.tsx",
+              "proposed": "2303c24aa6d1a70ec8a25a5e98c54acd30e0417febefceee29b345cfe4fca6c8",
+              "baseline": "ebea21ee551167cc627009ad5ff91903d435a3a1c69c0ff44355f8b488f546e0"
+            },
+            {
+              "path": "frontend/src/components/ds/DataTable.test.tsx",
+              "proposed": "1a1b7f00187ddb3571ed02e64681b8aafb26427396395ada708a7e08574e8959",
+              "baseline": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c"
+            },
+            {
+              "path": "frontend/src/components/ds/DataTable.tsx",
+              "proposed": "1cece3eb8de2be799b4b054f4688990a2925dc22dfd570519f98a5f9fea30cb2",
+              "baseline": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74"
+            },
+            {
+              "path": "frontend/src/components/ds/FreshnessStamp.tsx",
+              "proposed": "383c7d236c04f599cadf01493b948a5466640405d6e235988c394bd0356996e9",
+              "baseline": "ce507ee393a28aae15fde93a39117b1cc923d4ed6d4284109b974ed090c81600"
+            },
+            {
+              "path": "frontend/src/styles/design-system/bundle.css",
+              "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+              "baseline": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e"
+            },
+            {
+              "path": "frontend/src/styles/design-system/bundle.js",
+              "proposed": "4411d61a3eab78b31edf6bc58eb5533852c29f4a9dc7fba25ba9366d5d7d4f63",
+              "baseline": "862857bd175fb0930040c8b2a6b67863e4294e1ea3cc0c6af172b8c094528a5b"
+            },
+            {
+              "path": "frontend/src/styles/design-system/index.d.ts",
+              "proposed": "465d015f502f57fd4c66cbf2e7cc7e6192faacaebd9b6640d823665edb810f64",
+              "baseline": "2409ae3b52a06f80047c12e61dfe3b8f26e5d2521707ddda7d5054c8cea121d8"
+            },
+            {
+              "path": "frontend/src/styles/design-system/README.md",
+              "proposed": "20f7c7a9919f94e4935b29047784f31f80435aea562bc4768a776d5ebca043d3",
+              "baseline": "0fea382d0404b7e80d7426df27d066f18dd1680652a49a8cb026cd3ee3a25def"
+            },
+            {
+              "path": "frontend/src/styles/design-system/tokens.css",
+              "proposed": "609033988ad49d72c2b2fd54def11c7f53fd057947aa50ebb4c9fb16826c685c",
+              "baseline": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+            },
+            {
+              "path": "frontend/src/styles/design-system/VERSION",
+              "proposed": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae",
+              "baseline": "c28fcca53637bc88e124af1725df13cb98c69dedefd62fb3cdbe1cdb6b760624"
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/73-flags-actions.d.ts",
+              "proposed": "e2764c2375e29e6b5035c3d51dd45ca54e28326e6dc512e9919c9f84847234de",
+              "baseline": "4c523d443392a090618490a1a88a9aa21b7a5641dc01acc6396443deac0941a0"
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/74-fit-arrive.d.ts",
+              "proposed": "e775e444c5cf7810acc7c01dc79a4146338c4edae36079204c1ac47248815777",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/75-tree-one-box.d.ts",
+              "proposed": "a81e57fa47f8c6a85ffc16d55340b4d99391347f1a9d7d945b83864ac64f71a9",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/76-list-editor.d.ts",
+              "proposed": "4f8014199f3630cb360e1ab4a66ff18fedf30634610c6a0623f7f97a98e446e9",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/77-select-full.d.ts",
+              "proposed": "101b50cc111bbff0f34ce0ca455b52fd0950c11736e877c3fdf03e5d21a95467",
+              "baseline": null
+            },
+            {
+              "path": "tests/design-system/checks/COL.yaml",
+              "proposed": "9fc8c18d3b616365e9ccca9b7ad0a252cc3058a103de12e08841fd5116e64efc",
+              "baseline": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+            "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-24T08:24:27.489967+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "deviation",
@@ -156668,7 +157101,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 3,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "stopped: no heartbeat"
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "opus-04-20261212-1705:a11y-disabled-controls",
@@ -156679,6 +157114,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:design-system/components/ConfirmDialog/preview.html",
         "file:design-system/components/DailyViewPage/preview.html",
         "file:design-system/components/DragDrop/preview.html",
+        "file:design-system/components/LoadingState/preview.html",
         "file:design-system/components/MiniAudioPreview/preview.html",
         "file:design-system/components/NumberField/preview.html",
         "file:design-system/components/OrderList/preview.html",
@@ -156689,6 +157125,8 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:design-system/components/WeeklyGridPage/preview.html",
         "file:design-system/components/bundle.js",
         "file:design-system/source/bundle.src.js",
+        "file:design-system/tests/disabled-controls.spec.ts",
+        "file:tests/design-system/checks/A11Y.yaml",
         "folder:design-system/source/js"
       ],
       "source": "Opus-04-20261212-1705 coverage train (A11Y-009 to A11Y-029) and Q020",
@@ -156706,7 +157144,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-12T07:22:39.338250+00:00",
       "started": null,
-      "updated": "2026-12-12T07:22:39.338277+00:00",
+      "updated": "2026-12-24T14:32:01.561559+00:00",
       "completed": null
     },
     {
@@ -157011,7 +157449,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "priority": 3,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "stopped: no heartbeat"
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "opus-49-20261212-1849:a11y-esc-clears-selection",
@@ -157037,7 +157477,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-12T08:11:59.652131+00:00",
       "started": null,
-      "updated": "2026-12-12T08:11:59.652163+00:00",
+      "updated": "2026-12-24T14:32:01.564057+00:00",
       "completed": null
     },
     {
@@ -158128,8 +158568,15 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 3,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
+      "notes": [
+        "Proposal staged; verification and integration required",
+        "Verify refused: shared source changed (frontend/src/styles/design-system/bundle.css moved when WQ03127/WQ03334 were applied 24 Dec). Owned files did not move; re-run precheck on proposal bb49d0dc and stage again.",
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime/0d6e4079e36703ebd37c/reports/bb49d0dc6ea64dcaadb30ec82883c6a6.json",
+        ".runtime/0d6e4079e36703ebd37c/reports/12a93fc39e134750a976803350a59dfe.json"
+      ],
       "rollback": null,
       "origin": "opus-04-20261212-2306:a11y-monitoring-pause-live",
       "description": "MonitoringPage has no way to pause live updates; A11Y-094 says the 2D graph layout and live updates shall be pausable. Add a 'Pause live updates' / 'Resume live updates' control and a paused ConnectionStatus state so the A11Y-094 coverage check can pass",
@@ -158138,7 +158585,13 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:design-system/components/ConnectionStatus/README.md",
         "file:design-system/components/ConnectionStatus/preview.html",
         "file:design-system/components/MonitoringPage/README.md",
-        "file:design-system/components/MonitoringPage/preview.html"
+        "file:design-system/components/MonitoringPage/preview.html",
+        "file:design-system/components/index.d.ts",
+        "file:design-system/rules/pages.yaml",
+        "file:design-system/rules/rules.yaml",
+        "file:design-system/source/types/30-data.d.ts",
+        "file:design-system/tests/pause-live.spec.ts",
+        "folder:frontend/src/styles/design-system"
       ],
       "source": "Opus-04-20261212-2306 (Opus any-queue run, Markus's authorisation of 27 Nov 2026), A11Y coverage train A11Y-083 to A11Y-100; Markus's coverage request of Sun 6 Dec 2026 ('one row per test required for coverage') and Q020",
       "criteria": [
@@ -158153,7 +158606,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-12T12:41:19.905650+00:00",
       "started": null,
-      "updated": "2026-12-12T12:41:19.905663+00:00",
+      "updated": "2026-12-24T08:29:44.595987+00:00",
       "completed": null
     },
     {
@@ -159957,7 +160410,8 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "priority": 3,
       "role": "frontend",
       "notes": [
-        "Amended: Same file and root cause as the CardFlag findings of DATA-034, DATA-035 and DATA-037 (Q023 a): added here instead of a new task; WQ00770, WQ00771 and WQ00772 wait on it (1 criteria added)"
+        "Amended: Same file and root cause as the CardFlag findings of DATA-034, DATA-035 and DATA-037 (Q023 a): added here instead of a new task; WQ00770, WQ00771 and WQ00772 wait on it (1 criteria added)",
+        "stopped: no heartbeat"
       ],
       "evidence": [],
       "rollback": null,
@@ -159989,7 +160443,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-12T18:57:39.514628+00:00",
       "started": null,
-      "updated": "2026-12-13T01:33:37.190105+00:00",
+      "updated": "2026-12-24T14:32:01.564066+00:00",
       "completed": null
     },
     {
@@ -162032,7 +162486,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 3,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "stopped: no heartbeat"
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "opus-04-20261213-1205:data-037-setslot-tier",
@@ -162056,7 +162512,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-13T01:26:13.849395+00:00",
       "started": null,
-      "updated": "2026-12-13T01:26:13.849408+00:00",
+      "updated": "2026-12-24T14:32:01.561567+00:00",
       "completed": null
     },
     {
@@ -162759,7 +163215,8 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "role": "frontend",
       "notes": [
         "Criteria before amend: [\"A new section defines the levels: 1 Glance (the answer or state in one line or figure), 2 Work (only what this page's main decision needs), 3 On request (one action: Disclosure, Filters, tab, row menu or SideSheet), 4 Technical (raw values, ids, logs, links out)\", \"A level that hides something summarises it one level up: a count, the worst state or the active setting. Problems rise to level 1; normal things stay summarised (COG-055 to COG-058)\", \"A table in rules/pages.yaml places each page's items on levels 1 to 4 for Graph, Library, Set builder, Track detail, Pathfinder, Monitoring and Log, in line with COG-003 and COG-005 to COG-017, which stay as limits\", \"Library columns: COG-068 to COG-070 name the LibraryPage and replace COG-066, COG-067 and the default columns of PAT-019. Desktop default Track, BPM, Key, Energy, Genre, Add; phone Track, BPM, Key, Energy; everything else, Pillar, Rotation and Heard included, is in the column chooser. If the crate fills Pillar but not Genre, the Genre column shows Pillar and says so in its header tip\", \"COG-059: every running-order row keeps its transition mark. Perfect and compatible are one quiet glyph and word; possible and clash open to a full TransitionNote with the reason and the fix; a line above the list counts them ('2 clashes in 18 transitions') and jumps to each\", \"COG-090 stays at 40 controls with no page exempt\", \"Rules change only in design-system/rules/rules.yaml and rules/pages.yaml, pages are regenerated with source/build_docs.py, and stylesheet or script changes are built and synced with the design system's own scripts (Q039)\", \"Any existing check that tests the old wording is updated in the same proposal, never weakened; validate.py (apart from its coverage line) and the design-system test suite pass; record each command, and 'not run' for any that was not\", \"If the job is over the ~400-line budget, split it at the claim into linked tasks, one page or component each (Q023)\", \"Never write a design-system version number into notes; say 'the current design system'\"]",
-        "Amended: D109: relevance first, not counts (criteria replaced (12); description set)"
+        "Amended: D109: relevance first, not counts (criteria replaced (12); description set)",
+        "stopped: no heartbeat"
       ],
       "evidence": [],
       "rollback": null,
@@ -162771,9 +163228,12 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:design-system/09-cognitive-load.md",
         "file:design-system/13-page-patterns.md",
         "file:design-system/22-forms-and-load.md",
+        "file:design-system/fixtures/crowding.html",
+        "file:design-system/linters/run_page_checks.py",
         "file:design-system/rules/pages.yaml",
         "file:design-system/rules/rules.yaml",
-        "file:docs/design-system/EXCEPTIONS.md"
+        "file:docs/design-system/EXCEPTIONS.md",
+        "file:docs/design-system/coverage-method.md"
       ],
       "criteria": [
         "A new section defines the levels: 1 Glance (the answer or state in one line or figure), 2 Work (only what this page's main decision needs), 3 On request (one action: Disclosure, Filters, tab, row menu or SideSheet), 4 Technical (raw values, ids, logs, links out)",
@@ -162795,7 +163255,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-16T06:44:08.092155+00:00",
       "started": null,
-      "updated": "2026-12-16T06:52:43.844719+00:00",
+      "updated": "2026-12-24T14:32:01.563082+00:00",
       "completed": null
     },
     {
@@ -163007,7 +163467,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "stopped: no heartbeat"
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "claude-chat-improve-20261216:text-emphasis",
@@ -163021,7 +163483,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "file:design-system/source/css/30-data.css",
         "file:design-system/source/css/40-charts.css",
         "file:design-system/source/css/50-feedback.css",
+        "file:design-system/source/css/63-report.css",
         "file:design-system/source/css/66-figures.css",
+        "file:design-system/tests/toast-meta.spec.ts",
         "file:frontend/src/styles/design-system/bundle.css"
       ],
       "criteria": [
@@ -163038,7 +163502,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-16T06:44:08.866809+00:00",
       "started": null,
-      "updated": "2026-12-16T06:44:08.866838+00:00",
+      "updated": "2026-12-24T14:32:01.562355+00:00",
       "completed": null
     },
     {
@@ -164191,7 +164655,9 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 1,
       "role": "frontend",
-      "notes": [],
+      "notes": [
+        "stopped: no heartbeat"
+      ],
       "evidence": [],
       "rollback": null,
       "origin": "claude-chat-improve-20261216:crowding-rules",
@@ -164200,9 +164666,12 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "source": "Markus in chat, Wed 16 Dec 2026: 'it is about density, mess, overwhelm and not because of just lots of words'; not a simple rule like number of words (D109)",
       "resources": [
         "file:design-system/22-forms-and-load.md",
+        "file:design-system/fixtures/crowding.html",
         "file:design-system/linters/load_budget.js",
+        "file:design-system/linters/run_page_checks.py",
         "file:design-system/rules/pages.yaml",
         "file:design-system/rules/rules.yaml",
+        "file:docs/design-system/coverage-method.md",
         "file:tests/design-system/checks/COG.yaml"
       ],
       "criteria": [
@@ -164220,7 +164689,7 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "claim": null,
       "added": "2026-12-16T06:52:43.781025+00:00",
       "started": null,
-      "updated": "2026-12-16T06:52:43.781162+00:00",
+      "updated": "2026-12-24T14:32:01.563085+00:00",
       "completed": null
     },
     {
@@ -164264,9 +164733,10 @@ are stored as UTC offsets with this timezone named explicitly in events.
       ],
       "evidence": [
         ".runtime/0d6e4079e36703ebd37c/reports/cbb999244d0d4515a961aebbc115586d.json",
-        ".runtime/0d6e4079e36703ebd37c/reports/59501270be1c4eb8bc0de3079c962ead.json"
+        ".runtime/0d6e4079e36703ebd37c/reports/59501270be1c4eb8bc0de3079c962ead.json",
+        "/sessions/rcw-01nvwnfw3bcaf8kvclewt19v/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/84f87dff7a0c4106af6ced8106d070b0/apply/journal.json"
       ],
-      "rollback": null,
+      "rollback": "/sessions/rcw-01nvwnfw3bcaf8kvclewt19v/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/84f87dff7a0c4106af6ced8106d070b0/apply/journal.json",
       "origin": "chat:2026-12-19-instruction-audit:decisions-lookup",
       "resources": [
         "file:plan/agent-queue/RUN-GUIDE.md",
@@ -164281,13 +164751,83 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "RUN-GUIDE.md points to the command; the report names the scheduled-task prompt lines Markus must change"
       ],
       "id": "WQ03330-99a45b2988db4acbb8e26241a2fa62b2",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-19T04:13:05.626026+00:00",
       "started": null,
-      "updated": "2026-12-19T04:38:27.080881+00:00",
-      "completed": null
+      "updated": "2026-12-23T22:40:14.538487+00:00",
+      "completed": "2026-12-23T22:40:14.538506+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "plan/agent-queue/RUN-GUIDE.md",
+            "proposed": "d3e140cbb4e1e035b98675e7077551f31d510f5284614fc7311ce2d15781853b",
+            "baseline": "84cd0d338145a93aae3dc76a5f493930a0c6e2c63d7ffb11d292eebc760ee0ba"
+          },
+          {
+            "path": "plan/agent-queue/tools/decisions.py",
+            "proposed": "f5c4793a0886534fd0dac1d13990f2c9f50acf0d8320fcb8aeae86a76fd36123",
+            "baseline": null
+          }
+        ],
+        "review": "Independent review by another run and session. Criterion 1: run for Ready tasks WQ03299 (7,945 of 24,932 words) and WQ03146, and for WQ00172 (1,595 words). Criterion 2: a separate search of paths and ids found no decision the tool left out (10 of 10 and 17 of 17). Criterion 3: RUN-GUIDE.md points to it. verify passed both commands. commit: left uncommitted with the queue-speed changes of 24 Dec 2026, waiting for Markus's yes; undo with rollback --proposal 59501270be1c4eb8bc0de3079c962ead",
+        "reviewer": "queue-speed-20261224",
+        "verification": {
+          "proposal": "59501270be1c4eb8bc0de3079c962ead",
+          "agent": "queue-speed-20261224",
+          "host": "claude",
+          "session": "rcw-01nvwnfw3bcaf8kvclewt19v",
+          "claim": "84f87dff7a0c4106af6ced8106d070b0",
+          "tested": "2026-12-23T22:39:52.273774+00:00",
+          "sandbox": "/sessions/rcw-01nvwnfw3bcaf8kvclewt19v/snq-tmp/snq/2a25585ac2",
+          "results": [
+            {
+              "command": [
+                "/usr/bin/python3",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "plan/agent-queue/RUN-GUIDE.md",
+              "proposed": "d3e140cbb4e1e035b98675e7077551f31d510f5284614fc7311ce2d15781853b",
+              "baseline": "84cd0d338145a93aae3dc76a5f493930a0c6e2c63d7ffb11d292eebc760ee0ba"
+            },
+            {
+              "path": "plan/agent-queue/tools/decisions.py",
+              "proposed": "f5c4793a0886534fd0dac1d13990f2c9f50acf0d8320fcb8aeae86a76fd36123",
+              "baseline": null
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+            "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-23T22:40:14.538517+00:00",
+        "deployed": false
+      }
     },
     {
       "type": "docs",
@@ -164385,9 +164925,14 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "dependencies": [],
       "priority": 2,
       "role": "frontend",
-      "notes": [],
-      "evidence": [],
-      "rollback": null,
+      "notes": [
+        "Proposal staged; verification and integration required"
+      ],
+      "evidence": [
+        ".runtime/0d6e4079e36703ebd37c/reports/2daa6a2dce7f4c3284680fa3e759fe61.json",
+        "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/4b74c1d3e340433993eac13056710cd2/apply/journal.json"
+      ],
+      "rollback": "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/4b74c1d3e340433993eac13056710cd2/apply/journal.json",
       "resources": [
         "folder:frontend/src/styles/design-system"
       ],
@@ -164401,12 +164946,441 @@ are stored as UTC offsets with this timezone named explicitly in events.
         "commit step per Q047"
       ],
       "id": "WQ03334-7a4277b3a9ba46e0bd1c08953783f8f9",
-      "state": "Ready",
+      "state": "Done",
       "owner": null,
       "claim": null,
       "added": "2026-12-23T10:42:26.538188+00:00",
       "started": null,
-      "updated": "2026-12-23T10:42:26.538217+00:00",
+      "updated": "2026-12-24T08:24:27.490058+00:00",
+      "completed": "2026-12-24T08:24:27.490060+00:00",
+      "completion": {
+        "outputs": [
+          {
+            "path": "design-system/components/bundle.css",
+            "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+            "baseline": "3d45c3d1d6a6e3f51b949f204285eda9e00a3631f7e35c5275f7294154328b2b"
+          },
+          {
+            "path": "design-system/components/ArrivalHighlight/preview.html",
+            "proposed": "9ad60c8dad4d1193df436a4394a52a2263f6590272fe7bfc774cb77d7cc01b73",
+            "baseline": "2493ea75c75f21074f005809451af0f5cc96798cc97c3b37a7c56e4adae671ea"
+          },
+          {
+            "path": "design-system/components/DataTable/preview.html",
+            "proposed": "4415a060486739fb3760c2d9b113b5d195433e8b7dd5bc306077c77c794ca3c1",
+            "baseline": "c2693a7d04e94c8a84e7df237115f6d34e067587861513d9c10c22c0b3587f12"
+          },
+          {
+            "path": "design-system/components/EnergyWave/preview.html",
+            "proposed": "96edecd3b0db0e777c9b4fd1c55799bdaad16f3fdf0aad875fd18635f495895b",
+            "baseline": "66fde7f0e5aca3a8565e424c787d820afd15cc3a4b6be96364f88a4a1c552f28"
+          },
+          {
+            "path": "design-system/components/FreshnessStamp/preview.html",
+            "proposed": "08281a6b66b554dc356c484e7601ed849962eb48e749146a09ed2b9150dd85a1",
+            "baseline": "1fae1901e124d2bae34a36ea90eb28d5749719696a66e579db2fb259837fdea6"
+          },
+          {
+            "path": "design-system/components/KeyPicker/preview.html",
+            "proposed": "3f9ca9de45d62e9795f31a37ab399d14e6d769cba11f159e6dd9d7ea843adead",
+            "baseline": "9851bf2c4fdbc0ba3daf9e3506b30a738a6939f939f730cd81e2cf6393a1c37a"
+          },
+          {
+            "path": "design-system/components/KeyPicker/README.md",
+            "proposed": "55af82d67b7b40f2d5d88e096ef353d34e9e263ae20e59062ec88c614ccfbe77",
+            "baseline": "03a2a9852865d1f2e65447bdbb732f0fa67cac49d6def1d135dd8bbdb621df2f"
+          },
+          {
+            "path": "design-system/components/LoadingState/preview.html",
+            "proposed": "84cba224f6d2d736a7a342993393aebb213dcb5e83a3c30696dfe0f3a1b7da57",
+            "baseline": "0750fd1f0f8d4952b58f5374cb618a2ace045f9f6116b4d39fdd8c7eb2c90a71"
+          },
+          {
+            "path": "design-system/components/LoadingState/README.md",
+            "proposed": "ebb60d6663b1c32094d913d1a835fc9934abe61827726f876a0cb7522cde24ac",
+            "baseline": "d25a204096f982c0bd83f46e5bfec4492f01cc8a2e996117d0a855921666a5f3"
+          },
+          {
+            "path": "design-system/components/LogPage/preview.html",
+            "proposed": "59ff0a26974b699971aaed8f260603821039f547d9d03d2475ec241f2b6b5c8c",
+            "baseline": "164301c7b8b698a43fa8c2b1f3755a566b8b353789a09c279179bbc20b71ccf4"
+          },
+          {
+            "path": "design-system/components/SetSlot/preview.html",
+            "proposed": "702e97f7cce5fdf2bfb87a9d82d72867e52be426b73ffea90ea33379191b1223",
+            "baseline": "7a25214d58a2bf280d99eba0c3851d68a8da7c312dcd35140d53ce9c228d1bf3"
+          },
+          {
+            "path": "design-system/components/SetSlot/README.md",
+            "proposed": "40d880c5ac44e068ed53a22413a38556966e1a66002b1dff6c5f6e0b240ddd0b",
+            "baseline": "5f75b059903554d706652d0f00f8eb46602b63ff90bfe45bd993a130ffb32c78"
+          },
+          {
+            "path": "design-system/components/SliderGroup/preview.html",
+            "proposed": "a15679bd19ac40d8ca546aeca1500cb7f52d031c3c69f93aab9f95b4d0bee5c4",
+            "baseline": "8d3d8113f7656b1aa301c1ac49f37dad8959dcfe5ceac81bebac2fe65eb29e01"
+          },
+          {
+            "path": "design-system/components/TrackCell/preview.html",
+            "proposed": "ed722a4553858bb9b17544f4e776ee3bd027afb61b46da8d745622a7fb587df9",
+            "baseline": "3cc7d2a579ef6889d18ca7380b1cf21cd91d08c00b9e38b385760a9b5c545e41"
+          },
+          {
+            "path": "design-system/rules/pages.yaml",
+            "proposed": "c20deb1c4415e50033b330e70b704e54845596b21fcabddf30710566519f7d47",
+            "baseline": "801a75e1a181b24e83417eccfbe875a0a6a901720992aa754dee799b32221e5e"
+          },
+          {
+            "path": "design-system/source/css/30-data.css",
+            "proposed": "901365eedfd7fb482c623812aa8695b06bc9dbc948a2035736a689eba82be229",
+            "baseline": "b2e5ab4b3f418db9d5f69147c163528c8aca10ed357f9695acded0eb29d57bb4"
+          },
+          {
+            "path": "design-system/tests/aria-state.spec.ts",
+            "proposed": "98a94d36cd8027fd1a7a28668ab8e81424457bbc9beb2e4ff093317cdef7799b",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/components/ArtistAttributionManager.tsx",
+            "proposed": "eb3f6eccd34ba10f22a6deeda4cdfd42682ad026b1c071e81d0281c785da7744",
+            "baseline": "571086c656f1b80a0f0fda95e1ed8f201b67f14f4d59b06cf463a970e052b2de"
+          },
+          {
+            "path": "frontend/src/components/GraphVisualization.tsx",
+            "proposed": "8d0a86bf664e808bd8ede97b6f12d179a0163fc71c617902da03a0faf12dba9c",
+            "baseline": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476"
+          },
+          {
+            "path": "frontend/src/components/MusicServiceSearch.tsx",
+            "proposed": "2303c24aa6d1a70ec8a25a5e98c54acd30e0417febefceee29b345cfe4fca6c8",
+            "baseline": "ebea21ee551167cc627009ad5ff91903d435a3a1c69c0ff44355f8b488f546e0"
+          },
+          {
+            "path": "frontend/src/components/ds/DataTable.test.tsx",
+            "proposed": "1a1b7f00187ddb3571ed02e64681b8aafb26427396395ada708a7e08574e8959",
+            "baseline": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c"
+          },
+          {
+            "path": "frontend/src/components/ds/DataTable.tsx",
+            "proposed": "1cece3eb8de2be799b4b054f4688990a2925dc22dfd570519f98a5f9fea30cb2",
+            "baseline": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74"
+          },
+          {
+            "path": "frontend/src/components/ds/FreshnessStamp.tsx",
+            "proposed": "383c7d236c04f599cadf01493b948a5466640405d6e235988c394bd0356996e9",
+            "baseline": "ce507ee393a28aae15fde93a39117b1cc923d4ed6d4284109b974ed090c81600"
+          },
+          {
+            "path": "frontend/src/styles/design-system/bundle.css",
+            "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+            "baseline": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e"
+          },
+          {
+            "path": "frontend/src/styles/design-system/bundle.js",
+            "proposed": "4411d61a3eab78b31edf6bc58eb5533852c29f4a9dc7fba25ba9366d5d7d4f63",
+            "baseline": "862857bd175fb0930040c8b2a6b67863e4294e1ea3cc0c6af172b8c094528a5b"
+          },
+          {
+            "path": "frontend/src/styles/design-system/index.d.ts",
+            "proposed": "465d015f502f57fd4c66cbf2e7cc7e6192faacaebd9b6640d823665edb810f64",
+            "baseline": "2409ae3b52a06f80047c12e61dfe3b8f26e5d2521707ddda7d5054c8cea121d8"
+          },
+          {
+            "path": "frontend/src/styles/design-system/README.md",
+            "proposed": "20f7c7a9919f94e4935b29047784f31f80435aea562bc4768a776d5ebca043d3",
+            "baseline": "0fea382d0404b7e80d7426df27d066f18dd1680652a49a8cb026cd3ee3a25def"
+          },
+          {
+            "path": "frontend/src/styles/design-system/tokens.css",
+            "proposed": "609033988ad49d72c2b2fd54def11c7f53fd057947aa50ebb4c9fb16826c685c",
+            "baseline": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          },
+          {
+            "path": "frontend/src/styles/design-system/VERSION",
+            "proposed": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae",
+            "baseline": "c28fcca53637bc88e124af1725df13cb98c69dedefd62fb3cdbe1cdb6b760624"
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/73-flags-actions.d.ts",
+            "proposed": "e2764c2375e29e6b5035c3d51dd45ca54e28326e6dc512e9919c9f84847234de",
+            "baseline": "4c523d443392a090618490a1a88a9aa21b7a5641dc01acc6396443deac0941a0"
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/74-fit-arrive.d.ts",
+            "proposed": "e775e444c5cf7810acc7c01dc79a4146338c4edae36079204c1ac47248815777",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/75-tree-one-box.d.ts",
+            "proposed": "a81e57fa47f8c6a85ffc16d55340b4d99391347f1a9d7d945b83864ac64f71a9",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/76-list-editor.d.ts",
+            "proposed": "4f8014199f3630cb360e1ab4a66ff18fedf30634610c6a0623f7f97a98e446e9",
+            "baseline": null
+          },
+          {
+            "path": "frontend/src/styles/design-system/types/77-select-full.d.ts",
+            "proposed": "101b50cc111bbff0f34ce0ca455b52fd0950c11736e877c3fdf03e5d21a95467",
+            "baseline": null
+          },
+          {
+            "path": "tests/design-system/checks/COL.yaml",
+            "proposed": "9fc8c18d3b616365e9ccca9b7ad0a252cc3058a103de12e08841fd5116e64efc",
+            "baseline": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb"
+          }
+        ],
+        "review": "Done. Nothing for Markus. Selected, now-playing, busy and invalid states now carry their ARIA state; app design-system copy matches the source (WQ03334). Review by Sonnet :11, run id and session differ from the builder. WQ03127: (1) built by the design system scripts: verify passed (design-system strict check, tsc); validate.py output not conclusive in this review, builder reports only the coverage line fails. (2) A11Y-009/012/017/019 fixed: aria-state.spec.ts 16 of 16 passed here in an isolated copy; (3) draft checks A11Y-009, 012, 017, 019: 4 of 4 passed here; rule_lint COL-100 passed, the 4 failing source rules (COL-009, COL-119, FBK-084, MOT-008) fail the same on the live tree. (4) renders 390/1440 dark, light, booth: builder screenshots in reports/Opus-49-20261224-1550/evidence, DataTable-390-dark and LogPage-1440-light opened here, not the rest. (5) precheck passed by builder. WQ03334: 4 files byte-identical to source (cmp), no DR- refs in frontend/src, tsc and design-system check passed, DataTable.test.tsx 4 of 4 here; full unit suite not re-run (builder: 767 passed, 5 failed, same 5 before); / and /graph renders in evidence/app (builder, not opened here); e2e partly run by builder, real backend not run. Gap found: docs/design-system/reference.html has one hand-written selected row with data-selected only and loses its wash; filed as a follow-up task. commit: left uncommitted (shares files with other uncommitted applied rows), covered by WQ03333. Way back: queue rollback of proposal 2daa6a2dce7f4c3284680fa3e759fe61.",
+        "reviewer": "Sonnet-11-int-20261224-1918",
+        "verification": {
+          "proposal": "2daa6a2dce7f4c3284680fa3e759fe61",
+          "agent": "Sonnet-11-int-20261224-1918",
+          "host": "claude",
+          "session": "rcw-01nvwnfuvp2qdtrmcu8hge23",
+          "claim": "4b74c1d3e340433993eac13056710cd2",
+          "tested": "2026-12-24T08:15:04.012321+00:00",
+          "sandbox": "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/snq-tmp/snq/c07c5f45f2",
+          "results": [
+            {
+              "command": [
+                "/usr/bin/python3",
+                "scripts/check_design_system.py",
+                "--check",
+                "--strict"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            {
+              "command": [
+                "node",
+                "frontend/node_modules/typescript/bin/tsc",
+                "--noEmit",
+                "-p",
+                "frontend"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          ],
+          "passed": true,
+          "outputs": [
+            {
+              "path": "design-system/components/bundle.css",
+              "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+              "baseline": "3d45c3d1d6a6e3f51b949f204285eda9e00a3631f7e35c5275f7294154328b2b"
+            },
+            {
+              "path": "design-system/components/ArrivalHighlight/preview.html",
+              "proposed": "9ad60c8dad4d1193df436a4394a52a2263f6590272fe7bfc774cb77d7cc01b73",
+              "baseline": "2493ea75c75f21074f005809451af0f5cc96798cc97c3b37a7c56e4adae671ea"
+            },
+            {
+              "path": "design-system/components/DataTable/preview.html",
+              "proposed": "4415a060486739fb3760c2d9b113b5d195433e8b7dd5bc306077c77c794ca3c1",
+              "baseline": "c2693a7d04e94c8a84e7df237115f6d34e067587861513d9c10c22c0b3587f12"
+            },
+            {
+              "path": "design-system/components/EnergyWave/preview.html",
+              "proposed": "96edecd3b0db0e777c9b4fd1c55799bdaad16f3fdf0aad875fd18635f495895b",
+              "baseline": "66fde7f0e5aca3a8565e424c787d820afd15cc3a4b6be96364f88a4a1c552f28"
+            },
+            {
+              "path": "design-system/components/FreshnessStamp/preview.html",
+              "proposed": "08281a6b66b554dc356c484e7601ed849962eb48e749146a09ed2b9150dd85a1",
+              "baseline": "1fae1901e124d2bae34a36ea90eb28d5749719696a66e579db2fb259837fdea6"
+            },
+            {
+              "path": "design-system/components/KeyPicker/preview.html",
+              "proposed": "3f9ca9de45d62e9795f31a37ab399d14e6d769cba11f159e6dd9d7ea843adead",
+              "baseline": "9851bf2c4fdbc0ba3daf9e3506b30a738a6939f939f730cd81e2cf6393a1c37a"
+            },
+            {
+              "path": "design-system/components/KeyPicker/README.md",
+              "proposed": "55af82d67b7b40f2d5d88e096ef353d34e9e263ae20e59062ec88c614ccfbe77",
+              "baseline": "03a2a9852865d1f2e65447bdbb732f0fa67cac49d6def1d135dd8bbdb621df2f"
+            },
+            {
+              "path": "design-system/components/LoadingState/preview.html",
+              "proposed": "84cba224f6d2d736a7a342993393aebb213dcb5e83a3c30696dfe0f3a1b7da57",
+              "baseline": "0750fd1f0f8d4952b58f5374cb618a2ace045f9f6116b4d39fdd8c7eb2c90a71"
+            },
+            {
+              "path": "design-system/components/LoadingState/README.md",
+              "proposed": "ebb60d6663b1c32094d913d1a835fc9934abe61827726f876a0cb7522cde24ac",
+              "baseline": "d25a204096f982c0bd83f46e5bfec4492f01cc8a2e996117d0a855921666a5f3"
+            },
+            {
+              "path": "design-system/components/LogPage/preview.html",
+              "proposed": "59ff0a26974b699971aaed8f260603821039f547d9d03d2475ec241f2b6b5c8c",
+              "baseline": "164301c7b8b698a43fa8c2b1f3755a566b8b353789a09c279179bbc20b71ccf4"
+            },
+            {
+              "path": "design-system/components/SetSlot/preview.html",
+              "proposed": "702e97f7cce5fdf2bfb87a9d82d72867e52be426b73ffea90ea33379191b1223",
+              "baseline": "7a25214d58a2bf280d99eba0c3851d68a8da7c312dcd35140d53ce9c228d1bf3"
+            },
+            {
+              "path": "design-system/components/SetSlot/README.md",
+              "proposed": "40d880c5ac44e068ed53a22413a38556966e1a66002b1dff6c5f6e0b240ddd0b",
+              "baseline": "5f75b059903554d706652d0f00f8eb46602b63ff90bfe45bd993a130ffb32c78"
+            },
+            {
+              "path": "design-system/components/SliderGroup/preview.html",
+              "proposed": "a15679bd19ac40d8ca546aeca1500cb7f52d031c3c69f93aab9f95b4d0bee5c4",
+              "baseline": "8d3d8113f7656b1aa301c1ac49f37dad8959dcfe5ceac81bebac2fe65eb29e01"
+            },
+            {
+              "path": "design-system/components/TrackCell/preview.html",
+              "proposed": "ed722a4553858bb9b17544f4e776ee3bd027afb61b46da8d745622a7fb587df9",
+              "baseline": "3cc7d2a579ef6889d18ca7380b1cf21cd91d08c00b9e38b385760a9b5c545e41"
+            },
+            {
+              "path": "design-system/rules/pages.yaml",
+              "proposed": "c20deb1c4415e50033b330e70b704e54845596b21fcabddf30710566519f7d47",
+              "baseline": "801a75e1a181b24e83417eccfbe875a0a6a901720992aa754dee799b32221e5e"
+            },
+            {
+              "path": "design-system/source/css/30-data.css",
+              "proposed": "901365eedfd7fb482c623812aa8695b06bc9dbc948a2035736a689eba82be229",
+              "baseline": "b2e5ab4b3f418db9d5f69147c163528c8aca10ed357f9695acded0eb29d57bb4"
+            },
+            {
+              "path": "design-system/tests/aria-state.spec.ts",
+              "proposed": "98a94d36cd8027fd1a7a28668ab8e81424457bbc9beb2e4ff093317cdef7799b",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/components/ArtistAttributionManager.tsx",
+              "proposed": "eb3f6eccd34ba10f22a6deeda4cdfd42682ad026b1c071e81d0281c785da7744",
+              "baseline": "571086c656f1b80a0f0fda95e1ed8f201b67f14f4d59b06cf463a970e052b2de"
+            },
+            {
+              "path": "frontend/src/components/GraphVisualization.tsx",
+              "proposed": "8d0a86bf664e808bd8ede97b6f12d179a0163fc71c617902da03a0faf12dba9c",
+              "baseline": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476"
+            },
+            {
+              "path": "frontend/src/components/MusicServiceSearch.tsx",
+              "proposed": "2303c24aa6d1a70ec8a25a5e98c54acd30e0417febefceee29b345cfe4fca6c8",
+              "baseline": "ebea21ee551167cc627009ad5ff91903d435a3a1c69c0ff44355f8b488f546e0"
+            },
+            {
+              "path": "frontend/src/components/ds/DataTable.test.tsx",
+              "proposed": "1a1b7f00187ddb3571ed02e64681b8aafb26427396395ada708a7e08574e8959",
+              "baseline": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c"
+            },
+            {
+              "path": "frontend/src/components/ds/DataTable.tsx",
+              "proposed": "1cece3eb8de2be799b4b054f4688990a2925dc22dfd570519f98a5f9fea30cb2",
+              "baseline": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74"
+            },
+            {
+              "path": "frontend/src/components/ds/FreshnessStamp.tsx",
+              "proposed": "383c7d236c04f599cadf01493b948a5466640405d6e235988c394bd0356996e9",
+              "baseline": "ce507ee393a28aae15fde93a39117b1cc923d4ed6d4284109b974ed090c81600"
+            },
+            {
+              "path": "frontend/src/styles/design-system/bundle.css",
+              "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+              "baseline": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e"
+            },
+            {
+              "path": "frontend/src/styles/design-system/bundle.js",
+              "proposed": "4411d61a3eab78b31edf6bc58eb5533852c29f4a9dc7fba25ba9366d5d7d4f63",
+              "baseline": "862857bd175fb0930040c8b2a6b67863e4294e1ea3cc0c6af172b8c094528a5b"
+            },
+            {
+              "path": "frontend/src/styles/design-system/index.d.ts",
+              "proposed": "465d015f502f57fd4c66cbf2e7cc7e6192faacaebd9b6640d823665edb810f64",
+              "baseline": "2409ae3b52a06f80047c12e61dfe3b8f26e5d2521707ddda7d5054c8cea121d8"
+            },
+            {
+              "path": "frontend/src/styles/design-system/README.md",
+              "proposed": "20f7c7a9919f94e4935b29047784f31f80435aea562bc4768a776d5ebca043d3",
+              "baseline": "0fea382d0404b7e80d7426df27d066f18dd1680652a49a8cb026cd3ee3a25def"
+            },
+            {
+              "path": "frontend/src/styles/design-system/tokens.css",
+              "proposed": "609033988ad49d72c2b2fd54def11c7f53fd057947aa50ebb4c9fb16826c685c",
+              "baseline": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+            },
+            {
+              "path": "frontend/src/styles/design-system/VERSION",
+              "proposed": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae",
+              "baseline": "c28fcca53637bc88e124af1725df13cb98c69dedefd62fb3cdbe1cdb6b760624"
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/73-flags-actions.d.ts",
+              "proposed": "e2764c2375e29e6b5035c3d51dd45ca54e28326e6dc512e9919c9f84847234de",
+              "baseline": "4c523d443392a090618490a1a88a9aa21b7a5641dc01acc6396443deac0941a0"
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/74-fit-arrive.d.ts",
+              "proposed": "e775e444c5cf7810acc7c01dc79a4146338c4edae36079204c1ac47248815777",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/75-tree-one-box.d.ts",
+              "proposed": "a81e57fa47f8c6a85ffc16d55340b4d99391347f1a9d7d945b83864ac64f71a9",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/76-list-editor.d.ts",
+              "proposed": "4f8014199f3630cb360e1ab4a66ff18fedf30634610c6a0623f7f97a98e446e9",
+              "baseline": null
+            },
+            {
+              "path": "frontend/src/styles/design-system/types/77-select-full.d.ts",
+              "proposed": "101b50cc111bbff0f34ce0ca455b52fd0950c11736e877c3fdf03e5d21a95467",
+              "baseline": null
+            },
+            {
+              "path": "tests/design-system/checks/COL.yaml",
+              "proposed": "9fc8c18d3b616365e9ccca9b7ad0a252cc3058a103de12e08841fd5116e64efc",
+              "baseline": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb"
+            }
+          ],
+          "shared": {
+            "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+            "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+            "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+          }
+        },
+        "applied": "2026-12-24T08:24:27.490062+00:00",
+        "deployed": false
+      }
+    },
+    {
+      "type": "deviation",
+      "dependencies": [],
+      "priority": 4,
+      "role": "frontend",
+      "notes": [],
+      "evidence": [],
+      "rollback": null,
+      "origin": "sonnet-11-20261224-1918:reference-html-selected-row",
+      "description": "docs/design-system/reference.html: the example selected DataTable row has data-selected only, so since WQ03127 (styles now key on aria-selected) it shows no selection wash although its checkbox is ticked",
+      "observation": "Found by Sonnet :11 while reviewing WQ03127 (24 Dec 2026): computed cell background of the checked row is transparent on the new CSS and rgb(235, 229, 247) on the old. One <tr data-selected> near line 667.",
+      "criteria": [
+        "The checked example row in docs/design-system/reference.html carries aria-selected=\"true\" and shows the brand-soft wash at 390 px and 1440 px",
+        "docs/design-system/build_standalone.py re-run so reference.standalone.html matches, if that is how it is built",
+        "Precheck passes before stage"
+      ],
+      "resources": [
+        "file:docs/design-system/reference.html",
+        "file:docs/design-system/reference.standalone.html"
+      ],
+      "id": "WQ03335-3aec55e084ec406eb5a9e5ad11bd1453",
+      "state": "Ready",
+      "owner": null,
+      "claim": null,
+      "added": "2026-12-24T08:24:46.966389+00:00",
+      "started": null,
+      "updated": "2026-12-24T08:24:46.966418+00:00",
       "completed": null
     }
   ],
@@ -174412,6 +175386,82 @@ are stored as UTC offsets with this timezone named explicitly in events.
       "run": "planner-20261223-2140",
       "tasks": [
         "WQ03334-7a4277b3a9ba46e0bd1c08953783f8f9"
+      ],
+      "resources": [],
+      "outcome": "added",
+      "changed": "Imported task records",
+      "verification": null,
+      "rollback": null,
+      "remaining": "Imported task records"
+    },
+    {
+      "timestamp": "2026-12-23T22:40:14.538533+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "queue-speed-20261224",
+      "tasks": [
+        "WQ03330-99a45b2988db4acbb8e26241a2fa62b2"
+      ],
+      "resources": [
+        "file:plan/agent-queue/RUN-GUIDE.md",
+        "file:plan/agent-queue/tools/decisions.py",
+        "file:plan/agent-queue/tools/queue.py"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "/sessions/rcw-01nvwnfw3bcaf8kvclewt19v/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/84f87dff7a0c4106af6ced8106d070b0/apply/journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed",
+      "session": "rcw-01nvwnfw3bcaf8kvclewt19v"
+    },
+    {
+      "timestamp": "2026-12-24T08:24:27.490071+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "Sonnet-11-int-20261224-1918",
+      "tasks": [
+        "WQ03127-599f57d8ad9a4faaaa4afb26fd186a8d",
+        "WQ03334-7a4277b3a9ba46e0bd1c08953783f8f9"
+      ],
+      "resources": [
+        "_shared",
+        "file:design-system/components/ArrivalHighlight/preview.html",
+        "file:design-system/components/DataTable/preview.html",
+        "file:design-system/components/EnergyWave/preview.html",
+        "file:design-system/components/FreshnessStamp/preview.html",
+        "file:design-system/components/KeyPicker/README.md",
+        "file:design-system/components/KeyPicker/preview.html",
+        "file:design-system/components/LoadingState/README.md",
+        "file:design-system/components/LoadingState/preview.html",
+        "file:design-system/components/LogPage/preview.html",
+        "file:design-system/components/SetSlot/README.md",
+        "file:design-system/components/SetSlot/preview.html",
+        "file:design-system/components/SliderGroup/preview.html",
+        "file:design-system/components/TrackCell/preview.html",
+        "file:design-system/components/bundle.css",
+        "file:design-system/rules/pages.yaml",
+        "file:design-system/tests/aria-state.spec.ts",
+        "file:frontend/src/components/ArtistAttributionManager.tsx",
+        "file:frontend/src/components/GraphVisualization.tsx",
+        "file:frontend/src/components/MusicServiceSearch.tsx",
+        "file:frontend/src/components/ds/DataTable.test.tsx",
+        "file:frontend/src/components/ds/DataTable.tsx",
+        "file:frontend/src/components/ds/FreshnessStamp.tsx",
+        "file:tests/design-system/checks/COL.yaml",
+        "folder:design-system/source/css",
+        "folder:frontend/src/styles/design-system"
+      ],
+      "outcome": "completed",
+      "changed": "Verified outputs applied; not deployed",
+      "verification": "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/mnt/songnodes/plan/agent-queue/.runtime/0d6e4079e36703ebd37c/reports/4b74c1d3e340433993eac13056710cd2/apply/journal.json",
+      "rollback": null,
+      "remaining": "Verified outputs applied; not deployed",
+      "session": "rcw-01nvwnfuvp2qdtrmcu8hge23"
+    },
+    {
+      "timestamp": "2026-12-24T08:24:46.966425+00:00",
+      "timezone": "Australia/Sydney",
+      "run": "Sonnet-11-int-20261224-1918",
+      "tasks": [
+        "WQ03335-3aec55e084ec406eb5a9e5ad11bd1453"
       ],
       "resources": [],
       "outcome": "added",

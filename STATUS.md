@@ -3334,12 +3334,12 @@ Original-head security checks pass; E2E fails on eight inherited screenshot base
 
 <!-- SLOT:PLANNER BEGIN -->
 ### PLANNER — Nightly queue planner (slot added 2026-11-15 by planner-20261115-2141)
-- Last run planner-20261223-2140 (Wed 23 Dec 21:40 Sydney): queue healthy but idle since 19 Dec; the app's design-system copy is out of date, queued as WQ03334. Next for Markus: check the build-run schedules are on, and say yes in chat to push 486c1aa2 (about 5 min).
-1. Health: validate valid (0 claims), git-check safe (1 commit ahead of origin), rule --check in sync. Done 615, Ready 2,665, Waiting 1, Retired 51, Split 2.
-2. Spot-check WQ03100: partial; frontend/src/styles/design-system/bundle.css still cites DR-nnn 4 times (source bundle 0). WQ03100 stays Done; WQ03334 Ready (about 30 min).
-3. Queue: added WQ03334 (Q046, decision D112); nothing retired, split or returned to Ready; no undefined steps.
-4. Open: WQ03333 (commit the 9-19 Dec backlog) Ready; 486c1aa2 waits on Markus's push yes.
-- Report: plan/agent-queue/reports/20261223-planner.md. Next: nightly run 24 Dec 21:40.
+- Last run planner-20261224-2140 (Thu 24 Dec 21:42 Sydney): the queue is finishing work again after the 24 Dec claim fix; 3 tasks Done, 8 in progress, no waste found. Nothing for Markus apart from the WQ03333 PR.
+1. Health: not run (device shell could not mount E:\songnodes; review read state through the file tools). Done 618, Ready 2,655, In progress 8, Waiting 1, Retired 51, Split 2.
+2. Runs: queue-speed-20261224 and Opus-49/Sonnet-11-int (WQ03127, WQ03334) Completed as claimed; WQ03165 rebuilt and Waiting for an integrator; WQ03333 backlog commits on branch laptop-backlog-20261223, PR pending.
+3. Spot-check WQ03334: passed by two methods (cmp of copied files, DR-nnn search 0).
+4. Queue: no task added, retired, split or returned to Ready; no stale claims; no undefined steps. Decision D114.
+- Report: plan/agent-queue/reports/20261224-planner.md. Next: nightly run 25 Dec 21:40.
 <!-- SLOT:PLANNER END -->
 
 <!-- SLOT:WQ00203 BEGIN -->
@@ -4215,3 +4215,19 @@ For Markus: merge the PR from branch laptop-backlog-20261223 when the cloud thre
 4. Checks: queue.py validate, git-check and rule --check passed before the commits. Not run: frontend and design-system tests.
 5. Next: merge origin/main (it holds design system 2.1.0, PR #181) into the branch, then open the PR.
 <!-- SLOT:LAPTOP-BACKLOG-20261223 END -->
+<!-- SLOT:OPUS-49-20261224-1550 BEGIN -->
+## OPUS-49-20261224-1550 - drawn states now reach screen readers; the app's design-system copy is current (WQ03127, WQ03334)
+Nothing for Markus.
+1. Waiting (staged, for a different run to verify and apply, about 15 minutes): WQ03127 and WQ03334 in one proposal, claim 2daa6a2dce7f4c3284680fa3e759fe61. Not applied, not deployed.
+2. What it does: selected rows, the now-playing row, busy marks and a slider group that does not add up carry their ARIA state; frontend/src/styles/design-system matches design-system/.
+3. Checks passed, failed and not run: plan/agent-queue/reports/Opus-49-20261224-1550/NOTE.txt. Renders: evidence/ beside it.
+4. Next: `queue.py next` offers it as VERIFY; applying it frees the coverage rows for A11Y-009, 012, 017 and 019 and lets WQ03128 start.
+<!-- SLOT:OPUS-49-20261224-1550 END -->
+<!-- SLOT:OPUS-04-20261224-1604 BEGIN -->
+## OPUS-04-20261224-1604 - the pipeline health page design can pause its live updates (WQ03165)
+Nothing for Markus.
+1. Waiting (staged, for a different run to verify and apply, about 15 minutes): WQ03165, claim bb49d0dc6ea64dcaadb30ec82883c6a6. Not applied, not deployed; the app is unchanged.
+2. What it does: More actions on MonitoringPage has Pause live updates; while paused the page shows Paused, the time of the data and Resume live updates.
+3. Checks: 9 new tests, the draft A11Y-094 check and precheck passed. Full design-system suite failed 6 of 1,238, the same 6 on the untouched copy. npm run lint, verify and apply not run. Report: plan/agent-queue/reports/Opus-04-20261224-1604/REPORT.md.
+4. Next: `queue.py next` offers it as VERIFY; afterwards add the two README table rows named in the report and sync the frontend copy.
+<!-- SLOT:OPUS-04-20261224-1604 END -->
