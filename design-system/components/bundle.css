@@ -1534,14 +1534,14 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-data-table td.sn-data-table__track { width: 40%; min-width: 200px; max-width: 0; }
 .sn-data-table .sn-table td, .sn-data-table .sn-table th { padding-left: var(--space-2); padding-right: var(--space-2); }
 .sn-data-table .sn-table td:first-child, .sn-data-table .sn-table th:first-child { padding-left: var(--space-3); }
-.sn-data-table tr[data-selected] td { background: var(--brand-soft); }
-.sn-data-table tr[data-selected] .sn-category-tag--high { border-color: var(--brand); }
+.sn-data-table tr[aria-selected="true"] td { background: var(--brand-soft); }
+.sn-data-table tr[aria-selected="true"] .sn-category-tag--high { border-color: var(--brand); }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-2); min-height: 0; padding: 0; }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell__meta { flex: none; }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell__title { font-size: 0.875rem; min-width: 0; }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell__meta > :not(.sn-track-cell__flag) { display: none; }
 .sn-data-table tr[data-flag] td { background: var(--flag-bg); }
-.sn-data-table tr[data-flag][data-selected] td { background: var(--brand-soft); }
+.sn-data-table tr[data-flag][aria-selected="true"] td { background: var(--brand-soft); }
 .sn-data-table .sn-group td { position: sticky; top: 36px; z-index: 1; }
 .sn-data-table .sn-group td span { color: var(--fg-2); margin-left: var(--space-2); font-family: var(--font-data); letter-spacing: 0; text-transform: none; font-weight: 400; }
 .sn-data-table__state td { height: auto; padding: var(--space-8) var(--space-4); text-align: center; color: var(--fg-2); }
@@ -1568,11 +1568,11 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
   .sn-data-table--stack tbody tr { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--space-4); margin-bottom: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-3) var(--space-3); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
   .sn-data-table--stack tbody tr[data-now] { box-shadow: inset 3px 0 0 var(--now); }
   .sn-data-table--stack tbody tr[data-flag] { background: var(--flag-bg); }
-  .sn-data-table--stack tbody tr[data-selected] { background: var(--brand-soft); border-color: var(--brand); }
+  .sn-data-table--stack tbody tr[aria-selected="true"] { background: var(--brand-soft); border-color: var(--brand); }
   .sn-data-table--stack tbody tr td { display: block; height: auto; padding: 0; border: 0; background: transparent; box-shadow: none; order: 3; }
   .sn-data-table.sn-data-table--stack tbody tr td { background: transparent; }
-  .sn-data-table--stack tbody tr:not([data-flag]):not([data-selected]):active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
-  @media (hover: hover) { .sn-data-table--stack tbody tr:not([data-flag]):not([data-selected]):hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
+  .sn-data-table--stack tbody tr:not([data-flag]):not([aria-selected="true"]):active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+  @media (hover: hover) { .sn-data-table--stack tbody tr:not([data-flag]):not([aria-selected="true"]):hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
   .sn-data-table--stack td.sn-data-table__sel { order: 0; width: auto; display: flex; align-items: center; min-height: var(--touch-min); margin-right: calc(var(--space-2) - var(--space-4)); }
   .sn-data-table--stack td.sn-data-table__track { order: 1; flex: 1 1 0; min-width: 0; max-width: none; }
   .sn-data-table--stack td.sn-data-table__actions { order: 2; width: auto; margin-left: calc(var(--space-2) - var(--space-4)); }

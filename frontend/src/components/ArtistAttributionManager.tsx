@@ -496,7 +496,7 @@ export const ArtistAttributionManager: React.FC<ArtistAttributionManagerProps> =
                             )}
 
                             {searching ? (
-                                <span className="sn-loading-state__inline" role="status"><span className="sn-spinner" aria-hidden="true" />Searching artists…</span>
+                                <span className="sn-loading-state__inline" role="status" aria-busy="true"><span className="sn-spinner" aria-hidden="true" />Searching artists…</span>
                             ) : noTarget ? (
                                 <EmptyPanel compact icon={MousePointerClick} title="Pick a track first">Select one track, or tick several, then search for its artist.</EmptyPanel>
                             ) : artistResults.length === 0 && searchQuery.trim().length >= 2 ? (

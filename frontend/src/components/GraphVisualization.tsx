@@ -3967,7 +3967,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     >
       {!isInitialized && (
         <div className="graph-loading" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-          <span className="sn-loading-state__inline" role="status">
+          <span className="sn-loading-state__inline" role="status" aria-busy="true">
             <span className="sn-spinner" aria-hidden="true" />
             Starting the graph…
           </span>

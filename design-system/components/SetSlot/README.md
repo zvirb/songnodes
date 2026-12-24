@@ -25,7 +25,7 @@ List: `ol.sn-set-slot-list` of `li.sn-set-slot`; TransitionNote `li` between slo
 | State | Markup | Look |
 |---|---|---|
 | Locked | `data-locked` | `sunk` fill, lock pressed, move and remove disabled |
-| Now | `data-now` | `surface-2` fill, 3px `--now` bar, number in `--now`, "Now" in TrackCell |
+| Now | `data-now` and `aria-current="true"` | `surface-2` fill, 3px `--now` bar, number in `--now`, "Now" in TrackCell |
 | Empty | `sn-set-slot--empty` | dashed box with why and what to do, Pick and Remove |
 | Off target | – | "target 8 · 1 under", target segment outlined |
 

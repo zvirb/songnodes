@@ -186,7 +186,7 @@ const MusicServiceSearch: React.FC<Props> = ({ onAddToTargets }) => {
       )}
 
       {isSearching ? (
-        <span className="sn-loading-state__inline" role="status"><span className="sn-spinner" aria-hidden="true" />Searching…</span>
+        <span className="sn-loading-state__inline" role="status" aria-busy="true"><span className="sn-spinner" aria-hidden="true" />Searching…</span>
       ) : searchResults.length === 0 ? (
         searchQuery && errors.length > 0 ? (
           <div className="sn-stack" style={{ gap: 'var(--space-2)' }}>

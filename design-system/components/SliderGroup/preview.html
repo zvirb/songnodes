@@ -39,10 +39,10 @@
         '<span class="sn-slider-group__share">' + share + '</span></div>';
     }).join("");
     var tot = c.rows.reduce(function (a, r) { return a + r[1]; }, 0), ok = tot === c.total, bad = c.mode === "linked" && !ok;
-    var totalLine = c.mode === "linked" ? '<p class="sn-slider-group__total" data-state="' + (ok ? "ok" : "bad") + '">Total ' + fmt(c, tot) + (c.unit || "") + " of " + fmt(c, c.total) + (c.unit || "") + "</p>" : "";
+    var totalLine = c.mode === "linked" ? '<p class="sn-slider-group__total" id="' + c.id + '-tot" data-state="' + (ok ? "ok" : "bad") + '">Total ' + fmt(c, tot) + (c.unit || "") + " of " + fmt(c, c.total) + (c.unit || "") + "</p>" : "";
     var err = c.zero ? '<span class="sn-field__error" id="' + c.id + '-e">Set at least one weight above 0</span>' : "";
     return '<section class="pv-cell"><span class="sn-preview__label">' + c.label + '</span>' +
-      '<div class="sn-slider-group" role="group" aria-labelledby="' + c.id + '-t"' + (c.mode === "linked" ? ' data-total="' + c.total + '"' : "") + (bad || c.zero ? ' aria-invalid="true"' : "") + (c.zero ? ' aria-describedby="' + c.id + '-e"' : "") + (c.disabled ? ' aria-disabled="true"' : "") + '>' +
+      '<div class="sn-slider-group" role="group" aria-labelledby="' + c.id + '-t"' + (c.mode === "linked" ? ' data-total="' + c.total + '"' : "") + (bad || c.zero ? ' aria-invalid="true"' : "") + (c.zero ? ' aria-describedby="' + c.id + '-e"' : bad ? ' aria-describedby="' + c.id + '-tot"' : "") + (c.disabled ? ' aria-disabled="true"' : "") + '>' +
       '<span class="sn-field__label" id="' + c.id + '-t">' + c.title + '</span>' + rows + totalLine + err + '</div>' +
       (bad ? '<p class="pv-note">Save stays aria-disabled while the parts do not add up: "The parts add up to 100 min, not 90 min".</p>' : "") + '</section>';
   }

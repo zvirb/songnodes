@@ -240,7 +240,7 @@ var K = (function () {
   var t = '<div class="sn-tablebox"><table class="sn-table sn-table--compact"><caption>Energy per slot, Peak time Friday</caption><thead><tr><th scope="col" class="num">Slot</th><th scope="col">Track</th><th scope="col">Energy</th><th scope="col" class="num">Target</th><th scope="col">Transition</th></tr></thead><tbody>';
   tracks.forEach(function (tr, i) {
     var s = st[i];
-    t += "<tr" + (i + 1 === NOW ? " data-now" : "") + '><td class="num">' + (i + 1) + "</td><td>" + S.esc(tr[0]) + "</td><td>" + S.html.energy(tr[1]) + '</td><td class="num">' + target[i] + "</td><td>" + (s ? S.html.compat(s.level === "unknown" ? "possible" : s.level, s.label) : '<span class="sn-none">–</span>') + "</td></tr>";
+    t += "<tr" + (i + 1 === NOW ? " data-now aria-current=\"true\"" : "") + '><td class="num">' + (i + 1) + "</td><td>" + S.esc(tr[0]) + "</td><td>" + S.html.energy(tr[1]) + '</td><td class="num">' + target[i] + "</td><td>" + (s ? S.html.compat(s.level === "unknown" ? "possible" : s.level, s.label) : '<span class="sn-none">–</span>') + "</td></tr>";
   });
   document.getElementById("w1Table").innerHTML = t + "</tbody></table></div>";
   K.tableToggle(document.getElementById("w1Toggle"), document.getElementById("w1Plot"), document.getElementById("w1Table"));

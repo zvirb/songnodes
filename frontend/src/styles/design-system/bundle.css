@@ -59,21 +59,25 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 
 /* -- links: destination colour, always underlined --------------------- */
 .sn-link { color: var(--m, var(--link)); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-@media (hover: hover) { a:hover { text-decoration-thickness: 2px; } }
-@media (hover: hover) { .sn-link:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; } }
+a:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; }
+@media (hover: hover) { a:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; } }
+.sn-link:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+@media (hover: hover) { .sn-link:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; text-decoration-color: currentColor; } }
 .sn-link[aria-current="page"] { text-decoration-style: dotted; }
 .sn-link--ext::after { content: " ↗"; font-weight: 400; }
 
 /* -- buttons ---------------------------------------------------------- */
 .sn-btn { --b-h: var(--control-md); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--b-h); padding: 0 var(--space-4); border-radius: var(--radius-control); border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--fg); font: 600 0.9375rem/1 var(--font-body); cursor: pointer; text-decoration: none; white-space: nowrap; transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) { .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--surface-2); } }
-.sn-btn:active { background: var(--surface-3); }
+.sn-btn:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); }
 .sn-btn--primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 @media (hover: hover) { .sn-btn--primary:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--brand-strong); border-color: var(--brand-strong); } }
-.sn-btn--primary:active { background: var(--brand-strong); border-color: var(--brand-strong); }
+.sn-btn--primary:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--brand-strong); border-color: var(--brand-strong); }
 .sn-btn--mod { background: var(--m); border-color: var(--m); color: var(--m-on); }
+.sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):active { filter: brightness(1.08); background: var(--m); }
 @media (hover: hover) { .sn-btn--mod:where(:not([disabled]):not([aria-disabled="true"])):hover { filter: brightness(1.08); background: var(--m); } }
 .sn-btn--quiet { background: transparent; border-color: transparent; color: var(--fg-2); }
+.sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); color: var(--fg); }
 @media (hover: hover) { .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); color: var(--fg); } }
 .sn-btn--danger { background: var(--status-bad); border-color: var(--status-bad); color: var(--on-status-bad); }
 .sn-btn--danger-quiet { background: transparent; border-color: var(--status-bad); color: var(--status-bad); }
@@ -96,11 +100,9 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .sn-card--flat { box-shadow: none; }
 .sn-card--compact { padding: var(--space-4); gap: var(--space-2); }
 a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; text-decoration: none; transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
-@media (hover: hover) { a.sn-card:hover, button.sn-card:hover { border-color: var(--m, var(--line-strong)); } }
+a.sn-card:active:where(:not(:disabled):not([aria-disabled="true"])), button.sn-card:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m, var(--line-strong)); }
+@media (hover: hover) { a.sn-card:hover:where(:not(:disabled):not([aria-disabled="true"])), button.sn-card:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m, var(--line-strong)); } }
 .sn-card__head { display: flex; align-items: center; gap: var(--space-2); }
-/* A card whose only content is a table or a lone Empty/Loading/Error state stays flush: the table cells (or the
-   state panel) carry the inset, so the content is not double-inset. :where() keeps this at .sn-card specificity,
-   so it beats the base padding by order and a page's own card padding still wins. */
 .sn-card:where(:has(> :is(.sn-tablebox, .sn-data-table, .sn-empty-state, .sn-loading-state, .sn-error-state):only-child)) { padding: 0; overflow: hidden; }
 .sn-card:where(:has(> .sn-tablebox:only-child)) > .sn-tablebox, .sn-card:where(:has(> .sn-data-table:only-child)) .sn-data-table__box { border: 0; border-radius: 0; }
 .sn-card:where(:has(> .sn-data-table:only-child)) .sn-data-table__bar { padding: var(--space-3) var(--space-3) 0; }
@@ -110,9 +112,11 @@ a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; te
 
 /* -- chips, tags, pills ---------------------------------------------- */
 .sn-chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-chip); border: 1px solid var(--line-strong); background: transparent; color: var(--fg-2); font: 500 0.8125rem/1 var(--font-body); cursor: pointer; }
-@media (hover: hover) { .sn-chip:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-chip:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-chip:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .sn-chip[aria-pressed="true"]::before { content: "✓"; font-size: 0.75em; }
+.sn-chip--mod[aria-pressed="true"] { background: var(--m); border-color: var(--m); color: var(--m-on); }
 @media (pointer: coarse) { .sn-chip { min-height: var(--touch-min); } }
 .sn-tag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-chip); background: var(--surface-2); color: var(--fg-2); font: 500 0.75rem/1.3 var(--font-body); white-space: nowrap; }
 .sn-card--tonal .sn-tag { background: var(--m-raised); color: var(--m-ink); }
@@ -140,7 +144,8 @@ a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; te
 .sn-input, .sn-select, .sn-textarea { width: 100%; min-height: var(--control-md); padding: 0 var(--space-3); background: var(--sunk); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); font: 400 0.9375rem/1.4 var(--font-body); }
 .sn-textarea { padding: var(--space-2) var(--space-3); min-height: 96px; resize: vertical; }
 .sn-input::placeholder, .sn-textarea::placeholder { color: var(--fg-3); }
-@media (hover: hover) { .sn-input:hover, .sn-select:hover, .sn-textarea:hover { border-color: var(--fg-2); } }
+.sn-input:active:where(:not(:disabled):not([aria-disabled="true"])), .sn-select:active:where(:not(:disabled):not([aria-disabled="true"])), .sn-textarea:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); }
+@media (hover: hover) { .sn-input:hover:where(:not(:disabled):not([aria-disabled="true"])), .sn-select:hover:where(:not(:disabled):not([aria-disabled="true"])), .sn-textarea:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); } }
 .sn-input[aria-invalid="true"], .sn-select[aria-invalid="true"], .sn-textarea[aria-invalid="true"] { border-color: var(--status-bad); }
 .sn-input:disabled, .sn-select:disabled, .sn-textarea:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .sn-input--data { font-family: var(--font-data); font-size: 0.875rem; }
@@ -151,7 +156,8 @@ a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; te
 /* -- tabs (swap content in place) ------------------------------------ */
 .sn-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; }
 .sn-tab { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-3); background: none; border: 0; color: var(--fg-2); font: 600 0.9375rem/1 var(--font-body); cursor: pointer; white-space: nowrap; }
-@media (hover: hover) { .sn-tab:hover { color: var(--fg); } }
+.sn-tab:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); }
+@media (hover: hover) { .sn-tab:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); } }
 .sn-tab[aria-selected="true"] { color: var(--fg); }
 .sn-tab[aria-selected="true"]::after { content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: -1px; height: 2px; border-radius: 2px; background: var(--m, var(--brand)); }
 .sn-tab__badge { min-width: 18px; padding: 0 var(--space-2); white-space: nowrap; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--fg); font: 600 0.6875rem/18px var(--font-data); text-align: center; }
@@ -173,12 +179,11 @@ a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; te
 .sn-table th[aria-sort="ascending"] button::after { content: "↑"; color: var(--brand); }
 .sn-table th[aria-sort="descending"] button::after { content: "↓"; color: var(--brand); }
 .sn-table td { height: var(--row-h); padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--line); vertical-align: middle; }
-/* Row headers (tbody th scope=row) and footer labels (tfoot th) take the BODY cell's box, not the column-header style.
-   :where() keeps it at .sn-table th specificity, so page grids (WeeklyGrid, Matrix) can still restyle them. */
 .sn-table :where(tbody, tfoot) th { position: static; z-index: auto; height: var(--row-h); padding: var(--space-1) var(--space-3); background: transparent; font: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fg); white-space: normal; vertical-align: middle; }
 .sn-table tfoot :is(th, td) { border-top: 1px solid var(--line-strong); border-bottom: 0; }
 .sn-table tbody tr:last-child :is(td, th) { border-bottom: 0; }
-@media (hover: hover) { .sn-table tbody tr:hover :is(td, th) { background: var(--hover-bg); } }
+.sn-table tbody tr:active:where(:not(:disabled):not([aria-disabled="true"])) :is(td, th) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-table tbody tr:hover:where(:not(:disabled):not([aria-disabled="true"])) :is(td, th) { background: var(--hover-bg); } }
 .sn-table tr[aria-selected="true"] :is(td, th) { background: var(--brand-soft); }
 .sn-table tr[data-flag] :is(td, th) { background: var(--flag-bg); }
 .sn-table tr[data-now] td:first-child { box-shadow: inset 3px 0 0 var(--now); }
@@ -188,7 +193,6 @@ a.sn-card, button.sn-card { text-align: left; font: inherit; cursor: pointer; te
 /* -- loading ---------------------------------------------------------- */
 .sn-spinner { display: inline-block; width: 20px; height: 20px; border: 2.5px solid var(--surface-3); border-top-color: var(--fg-2); border-radius: 50%; animation: sn-spin 0.8s linear infinite; flex: none; }
 @keyframes sn-spin { to { transform: rotate(360deg); } }
-/* reduced motion: spinner and skeleton stand still (the label carries the meaning) */
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-spinner { animation: none !important; border-top-color: var(--fg-3); } html:not([data-motion="full"]) .sn-skel { animation: none !important; } }
 html[data-motion="reduce"] .sn-spinner { animation: none !important; border-top-color: var(--fg-3); }
 html[data-motion="reduce"] .sn-skel { animation: none !important; }
@@ -560,7 +564,6 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-app-header__bar { display: flex; align-items: center; gap: var(--space-2); height: var(--header-h); padding: 0 var(--space-3); min-width: 0; }
 .sn-app-header__start { display: flex; align-items: center; gap: var(--space-2); flex: none; }
 .sn-app-header__wordmark { font: 800 1.125rem/1 var(--font-display); color: var(--brand); letter-spacing: -0.01em; white-space: nowrap; }
-/* 1.2.0 (closes EX-001): in dark, brand #9b85cb is 4.33:1 on surface-1; the wordmark uses brand-strong like dark links (DR-022). */
 :root:not([data-theme="light"]):not([data-theme="booth"]) .sn-app-header__wordmark { color: var(--brand-strong); }
 .sn-app-header__divider { width: 1px; height: 20px; background: var(--line-strong); flex: none; }
 .sn-app-header__title { flex: 1 1 auto; min-width: 0; margin: 0; font: 700 0.9375rem/1.2 var(--font-display); color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -611,7 +614,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-nav-drawer__group { margin-top: var(--space-3); }
 .sn-nav-drawer__heading { margin: 0; padding: var(--space-2) var(--space-3) var(--space-1); font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .sn-nav-drawer__item { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-md); padding: 0 var(--space-3); border-radius: var(--radius-control); color: var(--fg); text-decoration: none; font: 500 0.9375rem/1.2 var(--font-body); }
-@media (hover: hover) { .sn-nav-drawer__item:hover { background: var(--hover-bg); } }
+.sn-nav-drawer__item:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-nav-drawer__item:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
 .sn-nav-drawer__item:focus-visible { outline-offset: -2px; }
 .sn-nav-drawer__item .sn-icon { color: var(--m, var(--fg-2)); width: 1.25rem; height: 1.25rem; }
 .sn-nav-drawer__item[aria-current="page"] { background: var(--brand-soft); font-weight: 700; box-shadow: inset 3px 0 0 var(--brand); }
@@ -620,7 +624,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-nav-drawer__item[aria-current="page"] .sn-nav-drawer__count { background: var(--surface-1); }
 .sn-nav-drawer__foot { flex: none; border-top: 1px solid var(--line); padding: var(--space-2); display: flex; flex-direction: column; gap: 2px; }
 .sn-nav-drawer__foot .sn-nav-drawer__item { color: var(--fg-2); font-size: 0.875rem; width: 100%; background: transparent; border: 0; cursor: pointer; text-align: left; }
-@media (hover: hover) { .sn-nav-drawer__foot .sn-nav-drawer__item:hover { color: var(--fg); background: var(--hover-bg); } }
+.sn-nav-drawer__foot .sn-nav-drawer__item:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); background: var(--hover-bg); }
+@media (hover: hover) { .sn-nav-drawer__foot .sn-nav-drawer__item:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); background: var(--hover-bg); } }
 .sn-nav-drawer__foot kbd { font: 500 0.6875rem/1 var(--font-data); padding: 2px var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-chip); color: var(--fg-2); }
 @media (pointer: coarse) { .sn-nav-drawer__item { min-height: var(--touch-min); } }
 [data-motion="reduce"] .sn-nav-drawer, [data-motion="reduce"] .sn-nav-drawer__panel, [data-motion="reduce"] .sn-nav-drawer__scrim { transition: none; }
@@ -643,10 +648,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
   .sn-page-header__actions { width: 100%; }
   .sn-page-header__actions > .sn-btn--primary { flex: 1 1 auto; }
   .sn-page-header__secondary { display: none; }
-  /* NAV-061, INP-229: the kebab sits at the left of the actions row here, so its menu opens from its left edge (as __menu--start) and stays on screen. */
   .sn-page-header__actions .sn-overflow-menu__menu { right: auto; left: 0; }
 }
-/* NAV-061: two classes, so the hide wins over .sn-overflow-menu__item { display: flex } later in this file. */
 @container sn-page-header (min-width: 601px) { .sn-page-header .sn-page-header__narrow-only { display: none; } }
 
 /* ===== Tabs (extends core .sn-tabs / .sn-tab) ========================= */
@@ -666,7 +669,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 /* ===== SegmentedControl (extends core .sn-seg) ======================== */
 .sn-segmented-control { position: relative; max-width: 100%; }
 .sn-segmented-control button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); white-space: nowrap; }
-@media (hover: hover) { .sn-segmented-control button:hover:not([aria-checked="true"]):not([aria-disabled="true"]) { color: var(--fg); background: var(--hover-bg); } }
+.sn-segmented-control button:active:where(:not(:disabled):not([aria-disabled="true"])):not([aria-checked="true"]):not([aria-disabled="true"]) { color: var(--fg); background: var(--hover-bg); }
+@media (hover: hover) { .sn-segmented-control button:hover:where(:not(:disabled):not([aria-disabled="true"])):not([aria-checked="true"]):not([aria-disabled="true"]) { color: var(--fg); background: var(--hover-bg); } }
 .sn-segmented-control button[aria-checked="true"] { box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line-strong); }
 .sn-segmented-control button[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .sn-segmented-control button:focus-visible { outline-offset: 0; }
@@ -674,10 +678,16 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-segmented-control--sm button { min-height: 26px; padding: 0 var(--space-2); font-size: 0.8125rem; }
 .sn-segmented-control--block { display: flex; width: 100%; }
 .sn-segmented-control--block { flex-wrap: wrap; }
-.sn-segmented-control--block button { flex: 1 1 auto; } /* segments wrap to a second row rather than spill past the track (booth text, phone panels) */
+.sn-segmented-control--block button { flex: 1 1 auto; }
 .sn-segmented-control__group { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .sn-segmented-control__label { font: 600 0.8125rem/1.3 var(--font-body); color: var(--fg-2); }
 @media (pointer: coarse) { .sn-segmented-control button { min-height: var(--touch-min); } }
+/* NAV-248 (2.6.0, from Bean Alliance SEG-012): under 768px a SegmentedControl too long for its row takes a second row inside its own track,
+   each option filling its row and every label whole on one line; no option is cut, shrunk or scrolled */
+@media (max-width: 767.98px) {
+  .sn-segmented-control { flex-wrap: wrap; max-width: 100%; }
+  .sn-segmented-control:not(.sn-segmented-control--block) button { flex: 1 0 auto; }
+}
 
 /* ===== PeriodNav ===================================================== */
 .sn-period-nav { container: sn-period-nav / inline-size; }
@@ -703,7 +713,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-breadcrumbs__item .sn-icon { margin-right: var(--space-1); }
 .sn-breadcrumbs__current { color: var(--fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 32ch; }
 .sn-breadcrumbs__collapse { border: 1px solid var(--line-strong); background: transparent; color: var(--fg-2); border-radius: var(--radius-chip); min-height: 24px; padding: 0 var(--space-2); font: 600 0.8125rem/1 var(--font-body); cursor: pointer; }
-@media (hover: hover) { .sn-breadcrumbs__collapse:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-breadcrumbs__collapse:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-breadcrumbs__collapse:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-breadcrumbs--trail { padding: var(--space-2) var(--space-3); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-control); }
 .sn-breadcrumbs__caption { display: block; margin-bottom: var(--space-1); font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 @media (pointer: coarse) { .sn-breadcrumbs__item a { min-height: var(--touch-min); } .sn-breadcrumbs__collapse { min-height: var(--touch-min); } }
@@ -717,7 +728,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-show-more--centre { justify-content: center; flex-direction: column; }
 .sn-show-more__pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
 .sn-show-more__page { display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-sm); height: var(--control-sm); padding: 0 var(--space-2); border-radius: var(--radius-control); border: 1px solid transparent; background: transparent; color: var(--fg-2); font: 600 0.8125rem/1 var(--font-data); cursor: pointer; text-decoration: none; }
-@media (hover: hover) { .sn-show-more__page:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-show-more__page:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-show-more__page:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-show-more__page[aria-current="page"] { background: var(--brand-soft); border-color: var(--brand); color: var(--fg); }
 .sn-show-more__page[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: not-allowed; }
 .sn-show-more__gap { color: var(--fg-3); padding: 0 var(--space-1); }
@@ -727,13 +739,13 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 /* ===== LauncherCard (extends core a.sn-card.sn-card--tonal) =========== */
 .sn-launcher-card__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); }
 .sn-launcher-card { position: relative; min-height: 188px; transition: border-color var(--duration-fast) var(--ease-standard); }
-/* 1.2.0 (closes EX-002): the title is the link and stretches over the card, so the link's name is its visible text. */
 .sn-launcher-card__link { color: inherit; text-decoration: none; }
 .sn-launcher-card__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .sn-launcher-card__link:focus-visible { outline: none; }
 .sn-launcher-card:has(.sn-launcher-card__link:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 [data-theme="booth"] .sn-launcher-card:has(.sn-launcher-card__link:focus-visible) { outline-width: 3px; outline-offset: 3px; }
-@media (hover: hover) { .sn-launcher-card:has(.sn-launcher-card__link:hover) { border-color: var(--m, var(--line-strong)); } }
+.sn-launcher-card:has(.sn-launcher-card__link:active:where(:not(:disabled):not([aria-disabled="true"]))) { border-color: var(--m, var(--line-strong)); }
+@media (hover: hover) { .sn-launcher-card:has(.sn-launcher-card__link:hover:where(:not(:disabled):not([aria-disabled="true"]))) { border-color: var(--m, var(--line-strong)); } }
 .sn-launcher-card .sn-card__head { justify-content: space-between; }
 .sn-launcher-card__icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--m-raised); color: var(--m-ink); }
 .sn-launcher-card__icon .sn-icon { width: 1.25rem; height: 1.25rem; }
@@ -756,7 +768,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-overflow-menu__item { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; min-height: 36px; padding: var(--space-2) var(--space-3); border: 0; border-radius: 6px; background: transparent; color: var(--fg); font: 500 0.875rem/1.3 var(--font-body); text-align: left; cursor: pointer; }
 .sn-overflow-menu__item > .sn-icon { margin-top: 1px; color: var(--fg-2); }
 .sn-overflow-menu__item:focus { background: var(--hover-bg); outline: none; }
-@media (hover: hover) { .sn-overflow-menu__item:hover { background: var(--hover-bg); outline: none; } }
+.sn-overflow-menu__item:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); outline: none; }
+@media (hover: hover) { .sn-overflow-menu__item:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); outline: none; } }
 .sn-overflow-menu__item:focus-visible { background: var(--surface-2); outline: 2px solid var(--focus); outline-offset: -2px; }
 .sn-overflow-menu__label { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sn-overflow-menu__reason { font-size: 0.75rem; font-weight: 400; color: var(--fg-2); }
@@ -766,12 +779,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-overflow-menu__item--danger, .sn-overflow-menu__item--danger > .sn-icon { color: var(--status-bad); }
 .sn-overflow-menu__item[aria-checked] > .sn-icon { visibility: hidden; }
 .sn-overflow-menu__item[aria-checked="true"] > .sn-icon { visibility: visible; color: var(--fg); }
-/* An item with no icon keeps the icon column so labels line up: authors put an empty
-   <span class="sn-overflow-menu__icon-gap" aria-hidden="true"></span> where the icon would be; an item authored with neither
-   is indented by the same amount. Never fill the gap with a placeholder glyph. */
 .sn-overflow-menu__icon-gap { flex: none; width: 1.125em; height: 1.125em; }
 .sn-overflow-menu__item:not(:has(> .sn-icon, > .sn-overflow-menu__icon-gap)) { padding-left: calc(var(--space-3) + 1.125em + var(--space-3)); }
-/* A rule between a group and whatever section follows it (another group, or loose items). */
 .sn-overflow-menu__menu > [role="group"] + :is([role="group"], .sn-overflow-menu__item) { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--line); }
 .sn-overflow-menu__sep { height: 1px; margin: var(--space-1) calc(-1 * var(--space-1)); background: var(--line); }
 @media (pointer: coarse) { .sn-overflow-menu__item { min-height: var(--touch-min); align-items: center; } }
@@ -800,7 +809,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-command-palette__heading { padding: var(--space-3) var(--space-2) var(--space-1); font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .sn-command-palette__option { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-comfortable); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); cursor: pointer; }
 .sn-command-palette__option[aria-selected="true"] { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
-@media (hover: hover) { .sn-command-palette__option:hover:not([aria-selected="true"]) { background: var(--hover-bg); } }
+.sn-command-palette__option:active:where(:not(:disabled):not([aria-disabled="true"])):not([aria-selected="true"]) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-command-palette__option:hover:where(:not(:disabled):not([aria-disabled="true"])):not([aria-selected="true"]) { background: var(--hover-bg); } }
 .sn-command-palette__option > .sn-icon { color: var(--m, var(--fg-2)); }
 .sn-command-palette__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .sn-command-palette__name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -844,7 +854,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-preferences-panel__help { margin: 0; font-size: 0.8125rem; color: var(--fg-3); }
 .sn-preferences-panel__themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .sn-preferences-panel__theme { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-1) var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: transparent; color: var(--fg-2); font: 600 0.8125rem/1.2 var(--font-body); cursor: pointer; min-width: 0; }
-@media (hover: hover) { .sn-preferences-panel__theme:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-preferences-panel__theme:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-preferences-panel__theme:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-preferences-panel__theme[aria-checked="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--fg); box-shadow: inset 0 0 0 1px var(--brand); }
 .sn-preferences-panel__theme .sn-icon { width: 1.25rem; height: 1.25rem; }
 .sn-preferences-panel__check { font-size: 0.75rem; font-weight: 700; visibility: hidden; }
@@ -859,10 +870,9 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
    TracklistPaste. Builds on .sn-field / .sn-input / .sn-chip / .sn-btn from 00-core.css. */
 
 /* -- TextLink --------------------------------------------------------- */
-/* Inside a tonal card the destination hue is not guaranteed to pass on the card fill:
-   text takes the destination ink, the underline keeps the destination hue. */
 .sn-text-link--on-tonal { color: var(--m-ink); text-decoration-color: var(--m); text-decoration-thickness: 2px; }
-@media (hover: hover) { .sn-text-link--on-tonal:hover { text-decoration-color: var(--m-ink); } }
+.sn-text-link--on-tonal:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-color: var(--m-ink); }
+@media (hover: hover) { .sn-text-link--on-tonal:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-color: var(--m-ink); } }
 .sn-text-link--break { overflow-wrap: anywhere; word-break: normal; }
 .sn-text-link--path { font-family: var(--font-data); font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
 .sn-text-link--ext-icon .sn-icon { width: 0.9em; height: 0.9em; margin-left: 0.15em; vertical-align: -0.05em; }
@@ -887,12 +897,12 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-filter-chip-group__legend { font: 600 0.75rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); padding: 0; }
 .sn-filter-chip-group__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .sn-filter-chip-group__clear { font: 600 0.8125rem/1 var(--font-body); color: var(--fg-2); background: none; border: 0; padding: var(--space-1) var(--space-1); min-height: 24px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: var(--radius-chip); }
-@media (hover: hover) { .sn-filter-chip-group__clear:hover { color: var(--fg); text-decoration-thickness: 2px; } }
+.sn-filter-chip-group__clear:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); text-decoration-thickness: 2px; }
+@media (hover: hover) { .sn-filter-chip-group__clear:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); text-decoration-thickness: 2px; } }
 .sn-filter-chip-group__clear[hidden] { display: none; }
 .sn-filter-chip { gap: var(--space-2); }
 .sn-filter-chip__count { font: 400 0.75rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-3); }
 .sn-filter-chip[aria-pressed="true"] .sn-filter-chip__count { color: inherit; opacity: 0.8; }
-/* Energy tier: a mini 3-segment bar showing the tier's range (Low 1-4 compressed to energy-1/3/4, Building 5/6/7, High 8/9/10). */
 .sn-filter-chip__tier { display: inline-flex; align-items: flex-end; gap: 2px; flex: none; height: 12px; }
 .sn-filter-chip__tier > i { display: block; width: 4px; border-radius: 1px; box-shadow: 0 0 0 1px var(--line); }
 .sn-filter-chip__tier > i:nth-child(1) { height: 6px; background: var(--sw1, var(--fg-3)); }
@@ -904,12 +914,12 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-filter-chip[data-tier="high"] { --sw1: var(--energy-8); --sw2: var(--energy-9); --sw3: var(--energy-10); }
 .sn-filter-chip[data-empty] { border-style: dashed; }
 
-/* FilterChip preset variant (1.2.0): a saved filter view = an apply chip joined to a delete button. */
 .sn-filter-chip-preset { display: inline-flex; align-items: stretch; }
 .sn-filter-chip-preset > .sn-filter-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .sn-filter-chip-preset__remove { display: inline-grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border: 1px solid var(--line-strong); border-left: 0; border-radius: 0 var(--radius-chip) var(--radius-chip) 0; background: transparent; color: var(--fg-2); cursor: pointer; }
 .sn-filter-chip-preset__remove .sn-icon { width: 14px; height: 14px; }
-@media (hover: hover) { .sn-filter-chip-preset__remove:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-filter-chip-preset__remove:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-filter-chip-preset__remove:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-filter-chip-preset > .sn-filter-chip[aria-pressed="true"] + .sn-filter-chip-preset__remove { border-color: var(--fg); }
 @media (pointer: coarse) { .sn-filter-chip-preset__remove { width: var(--touch-min); min-height: var(--touch-min); } }
 .sn-filter-chip[data-empty]:not([aria-pressed="true"]) { color: var(--fg-3); }
@@ -924,19 +934,19 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-search-field__end { position: absolute; right: var(--space-1); display: inline-flex; align-items: center; gap: var(--space-1); }
 .sn-search-field__kbd { font: 600 0.75rem/1 var(--font-data); color: var(--fg-3); min-width: 22px; height: 22px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-chip); margin-right: var(--space-2); }
 .sn-search-field__clear { width: 32px; height: 32px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--fg-2); border-radius: 6px; cursor: pointer; }
-@media (hover: hover) { .sn-search-field__clear:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-search-field__clear:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-search-field__clear:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-search-field[data-empty] .sn-search-field__clear { display: none; }
 .sn-search-field:not([data-empty]) .sn-search-field__kbd, .sn-search-field:focus-within .sn-search-field__kbd { display: none; }
 .sn-search-field__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: 0.8125rem; color: var(--fg-3); min-height: 1.4em; }
 .sn-search-field__count b { color: var(--fg-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sn-search-field__suggest { color: var(--fg-2); }
 .sn-search-field__suggest button { all: unset; cursor: pointer; color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-@media (hover: hover) { .sn-search-field__suggest button:hover { text-decoration-thickness: 2px; } }
+.sn-search-field__suggest button:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; }
+@media (hover: hover) { .sn-search-field__suggest button:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; } }
 .sn-search-field__suggest button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 @media (pointer: coarse) { .sn-search-field__kbd { display: none; } .sn-search-field__clear { width: var(--touch-min); height: var(--touch-min); } }
 
-/* AutocompleteSearchField (1.2.0): a SearchField whose input is a combobox with a grouped listbox popup
-   (recent searches, suggestions). Markup: components/AutocompleteSearchField/README.md */
 .sn-autocomplete .sn-search-field__box { position: relative; }
 .sn-autocomplete__popup { position: absolute; left: 0; right: 0; top: calc(100% + var(--space-1)); z-index: var(--z-popover); margin: 0; padding: var(--space-1); background: var(--surface-2); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); max-height: min(320px, 50vh); overflow-y: auto; overscroll-behavior: contain; animation: sn-popover-in var(--duration-fast) var(--ease-standard); }
 .sn-autocomplete__popup[hidden] { display: none; }
@@ -944,7 +954,8 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-autocomplete__group + .sn-autocomplete__group { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--line); }
 .sn-autocomplete__group-label { display: block; padding: var(--space-2) var(--space-3) var(--space-1); font: 600 0.75rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-2); }
 .sn-autocomplete__option { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-3); border-radius: 6px; cursor: pointer; color: var(--fg); }
-@media (hover: hover) { .sn-autocomplete__option:hover { background: var(--hover-bg); } }
+.sn-autocomplete__option:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-autocomplete__option:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
 .sn-autocomplete__option[aria-selected="true"] { background: var(--brand-soft); box-shadow: inset 2px 0 0 var(--brand); }
 .sn-autocomplete__icon { display: inline-flex; flex: none; color: var(--fg-3); }
 .sn-autocomplete__icon .sn-icon { width: 16px; height: 16px; }
@@ -953,14 +964,13 @@ html { scroll-padding-top: calc(var(--header-h) + var(--space-2)); }
 .sn-autocomplete__meta { flex: none; font: 400 0.75rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-2); }
 .sn-autocomplete__foot { display: flex; justify-content: flex-end; margin-top: var(--space-1); padding: var(--space-1) var(--space-2) 0; border-top: 1px solid var(--line); }
 .sn-autocomplete__clear { font: 600 0.8125rem/1 var(--font-body); color: var(--fg-2); background: none; border: 0; padding: var(--space-1); min-height: 28px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: var(--radius-chip); }
-@media (hover: hover) { .sn-autocomplete__clear:hover { color: var(--fg); text-decoration-thickness: 2px; } }
+.sn-autocomplete__clear:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); text-decoration-thickness: 2px; }
+@media (hover: hover) { .sn-autocomplete__clear:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); text-decoration-thickness: 2px; } }
 @media (pointer: coarse) { .sn-autocomplete__option { min-height: var(--touch-min); } .sn-autocomplete__clear { min-height: var(--touch-min); } }
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-autocomplete__popup { animation: none; } }
 html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 
 /* -- FilterRail ------------------------------------------------------- */
-/* Rail from 1024px up (stays visible on a 1024px laptop/tablet landscape), "Filters (n)" button + side sheet below 1024px.
-   data-layout="rail" | "sheet" forces one layout (previews, embedded panels). */
 .sn-filter-rail { --fr-w: var(--rail-w); min-width: 0; }
 .sn-filter-rail [hidden] { display: none; }
 .sn-filter-rail__bar { display: none; flex-direction: column; gap: var(--space-2); }
@@ -969,7 +979,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-filter-rail__summary { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .sn-filter-rail__active { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; padding: 0 var(--space-1) 0 var(--space-3); border-radius: var(--radius-chip); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--fg); font: 500 0.8125rem/1 var(--font-body); cursor: pointer; }
 .sn-filter-rail__active .sn-icon { width: 14px; height: 14px; color: var(--fg-2); }
-@media (hover: hover) { .sn-filter-rail__active:hover { background: var(--surface-3); } }
+.sn-filter-rail__active:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); }
+@media (hover: hover) { .sn-filter-rail__active:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); } }
 .sn-filter-rail__panel { width: var(--fr-w); position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-8)); overflow-y: auto; display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-1); scrollbar-width: thin; }
 .sn-filter-rail__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-2); }
 .sn-filter-rail__title { margin: 0; font: 700 1rem/1.3 var(--font-display); color: var(--fg); flex: 1; }
@@ -980,7 +991,6 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-filter-rail__checks { display: flex; flex-direction: column; gap: var(--space-1); }
 .sn-filter-rail__foot { display: none; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); background: var(--surface-1); }
 .sn-filter-rail__scrim { display: none; }
-/* sheet layout */
 .sn-filter-rail[data-layout="sheet"] .sn-filter-rail__bar { display: flex; }
 .sn-filter-rail[data-layout="sheet"] .sn-filter-rail__panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-dialog); width: min(380px, 100vw); max-height: none; border-radius: var(--radius-sheet) 0 0 var(--radius-sheet); border: 0; box-shadow: var(--shadow-3); transform: translateX(105%); visibility: hidden; transition: transform var(--duration-base) var(--ease-standard), visibility 0s linear var(--duration-base); }
 .sn-filter-rail[data-layout="sheet"][data-open] .sn-filter-rail__panel { transform: none; visibility: visible; transition: transform var(--duration-base) var(--ease-standard), visibility 0s; }
@@ -1017,22 +1027,23 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 
 /* -- NumberField ------------------------------------------------------ */
 .sn-number-field__box { align-self: flex-start; display: inline-flex; align-items: stretch; min-height: var(--control-md); max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--sunk); overflow: hidden; }
-@media (hover: hover) { .sn-number-field__box:hover { border-color: var(--fg-2); } }
+.sn-number-field__box:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); }
+@media (hover: hover) { .sn-number-field__box:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); } }
 .sn-number-field__box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sn-number-field__box[data-invalid] { border: 2px solid var(--status-bad); }
 .sn-number-field__box[data-disabled] { opacity: var(--opacity-disabled); }
 .sn-number-field__input { width: calc(max(var(--nf-ch, 3), 3) * 1ch + var(--space-4)); min-width: 0; border: 0; background: transparent; color: var(--fg); font: 600 0.9375rem/1 var(--font-data); font-variant-numeric: tabular-nums; text-align: right; padding: 0 var(--space-1) 0 var(--space-2); }
 .sn-number-field__input:focus, .sn-number-field__input:focus-visible { outline: none; }
-.sn-number-field[data-unit="%"] .sn-number-field__input { padding-right: 0; } /* "65%": no space before percent */
+.sn-number-field[data-unit="%"] .sn-number-field__input { padding-right: 0; }
 .sn-number-field__unit { display: inline-flex; align-items: center; padding-right: var(--space-2); font: 400 0.8125rem/1 var(--font-data); color: var(--fg-3); white-space: nowrap; }
 .sn-number-field__step { width: 36px; flex: none; display: inline-grid; place-items: center; border: 0; background: var(--surface-2); color: var(--fg); cursor: pointer; }
 .sn-number-field__step:first-child { border-right: 1px solid var(--line); }
 .sn-number-field__step:last-child { border-left: 1px solid var(--line); }
-@media (hover: hover) { .sn-number-field__step:hover { background: var(--surface-3); } }
+.sn-number-field__step:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); }
+@media (hover: hover) { .sn-number-field__step:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-3); } }
 .sn-number-field__step:disabled { color: var(--fg-disabled); cursor: not-allowed; background: transparent; }
 .sn-number-field__step:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .sn-number-field__range { font: 400 0.75rem/1.3 var(--font-data); color: var(--fg-3); }
-/* 1.13.0: optional equivalent line ("= 1 h 30 min"), plain text after the range line. */
 .sn-number-field__equiv { font: 400 0.75rem/1.3 var(--font-data); color: var(--fg-2); }
 @media (pointer: coarse) { .sn-number-field__step { width: var(--touch-min); } .sn-number-field__box { min-height: var(--touch-min); } }
 
@@ -1079,8 +1090,10 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-switch__control[aria-checked="true"] .sn-switch__track { background: var(--brand); box-shadow: none; }
 .sn-switch__control[aria-checked="true"] .sn-switch__thumb { transform: translateX(20px); background: var(--on-brand); }
 .sn-switch__control[aria-checked="true"] .sn-switch__state { color: var(--fg); }
-@media (hover: hover) { .sn-switch__control:hover .sn-switch__track { box-shadow: inset 0 0 0 1px var(--fg-2); } }
-@media (hover: hover) { .sn-switch__control[aria-checked="true"]:hover .sn-switch__track { background: var(--brand-strong); box-shadow: none; } }
+.sn-switch__control:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-switch__track { box-shadow: inset 0 0 0 1px var(--fg-2); }
+@media (hover: hover) { .sn-switch__control:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-switch__track { box-shadow: inset 0 0 0 1px var(--fg-2); } }
+.sn-switch__control[aria-checked="true"]:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-switch__track { background: var(--brand-strong); box-shadow: none; }
+@media (hover: hover) { .sn-switch__control[aria-checked="true"]:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-switch__track { background: var(--brand-strong); box-shadow: none; } }
 .sn-switch__control:disabled, .sn-switch__control[aria-disabled="true"] { cursor: not-allowed; opacity: var(--opacity-disabled); }
 .sn-switch__saved { font-size: 0.75rem; color: var(--fg-3); min-height: 1em; }
 [data-theme="booth"] .sn-switch__track { width: 52px; height: 28px; }
@@ -1096,13 +1109,12 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-range-slider__num { width: calc(var(--rs-ch, 3) * 1ch + 26px); flex: none; min-height: var(--control-sm); padding: 0 var(--space-2); text-align: center; background: var(--sunk); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); font: 600 0.875rem/1 var(--font-data); font-variant-numeric: tabular-nums; }
 .sn-range-slider__num[aria-invalid="true"] { border: 2px solid var(--status-bad); }
 .sn-range-slider__rail { --rs-top: 14px; position: relative; flex: 1; min-width: 120px; margin: 0 calc(var(--slider-thumb) / 2); height: var(--touch-min); touch-action: none; cursor: pointer; }
-/* 1.13.0: the unfilled track's 1px edge is line-strong (it was line: 1.44 dark, 1.29 light, below the 3:1 that WCAG 1.4.11 asks of a control's edge). */
 .sn-range-slider__track { position: absolute; left: 0; right: 0; top: var(--rs-top); height: var(--slider-track-h); border-radius: var(--radius-pill); background: var(--progress-track); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .sn-range-slider__fill { position: absolute; top: var(--rs-top); height: var(--slider-track-h); border-radius: var(--radius-pill); background: var(--brand); }
-/* 1.13.0: a 2px bg halo outside the brand ring, so the thumb's edge shows where it crosses the brand fill (5.0 dark, 5.7 light, 11.7 booth; the ring alone merged with the fill). */
 .sn-range-slider__thumb { position: absolute; top: calc(var(--rs-top) + var(--slider-track-h) / 2); width: var(--slider-thumb); height: var(--slider-thumb); margin: calc(var(--slider-thumb) / -2) 0 0 calc(var(--slider-thumb) / -2); border-radius: 50%; background: var(--fg); border: var(--slider-thumb-ring) solid var(--brand); outline: 2px solid var(--bg); box-shadow: var(--shadow-1); cursor: grab; touch-action: none; }
 .sn-range-slider__thumb::after { content: ""; position: absolute; inset: calc(var(--slider-thumb) / -2); border-radius: 50%; }
-@media (hover: hover) { .sn-range-slider__thumb:hover { transform: scale(1.15); } }
+.sn-range-slider__thumb:active:where(:not(:disabled):not([aria-disabled="true"])) { transform: scale(1.15); }
+@media (hover: hover) { .sn-range-slider__thumb:hover:where(:not(:disabled):not([aria-disabled="true"])) { transform: scale(1.15); } }
 .sn-range-slider__thumb:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .sn-range-slider__thumb[data-drag] { cursor: grabbing; }
 .sn-range-slider__ticks { position: absolute; left: 0; right: 0; top: 26px; height: 18px; pointer-events: none; }
@@ -1144,7 +1156,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-secret-field__box { position: relative; flex: 1 1 10rem; min-width: 0; display: flex; }
 .sn-secret-field__box .sn-input { padding-right: 46px; font-family: var(--font-data); font-size: 0.875rem; letter-spacing: 0.02em; }
 .sn-secret-field__reveal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: inline-grid; place-items: center; border: 0; background: transparent; color: var(--fg-2); border-radius: 6px; cursor: pointer; }
-@media (hover: hover) { .sn-secret-field__reveal:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-secret-field__reveal:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-secret-field__reveal:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-secret-field__saved { flex: 1 1 10rem; min-width: 0; display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-md); padding: 0 var(--space-3); border: 1px dashed var(--line-strong); border-radius: var(--radius-control); font: 600 0.875rem/1 var(--font-data); color: var(--fg); }
 .sn-secret-field__saved .sn-icon { color: var(--fg-3); }
 .sn-secret-field__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.8125rem; color: var(--fg-3); min-height: 1.6em; }
@@ -1195,7 +1208,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 /* -- ChipInput -------------------------------------------------------- */
 .sn-chip-input { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; position: relative; }
 .sn-chip-input__box { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: var(--control-md); padding: 5px var(--space-2); background: var(--sunk); border: 1px solid var(--line-strong); border-radius: var(--radius-control); cursor: text; }
-@media (hover: hover) { .sn-chip-input__box:hover { border-color: var(--fg-2); } }
+.sn-chip-input__box:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); }
+@media (hover: hover) { .sn-chip-input__box:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg-2); } }
 .sn-chip-input__box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sn-chip-input__box[data-invalid] { border: 2px solid var(--status-bad); padding: 4px calc(var(--space-2) - 1px); }
 .sn-chip-input__list { display: contents; list-style: none; }
@@ -1203,7 +1217,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-chip-input__chip[data-flash] { box-shadow: 0 0 0 2px var(--status-warn); }
 .sn-chip-input__remove { width: 24px; height: 24px; display: inline-grid; place-items: center; border: 0; padding: 0; background: transparent; color: var(--fg-2); border-radius: 3px; cursor: pointer; }
 .sn-chip-input__remove .sn-icon { width: 14px; height: 14px; }
-@media (hover: hover) { .sn-chip-input__remove:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-chip-input__remove:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-chip-input__remove:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-chip-input__text { flex: 1 1 8rem; min-width: 6rem; min-height: 28px; border: 0; background: transparent; color: var(--fg); font: 400 0.9375rem/1.4 var(--font-body); padding: 0 var(--space-1); }
 .sn-chip-input__text:focus, .sn-chip-input__text:focus-visible { outline: none; }
 .sn-chip-input__text::placeholder { color: var(--fg-3); }
@@ -1216,7 +1231,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-chip-input__option mark { background: transparent; color: inherit; font-weight: 700; }
 .sn-chip-input__option small { font: 400 0.75rem/1 var(--font-data); color: var(--fg-3); }
 .sn-chip-input__option[aria-selected="true"] { background: var(--brand-soft); }
-@media (hover: hover) { .sn-chip-input__option:hover { background: var(--brand-soft); } }
+.sn-chip-input__option:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--brand-soft); }
+@media (hover: hover) { .sn-chip-input__option:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--brand-soft); } }
 .sn-chip-input__option[aria-selected="true"] { color: var(--fg); font-weight: 600; }
 
 /* -- KeyPicker -------------------------------------------------------- */
@@ -1227,7 +1243,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-key-picker__rowhead { display: flex; align-items: center; font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); padding-right: var(--space-2); }
 .sn-key-picker__key { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; min-width: 0; padding: 0 var(--space-1); border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--fg-2); font: 500 0.8125rem/1 var(--font-data); cursor: pointer; }
 .sn-key-picker__key::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--key, var(--fg-3)); flex: none; }
-@media (hover: hover) { .sn-key-picker__key:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-key-picker__key:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-key-picker__key:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-key-picker__key[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 700; }
 .sn-key-picker__key[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg); }
 .sn-key-picker__key[data-current] { box-shadow: inset 0 -3px 0 var(--now); }
@@ -1235,14 +1252,15 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-key-picker__key:focus-visible { z-index: 2; }
 .sn-key-picker__tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: var(--z-tooltip); padding: var(--space-1) var(--space-2); border-radius: 6px; background: var(--fg); color: var(--bg); font: 600 0.75rem/1.2 var(--font-body); white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--duration-fast) var(--ease-standard); }
 .sn-key-picker__key:focus-visible .sn-key-picker__tip { opacity: 1; visibility: visible; }
-@media (hover: hover) { .sn-key-picker__key:hover .sn-key-picker__tip { opacity: 1; visibility: visible; } }
+.sn-key-picker__key:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-key-picker__tip { opacity: 1; visibility: visible; }
+@media (hover: hover) { .sn-key-picker__key:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-key-picker__tip { opacity: 1; visibility: visible; } }
 .sn-key-picker__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.8125rem; color: var(--fg-3); }
 .sn-key-picker__legend-now { display: inline-block; width: 14px; height: 3px; background: var(--now); vertical-align: middle; margin-right: var(--space-1); }
 @container (max-width: 560px) {
   .sn-key-picker__grid { grid-template-columns: auto repeat(6, minmax(0, 1fr)); }
   .sn-key-picker__rowhead[data-span] { grid-row: span 2; }
 }
-@container (max-width: 400px) { /* phone: Minor/Major head their rows so the keys get the full width */
+@container (max-width: 400px) {
   .sn-key-picker__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .sn-key-picker__rowhead[data-span] { grid-column: 1 / -1; grid-row: auto; padding-top: var(--space-1); }
 }
@@ -1300,25 +1318,23 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-date-range__grid td { padding: 0; height: var(--control-md); }
 .sn-date-range__day { position: relative; width: 100%; min-height: var(--control-md); height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--fg); font: 500 0.875rem/1.1 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: background var(--duration-fast) var(--ease-standard); }
 .sn-date-range__day:focus-visible { z-index: 1; }
-@media (hover: hover) { .sn-date-range__day:hover { background: var(--hover-bg); } }
+.sn-date-range__day:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-date-range__day:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
 
-/* range: ends brand-soft + 2px brand edge + bold fg numerals; days between brand-soft; never a solid fill */
 .sn-date-range__day[data-range] { background: var(--brand-soft); }
 .sn-date-range__day[data-range="in"] { border-radius: 0; }
 .sn-date-range__day[data-range="start"], .sn-date-range__day[data-range="end"], .sn-date-range__day[data-range="single"] { border-color: var(--brand); font-weight: 700; }
 .sn-date-range__day[data-range="start"] { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .sn-date-range__day[data-range="end"] { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
-@media (hover: hover) { .sn-date-range__day[data-range]:hover { background: linear-gradient(var(--hover-bg), var(--hover-bg)), var(--brand-soft); } }
+.sn-date-range__day[data-range]:active:where(:not(:disabled):not([aria-disabled="true"])) { background: linear-gradient(var(--hover-bg), var(--hover-bg)), var(--brand-soft); }
+@media (hover: hover) { .sn-date-range__day[data-range]:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: linear-gradient(var(--hover-bg), var(--hover-bg)), var(--brand-soft); } }
 
-/* today: a short amber `now` bar along the top (and "today" in the name and title); never brand */
 .sn-date-range__day[data-today]::before { content: ""; position: absolute; top: 3px; left: 50%; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--now); }
 .sn-date-range__day[data-today] .sn-date-range__n { font-weight: 700; }
 
-/* marks: a neutral code under the number, the number underlined (colour is never the cue) */
 .sn-date-range__day[data-mark] .sn-date-range__n { text-decoration: underline; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .sn-date-range__mark { font: 600 0.625rem/1 var(--font-data); letter-spacing: 0.02em; color: var(--fg-2); }
 .sn-date-range__day[data-range] .sn-date-range__mark { color: var(--fg); }
-/* two coded marks on one day (1.7.0, DR-047): both codes stacked under the number, packed to fit the cell */
 .sn-date-range__day[data-marks="2"] { gap: 0; }
 .sn-date-range__day[data-marks="2"] .sn-date-range__n { line-height: 1; }
 .sn-date-range__dot { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--fg-2); flex: none; }
@@ -1335,18 +1351,12 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-date-range__sum { flex: 1 1 18rem; margin: 0; font-size: 0.875rem; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .sn-date-range__sum b { color: var(--fg); font-weight: 600; }
 
-/* touch: every day is a 44px target */
 @media (pointer: coarse) {
   .sn-date-range__grid { width: calc(7 * var(--touch-min)); }
   .sn-date-range__grid td, .sn-date-range__day { min-height: var(--touch-min); height: var(--touch-min); }
   .sn-date-range__presets .sn-chip { min-height: var(--touch-min); }
 }
 
-/* Reflow on SongNodes breakpoints. The popover sizes to its content, so these are viewport queries
-   (as Dialog and Popover do), mirrored by modifiers for a popover that sits in a narrow column:
-   below bp-desktop (or --stacked) the presets go under the months; below bp-tablet (or --one) one month
-   at a time, and the first month carries its own Next month button; below bp-phone (or --sheet) a
-   full-width bottom sheet whose footer line takes its own row and whose two buttons share the next. */
 @media (max-width: 1099.98px) {
   .sn-date-range__body { grid-template-columns: minmax(0, 1fr); }
   .sn-date-range__presets { flex-direction: row; flex-wrap: wrap; padding: var(--space-3) 0 0; border-left: 0; border-top: 1px solid var(--line); }
@@ -1374,8 +1384,6 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-date-range--sheet .sn-date-range__foot .sn-btn:not(.sn-btn--icon) { flex: 1 1 0; }
 
 /* -- DateField: the calendar button and the popover's anchor ---------- */
-/* The range variant's outer fieldset gets --calendar; the icon button sits after the To group, level with
-   the boxes (the To legend + part label + the 2px gap above the box), and the popover opens under the fieldset. */
 .sn-date-field--calendar { position: relative; }
 .sn-date-field__pick { align-self: flex-start; margin-top: calc(0.8125rem * 1.3 + 0.75rem * 1.45 + 2px); }
 .sn-date-field--calendar > .sn-date-range:not(.sn-date-range--static) { top: calc(100% + var(--space-2)); left: 0; }
@@ -1515,27 +1523,30 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-data-table th[data-sortable]:not([aria-sort]) button::after { content: "↕" / ""; color: var(--fg-disabled); }
 .sn-data-table th[aria-sort="ascending"] button::after { content: "↑" / ""; }
 .sn-data-table th[aria-sort="descending"] button::after { content: "↓" / ""; }
-@media (hover: hover) { .sn-data-table th button:hover { color: var(--fg); } }
+.sn-data-table th button:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); }
+@media (hover: hover) { .sn-data-table th button:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); } }
 .sn-data-table td.sn-data-table__sel, .sn-data-table th.sn-data-table__sel { width: 44px; padding-right: 0; }
 .sn-data-table__sel input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); vertical-align: middle; }
 .sn-data-table td.sn-data-table__actions { width: 1%; white-space: nowrap; text-align: right; padding-right: var(--space-2); }
 .sn-data-table__actions .sn-btn { color: var(--fg-3); }
+.sn-data-table__actions .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { color: var(--fg); }
 @media (hover: hover) { .sn-data-table__actions .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { color: var(--fg); } }
 .sn-data-table td.sn-data-table__track { width: 40%; min-width: 200px; max-width: 0; }
 .sn-data-table .sn-table td, .sn-data-table .sn-table th { padding-left: var(--space-2); padding-right: var(--space-2); }
 .sn-data-table .sn-table td:first-child, .sn-data-table .sn-table th:first-child { padding-left: var(--space-3); }
-.sn-data-table tr[data-selected] td { background: var(--brand-soft); }
-.sn-data-table tr[data-selected] .sn-category-tag--high { border-color: var(--brand); }
+.sn-data-table tr[aria-selected="true"] td { background: var(--brand-soft); }
+.sn-data-table tr[aria-selected="true"] .sn-category-tag--high { border-color: var(--brand); }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-2); min-height: 0; padding: 0; }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell__meta { flex: none; }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell__title { font-size: 0.875rem; min-width: 0; }
 .sn-data-table:is([data-density="compact"], [data-density="compact"] *) .sn-track-cell__meta > :not(.sn-track-cell__flag) { display: none; }
 .sn-data-table tr[data-flag] td { background: var(--flag-bg); }
-.sn-data-table tr[data-flag][data-selected] td { background: var(--brand-soft); }
+.sn-data-table tr[data-flag][aria-selected="true"] td { background: var(--brand-soft); }
 .sn-data-table .sn-group td { position: sticky; top: 36px; z-index: 1; }
 .sn-data-table .sn-group td span { color: var(--fg-2); margin-left: var(--space-2); font-family: var(--font-data); letter-spacing: 0; text-transform: none; font-weight: 400; }
 .sn-data-table__state td { height: auto; padding: var(--space-8) var(--space-4); text-align: center; color: var(--fg-2); }
-@media (hover: hover) { .sn-data-table__state:hover td { background: transparent; } }
+.sn-data-table__state:active:where(:not(:disabled):not([aria-disabled="true"])) td { background: transparent; }
+@media (hover: hover) { .sn-data-table__state:hover:where(:not(:disabled):not([aria-disabled="true"])) td { background: transparent; } }
 .sn-data-table__state-inner { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-2); max-width: 46ch; }
 .sn-data-table__state-title { font-weight: 600; color: var(--fg); }
 .sn-data-table__state[data-state="error"] .sn-data-table__state-title { color: var(--status-bad); }
@@ -1549,7 +1560,6 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-data-table__chooser-pop legend { padding: 0; margin-bottom: var(--space-1); font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .sn-data-table__chooser-pop fieldset + fieldset { margin-top: var(--space-2); }
 .sn-data-table [data-col-hidden] { display: none; }
-/* Phone: rows become stacked cards below 600px (thead stays for screen readers) */
 @media (max-width: 599px) {
   .sn-data-table--stack .sn-data-table__box { max-height: none; overflow: visible; background: transparent; border: 0; }
   .sn-data-table--stack table, .sn-data-table--stack tbody { display: block; }
@@ -1558,10 +1568,11 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
   .sn-data-table--stack tbody tr { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--space-4); margin-bottom: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-3) var(--space-3); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
   .sn-data-table--stack tbody tr[data-now] { box-shadow: inset 3px 0 0 var(--now); }
   .sn-data-table--stack tbody tr[data-flag] { background: var(--flag-bg); }
-  .sn-data-table--stack tbody tr[data-selected] { background: var(--brand-soft); border-color: var(--brand); }
+  .sn-data-table--stack tbody tr[aria-selected="true"] { background: var(--brand-soft); border-color: var(--brand); }
   .sn-data-table--stack tbody tr td { display: block; height: auto; padding: 0; border: 0; background: transparent; box-shadow: none; order: 3; }
   .sn-data-table.sn-data-table--stack tbody tr td { background: transparent; }
-  @media (hover: hover) { .sn-data-table--stack tbody tr:not([data-flag]):not([data-selected]):hover { background: var(--hover-bg); } }
+  .sn-data-table--stack tbody tr:not([data-flag]):not([aria-selected="true"]):active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+  @media (hover: hover) { .sn-data-table--stack tbody tr:not([data-flag]):not([aria-selected="true"]):hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
   .sn-data-table--stack td.sn-data-table__sel { order: 0; width: auto; display: flex; align-items: center; min-height: var(--touch-min); margin-right: calc(var(--space-2) - var(--space-4)); }
   .sn-data-table--stack td.sn-data-table__track { order: 1; flex: 1 1 0; min-width: 0; max-width: none; }
   .sn-data-table--stack td.sn-data-table__actions { order: 2; width: auto; margin-left: calc(var(--space-2) - var(--space-4)); }
@@ -1598,7 +1609,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-source-badge__detail { font-family: var(--font-data); font-size: 0.6875rem; color: var(--fg-3); }
 .sn-source-badge__more { all: unset; box-sizing: border-box; cursor: pointer; padding: 2px var(--space-2); white-space: nowrap; border-radius: var(--radius-chip); border: 1px solid var(--line-strong); color: var(--fg-2); font: 600 0.6875rem/1.3 var(--font-data); }
 .sn-source-badge__more[aria-expanded="true"] { background: var(--hover-bg); color: var(--fg); }
-@media (hover: hover) { .sn-source-badge__more:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-source-badge__more:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-source-badge__more:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-source-badge__more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sn-source-badge__pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: var(--z-popover); min-width: 220px; margin: 0; padding: var(--space-2) var(--space-3); list-style: none; background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); font-size: 0.8125rem; color: var(--fg); }
 .sn-source-badge__pop[hidden] { display: none; }
@@ -1615,9 +1627,11 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-service-status__detail .sn-mono { font-size: 0.75rem; }
 .sn-service-status__act { grid-area: act; display: flex; gap: var(--space-2); }
 .sn-service-status__btn--spotify { background: var(--svc-spotify); border-color: var(--svc-spotify); color: var(--on-svc-spotify); }
-@media (hover: hover) { .sn-service-status__btn--spotify:hover { background: var(--svc-spotify); filter: brightness(1.08); } }
+.sn-service-status__btn--spotify:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--svc-spotify); filter: brightness(1.08); }
+@media (hover: hover) { .sn-service-status__btn--spotify:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--svc-spotify); filter: brightness(1.08); } }
 .sn-service-status__btn--tidal { background: var(--svc-tidal); border-color: var(--line-strong); color: var(--on-svc-tidal); }
-@media (hover: hover) { .sn-service-status__btn--tidal:hover { background: var(--svc-tidal); border-color: var(--fg-2); } }
+.sn-service-status__btn--tidal:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--svc-tidal); border-color: var(--fg-2); }
+@media (hover: hover) { .sn-service-status__btn--tidal:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--svc-tidal); border-color: var(--fg-2); } }
 .sn-service-status-list { display: flex; flex-direction: column; gap: var(--space-2); }
 @media (max-width: 599px) {
   .sn-service-status { grid-template-columns: var(--control-md) minmax(0, 1fr); grid-template-areas: "logo main" "act act"; }
@@ -1682,7 +1696,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-disclosure:first-of-type { border-top: 1px solid var(--line); }
 .sn-disclosure > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); padding: var(--space-2) var(--space-1); list-style: none; cursor: pointer; font-weight: 600; color: var(--fg); border-radius: var(--radius-chip); }
 .sn-disclosure > summary::-webkit-details-marker { display: none; }
-@media (hover: hover) { .sn-disclosure > summary:hover { background: var(--hover-bg); } }
+.sn-disclosure > summary:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-disclosure > summary:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
 .sn-disclosure__chev { display: inline-flex; color: var(--fg-3); transition: transform var(--duration-fast) var(--ease-standard); }
 .sn-disclosure[open] > summary .sn-disclosure__chev { transform: rotate(90deg); }
 .sn-disclosure__hint { margin-left: auto; font-weight: 400; font-size: 0.8125rem; color: var(--fg-3); }
@@ -1722,12 +1737,14 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-card--tonal .sn-card__list li { border-top-color: var(--m-line); }
 .sn-card__list li > :last-child { margin-left: auto; white-space: nowrap; }
 .sn-card--link { position: relative; }
-@media (hover: hover) { .sn-card--link:hover { border-color: var(--m, var(--line-strong)); } }
+.sn-card--link:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m, var(--line-strong)); }
+@media (hover: hover) { .sn-card--link:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m, var(--line-strong)); } }
 .sn-card--link .sn-card__primary { text-decoration: none; color: inherit; }
 .sn-card--link .sn-card__primary::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .sn-card--link .sn-card__primary:focus-visible { outline: none; }
 .sn-card--link:has(.sn-card__primary:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (hover: hover) { .sn-card--link .sn-card__primary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
+.sn-card--link .sn-card__primary:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@media (hover: hover) { .sn-card--link .sn-card__primary:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
 .sn-card--link .sn-card__raise { position: relative; z-index: 1; }
 
 /* -- SetCard ------------------------------------------------------------ */
@@ -1750,6 +1767,7 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-set-slot__data { grid-area: data; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .sn-set-slot__act { grid-area: act; display: flex; gap: 0; }
 .sn-set-slot__act .sn-btn { color: var(--fg-3); }
+.sn-set-slot__act .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { color: var(--fg); }
 @media (hover: hover) { .sn-set-slot__act .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { color: var(--fg); } }
 .sn-set-slot__act .sn-btn[aria-pressed="true"] { color: var(--fg); background: var(--surface-3); }
 .sn-set-slot[data-locked] { background: var(--sunk); }
@@ -1759,7 +1777,8 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
 .sn-set-slot__spares { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + var(--sn-set-slot-n, 2.25rem) + var(--space-3)); }
 .sn-set-slot__spares-label { font-size: 0.75rem; color: var(--fg-3); }
 .sn-set-slot__spare { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 30px; padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: transparent; color: var(--fg-2); font: 500 0.8125rem/1.2 var(--font-body); cursor: pointer; max-width: 100%; }
-@media (hover: hover) { .sn-set-slot__spare:hover { background: var(--hover-bg); color: var(--fg); } }
+.sn-set-slot__spare:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-set-slot__spare:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
 .sn-set-slot__spare span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sn-set-slot .sn-transition-note, .sn-set-slot-list .sn-transition-note { border-top: 1px dashed var(--line); background: var(--sunk); padding-left: calc(var(--space-3) + var(--sn-set-slot-n, 2.25rem) + var(--space-3)); }
 @media (max-width: 767px) {
@@ -1768,22 +1787,20 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
   .sn-set-slot__energy { flex-direction: row; align-items: center; gap: var(--space-2); }
   .sn-set-slot__data { flex-direction: row; gap: var(--space-3); }
   .sn-set-slot__act { flex-wrap: wrap; justify-content: flex-end; max-width: 88px; }
-  /* a slot with icon actions: its controls and actions take one full row under the data */
   .sn-set-slot:has(> .sn-set-slot__act .sn-ract-zone--icons) { grid-template-areas: "n track track" "n e e" "n data data" "n act act"; }
   .sn-set-slot__act:has(.sn-ract-zone--icons) { max-width: none; flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
   .sn-set-slot--empty .sn-set-slot__empty { grid-column: 2 / 3; grid-row: 1; padding: var(--space-2) var(--space-3); }
   .sn-set-slot__spares, .sn-set-slot-list .sn-transition-note { padding-left: calc(var(--space-3) + var(--sn-set-slot-n-sm, 2rem)); }
 }
 
-/* DataTable keyboard row navigation (1.2.0): the active row (J/K, arrow keys) is outlined, separate from selection. */
 .sn-table tr[data-active] { outline: 2px solid var(--focus); outline-offset: -2px; }
 .sn-data-table__box[data-keyboard]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* MiniAudioPreview (1.2.0): a 32px inline preview player: play/pause, progress, time. */
 .sn-mini-preview { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-sm); min-width: 0; max-width: 100%; }
 .sn-mini-preview__btn { display: inline-grid; place-items: center; flex: none; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--fg); cursor: pointer; }
 .sn-mini-preview__btn .sn-icon { width: 14px; height: 14px; }
-@media (hover: hover) { .sn-mini-preview__btn:hover { background: var(--hover-bg); } }
+.sn-mini-preview__btn:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); }
+@media (hover: hover) { .sn-mini-preview__btn:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); } }
 .sn-mini-preview[data-state="playing"] .sn-mini-preview__btn { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .sn-mini-preview__btn .sn-spinner { width: 14px; height: 14px; border-width: 2px; }
 .sn-mini-preview__btn:disabled { cursor: not-allowed; color: var(--fg-disabled); border-style: dashed; background: transparent; }
@@ -1801,37 +1818,29 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
    insertion line shows where order matters, a locked target turns the ghost into "Locked: can't drop here".
    Behaviour lives in the component (pointer + keyboard); these are the looks. Tokens only. */
 
-/* Handle: grip-vertical, 24px (44px on touch); only the handle starts a drag. */
 .sn-drag-handle { display: inline-grid; place-items: center; flex: none; width: var(--space-6); height: var(--space-6); padding: 0; margin: 0; border: 0; border-radius: var(--radius-chip); background: transparent; color: var(--fg-2); font: inherit; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .sn-drag-handle .sn-icon { width: 16px; height: 16px; }
-@media (hover: hover) { .sn-drag-handle:hover { color: var(--fg); background: var(--hover-bg); } }
+.sn-drag-handle:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); background: var(--hover-bg); }
+@media (hover: hover) { .sn-drag-handle:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); background: var(--hover-bg); } }
 .sn-drag-handle[aria-pressed="true"] { color: var(--fg); background: var(--brand-soft); cursor: grabbing; }
 @media (pointer: coarse) { .sn-drag-handle { width: var(--touch-min); height: var(--touch-min); } }
 
-/* The item left behind while it is held (a move; a copy from the crate leaves its row as it is). */
 .sn-drag-origin { opacity: var(--opacity-disabled); }
 
-/* Ghost: the item's name only ("Bicep – Glue"), on surface, 1px brand border, shadow-2 (it floats). */
 .sn-drag-ghost { position: fixed; z-index: var(--z-tooltip); left: 0; top: 0; display: inline-flex; align-items: center; gap: var(--space-2); max-width: min(20rem, calc(100vw - var(--space-8))); min-height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid var(--brand); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); box-shadow: var(--shadow-2); font: 600 0.8125rem/1.2 var(--font-body); white-space: nowrap; pointer-events: none; transition: none; }
 .sn-drag-ghost__name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sn-drag-ghost .sn-icon { flex: none; width: 16px; height: 16px; color: var(--fg-2); }
-/* Over a target that refuses it: lock + "Locked: can't drop here"; nothing is dropped. */
 .sn-drag-ghost[data-locked] { border-color: var(--line-strong); color: var(--fg-2); }
-/* Documentation only (previews): the ghost drawn in place instead of following the pointer. */
 .sn-drag-ghost--static { position: relative; z-index: auto; max-width: 100%; }
 
-/* Target: the lane or slot under the pointer. Dashed brand outline inside its edge; the target itself does not change size. */
 .sn-drop-target { outline: 2px dashed var(--brand); outline-offset: -2px; }
 
-/* What a drop will do, in words: "Drop to move to slot 7". The ghost does not repeat it. */
 .sn-drop-text { display: inline-flex; align-items: center; min-height: var(--space-6); padding: 0 var(--space-2); border-radius: var(--radius-chip); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); color: var(--fg); font: 600 0.75rem/1.2 var(--font-body); white-space: nowrap; }
 
-/* Insertion line where order matters (the running order): 2px brand with a dot; takes no space, so nothing moves under the pointer. */
 .sn-drop-line { position: relative; display: block; height: 2px; margin: -1px 0; background: var(--brand); pointer-events: none; z-index: 1; }
 .sn-drop-line::before { content: ""; position: absolute; left: var(--space-2); top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
 .sn-drop-line > .sn-drop-text { position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); }
 
-/* A running order whose slots carry handles: the handle sits before the slot number. */
 .sn-set-slot-list--drag { --sn-set-slot-n: calc(var(--space-6) + var(--space-1) + 1.5rem); --sn-set-slot-n-sm: calc(var(--space-6) + var(--space-1) + 1.25rem); }
 @media (pointer: coarse) { .sn-set-slot-list--drag { --sn-set-slot-n: calc(var(--touch-min) + var(--space-1) + 1.5rem); --sn-set-slot-n-sm: calc(var(--touch-min) + var(--space-1) + 1.25rem); } }
 .sn-set-slot-list--drag .sn-set-slot__n { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); }
@@ -1853,16 +1862,11 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
    arrows, the sn- namespace, the RangeSlider and DragDrop looks reused (20-inputs.css, 35-drag-drop.css). Behaviour
    (keys, pointer, rebalancing, announcing) lives in the components; these are the looks. Tokens only. */
 
-/* -- SliderGroup: related weights, each a RangeSlider rail with its number box and its share ----------
-   Row: label, slider (rail only, no head: the row label names the thumb), number box, share in words.
-   Relative mode (default) has no total line. Linked mode sets data-total on the group and adds one
-   .sn-slider-group__total line: data-state="ok" "Total 1.00 of 1.00", "bad" "Total 1.10 of 1.00" (the group
-   also carries aria-invalid). The glyph leads the words: never colour alone. */
+/* -- SliderGroup: related weights, each a RangeSlider rail with its number box and its share ---------- */
 .sn-slider-group { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .sn-slider-group__row { display: grid; grid-template-columns: 9rem minmax(10rem, 1fr) auto 11rem; align-items: center; column-gap: var(--space-3); row-gap: var(--space-1); min-width: 0; }
 .sn-slider-group__label { font: 600 0.875rem/1.3 var(--font-body); color: var(--fg); }
 .sn-slider-group__row > .sn-range-slider { min-width: 0; }
-/* no __main wrapper in a group row, so the rail is a column item: keep its own height; track on the row's centre line */
 .sn-slider-group__row .sn-range-slider__rail { flex: none; --rs-top: calc((var(--touch-min) - var(--slider-track-h)) / 2); }
 .sn-slider-group__share { font: 400 0.8125rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-2); white-space: nowrap; }
 .sn-slider-group__total { --t: var(--fg-2); --t-glyph: ""; display: flex; align-items: baseline; gap: var(--space-1); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); color: var(--t); font: 600 0.8125rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; }
@@ -1879,18 +1883,13 @@ html[data-motion="reduce"] .sn-autocomplete__popup { animation: none; }
   .sn-slider-group__share { grid-column: 1 / -1; grid-row: 3; }
 }
 
-/* -- OrderList: a short fixed list whose order is the setting ----------------------------------------
-   Each li: the DragDrop handle (.sn-drag-handle), the rank, the words, then Move up and Move down, which are
-   plain .sn-btn.sn-btn--quiet.sn-btn--sm.sn-btn--icon buttons (00-core.css: 32px, 44px on touch). The held row
-   takes .sn-drag-origin and the landing is marked by .sn-drop-line (35-drag-drop.css). At a list end the button
-   carries aria-disabled="true": still focusable and drawn, dimmed by .sn-btn. */
+/* -- OrderList: a short fixed list whose order is the setting ---------------------------------------- */
 ol.sn-order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); max-width: min(100%, var(--prose-max)); }
 .sn-order-list__row { display: flex; align-items: center; gap: var(--space-2); min-height: var(--row-comfortable); padding: var(--space-1) var(--space-2); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--fg); }
 .sn-order-list__n { flex: none; width: var(--space-6); text-align: right; font: 400 0.8125rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-3); }
 .sn-order-list__label { flex: 1 1 auto; min-width: 0; font: 600 0.9375rem/1.3 var(--font-body); color: var(--fg); }
 .sn-order-list__btns { flex: none; display: flex; align-items: center; gap: var(--space-1); }
 .sn-order-list[aria-disabled="true"] .sn-drag-handle { opacity: var(--opacity-disabled); cursor: not-allowed; }
-/* The landing line takes no room: its margins cancel the extra gap, so rows do not jump while dragging. */
 .sn-order-list > .sn-drop-line { margin-block: calc((var(--space-2) + 2px) / -2); }
 @media (pointer: coarse) { .sn-order-list__row { min-height: var(--touch-min); } }
 
@@ -1909,7 +1908,6 @@ ol.sn-order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-
 .sn-decision-views__pop[hidden] { display: none; }
 .sn-decision-views__pop fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .sn-decision-views__pop legend { padding: 0; margin-bottom: var(--space-1); font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
-/* hidden parts: the hidden attribute wins over a component's own display (a th or td, a grid section) */
 [data-part][hidden] { display: none; }
 
 /* ===== Charts group (source/css/40-charts.css) =====
@@ -2048,7 +2046,6 @@ html[data-motion="reduce"] .sn-progress-bar--indeterminate .sn-progress-bar__fil
 .sn-heatmap__ring { fill: none; stroke: var(--fg); stroke-width: 2; pointer-events: none; }
 .sn-heatmap__ring--focus { stroke: var(--focus); stroke-width: 2.5; }
 .sn-heatmap__count { font-family: var(--font-data); font-size: 0.625rem; text-anchor: middle; pointer-events: none; fill: var(--fg); }
-/* count text per step: whichever ink reaches 4.5:1 on that step fill in each theme (the script sets data-step on the count) */
 .sn-heatmap__count[data-step="4"] { fill: var(--heatmap-count-4); }
 .sn-heatmap__count[data-step="5"] { fill: var(--heatmap-count-5); }
 .sn-heatmap__count[data-step="6"] { fill: var(--on-brand); }
@@ -2115,7 +2112,6 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-graph-styles__ring-path--outer { stroke-width: 1.5; }
 .sn-graph-styles__badge { fill: var(--mod-paths); }
 .sn-graph-styles__badge-text { fill: var(--on-mod-paths); font-family: var(--font-data); font-size: 0.625rem; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-/* Links: width and opacity come from the strength band (b1 Weak … b4 Very strong, cut points fitted per library); dash carries type (DR-035). */
 .sn-graph-styles__edge { --g-w: var(--graph-edge-w-2); --g-op: var(--opacity-edge); fill: none; stroke: var(--g-edge); stroke-linecap: round; stroke-width: var(--g-w); opacity: var(--g-op); }
 .sn-graph-styles__edge--b1 { --g-w: var(--graph-edge-w-1); --g-op: var(--graph-edge-op-1); }
 .sn-graph-styles__edge--b2 { --g-w: var(--graph-edge-w-2); --g-op: var(--graph-edge-op-2); }
@@ -2127,7 +2123,7 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-graph-styles__edge--collab { stroke-width: max(1px, calc(var(--g-w) / 2)); }
 .sn-graph-styles__edge--path { stroke: var(--mod-paths); opacity: 1; stroke-width: max(3px, var(--g-w)); }
 .sn-graph-styles__edge--sel { stroke: var(--brand); opacity: 1; }
-.sn-graph-styles__ring-guide { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; } /* documentation only: the renderer draws no ring guides */
+.sn-graph-styles__ring-guide { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
 .sn-graph-styles__label { fill: var(--fg); font-family: var(--font-body); font-size: 0.75rem; paint-order: stroke; stroke: var(--g-canvas); stroke-width: 3px; stroke-linejoin: round; }
 .sn-graph-styles__label b, .sn-graph-styles__label-artist { font-weight: 600; }
 .sn-graph-styles__label-title { fill: var(--fg-2); }
@@ -2156,11 +2152,12 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-graph-controls__dock { position: absolute; right: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); z-index: var(--z-sticky); }
 .sn-graph-controls__group { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); overflow: hidden; }
 .sn-graph-controls__group .sn-btn { border: 0; border-radius: 0; background: transparent; color: var(--fg-2); }
+.sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); color: var(--fg); }
 @media (hover: hover) { .sn-graph-controls__group .sn-btn:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); color: var(--fg); } }
 .sn-graph-controls__group .sn-btn[aria-pressed="true"], .sn-graph-controls__group .sn-btn[aria-expanded="true"] { color: var(--fg); background: var(--surface-3); }
 .sn-graph-controls__group .sn-btn + .sn-btn { border-top: 1px solid var(--line); }
 .sn-graph-controls__zoom { font-family: var(--font-data); font-size: 0.6875rem; color: var(--fg-3); text-align: center; padding: 2px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.sn-graph-controls__colour { position: absolute; right: var(--space-3); top: var(--space-3); z-index: var(--z-sticky); display: flex; flex-direction: column; gap: var(--space-2); width: 17rem; padding: var(--space-3); background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); } /* 17rem = 272px at default text, grows with booth text so the colour segments fit */
+.sn-graph-controls__colour { position: absolute; right: var(--space-3); top: var(--space-3); z-index: var(--z-sticky); display: flex; flex-direction: column; gap: var(--space-2); width: 17rem; padding: var(--space-3); background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); }
 .sn-graph-controls__colour-label { font: 600 0.75rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .sn-graph-controls__colour .sn-seg { display: flex; }
 .sn-graph-controls__colour .sn-seg button { flex: 1 1 auto; padding: 0 var(--space-2); font-size: 0.8125rem; }
@@ -2214,11 +2211,13 @@ html[data-motion="reduce"] .sn-graph-styles__pulse { animation: none; opacity: 0
 .sn-sparkline__end { fill: var(--fg); stroke: var(--chart-surface, var(--surface-1)); stroke-width: 1.5; }
 .sn-sparkline__ext { fill: var(--chart-surface, var(--surface-1)); stroke: var(--fg-2); stroke-width: 1.5; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
 .sn-sparkline:focus-visible .sn-sparkline__ext, .sn-sparkline[data-show-ext] .sn-sparkline__ext { opacity: 1; }
-@media (hover: hover) { .sn-sparkline:hover .sn-sparkline__ext { opacity: 1; } }
+.sn-sparkline:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-sparkline__ext { opacity: 1; }
+@media (hover: hover) { .sn-sparkline:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-sparkline__ext { opacity: 1; } }
 .sn-sparkline__val { font-family: var(--font-data); font-size: 0.8125rem; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; min-width: 2ch; }
 .sn-sparkline__tip { position: absolute; left: 0; bottom: calc(100% + 6px); white-space: nowrap; padding: 3px var(--space-2); background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-chip); box-shadow: var(--shadow-2); font-family: var(--font-data); font-size: 0.6875rem; color: var(--fg-2); pointer-events: none; opacity: 0; z-index: var(--z-tooltip); transition: opacity var(--duration-fast) var(--ease-standard); }
 .sn-sparkline:focus-visible .sn-sparkline__tip { opacity: 1; }
-@media (hover: hover) { .sn-sparkline:hover .sn-sparkline__tip { opacity: 1; } }
+.sn-sparkline:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-sparkline__tip { opacity: 1; }
+@media (hover: hover) { .sn-sparkline:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-sparkline__tip { opacity: 1; } }
 .sn-sparkline__tip b { color: var(--fg); font-weight: 600; }
 .sn-sparkline:focus { outline: none; }
 .sn-sparkline:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--radius-chip); }
@@ -2306,7 +2305,6 @@ html[data-motion="reduce"] .sn-loading-state__bar::after { animation-name: none;
 .sn-staged-progress__glyph::before { content: "–"; }
 .sn-staged-progress__step[data-state="done"] .sn-staged-progress__glyph { background: var(--status-ok-bg); color: var(--status-ok); box-shadow: inset 0 0 0 1px var(--status-ok); }
 .sn-staged-progress__step[data-state="done"] .sn-staged-progress__glyph::before { content: "●"; }
-/* Finished steps are green: a done step is a verdict (status-ok ● Done), not a fill. The word stays beside the glyph. */
 .sn-staged-progress__step[data-state="done"] .sn-staged-progress__state { color: var(--status-ok); font-weight: 600; }
 .sn-staged-progress__step[data-state="done"]:not(:last-child)::after { background: var(--status-ok); opacity: 0.6; }
 .sn-staged-progress__step[data-state="running"] .sn-staged-progress__glyph { background: var(--surface-2); color: var(--fg); box-shadow: inset 0 0 0 2px var(--now); }
@@ -2314,7 +2312,6 @@ html[data-motion="reduce"] .sn-loading-state__bar::after { animation-name: none;
 .sn-staged-progress__step[data-state="failed"] .sn-staged-progress__glyph { background: var(--status-bad-bg); color: var(--status-bad); box-shadow: inset 0 0 0 1px var(--status-bad); }
 .sn-staged-progress__step[data-state="failed"] .sn-staged-progress__glyph::before { content: "✕"; }
 .sn-staged-progress__step[data-state="cancelled"] .sn-staged-progress__glyph::before { content: "–"; }
-/* stalled (1.4.0, from BeanAlliance AsyncState v4.15): the current step sent no progress for 60 s. A warning, not a failure, until the person tries again or cancels. */
 .sn-staged-progress__step[data-state="stalled"] .sn-staged-progress__glyph { background: var(--status-warn-bg); color: var(--status-warn); box-shadow: inset 0 0 0 1px var(--status-warn); }
 .sn-staged-progress__step[data-state="stalled"] .sn-staged-progress__glyph::before { content: "▲"; font-size: 0.625rem; }
 .sn-staged-progress__name { font-weight: 600; color: var(--fg); line-height: 24px; min-width: 0; }
@@ -2373,14 +2370,14 @@ html[data-motion="reduce"] .sn-loading-state__bar::after { animation-name: none;
 .sn-toast__region { position: fixed; z-index: var(--z-toast); left: 50%; bottom: var(--space-6); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: max-content; max-width: calc(100vw - 2 * var(--space-4)); pointer-events: none; }
 @media (min-width: 1100px) { .sn-toast__region { left: auto; right: var(--space-6); transform: none; align-items: flex-end; } }
 .sn-toast { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-3); row-gap: var(--space-1); min-height: 48px; max-width: min(30rem, 100%); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--surface-3); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); font-size: 0.875rem; line-height: 1.4; animation: sn-toast-in var(--duration-base) var(--ease-standard); }
-/* BAN-130 / LIV fitted: sentence keeps the first line; actions that do not fit take the next line, end-aligned; a button never wraps inside itself */
-.sn-toast__text { flex: 1 1 12rem; min-width: 12rem; font-weight: 500; }   /* basis 12rem, not auto: a long sentence keeps its first line beside the icon and wraps inside itself */
+.sn-toast__text { flex: 1 1 12rem; min-width: 12rem; font-weight: 500; }
 .sn-toast__action, .sn-toast__close, .sn-toast__queue { flex: none; white-space: nowrap; }
 .sn-toast__icon { display: grid; place-items: center; color: var(--fg); }
 .sn-toast__text q { quotes: "“" "”"; font-weight: 600; }
 .sn-toast__action { margin-left: var(--space-1); }
 .sn-toast__close { color: var(--fg); }
 .sn-toast .sn-btn--quiet { color: var(--fg); }
+.sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):active { background: var(--hover-bg); }
 @media (hover: hover) { .sn-toast .sn-btn--quiet:where(:not([disabled]):not([aria-disabled="true"])):hover { background: var(--hover-bg); } }
 .sn-toast[data-leaving] { opacity: 0; transform: translateY(4px); transition: opacity var(--duration-fast) var(--ease-exit), transform var(--duration-fast) var(--ease-exit); }
 .sn-toast__queue { font: 400 0.6875rem/1 var(--font-data); color: var(--fg-2); white-space: nowrap; }
@@ -2518,15 +2515,13 @@ fieldset.sn-side-sheet__section { border: 0; padding: 0; margin: 0; }
    and v4.20 / v4.20.2 (go icons), fitted to SongNodes: Lucide SVG icons instead of an icon font, the sn-
    namespace, the existing Tooltip and Popover looks, module colour through --m. Tokens only. */
 
-/* -- InfoTip: an explanatory notice shrunk to one info button ---------------------------------------
-   Tooltip form (40 words or fewer): .sn-infotip > button + .sn-tooltip.sn-infotip__tip
-   Panel form (more, or a list):      .sn-infotip > button + .sn-popover.sn-infotip__panel
-   Behaviour: SongNodes.infoTips() (bundle.js), once per page. */
+/* -- InfoTip: an explanatory notice shrunk to one info button --------------------------------------- */
 .sn-infotip { position: relative; display: inline-flex; align-items: center; vertical-align: middle; margin-left: var(--space-1); font: 400 0.8125rem/1.4 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .sn-infotip__btn { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--space-6); height: var(--space-6); padding: 0; border: 1px solid transparent; border-radius: var(--radius-chip); background: transparent; color: var(--fg-2); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 .sn-infotip__btn .sn-icon { width: 16px; height: 16px; }
 .sn-infotip__btn[aria-expanded="true"] { color: var(--fg); background: var(--surface-1); border-color: var(--line-strong); }
-@media (hover: hover) { .sn-infotip__btn:hover { color: var(--fg); background: var(--surface-1); border-color: var(--line-strong); } }
+.sn-infotip__btn:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); background: var(--surface-1); border-color: var(--line-strong); }
+@media (hover: hover) { .sn-infotip__btn:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--fg); background: var(--surface-1); border-color: var(--line-strong); } }
 @media (pointer: coarse) { .sn-infotip__btn::before { content: ""; position: absolute; inset: calc((var(--touch-min) - var(--space-6)) / -2); } }
 .sn-infotip__tip { top: calc(100% + var(--space-1)); left: 0; width: max-content; max-width: 16rem; }
 .sn-infotip__tip--up { top: auto; bottom: calc(100% + var(--space-1)); }
@@ -2535,14 +2530,11 @@ fieldset.sn-side-sheet__section { border: 0; padding: 0; margin: 0; }
 .sn-popover.sn-infotip__panel.sn-popover--up { top: auto; bottom: calc(100% + var(--space-1)); }
 .sn-infotip__panel ol, .sn-infotip__panel ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); color: var(--fg-2); }
 .sn-infotip__panel p { margin: 0; color: var(--fg-2); }
-/* A field's head: label, its InfoTip, then (TextField) the character count pushed to the end. */
 .sn-text-field__head, .sn-field__head { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .sn-text-field__head > .sn-text-field__label { justify-content: flex-start; }
 .sn-text-field__head > .sn-text-field__count { margin-left: auto; }
 .sn-field__head > .sn-infotip, .sn-text-field__head > .sn-infotip { margin-left: 0; }
-/* A tip shown open for documentation only (previews), drawn in place. */
 .sn-infotip__tip--static, .sn-popover.sn-infotip__panel--static { position: relative; top: auto; left: auto; display: block; margin-top: var(--space-2); animation: none; }
-/* Phones and tablets: either form sits at the bottom of the screen, full width inside the gutter, where a toast sits. */
 @media (max-width: 767.98px) {
   .sn-infotip__tip, .sn-infotip__tip--up, .sn-infotip__tip--end,
   .sn-popover.sn-infotip__panel, .sn-popover.sn-infotip__panel.sn-popover--up, .sn-infotip__panel.sn-popover--end { position: fixed; top: auto; left: max(var(--space-4), env(safe-area-inset-left, 0px)); right: max(var(--space-4), env(safe-area-inset-right, 0px)); bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; }
@@ -2553,7 +2545,8 @@ fieldset.sn-side-sheet__section { border: 0; padding: 0; margin: 0; }
 /* -- Dismissed warning: its status icon in place, click to show it again ------------------------------ */
 .sn-dismissed { display: inline-grid; place-items: center; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--fg-2); cursor: pointer; }
 .sn-dismissed:focus-visible { background: var(--surface-1); border-color: var(--line-strong); }
-@media (hover: hover) { .sn-dismissed:hover { background: var(--surface-1); border-color: var(--line-strong); } }
+.sn-dismissed:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-1); border-color: var(--line-strong); }
+@media (hover: hover) { .sn-dismissed:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--surface-1); border-color: var(--line-strong); } }
 .sn-dismissed[data-status="warn"] { color: var(--status-warn); }
 .sn-dismissed[data-status="bad"] { color: var(--status-bad); }
 .sn-dismissed .sn-icon { width: 20px; height: 20px; }
@@ -2562,13 +2555,10 @@ fieldset.sn-side-sheet__section { border: 0; padding: 0; margin: 0; }
 @media print { .sn-banner__dismiss, .sn-inline-message__dismiss, .sn-dismissed { display: none !important; } }
 
 /* -- Source link: the last words of a warning, to the place its cause is changed ---------------------- */
-/* Colour follows DR-009: the destination module's hue through .sn-m-<key> on the link (--m). */
 .sn-link--src { white-space: normal; }
 .sn-link--src > .sn-go { margin-right: var(--space-1); vertical-align: -0.2em; }
 
-/* -- Go icon: the target module's icon at 84% with a half-size external-link badge in its lower right --
-   Means "opens that page in a new tab". Made from any module icon by one helper, SongNodes.goIcon(key).
-   Only the badge's own outline is cut from the module icon, so the icon stays readable. */
+/* -- Go icon: the target module's icon at 84% with a half-size external-link badge in its lower right -- */
 .sn-go { position: relative; display: inline-block; flex: none; width: 1.125em; height: 1.125em; color: var(--m, currentColor); line-height: 0; }
 .sn-go > .sn-icon { position: absolute; display: block; }
 .sn-go__glyph { left: 0; top: 0; width: 84% !important; height: 84% !important;
@@ -2646,8 +2636,6 @@ td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
 .sn-ract-panel { min-width: var(--menu-min, 12rem); max-width: calc(100vw - 32px); }
 @media print { .sn-ract-zone { display: none !important; } }
 
-/* TaskNotice (1.12.0 from LedgerSchedule v5.12 TSK): a data finding as a shared task. SongNodes warnings stay InlineMessages;
-   a TaskNotice is used when the finding needs Done / Defer / Dismiss-until-fact-changes kept in a shared store. */
 .sn-banner.task, .sn-inline.task { flex-wrap: wrap; align-items: flex-start; }
 .sn-task-acts { display: flex; gap: var(--space-1); flex: none; align-items: center; margin-left: auto; }
 .sn-task-defer { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; flex: 1 0 100%; justify-content: flex-end; }
@@ -2673,7 +2661,6 @@ td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
 .sn-cflag[data-tone="warn"] > .sn-cflag__btn { color: var(--status-warn); }
 .sn-cflag[data-tone="bad"] > .sn-cflag__btn { color: var(--status-bad); }
 .sn-cflag > .sn-cflag__btn--n, .sn-cflag--words > .sn-cflag__btn { width: auto; min-width: var(--space-6); padding: 0 var(--space-1); }
-/* A track cell clips its second line, so the focus ring is drawn inside the button there. */
 .sn-track-cell__meta .sn-cflag__btn:focus-visible { outline-offset: -2px; }
 .sn-cflag__n { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .sn-cflag__w { white-space: nowrap; }
@@ -2681,13 +2668,10 @@ td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
 .sn-cflag__tip ol { margin: 0; padding-left: var(--space-4); }
 .sn-cflag__src { display: block; margin-top: var(--space-1); }
 .sn-cflag__tip .sn-link, .sn-cflag__tip .sn-go { color: inherit; }
-/* Open tip, 768px and wider: fixed beside its button (set by SongNodes, 40-flags.src.js), so a clipped row never cuts it. */
 .sn-cflag__tip[data-fixed], .sn-cflag__tip[data-fixed].sn-infotip__tip--up, .sn-cflag__tip[data-fixed].sn-infotip__tip--end, .sn-sugact__tip[data-fixed] { position: fixed; top: var(--sn-tip-y, 0); left: var(--sn-tip-x, 0); right: auto; bottom: auto; }
 .sn-table td.sn-cflags-cell { white-space: normal; }
 
-/* -- RowActions, completed (1.14.0; the group, kebab and print rules stay in 57-row-task.css) ---------
-   .sn-ract--line: the visible group in a fixed-height row (DataTable row, SetSlot): one line of equal buttons.
-   The kebab is an OverflowMenu: div.sn-overflow-menu.sn-ract-menu > button.sn-ract-kebab + div.sn-overflow-menu__menu.sn-ract-panel */
+/* -- RowActions, completed (1.14.0; the group, kebab and print rules stay in 57-row-task.css) --------- */
 .sn-ract-zone[hidden] { display: none; }
 .sn-ract--line { grid-auto-flow: column; grid-auto-columns: 1fr; }
 .sn-ract-zone > .sn-overflow-menu.sn-ract-menu { display: inline-flex; }
@@ -2696,24 +2680,22 @@ td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
 .sn-card__foot > .sn-ract-zone { flex: 1 1 100%; }
 .sn-card__foot > .sn-ract-zone > .sn-ract { display: grid; flex: 1 1 auto; }
 
-/* In-row ask: the question in place of the pressed "Remove…" button; the danger look is on its confirm step only.
-   span.sn-rask[role=group][aria-label=question] > span.sn-rask__q + button.sn-btn[data-rask=no] + button.sn-btn.sn-btn--danger[data-rask=yes] */
 .sn-rask { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
 .sn-rask[hidden] { display: none; }
 .sn-rask__q { flex: 1 1 12rem; min-width: 0; font: 600 0.8125rem/1.35 var(--font-body); color: var(--fg); text-align: right; }
 @media (max-width: 767.98px) { .sn-rask { justify-content: flex-start; } .sn-rask__q { flex-basis: 100%; text-align: left; } }
 @media print { .sn-rask { display: none; } }
 
-/* -- SuggestionActions (1.14.0, from LedgerSchedule v5.35; SUG rules) ---------------------------------
-   Up to four icon actions on a suggestion row, each with its words in a tooltip.
-   div.sn-sugact > span.sn-sugact__item > (button | a).sn-btn.sn-btn--sm.sn-btn--icon.sn-btn--quiet.sn-sugact__btn + span.sn-tooltip.sn-sugact__tip */
+/* -- SuggestionActions (1.14.0, from LedgerSchedule v5.35; SUG rules) --------------------------------- */
 .sn-sugact { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; }
 .sn-sugact__item { position: relative; display: inline-flex; }
 .sn-sugact__btn { position: relative; }
 .sn-sugact__btn[data-state="done"] { color: var(--status-ok); }
-@media (hover: hover) { .sn-sugact__btn[data-state="done"]:hover { color: var(--status-ok); } }
+.sn-sugact__btn[data-state="done"]:active:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--status-ok); }
+@media (hover: hover) { .sn-sugact__btn[data-state="done"]:hover:where(:not(:disabled):not([aria-disabled="true"])) { color: var(--status-ok); } }
 .sn-sugact__btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
-@media (hover: hover) { .sn-sugact__btn[aria-pressed="true"]:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); } }
+.sn-sugact__btn[aria-pressed="true"]:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+@media (hover: hover) { .sn-sugact__btn[aria-pressed="true"]:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--fg); border-color: var(--fg); color: var(--bg); } }
 .sn-sugact__btn[data-state="queued"]::after { content: ""; position: absolute; top: var(--space-1); right: var(--space-1); width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--fg-3); box-shadow: 0 0 0 var(--stroke-mark) var(--surface-1); }
 .sn-sugact__tip { top: calc(100% + var(--space-1)); right: 0; width: max-content; max-width: 16rem; }
 .sn-sugact__tip--static { position: relative; top: auto; right: auto; display: block; width: auto; }
@@ -2724,8 +2706,6 @@ td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
 }
 @media print { .sn-sugact { display: none; } }
 
-/* Suggestion row: one proposed next track a person may take or leave.
-   ul.sn-sugrow-list > li.sn-sugrow > __track (TrackCell) + __data (BPM, key, fit) + SuggestionActions */
 .sn-sugrow-list { list-style: none; margin: 0; padding: 0; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
 .sn-sugrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--space-3); min-height: var(--row-two-line); padding: 0 var(--space-2) 0 var(--space-3); border-top: 1px solid var(--line); }
 .sn-sugrow:first-child { border-top: 0; }
@@ -2738,23 +2718,18 @@ td>.sn-lc-bar+.sn-lc-bar{margin-top:0}
   .sn-sugrow > .sn-sugact { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-/* -- Row icon actions: the icon form on rows that repeat down a list (SongNodes.rowActions)
-   div.sn-ract-zone.sn-ract-zone--icons > div.sn-sugact + div.sn-overflow-menu.sn-ract-menu > button.sn-ract-kebab (quiet, control-sm) */
+/* -- Row icon actions: the icon form on rows that repeat down a list (SongNodes.rowActions) */
 .sn-ract-zone--icons { align-items: center; gap: var(--space-1); margin-inline-start: auto; }
 .sn-ract-zone--icons > .sn-overflow-menu.sn-ract-menu { display: inline-flex; position: relative; }
 @media (pointer: coarse) { .sn-ract-zone--icons { gap: var(--space-3); } .sn-ract-zone--icons .sn-ract-kebab { position: relative; } .sn-ract-zone--icons .sn-ract-kebab::before { content: ""; position: absolute; inset: calc((var(--touch-min) - var(--control-sm)) / -2); } }
 
 /* ---------- QuickSave (from LedgerSchedule QuickSave): the message SongNodes.save places after the pressed control ---------- */
-/* An InlineMessage (warn; role=alert for a save that did not land, role=status for one kept while away). In a wrapping row of
-   buttons it takes a line of its own: glyph, sentence and dismiss on the first line, Try again under the sentence. Diagnostics adds no styles: its button is a CopyButton. */
 .sn-save-said { flex: 1 1 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-1) var(--space-2); margin-block: var(--space-2) 0; }
 .sn-save-said > span:first-child { grid-column: 2; grid-row: 1; }
 .sn-save-said .sn-inline-message__action { grid-column: 2; grid-row: 2; justify-self: start; margin-left: 0; }
 .sn-save-said .sn-inline-message__dismiss { grid-column: 3; grid-row: 1; margin: calc(-1 * var(--space-1)) 0 0; }
 @media print { .sn-save-said { display: none; } }
 
-/* The saved moment (QSV-037, QSV-038): SongNodes.save gives the pressed Button .is-saved for 1.2 s with a check in place of its
-   leading icon; the Button pulses once (a transform, duration-fast). Under both reduced-motion triggers the check shows with no pulse. */
 .sn-btn.is-saved { animation: sn-btn-saved var(--duration-fast) var(--ease-standard) 1; }
 @keyframes sn-btn-saved { 50% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-btn.is-saved { animation: none; } }
@@ -2770,7 +2745,8 @@ html[data-motion="reduce"] .sn-btn.is-saved { animation: none; }
 .sn-skeleton > :not(.sn-skeleton__say, .sn-skeleton__failed), .sn-skeleton td > * { pointer-events: none; }
 .sn-skeleton__say { grid-column: 1 / -1; flex: 1 0 100%; min-height: 1.35em; margin: 0 0 var(--space-2); font-size: 0.8125rem; line-height: 1.35; color: var(--fg-2); text-align: left; visibility: hidden; }
 .sn-skeleton[data-slow] .sn-skeleton__say { visibility: visible; }
-@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover > td, .sn-table tr.sn-skeleton__row:hover > td { background: transparent; } }
+.sn-table tr.sn-skeleton__sayrow:active:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:active:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; }
+@media (hover: hover) { .sn-table tr.sn-skeleton__sayrow:hover:where(:not(:disabled):not([aria-disabled="true"])) > td, .sn-table tr.sn-skeleton__row:hover:where(:not(:disabled):not([aria-disabled="true"])) > td { background: transparent; } }
 tr.sn-skeleton__sayrow .sn-skeleton__say { margin: 0; }
 tr.sn-skeleton__row > td { height: var(--row-h); box-sizing: border-box; }
 .sn-skeleton__bar { width: 100%; height: 0.8em; }
@@ -2831,10 +2807,7 @@ body > .sn-outbox.sn-side-sheet--overlay { position: fixed; }
 .sn-outbox__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
 .sn-outbox__row.sn-lc-gone { background: transparent; }
 
-/* -- The focus item's snap (MOT-088): SongNodes.resp.focusItem sets html.sn-fci-snap only while the first focus item can be
-   scrolled up to the line just below the stuck AppHeader, and --sn-fci-stuck to the stuck height it measures (the AppHeader's
-   --header-h until then). Proximity, never mandatory; off where an item is wider than a phone screen and under both
-   reduced-motion triggers. Pages never set a snap of their own. */
+/* -- The focus item's snap (MOT-088): SongNodes.resp.focusItem sets html.sn-fci-snap only while the first focus item can be */
 html.sn-fci-snap { scroll-snap-type: y proximity; scroll-padding-top: calc(var(--sn-fci-stuck, var(--header-h)) + var(--space-2)); }
 html.sn-fci-snap [data-focus-item] { scroll-snap-align: start; }
 html.sn-fci-snap.sn-fci-wide { scroll-snap-type: none; }
@@ -2881,8 +2854,8 @@ html[data-motion="reduce"].sn-fci-snap { scroll-snap-type: none; }
 /* -- LibraryPage --------------------------------------------------------------- */
 .sn-page-library__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .sn-page-library__crate { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.sn-page-library__crate .sn-data-table__box { max-height: none; } /* the page scrolls, not the table box; the sticky header stays with the app header */
-@media (min-width: 1024px) { /* FilterRail stays a rail from 1024px (Markus's decision), not bp-desktop 1100 */
+.sn-page-library__crate .sn-data-table__box { max-height: none; }
+@media (min-width: 1024px) {
   .sn-page-library__body { grid-template-columns: var(--rail-w) minmax(0, 1fr); gap: var(--space-6); }
   .sn-page-library__body > .sn-filter-rail { position: sticky; top: calc(var(--header-h) + var(--space-4)); z-index: var(--z-sticky); }
 }
@@ -2919,7 +2892,7 @@ html[data-motion="reduce"].sn-fci-snap { scroll-snap-type: none; }
 .sn-page-graph__rec { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
 .sn-page-graph__rec:last-child { border-bottom: 0; }
 .sn-page-graph__rec-data { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
-.sn-page-graph__rec-data .sn-transition-note__item { white-space: normal; } /* reasons wrap inside the narrow panel instead of running past it */
+.sn-page-graph__rec-data .sn-transition-note__item { white-space: normal; }
 .sn-page-graph__score { font-family: var(--font-data); font-size: 0.75rem; color: var(--fg-3); }
 .sn-page-graph__stage { position: relative; min-width: 0; min-height: 0; }
 .sn-page-graph__stage > .sn-side-sheet__layout { height: 100%; }
@@ -3018,7 +2991,8 @@ html[data-motion="reduce"].sn-fci-snap { scroll-snap-type: none; }
 .sn-page-daily__show { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
 .sn-page-daily__show b { color: var(--fg); font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-size: 0.875rem; }
 .sn-page-daily__now td { height: auto; padding: 0; border-bottom: 0; }
-@media (hover: hover) { .sn-page-daily__now:hover td { background: transparent; } }
+.sn-page-daily__now:active:where(:not(:disabled):not([aria-disabled="true"])) td { background: transparent; }
+@media (hover: hover) { .sn-page-daily__now:hover:where(:not(:disabled):not([aria-disabled="true"])) td { background: transparent; } }
 .sn-page-daily__now-line { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); color: var(--now); font: 600 0.75rem/1.2 var(--font-data); }
 .sn-page-daily__now-line::after { content: ""; flex: 1 1 auto; height: 2px; background: var(--now); border-radius: 1px; }
 .sn-page-daily__upcoming td { color: var(--fg-3); font-size: 0.875rem; }
@@ -3065,7 +3039,8 @@ html[data-motion="reduce"].sn-fci-snap { scroll-snap-type: none; }
 .sn-page-matrix__grid thead th:first-child { z-index: calc(var(--z-sticky) + 1); background: var(--surface-2); }
 .sn-page-matrix__grid tbody th:first-child { z-index: 1; }
 .sn-page-matrix__grid td:first-child { z-index: 1; min-width: 15rem; max-width: 20rem; }
-@media (hover: hover) { .sn-page-matrix__grid tbody tr:hover td:first-child { background: var(--surface-2); } }
+.sn-page-matrix__grid tbody tr:active:where(:not(:disabled):not([aria-disabled="true"])) td:first-child { background: var(--surface-2); }
+@media (hover: hover) { .sn-page-matrix__grid tbody tr:hover:where(:not(:disabled):not([aria-disabled="true"])) td:first-child { background: var(--surface-2); } }
 .sn-page-matrix__grid thead th { white-space: normal; line-height: 1.2; vertical-align: bottom; padding-top: var(--space-2); padding-bottom: var(--space-2); min-width: 5.5rem; }
 .sn-page-matrix__grid th small { display: block; font-weight: 400; color: var(--fg-3); letter-spacing: 0; text-transform: none; font-size: 0.6875rem; }
 .sn-page-matrix__mark { font: 600 0.8125rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
@@ -3109,7 +3084,8 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-page-error__text { margin: 0; font-size: 1.0625rem; line-height: 1.55; color: var(--fg-2); }
 .sn-page-error__next { margin: 0; padding: 0 0 0 1.25rem; display: flex; flex-direction: column; gap: var(--space-2); font-size: 0.9375rem; line-height: 1.45; color: var(--fg-2); }
 .sn-page-error__next a { color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-@media (hover: hover) { .sn-page-error__next a:hover { text-decoration-thickness: 2px; } }
+.sn-page-error__next a:active:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; }
+@media (hover: hover) { .sn-page-error__next a:hover:where(:not(:disabled):not([aria-disabled="true"])) { text-decoration-thickness: 2px; } }
 .sn-page-error__next a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 .sn-page-error__ref { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-1); font-size: 0.8125rem; color: var(--fg-2); }
 .sn-page-error__ref code { display: block; margin-top: 2px; font: 400 0.8125rem/1.3 var(--font-data), ui-monospace, monospace; color: var(--fg); overflow-wrap: anywhere; user-select: all; }
@@ -3139,7 +3115,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-page-print__mono { font-family: var(--font-data); white-space: nowrap; }
 .sn-page-print__trans { font-size: 0.6875rem; color: var(--fg-2); line-height: 1.3; }
 .sn-page-print__trans b { color: var(--fg); font-family: var(--font-data); font-weight: 600; }
-/* energy: number + ten segments; lit segments carry a tier pattern so greyscale stays readable (Low solid, Building hatch, High cross-hatch) */
 .sn-page-print__energy { display: inline-flex; align-items: center; gap: 1.5mm; white-space: nowrap; }
 .sn-page-print__energy b { font: 600 0.8125rem/1 var(--font-data); min-width: 2ch; text-align: right; }
 .sn-page-print__ebar { display: inline-flex; gap: 0.4mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -3180,12 +3155,12 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
   :is(.sn-app-header, .sn-nav-drawer, .sn-skip, .sn-filter-rail, .sn-toast__region, .sn-tooltip, .sn-command-palette, .sn-overflow-menu, .sn-copy-button, [data-print="hide"]) { display: none; }
   [data-print="show"] { display: revert; }
   .sn-print-doc { page: doc; }
-  .sn-print-wide { page: wide; width: var(--print-wide-w); max-width: none; }   /* the change of named page breaks; consecutive wide blocks share a landscape page */
+  .sn-print-wide { page: wide; width: var(--print-wide-w); max-width: none; }
   .sn-print-doc .sn-page__main { padding: 0; max-width: none; }
   .sn-print-wide .sn-figure__canvas > svg { max-height: var(--print-wide-h); width: auto; max-width: 100%; }
   .sn-table { width: 100%; }
   .sn-table :is(th, td) { overflow-wrap: anywhere; }
-  .sn-table :is(.sn-tag, .sn-pill), .sn-key-value-grid__id, .sn-key-value-grid dd code { white-space: normal; overflow-wrap: anywhere; }   /* nothing may widen the page: Chromium then shrinks every page to fit */
+  .sn-table :is(.sn-tag, .sn-pill), .sn-key-value-grid__id, .sn-key-value-grid dd code { white-space: normal; overflow-wrap: anywhere; }
   .sn-table thead th { position: static; }
   .sn-table tbody tr:nth-child(-n+3) { break-after: avoid; }
   .sn-table tbody tr:nth-last-child(-n+3) { break-before: avoid; }
@@ -3200,14 +3175,10 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
   svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
-/* 1.11.0 (from LedgerSchedule v5.6 GPR-081, PRT-080): printed tables carry a hairline between columns as well as rows, portrait and landscape */
 @media print {
   .sn-table th + th, .sn-table td + td { border-left: 1px solid var(--line); }
 }
 
-/* 1.14.0 (from LedgerSchedule v4.24 and v5.6): the PrintSheet takes the named page "sheet", whose bottom-right margin box prints
-   "Page n of N" at the top of the margin, clear of the sheet's own footer line; the page number typed in the footer is for the
-   screen only. On paper colour is never the only carrier: a status keeps its glyph and word, an icon keeps its word beside it. */
 @media print {
   .sn-page-print__paper { page: sheet; }
   .sn-page-print__pageno { display: none; }
@@ -3266,8 +3237,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
   .sn-page-report__body { gap: var(--space-8); }
   .sn-print-cover { break-after: page; }
   .sn-figure { box-shadow: none; padding: 0; border: 0; break-inside: avoid; gap: var(--space-1); }
-  /* report cards (gaps, proposals, protocols) carry running text: they may split across pages; the heading stays with
-     what follows and a key-value grid or evidence list is not split */
   .sn-page-report .sn-card { break-inside: auto; }
   .sn-page-report .sn-card > :is(.sn-section-heading, .sn-title) { break-after: avoid; }
   .sn-page-report .sn-card :is(.sn-key-value-grid, .sn-disclosure) { break-inside: avoid; }
@@ -3279,7 +3248,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
   .sn-print-keep-12 { break-inside: avoid; }
   .sn-page__section > .sn-section-heading + * { break-before: avoid; }
 }
-/* Running-text bullet list for documents: one point per item, capped at prose width. */
 .sn-prose-list { margin: 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); max-width: var(--prose-max); color: var(--fg-2); }
 .sn-prose-list li::marker { color: var(--fg-3); }
 
@@ -3355,7 +3323,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-diagram__gate { fill: var(--surface-1); stroke: var(--fg-2); stroke-width: var(--graph-edge-w-2); }
 .sn-diagram__cell { fill: var(--surface-1); stroke: var(--line); stroke-width: var(--graph-edge-w-1); }
 
-/* interaction */
 .sn-diagram [data-dim] { opacity: var(--opacity-faded); }
 .sn-diagram__node[data-hl] .sn-diagram__box { stroke: var(--fg); stroke-width: var(--graph-edge-w-3); }
 .sn-diagram__edge[data-hl] .sn-diagram__line { stroke-width: var(--graph-edge-w-3); }
@@ -3367,7 +3334,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
   .sn-diagram__box { filter: none; }
   .sn-diagram [data-dim] { opacity: 1; }
 }
-/* corner radii by part (SVG2 rx as a CSS property): tokens only */
 .sn-diagram__box, .sn-diagram__legend-box { rx: var(--radius-control); }
 .sn-diagram__badge-box { rx: var(--radius-pill); }
 .sn-diagram__mark-box, .sn-diagram__cell, .sn-diagram__stripe, .sn-diagram__swatch { rx: var(--radius-chip); }
@@ -3417,17 +3383,24 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 
 /* -- FigureTile, link form: the whole tile is the link; nothing inside it is a link or a button ----------------------- */
 .sn-figure-tile--link { text-decoration: none; cursor: pointer; border-color: var(--line-strong); transition: border-color var(--duration-fast) var(--ease-standard); }
-@media (hover: hover) { .sn-figure-tile--link:hover { border-color: var(--fg); } }
+.sn-figure-tile--link:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg); }
+@media (hover: hover) { .sn-figure-tile--link:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--fg); } }
 .sn-figure-tile--link.sn-figure-tile--tonal { border-color: var(--m-line); }
-@media (hover: hover) { .sn-figure-tile--link.sn-figure-tile--tonal:hover { border-color: var(--m-ink); } }
+.sn-figure-tile--link.sn-figure-tile--tonal:active:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m-ink); }
+@media (hover: hover) { .sn-figure-tile--link.sn-figure-tile--tonal:hover:where(:not(:disabled):not([aria-disabled="true"])) { border-color: var(--m-ink); } }
 .sn-figure-tile__go { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: auto; padding-top: var(--space-2); font-size: 0.8125rem; line-height: 1.4; font-weight: 600; color: var(--fg-2); }
 .sn-figure-tile__go .sn-icon { flex: none; transition: transform var(--duration-fast) var(--ease-standard); }
-@media (hover: hover) { .sn-figure-tile--link:hover .sn-figure-tile__go { color: var(--fg); } }
-@media (hover: hover) { .sn-figure-tile--link:hover .sn-figure-tile__go .sn-icon { transform: translateX(var(--space-1)); } }
+.sn-figure-tile--link:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go { color: var(--fg); }
+@media (hover: hover) { .sn-figure-tile--link:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go { color: var(--fg); } }
+.sn-figure-tile--link:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go .sn-icon { transform: translateX(var(--space-1)); }
+@media (hover: hover) { .sn-figure-tile--link:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go .sn-icon { transform: translateX(var(--space-1)); } }
 .sn-figure-tile--tonal .sn-figure-tile__go { color: var(--m-ink); }
-@media (hover: hover) { .sn-figure-tile--tonal.sn-figure-tile--link:hover .sn-figure-tile__go { color: var(--m-ink); } }
-@media (hover: hover) { @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-figure-tile--link:hover .sn-figure-tile__go .sn-icon { transform: none; } } }
-@media (hover: hover) { html[data-motion="reduce"] .sn-figure-tile--link:hover .sn-figure-tile__go .sn-icon { transform: none; } }
+.sn-figure-tile--tonal.sn-figure-tile--link:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go { color: var(--m-ink); }
+@media (hover: hover) { .sn-figure-tile--tonal.sn-figure-tile--link:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go { color: var(--m-ink); } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-figure-tile--link:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go .sn-icon { transform: none; } }
+@media (hover: hover) { @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-figure-tile--link:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go .sn-icon { transform: none; } } }
+html[data-motion="reduce"] .sn-figure-tile--link:active:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go .sn-icon { transform: none; }
+@media (hover: hover) { html[data-motion="reduce"] .sn-figure-tile--link:hover:where(:not(:disabled):not([aria-disabled="true"])) .sn-figure-tile__go .sn-icon { transform: none; } }
 
 /* -- FigureTile, state tiles: words in place of the figure, never a faked 0 ------------------------------------------- */
 .sn-figure-tile__state { display: flex; align-items: center; gap: var(--space-2); min-height: 2.1rem; font-family: var(--font-display); font-size: 1rem; line-height: 1.3; font-weight: 700; color: var(--fg-2); }
@@ -3437,7 +3410,6 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-figure-tile[data-state="implausible"] .sn-figure-tile__state .sn-icon { color: var(--status-warn); }
 .sn-figure-tile--tonal .sn-figure-tile__state { color: var(--m-ink); }
 .sn-figure-tile--tonal[data-state="implausible"] .sn-figure-tile__state .sn-icon { color: currentColor; }
-/* the "Estimate" tag sits inside the label and keeps its own case */
 .sn-figure-tile__tag { margin-left: var(--space-1); vertical-align: baseline; }
 
 /* -- ProgressBar and ProgressRing on a held scale: one key, a hatched or dashed cut-out for what was removed ---------- */
@@ -3449,12 +3421,10 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-progress-bar__removed { background-color: var(--surface-1); background-image: repeating-linear-gradient(135deg, var(--line-strong) 0 var(--stroke-mark), transparent var(--stroke-mark) calc(var(--dash) + var(--dash-gap))); }
 .sn-progress-bar__swatch[data-part="removed"], .sn-progress-ring__swatch[data-part="removed"] { border: 1px dashed var(--line-strong); }
 
-/* bar: the track's full width is the held scale (the set length); filled first, then the removed part, then open track */
 .sn-progress-bar--held .sn-progress-bar__fill { border-radius: 0; }
 .sn-progress-bar__removed { position: absolute; top: 0; bottom: 0; left: var(--p, 0%); width: var(--removed, 0%); box-sizing: border-box; border-left: 1px dashed var(--line-strong); }
 .sn-progress-bar__caption { font-size: 0.75rem; line-height: 1.35; color: var(--fg-2); }
 
-/* ring: removed work is a cut-out in the card's ground with dashed edges inside and out; never a status colour */
 .sn-progress-ring--held .sn-progress-ring__fill { stroke-linecap: butt; }
 .sn-progress-ring__removed { fill: none; stroke: var(--surface-1); }
 .sn-card--tonal .sn-progress-ring__removed { stroke: var(--m-bg); }
@@ -3486,10 +3456,7 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
    a file input inside a field. Tokens only: type comes from the type-scale tokens (--fs-*, --lh-*, --fw-*).
    ========================================================================== */
 
-/* -- Form alignment: one row of fields (22-forms-and-load.md; INP-150 to INP-160) --------------------------
-   .sn-field-row is the only layout for fields that sit side by side: a grid aligned to the top, so a hint,
-   an error or a readout hangs below its own field and never moves a neighbour. Every label line is one
-   height (the 24px InfoTip button), every control starts at one height and is control-md tall. */
+/* -- Form alignment: one row of fields (22-forms-and-load.md; INP-150 to INP-160) -------------------------- */
 .sn-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--field-min)), 1fr)); gap: var(--space-4) var(--space-3); align-items: start; min-width: 0; }
 .sn-field-row > * { min-width: 0; }
 .sn-field-row > :is(.sn-range-slider, .sn-date-field) { gap: var(--space-1); }
@@ -3499,15 +3466,12 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 .sn-field-row .sn-range-slider__main { align-items: flex-start; min-height: var(--control-md); }
 .sn-field-row .sn-range-slider__num { min-height: var(--control-md); }
 .sn-field-row .sn-range-slider__rail { --rs-top: calc((var(--control-md) - var(--slider-track-h)) / 2); }
-/* a label that shares its line with an InfoTip is still the field's label: same type as a label on its own
-   (.sn-field > label did not reach a label inside .sn-field__head or .sn-text-field__head) */
 .sn-field :is(.sn-field__head, .sn-text-field__head) > label { font: var(--fw-body-strong) var(--fs-body-s)/var(--lh-label) var(--font-body); color: var(--fg-2); }
 .sn-field-row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sn-field-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sn-field-row--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sn-field-row__span-2 { grid-column: span 2; }
 .sn-field-row__span-all { grid-column: 1 / -1; }
-/* a button beside the fields starts where their controls start: one label line and the field's gap down */
 .sn-field-row__action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--control-md); margin-top: calc(var(--space-6) + var(--space-1)); }
 @media (max-width: 767.98px) {
   .sn-field-row, .sn-field-row--2, .sn-field-row--3, .sn-field-row--4 { grid-template-columns: minmax(0, 1fr); }
@@ -3516,10 +3480,7 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
   .sn-field-row > :is(.sn-field, .sn-range-slider, .sn-date-field) > :is(label, legend, .sn-field__label, .sn-field__head, .sn-text-field__head, .sn-range-slider__head):first-child { height: auto; min-height: var(--space-6); white-space: normal; }
 }
 
-/* -- InfoTip: parts that sit inside a heading, a subject with no heading, and a tip inside a Dialog or SideSheet ----
-   A heading holds phrasing content only, so every part of a panel in a heading is a span: a paragraph is
-   .sn-infotip__p, a short closing line (a source or a build line) .sn-infotip__note. Bold moved verbatim
-   stays inline. .sn-infotip-line names a subject that has no heading or label of its own, then carries the tip. */
+/* -- InfoTip: parts that sit inside a heading, a subject with no heading, and a tip inside a Dialog or SideSheet ---- */
 .sn-infotip__p, .sn-infotip__note { display: block; margin: 0; color: var(--fg-2); font: inherit; }
 .sn-infotip__note { color: var(--fg-3); }
 .sn-infotip__panel :is(b, strong) { display: inline; font-weight: var(--fw-body-strong); color: var(--fg); }
@@ -3529,14 +3490,229 @@ th.sn-page-matrix__rowhead { position: static; text-transform: none; letter-spac
 :is(.sn-dialog, .sn-side-sheet) .sn-popover.sn-infotip__panel { max-width: min(24rem, 100%, calc(100vw - 2 * var(--space-4))); max-height: 60vh; }
 .sn-dialog__title > :is(h1, h2, h3) > .sn-infotip, .sn-side-sheet__head :is(h1, h2, h3) > .sn-infotip { vertical-align: middle; }
 
-/* -- Button: a link drawn as a button (from LedgerSchedule v5.24). .sn-btn already removes the underline and dims
-   aria-disabled; a link has no disabled state of its own, so it also stops taking the pointer. ---------------------- */
+/* -- Button: a link drawn as a button (from LedgerSchedule v5.24). .sn-btn already removes the underline and dims */
 a.sn-btn[aria-disabled="true"] { pointer-events: none; }
 
-/* -- Field: a native file input inside a field (from LedgerSchedule v5.24). Only the Choose file button is a box:
-   the input itself loses the field's border, ground and padding. FileDrop stays the drop zone for imports. ---------- */
+/* -- Field: a native file input inside a field (from LedgerSchedule v5.24). Only the Choose file button is a box: */
 .sn-field input[type="file"], input[type="file"].sn-input { width: 100%; min-height: var(--control-md); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg-2); font: var(--fw-body-s) var(--fs-body-s)/var(--lh-body-s) var(--font-body); }
 .sn-field input[type="file"]::file-selector-button { min-height: var(--control-md); margin: 0 var(--space-3) 0 0; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); font: var(--fw-body-strong) var(--fs-body-strong)/var(--lh-body-strong) var(--font-body); cursor: pointer; }
-@media (hover: hover) { .sn-field input[type="file"]::file-selector-button:hover { background: var(--surface-2); } }
+.sn-field input[type="file"]:where(:not(:disabled):not([aria-disabled="true"]))::file-selector-button:active { background: var(--surface-2); }
+@media (hover: hover) { .sn-field input[type="file"]:where(:not(:disabled):not([aria-disabled="true"]))::file-selector-button:hover { background: var(--surface-2); } }
 .sn-field input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sn-field input[type="file"]:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+
+/* -- 2.2.0, ported from Bean Alliance (19 Dec 2026): DataTable --fit, CardFlag --ask, layout fit, ArrivalHighlight ------- */
+
+/* DataTable fitted to its width (DATA-428 to DATA-435); behaviour: SongNodes.tableFit */
+.sn-table.sn-table--fit .sn-table__out { display: none; }
+.sn-table.sn-table--fit > tbody > tr > td[colspan] { white-space: normal; }
+.sn-table.sn-table--fit th.sn-table__keep, .sn-table.sn-table--fit td.sn-table__keep { white-space: nowrap; }
+.sn-data-table__more { flex: none; vertical-align: middle; }
+.sn-data-table__more .sn-icon { transition: transform var(--duration-fast) var(--ease-standard); }
+.sn-data-table__more[aria-expanded="true"] .sn-icon { transform: rotate(180deg); }
+.sn-table tr.sn-data-table__detail > td { height: auto; padding: var(--space-2) var(--space-3) var(--space-3); white-space: normal; text-align: left; background: var(--surface-2); }
+.sn-data-table__detail-list { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; }
+.sn-data-table__detail-list > div { min-width: 0; max-width: 100%; }
+.sn-data-table__detail-list dt { font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.sn-data-table__detail-list dd { margin: 0; overflow-wrap: anywhere; color: var(--fg); }
+@media print { .sn-data-table__more { display: none; } .sn-table.sn-table--fit .sn-table__out { display: table-cell; } .sn-table tr.sn-data-table__detail { display: none; } }
+
+/* CardFlag --ask: the decision flag (CFL-033 to CFL-036). A still edge in its tone; only the glyph fades, once every live-ask-cycle, all in step. */
+.sn-cflag--ask > .sn-cflag__btn { box-shadow: inset 0 0 0 1px currentColor; }
+.sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: sn-ask var(--live-ask-cycle) ease-in-out infinite; }
+@keyframes sn-ask { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: none; } }
+html[data-motion="reduce"] .sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: none; }
+
+/* Layout fit (INP-481, LAY-204 to LAY-206): nothing is cut, nothing runs past its frame; behaviour: SongNodes.fit */
+:where(input.sn-input[type="date"]) { min-width: var(--w-date); }
+:where(input.sn-input[type="time"]) { min-width: var(--w-time); }
+:where(input.sn-input[type="datetime-local"]) { min-width: var(--w-datetime); }
+.sn-dialog__body, .sn-side-sheet__body { min-width: 0; }
+.sn-dialog__body .sn-btn, .sn-side-sheet__body .sn-btn, .sn-dialog__foot .sn-btn, .sn-side-sheet__foot .sn-btn { max-width: 100%; white-space: normal; text-align: center; }
+.sn-overflow-menu__menu, .sn-context-menu, .sn-data-table__chooser-pop { max-width: calc(100vw - 2 * var(--space-4)); }
+.sn-dialog .sn-popover, .sn-side-sheet .sn-popover { max-width: min(360px, calc(100vw - 2 * var(--space-4))); }
+.sn-popover table { width: 100%; table-layout: auto; }
+.sn-popover :is(td, th) { white-space: normal; overflow-wrap: anywhere; }
+
+/* ArrivalHighlight (NAV-238 to NAV-247): the item a link brought the reader to; behaviour: SongNodes.arrive */
+.sn-arrived { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 0 0 var(--live-mark-w) var(--status-info); }
+tr.sn-arrived { box-shadow: none; }
+tr.sn-arrived > :is(td, th) { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info); }
+tr.sn-arrived > :is(td, th):first-child { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info), inset var(--live-mark-w) 0 0 var(--status-info); }
+tr.sn-arrived > :is(td, th):last-child { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info), inset calc(var(--live-mark-w) * -1) 0 0 var(--status-info); }
+tr.sn-arrived > :is(td, th):only-child { box-shadow: inset 0 0 0 100vmax var(--status-info-bg), inset 0 0 0 var(--live-mark-w) var(--status-info); }
+tr[data-now].sn-arrived > td:first-child { box-shadow: inset 3px 0 0 var(--now), inset 0 0 0 100vmax var(--status-info-bg), inset 0 var(--live-mark-w) 0 var(--status-info), inset 0 calc(var(--live-mark-w) * -1) 0 var(--status-info); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .sn-arrived.sn-arrived--fade { box-shadow: inset 0 0 0 100vmax transparent, inset 0 0 0 var(--live-mark-w) transparent; transition: box-shadow var(--live-arrive-fade) ease-out; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade { box-shadow: none; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th) { box-shadow: inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent; transition: box-shadow var(--live-arrive-fade) ease-out; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th):first-child { box-shadow: inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent, inset var(--live-mark-w) 0 0 transparent; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th):last-child { box-shadow: inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent, inset calc(var(--live-mark-w) * -1) 0 0 transparent; }
+  html:not([data-motion="reduce"]) tr.sn-arrived.sn-arrived--fade > :is(td, th):only-child { box-shadow: inset 0 0 0 100vmax transparent, inset 0 0 0 var(--live-mark-w) transparent; }
+  html:not([data-motion="reduce"]) tr[data-now].sn-arrived.sn-arrived--fade > td:first-child { box-shadow: inset 3px 0 0 var(--now), inset 0 0 0 100vmax transparent, inset 0 var(--live-mark-w) 0 transparent, inset 0 calc(var(--live-mark-w) * -1) 0 transparent; }
+}
+@media print { .sn-arrived, .sn-arrived.sn-arrived--fade, tr.sn-arrived > :is(td, th) { box-shadow: none !important; transition: none !important; } [data-arrive-missing] { display: none !important; } .sn-cflag--ask > .sn-cflag__btn > .sn-icon { animation: none; } }
+
+/* -- 2.3.0, ported from Bean Alliance (19 Dec 2026): TreeTable, a DataTable whose rows have sub-items, and its card view ---------
+   (DATA-436 to DATA-454); behaviour: SongNodes.tree. No coloured edge on a band or card (BRD-044); the row's inset bar stays the now bar (DATA-123). */
+.sn-treeview { min-width: 0; }
+.sn-table--tree tr[hidden], .sn-table--tree > tbody[hidden], .sn-table--tree .sn-tree__toggle[hidden], .sn-tree-cards [hidden] { display: none; }
+.sn-tree__line { display: flex; align-items: flex-start; gap: var(--space-1); }
+.sn-table--tree tr[data-level="1"] > :first-child > .sn-tree__line { padding-left: var(--space-5); }
+.sn-table--tree tr[data-level="2"] > :first-child > .sn-tree__line { padding-left: calc(2 * var(--space-5)); }
+.sn-tree__slot { flex: none; width: var(--control-sm); }
+.sn-tree__toggle { flex: none; width: var(--control-sm); padding: 0; }
+.sn-tree__toggle .sn-icon { transition: transform var(--duration-fast) var(--ease-standard); }
+.sn-tree__toggle[aria-expanded="true"] .sn-icon { transform: rotate(90deg); }
+.sn-tree__name { min-width: 0; padding-top: calc((var(--control-sm) - 1lh) / 2); overflow-wrap: anywhere; }
+.sn-tree__name > :is(.sn-tree__label, .sn-tree__count) { margin-right: var(--space-2); }
+.sn-tree__path { margin-right: var(--space-1); color: var(--fg-3); font-weight: 400; white-space: nowrap; }
+.sn-tree__count { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--fg-2); font: 600 0.75rem/1.5 var(--font-body); white-space: nowrap; }
+/* a name cell is a th: give its toggle and More back the small quiet Button that the header-cell rule (.sn-table th button) takes away */
+.sn-table--tree :where(tbody) th .sn-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--fg-2); font: 600 0.8125rem/1 var(--font-body); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; }
+.sn-table--tree :where(tbody) th .sn-btn.sn-tree__toggle { width: var(--control-sm); height: var(--control-sm); padding: 0; }
+.sn-table--tree :where(tbody) th .sn-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sn-table--tree :where(tbody) th .sn-btn:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); }
+@media (hover: hover) { .sn-table--tree :where(tbody) th .sn-btn:hover:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--hover-bg); color: var(--fg); } }
+.sn-table--tree .sn-tree__name > .sn-data-table__more { min-height: 1.5rem; padding: 0 var(--space-2); vertical-align: baseline; }
+.sn-table--tree :where(tbody) th { vertical-align: top; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.sn-table--tree tr:is([data-level="1"], [data-level="2"]) > th { font-weight: 400; }
+.sn-table--tree > tbody:not(:last-of-type) > tr:last-child > :is(td, th) { border-bottom: 1px solid var(--line); }
+.sn-table--tree tr.sn-data-table__detail > td:first-child { padding-left: calc(var(--space-3) + var(--control-sm) + var(--space-1)); }
+/* a group with sub-items is one band: surface-2 across its rows, no lines inside it, a space-2 gap above and below */
+.sn-table--tree > tbody.sn-tree__group:not(:first-of-type)::before, .sn-table--tree > tbody.sn-tree__group + tbody::before { content: ""; display: block; height: var(--space-2); }
+.sn-table--tree > tbody.sn-tree__group > tr > :is(td, th) { background: var(--surface-2); border-bottom: 0; }
+.sn-table--tree > tbody.sn-tree__group > tr[aria-selected="true"] > :is(td, th) { background: var(--brand-soft); }
+.sn-table--tree > tbody.sn-tree__group > tr[data-flag] > :is(td, th) { background: var(--flag-bg); }
+/* the card view: one card a top-level item, its sub-items in an inset list */
+.sn-tree-cards { display: none; grid-template-columns: repeat(auto-fill, minmax(min(var(--card-grid-min), 100%), 1fr)); gap: var(--space-3); align-items: start; }
+.sn-treeview[data-view="cards"] > .sn-tablebox { display: none; }
+.sn-treeview[data-view="cards"] > .sn-tree-cards { display: grid; }
+@media (max-width: 767.98px) {
+  .sn-treeview > .sn-tablebox, .sn-treeview .sn-seg[data-tree-view] { display: none; }
+  .sn-treeview > .sn-tree-cards { display: grid; }
+}
+.sn-tree-card { gap: var(--space-3); padding: var(--space-4); }
+.sn-tree-card--group { background: var(--surface-2); }
+.sn-tree-card__head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.sn-tree-card__head > .sn-tree__toggle { margin-top: calc((1.75rem - var(--control-sm)) / 2); }
+.sn-tree-card__title { flex: 1 1 auto; min-width: 0; margin: 0; font: 600 1.0625rem/1.75rem var(--font-display); color: var(--fg); overflow-wrap: anywhere; }
+.sn-tree-card__head > .sn-tree__count { flex: none; margin-top: 0.25rem; }
+.sn-tree-card__fields { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; font-size: 0.875rem; }
+.sn-tree-card__fields > div { min-width: 0; max-width: 100%; }
+.sn-tree-card__fields dt { font: 600 0.6875rem/1.2 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.sn-tree-card__fields dd { margin: 0; overflow-wrap: anywhere; color: var(--fg); font-variant-numeric: tabular-nums; }
+.sn-tree-card__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sn-tree-card__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-3) 0 0 var(--space-3); border-top: 1px solid var(--line-strong); list-style: none; }
+.sn-tree-card__list li { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.sn-tree-card__name { font: 600 0.9375rem/1.4 var(--font-body); color: var(--fg); overflow-wrap: anywhere; }
+.sn-tree-card__list .sn-tree-card__list { padding-top: 0; border-top: 0; }
+.sn-tree-card__more { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: var(--touch-min); padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--fg); font: 600 0.9375rem/1.2 var(--font-body); text-align: left; cursor: pointer; }
+.sn-tree-card__more .sn-icon { flex: none; transition: transform var(--duration-fast) var(--ease-standard); }
+.sn-tree-card__more[aria-expanded="true"] .sn-icon { transform: rotate(90deg); }
+.sn-tree-card__more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sn-tag.sn-tree-partof { white-space: normal; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .sn-tree__toggle .sn-icon, html:not([data-motion="full"]) .sn-tree-card__more .sn-icon { transition: none; } }
+html[data-motion="reduce"] .sn-tree__toggle .sn-icon, html[data-motion="reduce"] .sn-tree-card__more .sn-icon { transition: none; }
+@media print {
+  .sn-tree__toggle, .sn-tree-card__more, .sn-treeview [data-tree-act], .sn-treeview .sn-seg[data-tree-view] { display: none; }
+  .sn-tree-card, .sn-table--tree > tbody.sn-tree__group { break-inside: avoid; }
+}
+
+/* -- 2.4.0, ported from Bean Alliance (19 Dec 2026): ListEditor, the one editor of a short list other pages choose from (INP-482 to INP-518);
+   behaviour: SongNodes.listEditor. And an InfoTip held by the window inside a box that cuts or scrolls (FBK-232); behaviour: SongNodes.tipHold. */
+.sn-list-editor { display: grid; gap: var(--space-3); min-width: 0; }
+.sn-list-editor__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sn-list-editor__note { margin: 0; color: var(--fg-2); font-size: var(--fs-body-s); line-height: var(--lh-body-s); }
+.sn-list-editor__msg:empty { display: none; }
+.sn-list-editor__msg > .sn-inline-message { margin: 0; }
+.sn-list-editor__table > tbody > tr > th { overflow-wrap: anywhere; }
+.sn-list-editor__table > tbody > tr.sn-list-editor__old > :is(th, td) { color: var(--fg-2); }
+.sn-list-editor__tag { display: inline-block; margin-left: var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-chip); background: transparent; color: var(--fg-2); font: var(--fw-caption) var(--fs-caption)/var(--lh-caption) var(--font-body); white-space: nowrap; vertical-align: baseline; }
+.sn-list-editor__none { color: var(--fg-3); }
+.sn-list-editor__acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.sn-list-editor__move { display: inline-flex; gap: var(--space-1); min-width: calc(2 * var(--control-sm) + var(--space-1)); }
+.sn-list-editor__acts > .sn-ract-zone { min-width: calc(2 * var(--control-sm) + var(--space-2)); justify-content: flex-start; }
+/* the dialogs */
+.sn-list-editor__lede { margin: 0; color: var(--fg); }
+.sn-list-editor__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.sn-list-editor__wide { grid-column: 1 / -1; }
+.sn-list-editor__form { display: grid; gap: var(--space-4); align-content: start; }
+.sn-list-editor__who { margin-right: auto; color: var(--fg-3); font-size: var(--fs-caption); line-height: var(--lh-caption); }
+.sn-list-editor__hh { margin: var(--space-2) 0 0; }
+.sn-list-editor__history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; color: var(--fg-2); font-size: var(--fs-body-s); line-height: var(--lh-body-s); }
+.sn-list-editor__history > li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.sn-list-editor__history > li > .sn-icon { flex: none; margin-top: 0.125rem; color: var(--fg-3); }
+.sn-list-editor__history b { color: var(--fg); font-weight: var(--fw-body-strong); }
+@media (max-width: 767.98px) {
+  .sn-list-editor__fields { grid-template-columns: minmax(0, 1fr); }
+  .sn-list-editor__bar > .sn-btn { flex: 1 1 auto; }
+  .sn-list-editor__who { flex-basis: 100%; }
+}
+@media print { .sn-list-editor__bar, .sn-list-editor__acts, .sn-list-editor .sn-data-table__actions { display: none; } }
+/* FBK-232: an InfoTip whose button sits in a box that cuts or scrolls is held by the window, under its button */
+.sn-infotip > .sn-infotip__tip[data-held], .sn-infotip > .sn-popover.sn-infotip__panel[data-held] { position: fixed; top: var(--sn-tip-y, 0); left: var(--sn-tip-x, 0); right: auto; bottom: auto; width: var(--sn-tip-w, max-content); }
+
+/* Library patterns (made as 2.1.0, in this system since 2.7.0). Desktop music library: no floor, glove or alarm treatment.
+   Spatial layers, one header status, the selection bar, skeletons that hold their slot,
+   one view switch, a quiet destructive confirm, long-word wrap and an empty state that says why. */
+
+html[data-spatial-lock] { overflow: hidden; }
+.sn-spatial-layer { transform-origin: var(--sn-spatial-ox, 50%) var(--sn-spatial-oy, 0%); }
+.sn-detail[data-spatial], .sn-side-sheet[data-spatial], .sn-dialog[data-spatial] { transform-origin: var(--sn-spatial-ox, 50%) var(--sn-spatial-oy, 0%); }
+
+/* One header pill. Connection and service detail live in the panel, not as extra pills. */
+.sn-header-status { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; position: relative; }
+.sn-header-status__detail { position: absolute; top: calc(100% + var(--space-1)); right: 0; z-index: var(--z-popover); min-width: 16rem; max-width: min(22rem, calc(100vw - var(--space-8))); padding: var(--space-3); background: var(--surface-1); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); }
+.sn-header-status__detail[hidden] { display: none; }
+
+/* Multi-select tracks. Shown only while something is selected. */
+.sn-action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: var(--control-md); margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); position: sticky; top: var(--header-h); z-index: var(--z-sticky); }
+.sn-action-bar[hidden] { display: none; }
+.sn-action-bar__count { font: 600 0.8125rem/1.3 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg); }
+.sn-action-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
+
+/* Float only when the layer is actually needed. A docked preview keeps the last row clear. */
+.sn-float { position: static; }
+.sn-float[data-float="on"], .sn-graph-overlay[data-float="on"] { position: absolute; z-index: var(--z-sticky); }
+.sn-mini-preview--dock { position: fixed; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: var(--z-sticky); width: auto; max-width: 28rem; margin-inline: auto; padding: var(--space-2); background: var(--surface-1); border: 1px solid var(--line-strong); border-radius: var(--radius-control); box-shadow: var(--shadow-2); }
+.sn-page:has(.sn-mini-preview--dock) { padding-bottom: calc(var(--control-lg) + var(--space-6)); }
+
+/* Skeletons hold the slot, including a row of figure tiles. */
+.sn-skeleton--hold { min-height: var(--sn-hold-h, var(--skeleton-card-h)); }
+.sn-figure-tile--skeleton { min-height: var(--sn-hold-h, 7.5rem); }
+.sn-figure-tile-row.sn-skeleton--hold > .sn-figure-tile { min-height: var(--sn-hold-h, 7.5rem); }
+
+/* One current item in a suggestion queue or a work queue. */
+.sn-review { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.sn-review__place { margin: 0; font: 400 0.8125rem/1.4 var(--font-data); font-variant-numeric: tabular-nums; color: var(--fg-2); }
+.sn-review__queue > .sn-focus-item:not([data-current="true"]) { display: none; }
+.sn-focus-item { min-width: 0; }
+
+/* Table, grid or graph of the same records. One switch, remembered with DecisionViews. */
+.sn-view-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.sn-view-switch__label { font: 600 0.75rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+
+/* A destructive row action stays quiet until its confirm step (see .sn-rask). */
+.sn-ract .sn-btn--danger-quiet:active:where(:not(:disabled):not([aria-disabled="true"])) { background: var(--status-bad-bg); }
+
+/* A word that cannot fit a line by itself breaks, so one value cannot widen the page. An ordinary word never splits:
+   break-word, not anywhere, which would let a table column shrink to one letter. */
+.sn-table :is(td, th), .sn-empty-state__text, .sn-empty-state__why, .sn-figure-tile__label, .sn-card { overflow-wrap: break-word; }
+@media (max-width: 767.98px) {
+  :is(.sn-tag, .sn-pill):not(.sn-table *) { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+}
+
+/* An empty crate, set or day says why. */
+.sn-empty-state__why { margin: 0; max-width: 44ch; font-size: 0.8125rem; line-height: 1.4; color: var(--fg-3); text-wrap: pretty; }
+
+/* A figure reads at a glance: value, unit, then the label. */
+.sn-figure-tile__glance { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); min-width: 0; }
+.sn-figure-tile__glance .sn-figure-tile__figure { font-variant-numeric: tabular-nums; }
+
+/* -- 2.5.0, ported from Bean Alliance (20 Dec 2026, LS_FIT 1.2.0 FLD-030, FLD-031): a SelectField's chosen option longer than its
+   select, shown in full on a line under the select (INP-519, INP-520); behaviour: SongNodes.selectFull. */
+.sn-select-field > .sn-select-field__full { display: block; margin: 0; color: var(--fg); font: var(--fw-body-s) var(--fs-body-s)/var(--lh-body-s) var(--font-body); overflow-wrap: anywhere; }
+.sn-select-field > .sn-select-field__full[hidden] { display: none; }
+@media print { .sn-select-field > .sn-select-field__full { display: none; } }

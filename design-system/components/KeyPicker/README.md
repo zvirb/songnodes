@@ -14,7 +14,7 @@ Choose one or more Camelot keys from a compact 12 × 2 grid.
   <div class="sn-key-picker__head"><span class="sn-key-picker__label" id="kl">Keys</span> quick-select and clear buttons</div>
   <div class="sn-key-picker__grid" role="group" aria-labelledby="kl">
     <span class="sn-key-picker__rowhead" data-span aria-hidden="true">Minor</span>
-    <button class="sn-key-picker__key" data-key="8A" aria-pressed="true" tabindex="0" data-current>8A
+    <button class="sn-key-picker__key" data-key="8A" aria-pressed="true" tabindex="0" data-current aria-current="true">8A
       <span class="sn-sr">, A minor, current key</span><span class="sn-key-picker__tip" aria-hidden="true">A minor</span></button>
     …
   </div>
@@ -33,7 +33,7 @@ Choose one or more Camelot keys from a compact 12 × 2 grid.
 |---|---|---|
 | Off | – | outline, dot, `fg-2` code |
 | Selected | `aria-pressed="true"` | `fg` fill, bold code, dot with ring |
-| Current key | `data-current` | 3px `now` bar along the bottom |
+| Current key | `data-current` and `aria-current="true"` | 3px `now` bar along the bottom |
 | Suggested | `data-suggest` | dashed `brand` border |
 
 - **INP-397** An off KeyPicker key shall be an outline with dot and fg-2 code.
