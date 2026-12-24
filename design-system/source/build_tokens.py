@@ -363,7 +363,7 @@ for _g in TYPE["groups"]:
                       ("fw-" + _s["name"], str(_s["fontWeight"]), "Font weight of the %s style." % _s["name"])]
 
 tok = {
- "name": "SongNodes", "version": "2.7.0",
+ "name": "SongNodes", "version": "2.7.1",
  "meta": {"source": "Decisions page 24 Oct 2026 + songnodes repo audit + Naarm Set Builder", "generator": "source/build_tokens.py"},
  "color": {"themes": [{"id": t, "name": n} for t, n in THEMES], "tokens": tokens},
  "type": TYPE,

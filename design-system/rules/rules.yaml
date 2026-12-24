@@ -23308,7 +23308,7 @@
   section: HomePage
 - id: PAT-016
   statement: 'LibraryPage shall begin with PageHeader (Library: Crate) whose primary action is none or "Build set from filters",
-    with the secondary "Export CSV" and an OverflowMenu holding Import tracklist…, Copy filtered tracklist and Print crate.'
+    with no secondary button and an OverflowMenu holding Export CSV, Import tracklist…, Copy filtered tracklist and Print crate.'
   scope:
   - page
   - component
@@ -23318,7 +23318,7 @@
   section: LibraryPage
 - id: PAT-017
   statement: 'LibraryPage shall have a stats row of four FigureTiles: tracks in the library, heard this week, needing an energy
-    check (StatusPill warn with a Review link) and percent with key and BPM.'
+    check (StatusPill warn, no link: the rail''s "Needs an energy check" filter shows them) and percent with key and BPM.'
   scope:
   - page
   - component

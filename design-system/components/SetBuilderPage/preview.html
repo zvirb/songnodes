@@ -398,9 +398,9 @@
       '<span class="sn-set-slot__data"><span class="sn-bpm"><b>' + s[7] + "</b></span>" + S.html.key(s[6]) + "</span>" +
       '<span class="sn-set-slot__act">' + btn(locked ? "lock" : "lock-open", "Lock slot " + n, ' aria-pressed="' + locked + '"') + btn("arrow-up", "Move slot " + n + " up", i === 0 || locked ? " disabled" : "") + btn("arrow-down", "Move slot " + n + " down", locked ? " disabled" : "") + S.rowActions([
         { id: "remove", name: "Remove from the set", icon: "x", state: locked ? "unavailable" : undefined, tip: locked ? "Not available: unlock slot " + n + " first." : "Remove from the set: slot " + n + " empties; Undo puts it back." },
-        { id: "replace", name: "Replace…", icon: "refresh-cw", tip: "Replace…: pick another track for slot " + n + "." },
-        { id: "similar", name: "Find similar tracks", icon: "scan-search", tip: "Find similar tracks: near " + s[7] + " BPM in or next to " + s[6] + "." },
-        { id: "copy", name: "Copy artist and title", icon: "copy", tip: "Copy artist and title: copies “" + name + "”." }
+        { id: "replace", name: "Replace…", icon: "refresh-cw", menu: true },
+        { id: "similar", name: "Find similar tracks", icon: "scan-search", menu: true },
+        { id: "copy", name: "Copy artist and title", icon: "copy", menu: true }
       ], { row: "slot " + n + ", " + name, id: "sb" + n }) + "</span></li>";
     if (i === 4) h += '<li data-part="spares"><div class="sn-set-slot__spares"><span class="sn-set-slot__spares-label">Spares for slot 5:</span>' + [["Josh Baker – Nobody Else", 7, "7A"], ["Peggy Gou – Starry Night", 6, "8A"], ["Bicep – Atlas", 7, "8A"]].map(function (sp) {
       return '<button class="sn-set-slot__spare" type="button" aria-label="Swap in ' + S.esc(sp[0]) + '"><span>' + S.esc(sp[0]) + '</span><span class="sn-mono sn-dim">' + sp[1] + "</span>" + S.html.key(sp[2]) + "</button>"; }).join("") + "</div></li>";
@@ -434,7 +434,7 @@
   dlg.addEventListener("click", function (e) { if (e.target.closest("[data-cancel]")) dlg.close(); if (e.target.closest("[data-confirm]")) { dlg.close(); snToast("Running order cleared. <q>Peak time Friday</q> is still saved.", "rotate-ccw", "Undo"); } });
   dlg.addEventListener("close", function () { if (opener) opener.focus(); });
   document.addEventListener("click", function (e) { var b = e.target.closest('[data-act="save"],[data-id="save"]'); if (b) snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo"); });
-  S.suggestionTips();
+  S.suggestionTips(); S.rowMenus(function (act, it) { snSay(it.textContent.trim() + " chosen"); });
   snWire(function (id, it) { if (id === "new") openNew(document.getElementById("pmore-btn")); else if (id === "save") snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo");
     else if (id === "copy") {   /* Copy tracklist copies exactly SongNodes.tracklistText: slot, cumulative time, Artist – Title, [key · BPM] */
       var txt = S.tracklistText("Peak time Friday", slots.map(function (s) { return { artist: s[0], title: s[1], dur: s[3], key: s[6], bpm: s[7] }; }));
@@ -442,7 +442,6 @@
       snToast("Copied the tracklist · " + slots.length + " tracks", "copy");
     }
     else snSay(it.textContent.trim() + " chosen"); });
-  snToast("Saved <q>Peak time Friday</q> · 14 tracks, 92 min", "circle-check", "Undo");
 })();
 </script>
 </body>

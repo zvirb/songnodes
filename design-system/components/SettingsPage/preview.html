@@ -1,4 +1,4 @@
-<!-- @dsCard group="Pages" width=1280 height=2580 subtitle="Services module: /settings overview (search above a grid of setting cards, no-match empty state) and the setting pages, each one 720px card: streaming services, API keys, display preferences, data storage with a typed confirmation" -->
+<!-- @dsCard group="Pages" width=1280 height=2270 subtitle="Services module: /settings overview (search above a grid of setting cards, no-match empty state) and the setting pages, each one 720px card: streaming services, API keys, display preferences, data storage with a typed confirmation" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>SettingsPage — preview</title></head>
@@ -27,6 +27,8 @@
       </div>
     </div>
 
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: var(--space-6); align-items: start">
+    <div style="display: grid; gap: var(--space-4); min-width: 0">
     <div class="sn-preview__label">Setting page · /settings/streaming-services</div>
     <section class="sn-card sn-page-settings__detail" id="services" aria-labelledby="c-t">
       <p class="sn-card__eyebrow">Services</p>
@@ -35,15 +37,19 @@
       <div class="sn-service-status-list" id="svc"></div>
     </section>
 
+    </div>
+    <div style="display: grid; gap: var(--space-4); min-width: 0">
     <div class="sn-preview__label">Setting page · /settings/api-keys</div>
     <section class="sn-card sn-page-settings__detail sn-m-services" id="keys" aria-labelledby="k-t">
       <p class="sn-card__eyebrow">Services</p>
       <h2 class="sn-title title-m" id="k-t">API keys</h2>
       <p class="sn-page-settings__desc">Keys are stored encrypted on the SongNodes server and never shown again in full. Test a key before you save it.</p>
-      <div class="sn-page-settings__keys" id="keyGrid"></div>
+      <div class="sn-page-settings__keys" id="keyGrid" style="gap: var(--space-6)"></div>
       <div class="sn-page-settings__actions"><button class="sn-btn" type="button" id="saveKeys">Save API keys</button></div>
     </section>
 
+    </div>
+    <div style="display: grid; gap: var(--space-4); min-width: 0">
     <div class="sn-preview__label">Setting page · /settings/display-preferences</div>
     <section class="sn-card sn-page-settings__detail" id="preferences" aria-labelledby="pp-title">
       <p class="sn-card__eyebrow">Display</p>
@@ -69,6 +75,8 @@
       <div class="sn-card__foot sn-page-settings__foot"><span>Saved on this device only</span><button class="sn-btn sn-btn--quiet sn-btn--sm" type="button" id="reset">Reset to defaults</button></div>
     </section>
 
+    </div>
+    <div style="display: grid; gap: var(--space-4); min-width: 0">
     <div class="sn-preview__label">Setting page · /settings/data-storage</div>
     <section class="sn-card sn-page-settings__detail" id="data" aria-labelledby="d-t">
       <p class="sn-card__eyebrow">Data</p>
@@ -84,6 +92,8 @@
         <div class="sn-page-settings__danger-row"><p><b>Reset preferences.</b> Theme, text size, density, motion and shortcuts go back to their defaults on this device.</p><button class="sn-btn" type="button" data-open="prefs">Reset preferences…</button></div>
       </div>
     </section>
+    </div>
+    </div>
   </main>
   <div id="drw"></div>
   <dialog class="sn-dialog sn-dialog--s sn-confirm-dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d"></dialog>
@@ -364,10 +374,10 @@
   function ext(href, text) { return '<a class="sn-link sn-link--ext body-s" href="' + href + '" target="_blank" rel="noopener">' + text + '<span class="sn-sr">, opens in a new tab</span></a>'; }
   function secret(o) {
     var saved = !!o.masked;
-    return '<div class="sn-card sn-card--flat"><div class="sn-secret-field" id="' + o.id + '"><div class="sn-secret-field__head"><span class="sn-secret-field__label" id="' + o.id + '-l">' + o.label + "</span>" + o.link + "</div>" +
+    return '<div class="sn-secret-field" id="' + o.id + '"><div class="sn-secret-field__head"><span class="sn-secret-field__label" id="' + o.id + '-l">' + o.label + "</span>" + o.link + "</div>" +
       '<div class="sn-secret-field__row" data-view="saved"' + (saved ? "" : " hidden") + '><div class="sn-secret-field__saved" role="group" aria-labelledby="' + o.id + '-l">' + S.icon("lock") + '<span><span class="sn-sr">Saved key ending </span><span aria-hidden="true">' + (o.masked || "") + '</span></span></div><button type="button" class="sn-btn" data-test>Test key</button><button type="button" class="sn-btn sn-btn--quiet" data-replace>Replace key</button></div>' +
       '<div class="sn-secret-field__row" data-view="edit"' + (saved ? " hidden" : "") + '><div class="sn-secret-field__box"><input class="sn-input" type="password" id="' + o.id + '-in" aria-labelledby="' + o.id + '-l" aria-describedby="' + o.id + '-st" autocomplete="off" spellcheck="false" placeholder="Paste the key"><button type="button" class="sn-secret-field__reveal" aria-pressed="false" aria-label="Show key">' + S.icon("eye") + '</button></div><button type="button" class="sn-btn" data-test>Test key</button></div>' +
-      '<div class="sn-secret-field__status" id="' + o.id + '-st" aria-live="polite">' + o.status + "</div></div></div>";
+      '<div class="sn-secret-field__status" id="' + o.id + '-st" aria-live="polite">' + o.status + "</div></div>";
   }
   document.getElementById("keyGrid").innerHTML =
     secret({ id: "k1", label: "Setlist.fm API key", masked: "sk-…3f9a", link: ext("#", "Get an API key"), status: S.html.pill("healthy", "Key works") + '<span class="sn-secret-field__stamp">Last tested 24 Oct 2026, 06:00 AEDT</span>' }) +

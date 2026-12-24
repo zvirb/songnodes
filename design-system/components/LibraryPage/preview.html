@@ -262,14 +262,13 @@
   document.getElementById("ph").innerHTML = snPageHeader({ mod: "library", title: "Melbourne club library",
     desc: "Every track heard on PBS, 3RRR and triple j, plus the ARIA Club Chart, with TIDAL, Deezer and Beatport links.",
     stampVerb: "Built", stamp: "2026-10-24T06:00:00+11:00",
-    secondary: [["csv", "download", "Export CSV"]],
-    menu: [{ h: "Library" }, { id: "import", icon: "file-input", label: "Import tracklist…" }, { id: "copy", icon: "copy", label: "Copy filtered tracklist" }, { id: "print", icon: "printer", label: "Print crate" }],
+    menu: [{ h: "Library" }, { id: "csv", icon: "download", label: "Export CSV" }, { id: "import", icon: "file-input", label: "Import tracklist…" }, { id: "copy", icon: "copy", label: "Copy filtered tracklist" }, { id: "print", icon: "printer", label: "Print crate" }],
     primary: ["list-music", "Build set from filters"] });
 
   document.getElementById("tiles").innerHTML = [
     ["1,284", "Tracks in the library", "+36 this week"],
     ["212", "Heard this week", "on 9 shows"],
-    ["38", "Need an energy check", "", '<span class="sn-pill sn-status-pill" data-status="warn">To check</span><a class="sn-link sn-m-library" href="#check">Review</a>'],
+    ["38", "Need an energy check", "", '<span class="sn-pill sn-status-pill" data-status="warn">To check</span>'],
     ["94%", "Have key and BPM", "1,207 of 1,284"]
   ].map(function (t) {
     return '<div class="sn-figure-tile" role="listitem"><span class="sn-figure-tile__figure">' + t[0] + '</span><span class="sn-figure-tile__label">' + t[1] + "</span>" + (t[2] ? '<span class="sn-figure-tile__delta">' + t[2] + "</span>" : "") + (t[3] ? '<div class="sn-figure-tile__foot">' + t[3] + "</div>" : "") + "</div>";
@@ -373,16 +372,16 @@
       '<span class="sn-track-cell__meta"><span class="sn-track-cell__mix">' + S.esc(x.mix) + '</span><span class="sn-track-cell__sep" aria-hidden="true">·</span><span class="sn-track-cell__dur">' + S.format.duration(x.dur) + "</span>" + (x.check ? '<span class="sn-track-cell__flag">Check energy</span>' : "") +
       (x.links.length ? '<span class="sn-track-cell__links">' + x.links.map(function (l) { return '<a class="sn-link sn-link--ext" href="#" target="_blank" rel="noopener" aria-label="' + S.esc(x.a + " – " + x.t) + " on " + l + ', opens in a new tab">' + l + "</a>"; }).join("") + "</span>" : "") + "</span></div>";
   }
-  /* a crate row repeats down the list: four icon actions with their Tooltips, the other five in the row kebab */
+  /* a crate row repeats down the list: Add to set stays on the row, the other eight actions are in the row kebab */
   function crateActions(x) {
     var nm = x.a + " – " + x.t, id = "lib-" + (x.a + x.t).replace(/[^\w]/g, "");
     return S.rowActions([
       { id: "add", name: "Add to set", icon: "plus", tip: "Add to set: puts " + nm + " in slot 15 of Peak time Friday." },
-      { id: "play", name: "Preview", icon: "play", tip: "Preview: plays 30 seconds from the drop.", pressed: false },
-      { id: "graph", name: "Find in graph", icon: "locate-fixed", tip: "Find in graph: centres the graph on " + nm + "." },
-      { id: "edit", name: "Edit key and energy…", icon: "pencil", tip: "Edit key and energy…: " + x.k + ", energy " + x.e + "." },
-      { id: "similar", name: "Find similar tracks", icon: "scan-search" }, { id: "target", name: "Add to target tracks", icon: "star" },
-      { id: "copy", name: "Copy artist and title", icon: "copy" }, { id: "tidal", name: "Send to TIDAL on the weekly run", icon: "upload", reason: "Connect TIDAL in Services first" },
+      { id: "play", name: "Preview", icon: "play", menu: true },
+      { id: "graph", name: "Find in graph", icon: "locate-fixed", menu: true },
+      { id: "edit", name: "Edit key and energy…", icon: "pencil", menu: true },
+      { id: "similar", name: "Find similar tracks", icon: "scan-search", menu: true }, { id: "target", name: "Add to target tracks", icon: "star", menu: true },
+      { id: "copy", name: "Copy artist and title", icon: "copy", menu: true }, { id: "tidal", name: "Send to TIDAL on the weekly run", icon: "upload", menu: true, reason: "Connect TIDAL in Services first" },
       { id: "remove", name: "Remove from the library…", danger: true }
     ], { row: nm, id: id });
   }
