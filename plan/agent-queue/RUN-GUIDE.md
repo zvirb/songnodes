@@ -31,6 +31,7 @@ Network shares and independent copies of the queue are unsupported.
 ## Commands
 
 ```text
+next [--role frontend,e2e] [--limit 3] [--session SESSION_ID]   (read only, under 10 s: what this run can take now. answer VERIFY, FREE, REBUILD or NOTHING; build lists trains of tasks that share a file, best first, with frees, files and needs_browser; skipped says why the rest is not offered; Q049)
 status --json
 resolve shell
 preflight [--tasks WQ00001 ...] [--role frontend|e2e] [--browser | --no-browser]   (JSON check of >=250 MB TMPDIR, >=512 MB repo root, and 15-min per-host cached Playwright Chromium; also enforced inside claim before writing any lock or claim; Q044)
@@ -38,9 +39,9 @@ claim --agent RUN --role frontend --tasks WQ00001 [--session SESSION_ID]
 claim --agent RUN --claim TOKEN --add-paths file:PATH ... [--tasks WQ00001] [--session SESSION_ID]   (widen open claim in place under the same token, snapshotting new baselines and updating task resources; Q043)
 heartbeat --agent RUN --claim TOKEN
 held --agent RUN
-release --agent RUN --claim TOKEN --note "Exact remainder"
+release --agent RUN --claim TOKEN --note "Exact remainder" [--tasks WQ00001 ...] [--wait-on WQ00009 ...] [--rebuild]   (--tasks hands back part of a claim and keeps the rest; --wait-on makes the released tasks wait for those; a second hand-back for the same reason puts a task on hold; an integrator's release keeps staged work Waiting unless --rebuild; Q049)
 precheck plan/agent-queue/reports/RUN/proposal --agent RUN --claim TOKEN   (also rejects CRLF in staged .sh/.py, POSIX-only cp -r/rm -rf/ln -s, and hard-coded /tmp/ without tempfile/TMPDIR; WQ03287)
-stage plan/agent-queue/reports/RUN/proposal --agent RUN --claim TOKEN [--only WQ00001 ... --drop WQ00002 ... --note "Exact remainder for dropped tasks"] [--session SESSION_ID]   (subset stage keeps passing tasks and returns dropped tasks to Ready in one write; Q043)
+stage plan/agent-queue/reports/RUN/proposal --agent RUN --claim TOKEN [--only WQ00001 ... --drop WQ00002 ... --note "Exact remainder for dropped tasks" --wait-on WQ00003] [--session SESSION_ID]   (subset stage keeps passing tasks and returns dropped tasks to Ready in one write; Q043)
    (retire a file, Q027, WQ03118: put reports/RUN/retire.json beside the proposal folder, a JSON list of owned repo paths; precheck and verify run without them, apply moves each into _to_delete/<same path> (-2, -3 on a clash) and journals it, rollback moves it back; the Git index is not touched)
 claim --agent REVIEWER --role integrator --tasks WQ00001 [--session SESSION_ID]
 verify --agent REVIEWER --claim REVIEW_TOKEN --proposal STAGE_TOKEN [--session SESSION_ID]
@@ -67,6 +68,12 @@ git-check
 qdb-import [--state authoritative|shadow]
 ```
 
+Task numbers may be short (WQ00001). A command waits up to 60 s for another command's write (config.json `mutex_wait_seconds`).
+A write takes about 10 s on the laptop drive: only changed view files are written. `repair` rewrites all of them and can
+pass the 180 s call limit there, so run it only when a view file is damaged.
+Browser in the device VM: `bash plan/agent-queue/tools/vm_browser.sh` once per session (about 15 s) unpacks headless Chromium
+from .runtime/browsers to where Playwright looks. Run it before claiming a train that says needs_browser.
+
 Mode is apply-verified since 2026-11-14 (Q014, D009; user: "always go ahead and apply").
 A task is finished when an integrator (a run id different from the builder) has verified
 and applied its staged proposal, recording Done. A moved baseline is rebuilt on the current
@@ -85,12 +92,13 @@ provider edit, push, merge or automatic worker/schedule is enabled.
 
 ## Worker prompt
 
-Read the current rules in plan/agent-queue/CURRENT-RULES.md (generated; every rule not fully superseded, with its status). GOVERNANCE.md is the full permanent record and precedence order (Q037).
+Read the current rules in plan/agent-queue/CURRENT-RULES.md (generated; every rule not fully superseded, with its status). GOVERNANCE.md is the full permanent record and precedence order (Q037). For the decisions behind your task run `python3 -X utf8 plan/agent-queue/tools/decisions.py --task <WQ id>` from the repo root: it prints only the entries naming the task's paths, D-ids or rules (DECISIONS.md is about 24,500 words, most of it unrelated to any one task). Read DECISIONS.md whole only as the planner, or when the tool prints nothing and the task depends on a past decision.
 
 Write every note, STATUS slot, report and summary of work done by Q021 (i-have-adhd write-up style): outcome and next action for Markus first, what now works in concrete terms, numbered items, state of each, no preamble or recap.
 
-Read current governing files and applicable design-system cards. Select one Ready
-task by priority, dependencies and role. Reproduce the observation before editing:
+Read current governing files and applicable design-system cards. Pick with
+`next` (Q049): a VERIFY offer first, as integrator; else claim the first build train whole and finish it in one
+visit. Reproduce the observation before editing:
 audit observations may be false positives or share a root cause. Resolve every
 output/build unit and claim with a unique run ID. BUSY is prompt and retryable;
 never edit after partial acquisition. Folder locks exclude descendants; independent
@@ -117,7 +125,7 @@ the task with the start-up error as its remainder; never stage it.
 
 ## Integrator prompt
 
-Read the current rules in plan/agent-queue/CURRENT-RULES.md (generated; every rule not fully superseded, with its status). GOVERNANCE.md is the full permanent record and precedence order (Q037).
+Read the current rules in plan/agent-queue/CURRENT-RULES.md (generated; every rule not fully superseded, with its status). GOVERNANCE.md is the full permanent record and precedence order (Q037). For the decisions behind your task run `python3 -X utf8 plan/agent-queue/tools/decisions.py --task <WQ id>` from the repo root: it prints only the entries naming the task's paths, D-ids or rules (DECISIONS.md is about 24,500 words, most of it unrelated to any one task). Read DECISIONS.md whole only as the planner, or when the tool prints nothing and the task depends on a past decision.
 
 Write every note, STATUS slot, report and summary of work done by Q021 (i-have-adhd write-up style): outcome and next action for Markus first, what now works in concrete terms, numbered items, state of each, no preamble or recap.
 
@@ -140,7 +148,7 @@ Git commits provide the long-term rollback point after sync.
 
 ## Planner prompt
 
-Read the current rules in plan/agent-queue/CURRENT-RULES.md (generated; every rule not fully superseded, with its status). GOVERNANCE.md is the full permanent record and precedence order (Q037).
+Read the current rules in plan/agent-queue/CURRENT-RULES.md (generated; every rule not fully superseded, with its status). GOVERNANCE.md is the full permanent record and precedence order (Q037). For the decisions behind your task run `python3 -X utf8 plan/agent-queue/tools/decisions.py --task <WQ id>` from the repo root: it prints only the entries naming the task's paths, D-ids or rules (DECISIONS.md is about 24,500 words, most of it unrelated to any one task). Read DECISIONS.md whole only as the planner, or when the tool prints nothing and the task depends on a past decision.
 
 Write every note, STATUS slot, report and summary of work done by Q021 (i-have-adhd write-up style): outcome and next action for Markus first, what now works in concrete terms, numbered items, state of each, no preamble or recap.
 

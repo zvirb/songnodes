@@ -7,6 +7,7 @@ QUEUE.md catalog plus branch-local state.json (Q011), with queue.db rebuilt by t
 import argparse
 import ast
 import contextlib
+import difflib
 import hashlib
 import io
 import json
@@ -278,6 +279,7 @@ class Queue:
         self._auth = None
         self._generation = None  # See ADR-074: optimistic generation guard refuses save if another writer moved queue.db
         self._resolved_cache = {}
+        self.mutex_wait = 0.0
         for item in (
             self.config.get('read_only', [])
             + self.config.get('forbidden', [])
@@ -407,16 +409,21 @@ class Queue:
     @contextlib.contextmanager
     def mutex(self):
         with open(self.home / '.mutex', 'a+b') as stream:
-            try:
-                stream.seek(0)
-                if os.name == 'nt':
-                    import msvcrt
-                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
-                else:
-                    import fcntl
-                    fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError as error:
-                raise ValueError('BUSY: queue metadata') from error
+            deadline = time.monotonic() + self.mutex_wait
+            while True:
+                try:
+                    stream.seek(0)
+                    if os.name == 'nt':
+                        import msvcrt
+                        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError as error:
+                    if time.monotonic() >= deadline:
+                        raise ValueError('BUSY: queue metadata') from error
+                    time.sleep(0.25)
             try:
                 yield
             finally:
@@ -622,7 +629,7 @@ class Queue:
                 'rule text, source or status changed ' + ', '.join(changed) if changed else ''])) +
                 '. Rules are permanent (Q033): restore those rows (the last rendered text is the start of QUEUE.md) and use `queue.py rule`')
 
-    def save(self, state, force=False):
+    def save(self, state, force=False, full_views=False):
         governance = self.home / 'GOVERNANCE.md'
         pending, self._pending_rules = getattr(self, '_pending_rules', None), None
         if pending is None:
@@ -647,7 +654,7 @@ class Queue:
         atomic(self.runtime / 'state.json', state_text)
         atomic(self.home / 'QUEUE.md', queue_text)
         atomic(self.home / 'CURRENT-RULES.md', self.current_rules((self.home / 'GOVERNANCE.md').read_text(encoding='utf8')))
-        self.views(state)
+        self.views(state, True) if full_views else self.views(state)
 
     def rule_check(self, state):
         """`rule --check` (WQ00220): 1 when a re-render would change QUEUE.md, state.json or CURRENT-RULES.md."""
@@ -688,23 +695,47 @@ class Queue:
             result['mode'] = 'authoritative'
         return result
 
-    def views(self, state):
-        # See ADR-074: views are regenerated artifacts for crash recovery, never source of truth
+    def views(self, state, full=False):
+        """Regenerate the per-record view files. Only files whose text changed since the last write, or that are
+        missing, are written: rewriting all of them took over two minutes per command on the mounted laptop drive.
+        views-manifest.json holds the digest of each file as last written and is saved last, so an interrupted
+        write is repeated by the next command. `repair` ignores it and rewrites everything."""
         for folder in ['locks', 'reports', 'done', 'batch', 'retired-register']:
             (self.runtime / folder).mkdir(exist_ok=True)
-        atomic(self.runtime / 'STATUS.md', '# Branch-local run history\n' + ''.join(json.dumps(e) + '\n' for e in state['events']))
+        manifest_path = self.runtime / 'views-manifest.json'
+        previous = {}
+        if not full:
+            try:
+                previous = json.loads(manifest_path.read_text(encoding='utf8'))
+            except (OSError, ValueError):
+                previous = {}
+            if not isinstance(previous, dict):
+                previous = {}
+        wanted = {'runtime/STATUS.md': '# Branch-local run history\n' + ''.join(json.dumps(e) + '\n' for e in state['events'])}
         for claim in state['claims']:
-            atomic(self.runtime / 'locks' / (claim['token'] + '.claim'), json.dumps(claim, indent=2))
+            wanted['runtime/locks/' + claim['token'] + '.claim'] = json.dumps(claim, indent=2)
             if claim.get('released'):
-                atomic(self.runtime / 'locks' / (claim['token'] + '.release'), json.dumps({'released': claim['released'], 'reason': claim.get('reason')}))
+                wanted['runtime/locks/' + claim['token'] + '.release'] = json.dumps({'released': claim['released'], 'reason': claim.get('reason')})
         for task in state['tasks']:
             if task['state'] in {'Done', 'Retired'}:
                 folder = 'done' if task['state'] == 'Done' else 'retired-register'
-                atomic(self.runtime / folder / (task['id'] + '.json'), json.dumps(task, indent=2))
+                wanted[f"runtime/{folder}/{task['id']}.json"] = json.dumps(task, indent=2)
                 if task['state'] == 'Done':
-                    atomic(self.home / 'reports/completed' / (task['id'] + '.json'), json.dumps(task['completion'], indent=2))
+                    wanted[f"home/reports/completed/{task['id']}.json"] = json.dumps(task['completion'], indent=2)
         for batch in state.get('batches', []):
-            atomic(self.runtime / 'batch' / (batch['id'] + '.json'), json.dumps(batch, indent=2))
+            wanted[f"runtime/batch/{batch['id']}.json"] = json.dumps(batch, indent=2)
+        bases = {'runtime': self.runtime, 'home': self.home}
+        listing, current = {}, {}
+        for name, text in wanted.items():
+            base, _, rel = name.partition('/')
+            path = bases[base] / rel
+            if path.parent not in listing:
+                listing[path.parent] = set(os.listdir(path.parent)) if path.parent.is_dir() else set()
+            current[name] = text_digest(text)
+            if previous.get(name) != current[name] or path.name not in listing[path.parent]:
+                atomic(path, text)
+        if current != previous:
+            atomic(manifest_path, json.dumps(current))
 
     def resource(self, value):
         if value in {'_folder', '_shared', '_apply'}:
@@ -820,7 +851,8 @@ class Queue:
             return True
         if role != 'frontend':
             return False
-        if (task_rec.get('observation') or {}).get('path') or task_rec.get('route') or task_rec.get('changes_route'):
+        observation = task_rec.get('observation')  # a dict with a path on observed deviations, free text on most rows
+        if (isinstance(observation, dict) and observation.get('path')) or task_rec.get('route') or task_rec.get('changes_route'):
             return True
         try:
             resolved = self.resolve(list(task_rec.get('resources') or []) + list(extra_resources or []))
@@ -932,6 +964,8 @@ class Queue:
         report = self.preflight(state=state, ids=ids, role=role, extra_resources=extra_resources)
         if not report['ok']:
             details = '; '.join(f"{name}: {report['checks'][name].get('detail', 'failed')}" for name in report['failed'])
+            if 'chromium' in report['failed']:
+                details += '. In the device VM run: bash plan/agent-queue/tools/vm_browser.sh, then claim again'
             raise ValueError(f"PREFLIGHT FAILED ({', '.join(report['failed'])}): {details}")
 
     def widen_claim(self, state, agent, token, add_paths, ids=None, session=None):
@@ -1006,6 +1040,183 @@ class Queue:
         self.event(state, agent, target_ids, 'widened', 'Claim resources widened: ' + ', '.join(added_resolved), combined_resources, session=claim.get('session'))
         return claim
 
+    def claim_resources(self, tasks):
+        """Everything a claim on these tasks locks, including _shared when a shared source is touched."""
+        resources = self.resolve([r for t in tasks for r in t['resources']])
+        if any(self.conflict(r, 'file:' + p) for r in resources for p in self.config['shared_sources']):
+            resources = sorted(set(resources + ['_shared']))
+        return resources
+
+    def busy_with(self, state, resources, ignore=None):
+        """Raise BUSY naming the run, tasks and path in the way, and how long that run has been silent."""
+        for other in state['claims']:
+            if other.get('released') or other['token'] == ignore:
+                continue
+            hit = next((a for a in resources for b in other['resources'] if self.conflict(a, b)), None)
+            if hit:
+                silent = int(max(0.0, time.time() - float(other['heartbeat'])) // 60)
+                raise ValueError(f"BUSY: conflicting resources; {hit} is held by {other['agent']} for "
+                                 f"{', '.join(i.split('-')[0] for i in other['tasks'])}, last heartbeat {silent} min ago")
+
+    def staged_claim(self, state, task_id):
+        """The claim whose staged proposal this task still waits on, or None."""
+        if not any(t['id'] == task_id and t['state'] in {'Waiting', 'In progress'} for t in state['tasks']):
+            return None
+        for past in reversed(state['claims']):
+            if task_id not in past.get('tasks', []) or past.get('role') == 'integrator' or not past.get('released'):
+                continue
+            return past if (past.get('reason') or '').startswith('Proposal staged') else None
+        return None
+
+    def proposal_problem(self, state, staged):
+        """Why a staged proposal can no longer be verified and applied, or None when it can."""
+        after = state['claims'][state['claims'].index(staged) + 1:]
+        if any(c.get('role') == 'integrator' and set(c['tasks']) == set(staged['tasks']) and (c.get('reason') or '').startswith('Verification failed') for c in after):
+            return 'its verification failed'
+        path = self.runtime / 'reports' / (staged['token'] + '.json')
+        try:
+            report = json.loads(path.read_text(encoding='utf8'))
+        except (OSError, ValueError):
+            return 'its staged report is missing'
+        for item in norm_manifest_items(report.get('outputs', [])):
+            if digest(self.root / item['path']) != item['baseline']:
+                return f"{item['path']} changed since it was staged"
+        for rel, value in (report.get('shared') or {}).items():
+            if digest(self.root / norm_rel_path(rel)) != value:
+                return f'shared source {norm_rel_path(rel)} changed since it was staged'
+        return None
+
+    def next_work(self, state, roles, session=None, limit=3):
+        """What a run can take now (read only). `verify` lists staged proposals another run built; `build` lists
+        trains, sets of rows that change the same file, best first; `skipped` counts what is not offered and why.
+        Every offer passes the same dependency, hold, retired-path and lock checks as `claim`."""
+        sess = resolve_session(session)
+        done = {t['id'] for t in state['tasks'] if t['state'] == 'Done'}
+        open_tasks = [t for t in state['tasks'] if t['state'] in {'Ready', 'Waiting', 'In progress'}]
+        known = {t['id']: t for t in state['tasks']}
+        settings = self.config.get('next', {})
+        cloud = {self.resource(r) for r in settings.get('cloud_lane', [])}
+        hubs = [self.resource(r) for r in settings.get('hub_files', [])]
+        max_rows, max_checks, max_files = settings.get('max_rows', 6), settings.get('max_checks', 30), settings.get('max_files', 10)
+        skipped, blockers = {}, {}
+
+        def skip(reason):
+            skipped[reason] = skipped.get(reason, 0) + 1
+
+        live = [c for c in state['claims'] if not c.get('released')]
+        dead = [c for c in live if time.time() - float(c['heartbeat']) > self.config['stale_seconds']]
+        active = [c for c in live if c not in dead]
+        retired = state.get('retired_resources', [])
+        lock_cache = {}
+
+        def locked(resources):
+            for r in resources:
+                if r not in lock_cache:
+                    lock_cache[r] = ('its path is retired (planner: release-retired)' if any(self.conflict(r, x) for x in retired) else
+                                     'its files are held by a live claim' if any(self.conflict(r, x) for c in active for x in c['resources']) else None)
+                if lock_cache[r]:
+                    return lock_cache[r]
+            return None
+
+        dependents = {}
+        for t in open_tasks:
+            for d in t['dependencies']:
+                dependents.setdefault(d, []).append(t['id'])
+        frees = {}
+
+        def freed(ident):
+            if ident not in frees:
+                seen, stack = set(), list(dependents.get(ident, []))
+                while stack:
+                    cur = stack.pop()
+                    if cur not in seen:
+                        seen.add(cur)
+                        stack.extend(dependents.get(cur, []))
+                frees[ident] = len(seen)
+            return frees[ident]
+
+        verify, rebuild, seen_tokens, pool = [], [], set(), []
+        for t in open_tasks:
+            staged = self.staged_claim(state, t['id']) if t['state'] == 'Waiting' else None
+            if t['role'] == 'human':
+                skip('for Markus')
+            elif t['state'] == 'In progress':
+                skip('already being worked on')
+            elif staged:
+                if staged['token'] in seen_tokens:
+                    continue
+                seen_tokens.add(staged['token'])
+                rows = [known[i] for i in staged['tasks']]
+                problem = self.proposal_problem(state, staged)
+                if problem:
+                    rebuild.append(dict(tasks=[r['id'] for r in rows], built_by=staged['agent'], reason=problem,
+                                        then=f"transition --agent RUN --state Ready --tasks {' '.join(r['id'] for r in rows)} --note \"Rebuild on the current file: {problem}\""))
+                elif same_fenced_session(self.latest_staged_session(state, t['id']), sess):
+                    skip('staged by this session; another run checks it')
+                elif locked(self.claim_resources(rows)):
+                    skip('staged, but ' + locked(self.claim_resources(rows)))
+                else:
+                    verify.append(dict(tasks=[r['id'] for r in rows], proposal=staged['token'], built_by=staged['agent'],
+                                       title=rows[0]['description'][:140]))
+            elif t['state'] == 'Waiting':
+                skip('on hold: handed back twice for the same reason' if t.get('hold') else 'waiting (see its notes)')
+            elif not set(t['dependencies']) <= done:
+                skip('waits on another open row')
+                for d in t['dependencies']:
+                    if d not in done:
+                        blockers[d] = freed(d)
+            elif t['role'] not in roles:
+                skip('needs role ' + t['role'])
+            elif cloud and t['resources'] and set(t['resources']) <= cloud:
+                skip('left to the nightly cloud run')
+            else:
+                reason = locked(self.claim_resources([t]))
+                if reason:
+                    skip(reason)
+                else:
+                    pool.append(t)
+
+        def is_check(t):
+            return len(t['resources']) == 1 and t['resources'][0].startswith('file:tests/design-system/checks/')
+
+        by_priority = settings.get('order') != 'unblock-first'  # unblock-first: rows that free others, other work, rule checks
+        pool.sort(key=lambda t: (t['priority'], -freed(t['id']), t['id']) if by_priority else (is_check(t), -freed(t['id']), t['priority'], t['id']))
+
+        def layer(t):
+            m = re.search(r'\((dom|lint|ast|visual)[,)]', t['description'])
+            return {'ast': 'lint'}.get(m.group(1), m.group(1)) if m else ''
+
+        own = {t['id']: {r for r in t['resources'] if r not in hubs} for t in pool}
+        trains, used = [], set()
+        for seed in pool:
+            if len(trains) >= limit:
+                break
+            if seed['id'] in used:
+                continue
+            rows = [seed]
+            if is_check(seed):
+                rows = [t for t in pool if t['id'] not in used and t['role'] == seed['role'] and t['resources'] == seed['resources'] and layer(t) == layer(seed)][:max_checks]
+            else:
+                files = set(seed['resources'])
+                for t in pool:
+                    if len(rows) >= max_rows:
+                        break
+                    if t is seed or t['id'] in used or t['role'] != seed['role'] or is_check(t) or not own[t['id']] & own[seed['id']]:
+                        continue
+                    if len(files | set(t['resources'])) <= max(max_files, len(seed['resources'])):
+                        rows.append(t)
+                        files |= set(t['resources'])
+            used.update(t['id'] for t in rows)
+            trains.append(dict(role=seed['role'], priority=seed['priority'], rows=len(rows), frees=sum(freed(t['id']) for t in rows),
+                               needs_browser=any(self.task_needs_browser(t) for t in rows),
+                               tasks=[t['id'] for t in rows], files=sorted({r for t in rows for r in t['resources']}),
+                               titles=[f"{t['id'].split('-')[0]}: {t['description'][:110]}" for t in rows[:max_rows]]))
+        top = sorted(((n, d) for d, n in blockers.items()), reverse=True)[:10]
+        return dict(answer='VERIFY' if verify else 'FREE' if trains else 'REBUILD' if rebuild else 'NOTHING',
+                    verify=verify[:limit], rebuild=rebuild, build=trains, claimable=len(pool), skipped=skipped,
+                    most_wanted=[dict(id=d.split('-')[0], frees=n, state=known[d]['state'], role=known[d]['role'], title=known[d]['description'][:100]) for n, d in top],
+                    dead_claims=[dict(agent=c['agent'], tasks=c['tasks'], silent_minutes=int((time.time() - c['heartbeat']) // 60)) for c in dead])
+
     def claim(self, state, agent, ids, role='frontend', session=None, claim_token=None, add_paths=None):
         if add_paths is not None:
             return self.widen_claim(state, agent, claim_token, add_paths, ids=ids, session=session)
@@ -1023,14 +1234,10 @@ class Queue:
                     stager_sess = self.latest_staged_session(state, task_rec['id'])
                     if same_fenced_session(stager_sess, sess):
                         raise ValueError(f"Same-session integrator claim refused: session {sess} staged {task_rec['id']} and cannot integrate it")
-        resources = self.resolve([r for t in tasks for r in t['resources']])
-        if any(self.conflict(r, 'file:' + p) for r in resources for p in self.config['shared_sources']):
-            resources = sorted(set(resources + ['_shared']))
+        resources = self.claim_resources(tasks)
         if any(self.conflict(r, retired) for r in resources for retired in state.get('retired_resources', [])):
             raise ValueError('Retired resource cannot be claimed')
-        for claim in state['claims']:
-            if not claim.get('released') and any(self.conflict(a, b) for a in resources for b in claim['resources']):
-                raise ValueError('BUSY: conflicting resources')
+        self.busy_with(state, resources)
         claim = dict(token=uuid.uuid4().hex, agent=agent, host=host, session=sess, tasks=ids, resources=resources, started=now(), heartbeat=time.time())
         claim['baseline'] = {r[5:]: digest(self.root / r[5:]) for r in resources if r.startswith('file:')}
         for resource in resources:
@@ -1055,16 +1262,75 @@ class Queue:
         self.event(state, agent, ids, 'started', ev_note, resources, session=sess)
         return claim
 
-    def release(self, state, token, agent, note, waiting=False):
-        claim = self.owner(state, token, agent)
-        claim.update(released=now(), reason=note)
-        for task in state['tasks']:
-            if task['claim'] == token:
-                task.update(state='Waiting' if waiting else 'Ready', owner=None, claim=None, updated=now())
-                task['notes'].append(note)
-        self.event(state, agent, claim['tasks'], 'waiting' if waiting else 'partial', note, claim['resources'])
+    def check_dependencies(self, state, ident, dependencies):
+        known = {t['id']: t for t in state['tasks']}
+        if any(d not in known or d == ident or known[d]['state'] in {'Retired', 'Split'} for d in dependencies):
+            raise ValueError('Dependency does not exist, is the task itself, or never becomes Done')
+        graph = {t['id']: list(t['dependencies']) for t in state['tasks']}
+        graph[ident] = list(dependencies)
+        seen, stack = set(), list(dependencies)
+        while stack:
+            cur = stack.pop()
+            if cur == ident:
+                raise ValueError('Dependencies make a cycle')
+            if cur not in seen:
+                seen.add(cur)
+                stack.extend(graph.get(cur, []))
 
-    def housekeep(self, state, agent='operator'):
+    def wait_on(self, state, tasks, blockers):
+        for task in tasks:
+            wanted = list(dict.fromkeys(list(task['dependencies']) + list(blockers)))
+            self.check_dependencies(state, task['id'], wanted)
+            task['dependencies'] = wanted
+
+    @staticmethod
+    def same_reason(left, right):
+        left, right = (re.sub(r'[^a-z ]+', ' ', re.sub(r'\b(?:wq)?\d[\w:.-]*', ' ', text.lower())).split() for text in (left, right))
+        return bool(left) and difflib.SequenceMatcher(None, left, right, autojunk=False).ratio() >= 0.8
+
+    def release(self, state, token, agent, note, waiting=False, tasks=None, blockers=None, rebuild=False):
+        claim = self.owner(state, token, agent)
+        if tasks is not None:
+            if not tasks or len(set(tasks)) != len(tasks) or not set(tasks) <= set(claim['tasks']):
+                raise ValueError('release --tasks names tasks of this claim')
+        part = tasks is not None and set(tasks) != set(claim['tasks'])
+        ids = [i for i in claim['tasks'] if tasks is None or i in tasks]
+        leaving = [t for t in state['tasks'] if t['id'] in set(ids)]
+        if part and claim.get('role') == 'integrator':
+            raise ValueError('An integrator claim covers one whole proposal; release all of it')
+        if blockers:
+            if waiting:
+                raise ValueError('A staged proposal does not wait on another task')
+            self.wait_on(state, leaving, blockers)
+        resources = claim['resources']
+        if part:
+            claim['tasks'] = [i for i in claim['tasks'] if i not in ids]
+            kept = self.claim_resources([t for t in state['tasks'] if t['id'] in set(claim['tasks'])])
+            resources = [r for r in claim['resources'] if r not in kept]
+            claim['resources'] = kept
+            claim['heartbeat'] = time.time()
+        else:
+            claim.update(released=now(), reason=note)
+        automatic = note.startswith(('stopped: no heartbeat', 'credit stop', 'Recovered by '))
+        held = []
+        for task in leaving:
+            target = 'Waiting' if waiting else 'Ready'
+            if not waiting and not blockers and not rebuild:
+                if claim.get('role') == 'integrator':
+                    if self.staged_claim(state, task['id']):
+                        target = 'Waiting'
+                elif not automatic:
+                    earlier = [e['changed'] for e in state['events'] if e['outcome'] == 'partial' and task['id'] in e['tasks']]
+                    if any(self.same_reason(note, text) for text in earlier):
+                        target = 'Waiting'
+                        task['hold'] = dict(reason=note, since=now())
+                        held.append(task['id'])
+            task.update(state=target, owner=None, claim=None, updated=now())
+            task['notes'].append(note)
+        self.event(state, agent, ids, 'waiting' if waiting else 'partial', note, resources)
+        return dict(released=ids, still_held=claim['tasks'] if part else [], waits_on=list(blockers or []), on_hold=held)
+
+    def housekeep(self, state, agent='operator', keep=None):
         """Release every active claim with no heartbeat for more than stale_seconds back to Ready
         with note 'stopped: no heartbeat', fencing the old token from heartbeat, stage, verify and apply (WQ03286)."""
         cutoff = float(self.config['stale_seconds'])
@@ -1072,7 +1338,7 @@ class Queue:
         released = []
         kept = 0
         for claim in state['claims']:
-            if claim.get('released'):
+            if claim.get('released') or claim['token'] == keep:
                 continue
             age = max(0.0, now_ts - float(claim['heartbeat']))
             if age > cutoff:
@@ -1089,11 +1355,13 @@ class Queue:
                 kept += 1
         return dict(stale_seconds=int(cutoff), released=released, active_kept=kept)
 
-    def stage(self, state, token, agent, directory, session=None, only=None, drop=None, note=None):
+    def stage(self, state, token, agent, directory, session=None, only=None, drop=None, note=None, blockers=None):
         claim = self.owner(state, token, agent)
         if any('stage' not in self.config['roles'][t['role']] for t in state['tasks'] if t['claim'] == token):
             raise ValueError('Worker role cannot stage')
         subset_mode = only is not None or drop is not None
+        if blockers and not subset_mode:
+            raise ValueError('stage --wait-on applies to the tasks named in --drop')
         if subset_mode:
             only_list = list(only or [])
             drop_list = list(drop or [])
@@ -1163,6 +1431,8 @@ class Queue:
             drop_note = (note or '').strip() or 'Dropped from subset stage; returned to Ready'
             dropped_tasks = [t for t in state['tasks'] if t['id'] in set(dropped_ids)]
             dropped_resources = self.resolve([r for t in dropped_tasks for r in t['resources']])
+            if blockers:
+                self.wait_on(state, dropped_tasks, blockers)
             for dtask in dropped_tasks:
                 dtask.update(state='Ready', owner=None, claim=None, updated=now())
                 dtask['notes'].append(drop_note)
@@ -1406,6 +1676,7 @@ class Queue:
             if target == 'Split' and (not children or ident in children or not set(children) <= {t['id'] for t in state['tasks']}):
                 raise ValueError('Split requires existing linked child tasks')
             task.update(state=target, updated=now())
+            task.pop('hold', None)
             task['notes'].append(note)
             if target == 'Split':
                 task['children'] = list(children)
@@ -1441,18 +1712,7 @@ class Queue:
                 raise ValueError('Only an unclaimed Ready task is amended (Waiting may hold a staged proposal)')
             changes = []
             if dependencies is not None:
-                if any(d not in known or d == ident or known[d]['state'] in {'Retired', 'Split'} for d in dependencies):
-                    raise ValueError('Dependency does not exist, is the task itself, or never becomes Done')
-                graph = {t['id']: list(t['dependencies']) for t in state['tasks']}
-                graph[ident] = list(dependencies)
-                seen, stack = set(), list(dependencies)
-                while stack:
-                    cur = stack.pop()
-                    if cur == ident:
-                        raise ValueError('Dependencies make a cycle')
-                    if cur not in seen:
-                        seen.add(cur)
-                        stack.extend(graph.get(cur, []))
+                self.check_dependencies(state, ident, dependencies)
                 task['dependencies'] = list(dependencies)
                 changes.append('dependencies set')
             if set_criteria:
@@ -1502,6 +1762,7 @@ class Queue:
             chat_only=[brief(t) for t in state['tasks'] if t['state'] in open_states and t['role'] not in worker_roles | {'human'}],
             dead_dependencies=stuck,
             handed_back_twice=repeated,
+            on_hold=[dict(brief(t), reason=t['hold']['reason'][:200], since=t['hold']['since']) for t in state['tasks'] if t['state'] in open_states and t.get('hold')],
             categories='docs/CATEGORIES.md (one scheme; category H is the human lane, Q018)')
 
     def complete_tooling(self, state, ids, agent, note, session=None):
@@ -1579,9 +1840,7 @@ class Queue:
         rep_shared = {norm_rel_path(k): v for k, v in (report.get('shared') or {}).items()}
         if not verification['passed'] or ver_outputs != report['outputs'] or ver_shared != rep_shared or verification['proposal'] != proposal:
             raise ValueError('Current proposal has not passed verification')
-        for other in state['claims']:
-            if not other.get('released') and other['token'] != token and any(self.conflict(resource, r) for resource in ['_apply', '_shared'] for r in other['resources']):
-                raise ValueError('BUSY: integration/shared source window')
+        self.busy_with(state, ['_apply', '_shared'], ignore=token)
         directory = self.runtime / 'reports' / token / 'apply'
         journal = directory / 'journal.json'
         if journal.exists():
@@ -1712,10 +1971,10 @@ class Queue:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--queue', default=str(HERE))
-    parser.add_argument('command', choices=['init', 'status', 'resolve', 'add', 'claim', 'heartbeat', 'held', 'release', 'housekeep', 'break-stale', 'precheck', 'preflight', 'stage', 'validate', 'repair', 'verify', 'apply', 'recover-apply', 'rollback', 'transition', 'amend', 'defer', 'git-check', 'qdb-import', 'complete', 'audit', 'export', 'rule', 'release-retired'])
+    parser.add_argument('command', choices=['init', 'status', 'resolve', 'add', 'claim', 'heartbeat', 'held', 'release', 'housekeep', 'break-stale', 'precheck', 'preflight', 'stage', 'validate', 'repair', 'verify', 'apply', 'recover-apply', 'rollback', 'transition', 'amend', 'defer', 'git-check', 'qdb-import', 'complete', 'audit', 'export', 'rule', 'release-retired', 'next'])
     parser.add_argument('items', nargs='*')
     parser.add_argument('--agent', default=None)
-    parser.add_argument('--role', default='frontend')
+    parser.add_argument('--role', default=None)
     parser.add_argument('--claim')
     parser.add_argument('--tasks', nargs='+')
     parser.add_argument('--note')
@@ -1743,6 +2002,9 @@ def main():
     parser.add_argument('--only', action='extend', nargs='+', default=None)
     parser.add_argument('--drop', action='extend', nargs='+', default=None)
     parser.add_argument('--add-paths', dest='add_paths', action='extend', nargs='+', default=None)
+    parser.add_argument('--wait-on', dest='wait_on', nargs='+', default=None)
+    parser.add_argument('--rebuild', action='store_true', default=False)
+    parser.add_argument('--limit', type=int, default=3)
     parser.add_argument('--browser', action='store_true', default=False)
     parser.add_argument('--no-browser', dest='no_browser', action='store_true', default=False)
     args = parser.parse_args()
@@ -1751,7 +2013,10 @@ def main():
             print(f'--agent RUN is required for {args.command} (WQ03113): name the run that makes this change', file=sys.stderr)
             return 1
         args.agent = 'operator'
+    roles = [r for r in (args.role or 'frontend').split(',') if r]
+    args.role = args.role or 'frontend'
     queue = Queue(args.queue)
+    queue.mutex_wait = float(queue.config.get('mutex_wait_seconds', 60))
     if args.command == 'verify':
         result = queue.verify(args.claim, args.agent, args.proposal, session=args.session)
         print(json.dumps(result, indent=2))
@@ -1781,10 +2046,16 @@ def main():
             return
         state = queue.load()
         result = None
+        full = {t['id'].split('-')[0]: t['id'] for t in state['tasks']}  # WQ00001 may stand for the full id
+        for name in ('tasks', 'wait_on', 'only', 'drop', 'dependencies', 'children'):
+            if getattr(args, name, None):
+                setattr(args, name, [full.get(i, i) for i in getattr(args, name)])
         if args.command == 'status':
             result = dict(refreshed=now(), branch=queue.branch, runtime=str(queue.runtime), counts={s: sum(t['state'] == s for t in state['tasks']) for s in sorted(STATES)}, priorities={str(p): sum(t['priority'] == p for t in state['tasks']) for p in sorted({t['priority'] for t in state['tasks']})}, tasks=state['tasks'], active_claims=[dict(c, stale=time.time() - c['heartbeat'] > queue.config['stale_seconds']) for c in state['claims'] if not c.get('released')], recent=state['events'][-10:], batches=state.get('batches', []))
         elif args.command == 'resolve':
             result = queue.resolve(args.items)
+        elif args.command == 'next':
+            result = queue.next_work(state, roles, session=args.session, limit=args.limit)
         elif args.command == 'audit':
             result = queue.audit(state)
         elif args.command == 'git-check':
@@ -1795,6 +2066,7 @@ def main():
             if args.add_paths is not None:
                 result = queue.widen_claim(state, args.agent, args.claim, args.add_paths, ids=args.tasks, session=args.session)
             else:
+                queue.housekeep(state, args.agent)
                 result = queue.claim(state, args.agent, args.tasks, args.role, session=args.session)
         elif args.command == 'heartbeat':
             queue.owner(state, args.claim, args.agent)['heartbeat'] = time.time()
@@ -1803,10 +2075,11 @@ def main():
         elif args.command == 'release':
             if not args.note:
                 raise ValueError('Exact remainder required in --note')
-            queue.release(state, args.claim, args.agent, args.note)
+            result = queue.release(state, args.claim, args.agent, args.note, tasks=args.tasks, blockers=args.wait_on, rebuild=args.rebuild)
         elif args.command == 'stage':
-            result = queue.stage(state, args.claim, args.agent, args.items[0], session=args.session, only=args.only, drop=args.drop, note=args.note)
+            result = queue.stage(state, args.claim, args.agent, args.items[0], session=args.session, only=args.only, drop=args.drop, note=args.note, blockers=args.wait_on)
         elif args.command == 'apply':
+            queue.housekeep(state, args.agent, keep=args.claim)
             result = queue.apply(state, args.claim, args.agent, args.proposal, args.note, session=args.session)
         elif args.command == 'recover-apply':
             result = queue.recover_apply(state, args.claim, args.agent)
@@ -1843,8 +2116,8 @@ def main():
         elif args.command in {'validate', 'repair'}:
             result = queue.validate(state)
         queue.validate(state)
-        if args.command not in {'status', 'resolve', 'held', 'validate', 'git-check', 'audit'} and not (args.command == 'housekeep' and not result['released']):
-            queue.save(state)
+        if args.command not in {'status', 'resolve', 'held', 'validate', 'git-check', 'audit', 'next'} and not (args.command == 'housekeep' and not result['released']):
+            queue.save(state, full_views=args.command == 'repair')
         print(json.dumps(result, indent=2))
 
 
