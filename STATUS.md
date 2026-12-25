@@ -4254,3 +4254,12 @@ Nothing for Markus.
 - End-to-end specs still behind deliberate changes: row action names (WQ03095 to WQ03097), the 35-link neighbourhood (D047, WQ00229), "Tracks in view" (WQ03104), singular counts on the home cards, the wordmark-only sign-in header (WQ00241), and the visual snapshots. WQ00170 owns that baseline.
 - Next task: review the pull request, then close WQ03333 on the laptop with its link.
 <!-- SLOT:WQ03333 END -->
+
+<!-- SLOT:CLOUD-WRT BEGIN -->
+### CLOUD-WRT: Coverage checks for WRT rules (2026-12-25)
+- Scope: queue rows WQ03061 to WQ03090 (WRT-117 to WRT-171, 30 rules), checks in `tests/design-system/checks/WRT.yaml`. Nothing else is owned.
+- Changed: 23 of the 30 rules have a check. Each passes on the current system and failed on a copy broken for it (22 in `rule-checks.spec.ts`, WRT-152 in `rule_lint.py`). Uncovered WRT rules fell from 99 to 76.
+- Left out because the current system breaks the rule: WRT-122 (WQ03064), WRT-124 (WQ03066), WRT-129 (WQ03068), WRT-135 (WQ03072), WRT-137 (WQ03073), WRT-161 (WQ03087), WRT-171 (WQ03090). The pull request lists the text found for each.
+- Not run: the app e2e suite (needs the laptop stack).
+- Next task: fix the seven findings in the design system and app, then add their checks; close the 23 rows on the laptop after merge.
+<!-- SLOT:CLOUD-WRT END -->
