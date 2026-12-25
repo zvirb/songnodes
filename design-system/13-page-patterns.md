@@ -26,8 +26,8 @@ The page patterns every page is composed from, with each pattern's regions and c
 | Table | `DataTable`: Energy, Track, BPM, Key, Pillar, Rotation, Heard, add-to-set (`Button --sm --icon plus`) |
 | Detail | `SideSheet` (`?track=`) |
 
-- **PAT-016** LibraryPage shall begin with PageHeader (Library: Crate) whose primary action is none or "Build set from filters", with the secondary "Export CSV" and an OverflowMenu holding Import tracklist…, Copy filtered tracklist and Print crate.
-- **PAT-017** LibraryPage shall have a stats row of four FigureTiles: tracks in the library, heard this week, needing an energy check (StatusPill warn with a Review link) and percent with key and BPM.
+- **PAT-016** LibraryPage shall begin with PageHeader (Library: Crate) whose primary action is none or "Build set from filters", with no secondary button and an OverflowMenu holding Export CSV, Import tracklist…, Copy filtered tracklist and Print crate.
+- **PAT-017** LibraryPage shall have a stats row of four FigureTiles: tracks in the library, heard this week, needing an energy check (StatusPill warn, no link: the rail's "Needs an energy check" filter shows them) and percent with key and BPM.
 - **PAT-019** The LibraryPage (music library crate) DataTable default columns on desktop shall be Energy (EnergyBar), Track (TrackCell with TIDAL, Deezer and Beatport TextLink --ext in its meta), BPM, Key (KeyBadge), Pillar and Rotation (CategoryTag), Heard (SourceBadge count) and an add-to-set Button --sm --icon plus, with flagged rows marked by data-flag.
 - **PAT-020** LibraryPage track detail shall open in a SideSheet addressed by ?track=.
 

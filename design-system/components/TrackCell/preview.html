@@ -40,7 +40,7 @@
     { a: "Fred again..", t: "Delilah (pull me out of this)", mix: "Original mix", label: "Atlantic", dur: 260, beatport: true },
     { a: "Ross From Friends", t: "Talk To Me You'll Drown", mix: "Original mix", label: "Flying Buddha", dur: 402, links: ["TIDAL", "Deezer"] }
   ];
-  document.getElementById("cells").innerHTML = rows.map(function (t) { return "<tr" + (t.now ? " data-now" : "") + "><td>" + cell(t) + "</td></tr>"; }).join("");
+  document.getElementById("cells").innerHTML = rows.map(function (t) { return "<tr" + (t.now ? " data-now aria-current=\"true\"" : "") + "><td>" + cell(t) + "</td></tr>"; }).join("");
   document.getElementById("compact").innerHTML =
     '<div style="width:260px">' + cell({ a: "Sammy Virji", t: "If U Need It", mix: "Original mix", dur: 223 }, { compact: true }) + "</div>" +
     '<div style="width:220px">' + cell({ a: "Peggy Gou", t: "(It Goes Like) Nanana", mix: "Edit", dur: 238, check: true }, { compact: true }) + "</div>";

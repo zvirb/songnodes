@@ -370,6 +370,7 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
     var t = '<time datetime="' + new Date(x.at).toISOString() + '" title="' + abs + '" tabindex="0" data-tip="Searched ' + abs + '" data-tip-describe>' + F.relative(x.at, NOW) + "</time>";
     return '<span class="sn-freshness-stamp">' + (age > 8 ? '<span class="sn-freshness-stamp__stale">' + t + "</span>" : "<span>" + t + "</span>") + "</span>";
   }
+  function markRow(tr, on) { tr.toggleAttribute("data-selected", on); if (on) tr.setAttribute("aria-selected", "true"); else tr.removeAttribute("aria-selected"); }
   function row(x) {
     var name = x.a + " – " + x.t, menuId = "rm" + x.id;
     var items = [{ id: "edit", icon: "pencil", label: "Edit target track…" }, { id: "now", icon: "refresh-cw", label: "Search now", reason: x.s === "archived" ? "Restore it first" : "" },
@@ -377,7 +378,7 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
       x.s !== "archived" ? { id: "archived", icon: "archive", label: "Archive" } : null, { sep: 1 }, { id: "delete", icon: "trash-2", label: "Delete…", danger: true }].filter(Boolean);
     items.forEach(function (i) { if (i.reason === "") delete i.reason; });
     var detail = x.c + " of 4 checks" + (x.miss ? ": missing " + x.miss : ": found in tracklists, key, BPM and TIDAL link");
-    return "<tr data-id=\"" + x.id + "\"" + (st.sel[x.id] ? " data-selected" : "") + ">" +
+    return "<tr data-id=\"" + x.id + "\"" + (st.sel[x.id] ? " data-selected aria-selected=\"true\"" : "") + ">" +
       '<td class="sn-data-table__sel"><input type="checkbox" data-id="' + x.id + '" aria-label="Select ' + S.esc(name) + '"' + (st.sel[x.id] ? " checked" : "") + "></td>" +
       '<td class="sn-data-table__track">' + snTrack({ a: x.a, t: x.t, mix: x.g.join(", "), label: x.terms.length + (x.terms.length === 1 ? " search term" : " search terms"), flagInfo: x.none ? "Not found yet" : "" }) + "</td>" +
       '<td data-part="p" data-label="Priority">' + priCell(x.p) + "</td>" +
@@ -387,14 +388,10 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
       '<td class="num" data-part="at" data-label="Last searched">' + searched(x) + "</td>" +
       '<td class="num" data-part="added" data-label="Added">#' + x.id + "</td>" +
       '<td class="sn-data-table__actions">' + S.rowActions(items.filter(function (i) { return !i.sep; }).map(function (i) {
-        return { id: i.id, name: i.label, icon: i.icon, danger: i.danger, state: i.reason ? "unavailable" : undefined,
-          tip: i.reason ? "Not available: " + i.reason.toLowerCase() + "." : i.label + ": " + ROWTIP[i.id] };
+        return { id: i.id, name: i.label, icon: i.icon, danger: i.danger, menu: true, reason: i.reason };
       }), { row: name, id: menuId }) + "</td></tr>";
   }
   var views = null;
-  /* what a press on each row icon changes, after the action's name (the Tooltip leads with the name) */
-  var ROWTIP = { edit: "change the search terms and priority.", now: "searches the tracklist sites for it now, not at the next weekly run.", paused: "stops searching for it until you resume.",
-    active: "searches for it again on the next weekly run.", archived: "moves it out of the list; Undo or Restore brings it back.", "delete": "removes it for good after you confirm." };
   function render() {
     var rows = shown();
     head(rows);
@@ -441,8 +438,8 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
       '<p class="sn-dialog__sub">SongNodes searches 1001tracklists, MixesDB and Setlist.fm for it on every weekly run.</p></div>' +
       '<button class="sn-btn sn-btn--icon sn-btn--quiet" type="button" aria-label="Close" data-close>' + I("x") + "</button></div>" +
       '<form class="sn-dialog__body" method="dialog" id="' + p + '-form" novalidate><div class="sn-page-log__form">' +
-      '<div class="sn-field sn-text-field"><label class="sn-text-field__label" for="' + p + '-t"><span>Title</span></label><input class="sn-input" id="' + p + '-t" value="' + (x ? S.esc(x.t) : "Flight FM") + '" autocomplete="off" required aria-describedby="' + p + '-t-err"' + (p === "add" ? " autofocus" : "") + '><span class="sn-field__error" id="' + p + '-t-err" hidden>Enter the track title.</span></div>' +
-      '<div class="sn-field sn-text-field"><label class="sn-text-field__label" for="' + p + '-a"><span>Artist</span></label><span class="sn-field__help" id="' + p + '-a-h">As the label writes it, e.g. “Fred again..”</span><input class="sn-input" id="' + p + '-a" value="' + (x ? S.esc(x.a) : "Joy Orbison") + '" autocomplete="off" aria-describedby="' + p + '-a-h"></div>' +
+      '<div class="sn-field-row sn-field-row--2 sn-page-log__wide"><div class="sn-field sn-text-field"><label class="sn-text-field__label" for="' + p + '-t"><span>Title</span></label><input class="sn-input" id="' + p + '-t" value="' + (x ? S.esc(x.t) : "Flight FM") + '" autocomplete="off" required aria-describedby="' + p + '-t-err"' + (p === "add" ? " autofocus" : "") + '><span class="sn-field__error" id="' + p + '-t-err" hidden>Enter the track title.</span></div>' +
+      '<div class="sn-field sn-text-field"><label class="sn-text-field__label" for="' + p + '-a"><span>Artist</span></label><input class="sn-input" id="' + p + '-a" value="' + (x ? S.esc(x.a) : "Joy Orbison") + '" autocomplete="off" aria-describedby="' + p + '-a-h"><span class="sn-field__help" id="' + p + '-a-h">As the label writes it, e.g. “Fred again..”</span></div></div>' +
       chipField(p + "-g", "Genres", "Press Enter or a comma to add.", x ? x.g : ["UK garage"], "Add a genre") +
       chipField(p + "-s", "Search terms", "Extra spellings to match in tracklists. Any term counts.", x ? x.terms : ["flight fm", "joy o flight"], "Add a term") +
       '<div class="sn-field sn-select-field"><label for="' + p + '-p">Priority</label><select class="sn-select" id="' + p + '-p" aria-describedby="' + p + '-p-h">' +
@@ -507,7 +504,7 @@ function snRaw(raw, domain, outline) { var s = S.status(raw, domain); return snP
   $("dt").addEventListener("change", function (e) {
     var t = e.target;
     if (t.id === "all") { shown().forEach(function (x) { st.sel[x.id] = t.checked; }); render(); $("all").focus(); }
-    else if (t.hasAttribute("data-id")) { st.sel[t.getAttribute("data-id")] = t.checked; t.closest("tr").toggleAttribute("data-selected", t.checked); head(shown()); }
+    else if (t.hasAttribute("data-id")) { st.sel[t.getAttribute("data-id")] = t.checked; markRow(t.closest("tr"), t.checked); head(shown()); views.refresh(); }
   });
   /* runs */
   var RUNS = [["2026-10-18T06:00:00+11:00", 3, 9, 0, 252, "completed"], ["2026-10-11T06:00:00+11:00", 1, 10, 2, 408, "partial"], ["2026-10-04T06:00:00+11:00", 2, 8, 0, 235, "completed"], ["2026-09-27T06:00:00+10:00", 0, 0, 1, 31, "failed"],

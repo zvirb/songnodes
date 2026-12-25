@@ -75,7 +75,7 @@ export const FreshnessStamp: React.FC<FreshnessStampProps> = ({
         </time>
       </span>
       {refreshing ? (
-        <span className="sn-freshness-stamp__busy">
+        <span className="sn-freshness-stamp__busy" aria-busy="true">
           <span className="sn-spinner" aria-hidden="true" />
           Updating…
         </span>

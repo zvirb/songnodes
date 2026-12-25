@@ -274,6 +274,7 @@ export function DataTable<T>({
                   <tr
                     key={id}
                     data-selected={isSel ? '' : undefined}
+                    aria-selected={isSel ? true : undefined}
                     data-active={isAct ? '' : undefined}
                     onClick={() => {
                       if (onActiveRowChange) onActiveRowChange(id);

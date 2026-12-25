@@ -1,0 +1,70 @@
+{
+  "outputs": [
+    {
+      "path": "plan/agent-queue/RUN-GUIDE.md",
+      "proposed": "d3e140cbb4e1e035b98675e7077551f31d510f5284614fc7311ce2d15781853b",
+      "baseline": "84cd0d338145a93aae3dc76a5f493930a0c6e2c63d7ffb11d292eebc760ee0ba"
+    },
+    {
+      "path": "plan/agent-queue/tools/decisions.py",
+      "proposed": "f5c4793a0886534fd0dac1d13990f2c9f50acf0d8320fcb8aeae86a76fd36123",
+      "baseline": null
+    }
+  ],
+  "review": "Independent review by another run and session. Criterion 1: run for Ready tasks WQ03299 (7,945 of 24,932 words) and WQ03146, and for WQ00172 (1,595 words). Criterion 2: a separate search of paths and ids found no decision the tool left out (10 of 10 and 17 of 17). Criterion 3: RUN-GUIDE.md points to it. verify passed both commands. commit: left uncommitted with the queue-speed changes of 24 Dec 2026, waiting for Markus's yes; undo with rollback --proposal 59501270be1c4eb8bc0de3079c962ead",
+  "reviewer": "queue-speed-20261224",
+  "verification": {
+    "proposal": "59501270be1c4eb8bc0de3079c962ead",
+    "agent": "queue-speed-20261224",
+    "host": "claude",
+    "session": "rcw-01nvwnfw3bcaf8kvclewt19v",
+    "claim": "84f87dff7a0c4106af6ced8106d070b0",
+    "tested": "2026-12-23T22:39:52.273774+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfw3bcaf8kvclewt19v/snq-tmp/snq/2a25585ac2",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "plan/agent-queue/RUN-GUIDE.md",
+        "proposed": "d3e140cbb4e1e035b98675e7077551f31d510f5284614fc7311ce2d15781853b",
+        "baseline": "84cd0d338145a93aae3dc76a5f493930a0c6e2c63d7ffb11d292eebc760ee0ba"
+      },
+      {
+        "path": "plan/agent-queue/tools/decisions.py",
+        "proposed": "f5c4793a0886534fd0dac1d13990f2c9f50acf0d8320fcb8aeae86a76fd36123",
+        "baseline": null
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-23T22:40:14.538517+00:00",
+  "deployed": false
+}

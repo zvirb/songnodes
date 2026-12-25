@@ -17,7 +17,7 @@ The crate page: filter, search and sort every library track, then build a set.
 | Region | Component |
 |---|---|
 | Shell | `AppHeader`, `NavDrawer`, toast region |
-| Header | `PageHeader` library band; primary "Build set from filters", secondary "Export CSV", `OverflowMenu` |
+| Header | `PageHeader` library band; primary "Build set from filters", `OverflowMenu` with Export CSV |
 | Stats | `FigureTile` × 4 |
 | Coverage note | `Banner` info, dismissible |
 | Rail | `FilterRail`: `SearchField`, `FilterChip` groups, `SelectField` Heard on, `Checkbox` track checks |

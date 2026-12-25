@@ -52,7 +52,7 @@ The single loading idiom: shaped skeletons on first load, a top line on refresh.
 | `sn-loading-state__frame` | wraps content during refresh |
 | `sn-loading-state__bar` | top line, first child, `aria-hidden` |
 | `sn-loading-state__stamp` | `aria-live="polite"` stamp |
-| `sn-loading-state__inline` | 14px `sn-spinner` + text |
+| `sn-loading-state__inline` | 14px `sn-spinner` + text, with `aria-busy="true"` |
 | `sn-skel` with `--w`, `--h` | skeleton block size |
 | `__lines` | two-line track cell skeleton |
 | `__tiles` / `__tile` | card grid skeleton |
