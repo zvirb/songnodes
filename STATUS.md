@@ -4242,5 +4242,8 @@ For Markus: merge the PR from branch laptop-backlog-20261223 when the cloud thre
 <!-- SLOT:CLOUD-WRT BEGIN -->
 ### CLOUD-WRT: Coverage checks for WRT rules (2026-12-25)
 - Scope: queue rows WQ03061 to WQ03090 (WRT-117 to WRT-171, 30 rules), checks in `tests/design-system/checks/WRT.yaml`. Nothing else is owned.
-- Next step: write each check, run it on the current system and prove it fails on a broken copy.
+- Changed: 23 of the 30 rules have a check. Each passes on the current system and failed on a copy broken for it (22 in `rule-checks.spec.ts`, WRT-152 in `rule_lint.py`). Uncovered WRT rules fell from 99 to 76.
+- Left out because the current system breaks the rule: WRT-122 (WQ03064), WRT-124 (WQ03066), WRT-129 (WQ03068), WRT-135 (WQ03072), WRT-137 (WQ03073), WRT-161 (WQ03087), WRT-171 (WQ03090). The pull request lists the text found for each.
+- Not run: the app e2e suite (needs the laptop stack).
+- Next task: fix the seven findings in the design system and app, then add their checks; close the 23 rows on the laptop after merge.
 <!-- SLOT:CLOUD-WRT END -->
