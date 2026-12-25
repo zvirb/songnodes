@@ -4238,3 +4238,9 @@ For Markus: merge the PR from branch laptop-backlog-20261223 when the cloud thre
 - End-to-end specs still behind deliberate changes: row action names (WQ03095 to WQ03097), the 35-link neighbourhood (D047, WQ00229), "Tracks in view" (WQ03104), singular counts on the home cards, the wordmark-only sign-in header (WQ00241), and the visual snapshots. WQ00170 owns that baseline.
 - Next task: review the pull request, then close WQ03333 on the laptop with its link.
 <!-- SLOT:WQ03333 END -->
+
+<!-- SLOT:CLOUD-WRT BEGIN -->
+### CLOUD-WRT: Coverage checks for WRT rules (2026-12-25)
+- Scope: queue rows WQ03061 to WQ03090 (WRT-117 to WRT-171, 30 rules), checks in `tests/design-system/checks/WRT.yaml`. Nothing else is owned.
+- Next step: write each check, run it on the current system and prove it fails on a broken copy.
+<!-- SLOT:CLOUD-WRT END -->
