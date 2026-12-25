@@ -1,0 +1,400 @@
+{
+  "outputs": [
+    {
+      "path": "design-system/components/bundle.css",
+      "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+      "baseline": "3d45c3d1d6a6e3f51b949f204285eda9e00a3631f7e35c5275f7294154328b2b"
+    },
+    {
+      "path": "design-system/components/ArrivalHighlight/preview.html",
+      "proposed": "9ad60c8dad4d1193df436a4394a52a2263f6590272fe7bfc774cb77d7cc01b73",
+      "baseline": "2493ea75c75f21074f005809451af0f5cc96798cc97c3b37a7c56e4adae671ea"
+    },
+    {
+      "path": "design-system/components/DataTable/preview.html",
+      "proposed": "4415a060486739fb3760c2d9b113b5d195433e8b7dd5bc306077c77c794ca3c1",
+      "baseline": "c2693a7d04e94c8a84e7df237115f6d34e067587861513d9c10c22c0b3587f12"
+    },
+    {
+      "path": "design-system/components/EnergyWave/preview.html",
+      "proposed": "96edecd3b0db0e777c9b4fd1c55799bdaad16f3fdf0aad875fd18635f495895b",
+      "baseline": "66fde7f0e5aca3a8565e424c787d820afd15cc3a4b6be96364f88a4a1c552f28"
+    },
+    {
+      "path": "design-system/components/FreshnessStamp/preview.html",
+      "proposed": "08281a6b66b554dc356c484e7601ed849962eb48e749146a09ed2b9150dd85a1",
+      "baseline": "1fae1901e124d2bae34a36ea90eb28d5749719696a66e579db2fb259837fdea6"
+    },
+    {
+      "path": "design-system/components/KeyPicker/preview.html",
+      "proposed": "3f9ca9de45d62e9795f31a37ab399d14e6d769cba11f159e6dd9d7ea843adead",
+      "baseline": "9851bf2c4fdbc0ba3daf9e3506b30a738a6939f939f730cd81e2cf6393a1c37a"
+    },
+    {
+      "path": "design-system/components/KeyPicker/README.md",
+      "proposed": "55af82d67b7b40f2d5d88e096ef353d34e9e263ae20e59062ec88c614ccfbe77",
+      "baseline": "03a2a9852865d1f2e65447bdbb732f0fa67cac49d6def1d135dd8bbdb621df2f"
+    },
+    {
+      "path": "design-system/components/LoadingState/preview.html",
+      "proposed": "84cba224f6d2d736a7a342993393aebb213dcb5e83a3c30696dfe0f3a1b7da57",
+      "baseline": "0750fd1f0f8d4952b58f5374cb618a2ace045f9f6116b4d39fdd8c7eb2c90a71"
+    },
+    {
+      "path": "design-system/components/LoadingState/README.md",
+      "proposed": "ebb60d6663b1c32094d913d1a835fc9934abe61827726f876a0cb7522cde24ac",
+      "baseline": "d25a204096f982c0bd83f46e5bfec4492f01cc8a2e996117d0a855921666a5f3"
+    },
+    {
+      "path": "design-system/components/LogPage/preview.html",
+      "proposed": "59ff0a26974b699971aaed8f260603821039f547d9d03d2475ec241f2b6b5c8c",
+      "baseline": "164301c7b8b698a43fa8c2b1f3755a566b8b353789a09c279179bbc20b71ccf4"
+    },
+    {
+      "path": "design-system/components/SetSlot/preview.html",
+      "proposed": "702e97f7cce5fdf2bfb87a9d82d72867e52be426b73ffea90ea33379191b1223",
+      "baseline": "7a25214d58a2bf280d99eba0c3851d68a8da7c312dcd35140d53ce9c228d1bf3"
+    },
+    {
+      "path": "design-system/components/SetSlot/README.md",
+      "proposed": "40d880c5ac44e068ed53a22413a38556966e1a66002b1dff6c5f6e0b240ddd0b",
+      "baseline": "5f75b059903554d706652d0f00f8eb46602b63ff90bfe45bd993a130ffb32c78"
+    },
+    {
+      "path": "design-system/components/SliderGroup/preview.html",
+      "proposed": "a15679bd19ac40d8ca546aeca1500cb7f52d031c3c69f93aab9f95b4d0bee5c4",
+      "baseline": "8d3d8113f7656b1aa301c1ac49f37dad8959dcfe5ceac81bebac2fe65eb29e01"
+    },
+    {
+      "path": "design-system/components/TrackCell/preview.html",
+      "proposed": "ed722a4553858bb9b17544f4e776ee3bd027afb61b46da8d745622a7fb587df9",
+      "baseline": "3cc7d2a579ef6889d18ca7380b1cf21cd91d08c00b9e38b385760a9b5c545e41"
+    },
+    {
+      "path": "design-system/rules/pages.yaml",
+      "proposed": "c20deb1c4415e50033b330e70b704e54845596b21fcabddf30710566519f7d47",
+      "baseline": "801a75e1a181b24e83417eccfbe875a0a6a901720992aa754dee799b32221e5e"
+    },
+    {
+      "path": "design-system/source/css/30-data.css",
+      "proposed": "901365eedfd7fb482c623812aa8695b06bc9dbc948a2035736a689eba82be229",
+      "baseline": "b2e5ab4b3f418db9d5f69147c163528c8aca10ed357f9695acded0eb29d57bb4"
+    },
+    {
+      "path": "design-system/tests/aria-state.spec.ts",
+      "proposed": "98a94d36cd8027fd1a7a28668ab8e81424457bbc9beb2e4ff093317cdef7799b",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/components/ArtistAttributionManager.tsx",
+      "proposed": "eb3f6eccd34ba10f22a6deeda4cdfd42682ad026b1c071e81d0281c785da7744",
+      "baseline": "571086c656f1b80a0f0fda95e1ed8f201b67f14f4d59b06cf463a970e052b2de"
+    },
+    {
+      "path": "frontend/src/components/GraphVisualization.tsx",
+      "proposed": "8d0a86bf664e808bd8ede97b6f12d179a0163fc71c617902da03a0faf12dba9c",
+      "baseline": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476"
+    },
+    {
+      "path": "frontend/src/components/MusicServiceSearch.tsx",
+      "proposed": "2303c24aa6d1a70ec8a25a5e98c54acd30e0417febefceee29b345cfe4fca6c8",
+      "baseline": "ebea21ee551167cc627009ad5ff91903d435a3a1c69c0ff44355f8b488f546e0"
+    },
+    {
+      "path": "frontend/src/components/ds/DataTable.test.tsx",
+      "proposed": "1a1b7f00187ddb3571ed02e64681b8aafb26427396395ada708a7e08574e8959",
+      "baseline": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c"
+    },
+    {
+      "path": "frontend/src/components/ds/DataTable.tsx",
+      "proposed": "1cece3eb8de2be799b4b054f4688990a2925dc22dfd570519f98a5f9fea30cb2",
+      "baseline": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74"
+    },
+    {
+      "path": "frontend/src/components/ds/FreshnessStamp.tsx",
+      "proposed": "383c7d236c04f599cadf01493b948a5466640405d6e235988c394bd0356996e9",
+      "baseline": "ce507ee393a28aae15fde93a39117b1cc923d4ed6d4284109b974ed090c81600"
+    },
+    {
+      "path": "frontend/src/styles/design-system/bundle.css",
+      "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+      "baseline": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e"
+    },
+    {
+      "path": "frontend/src/styles/design-system/bundle.js",
+      "proposed": "4411d61a3eab78b31edf6bc58eb5533852c29f4a9dc7fba25ba9366d5d7d4f63",
+      "baseline": "862857bd175fb0930040c8b2a6b67863e4294e1ea3cc0c6af172b8c094528a5b"
+    },
+    {
+      "path": "frontend/src/styles/design-system/index.d.ts",
+      "proposed": "465d015f502f57fd4c66cbf2e7cc7e6192faacaebd9b6640d823665edb810f64",
+      "baseline": "2409ae3b52a06f80047c12e61dfe3b8f26e5d2521707ddda7d5054c8cea121d8"
+    },
+    {
+      "path": "frontend/src/styles/design-system/README.md",
+      "proposed": "20f7c7a9919f94e4935b29047784f31f80435aea562bc4768a776d5ebca043d3",
+      "baseline": "0fea382d0404b7e80d7426df27d066f18dd1680652a49a8cb026cd3ee3a25def"
+    },
+    {
+      "path": "frontend/src/styles/design-system/tokens.css",
+      "proposed": "609033988ad49d72c2b2fd54def11c7f53fd057947aa50ebb4c9fb16826c685c",
+      "baseline": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    },
+    {
+      "path": "frontend/src/styles/design-system/VERSION",
+      "proposed": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae",
+      "baseline": "c28fcca53637bc88e124af1725df13cb98c69dedefd62fb3cdbe1cdb6b760624"
+    },
+    {
+      "path": "frontend/src/styles/design-system/types/73-flags-actions.d.ts",
+      "proposed": "e2764c2375e29e6b5035c3d51dd45ca54e28326e6dc512e9919c9f84847234de",
+      "baseline": "4c523d443392a090618490a1a88a9aa21b7a5641dc01acc6396443deac0941a0"
+    },
+    {
+      "path": "frontend/src/styles/design-system/types/74-fit-arrive.d.ts",
+      "proposed": "e775e444c5cf7810acc7c01dc79a4146338c4edae36079204c1ac47248815777",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/styles/design-system/types/75-tree-one-box.d.ts",
+      "proposed": "a81e57fa47f8c6a85ffc16d55340b4d99391347f1a9d7d945b83864ac64f71a9",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/styles/design-system/types/76-list-editor.d.ts",
+      "proposed": "4f8014199f3630cb360e1ab4a66ff18fedf30634610c6a0623f7f97a98e446e9",
+      "baseline": null
+    },
+    {
+      "path": "frontend/src/styles/design-system/types/77-select-full.d.ts",
+      "proposed": "101b50cc111bbff0f34ce0ca455b52fd0950c11736e877c3fdf03e5d21a95467",
+      "baseline": null
+    },
+    {
+      "path": "tests/design-system/checks/COL.yaml",
+      "proposed": "9fc8c18d3b616365e9ccca9b7ad0a252cc3058a103de12e08841fd5116e64efc",
+      "baseline": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb"
+    }
+  ],
+  "review": "Done. Nothing for Markus. Selected, now-playing, busy and invalid states now carry their ARIA state; app design-system copy matches the source (WQ03334). Review by Sonnet :11, run id and session differ from the builder. WQ03127: (1) built by the design system scripts: verify passed (design-system strict check, tsc); validate.py output not conclusive in this review, builder reports only the coverage line fails. (2) A11Y-009/012/017/019 fixed: aria-state.spec.ts 16 of 16 passed here in an isolated copy; (3) draft checks A11Y-009, 012, 017, 019: 4 of 4 passed here; rule_lint COL-100 passed, the 4 failing source rules (COL-009, COL-119, FBK-084, MOT-008) fail the same on the live tree. (4) renders 390/1440 dark, light, booth: builder screenshots in reports/Opus-49-20261224-1550/evidence, DataTable-390-dark and LogPage-1440-light opened here, not the rest. (5) precheck passed by builder. WQ03334: 4 files byte-identical to source (cmp), no DR- refs in frontend/src, tsc and design-system check passed, DataTable.test.tsx 4 of 4 here; full unit suite not re-run (builder: 767 passed, 5 failed, same 5 before); / and /graph renders in evidence/app (builder, not opened here); e2e partly run by builder, real backend not run. Gap found: docs/design-system/reference.html has one hand-written selected row with data-selected only and loses its wash; filed as a follow-up task. commit: left uncommitted (shares files with other uncommitted applied rows), covered by WQ03333. Way back: queue rollback of proposal 2daa6a2dce7f4c3284680fa3e759fe61.",
+  "reviewer": "Sonnet-11-int-20261224-1918",
+  "verification": {
+    "proposal": "2daa6a2dce7f4c3284680fa3e759fe61",
+    "agent": "Sonnet-11-int-20261224-1918",
+    "host": "claude",
+    "session": "rcw-01nvwnfuvp2qdtrmcu8hge23",
+    "claim": "4b74c1d3e340433993eac13056710cd2",
+    "tested": "2026-12-24T08:15:04.012321+00:00",
+    "sandbox": "/sessions/rcw-01nvwnfuvp2qdtrmcu8hge23/snq-tmp/snq/c07c5f45f2",
+    "results": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/check_design_system.py",
+          "--check",
+          "--strict"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "node",
+          "frontend/node_modules/typescript/bin/tsc",
+          "--noEmit",
+          "-p",
+          "frontend"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "passed": true,
+    "outputs": [
+      {
+        "path": "design-system/components/bundle.css",
+        "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+        "baseline": "3d45c3d1d6a6e3f51b949f204285eda9e00a3631f7e35c5275f7294154328b2b"
+      },
+      {
+        "path": "design-system/components/ArrivalHighlight/preview.html",
+        "proposed": "9ad60c8dad4d1193df436a4394a52a2263f6590272fe7bfc774cb77d7cc01b73",
+        "baseline": "2493ea75c75f21074f005809451af0f5cc96798cc97c3b37a7c56e4adae671ea"
+      },
+      {
+        "path": "design-system/components/DataTable/preview.html",
+        "proposed": "4415a060486739fb3760c2d9b113b5d195433e8b7dd5bc306077c77c794ca3c1",
+        "baseline": "c2693a7d04e94c8a84e7df237115f6d34e067587861513d9c10c22c0b3587f12"
+      },
+      {
+        "path": "design-system/components/EnergyWave/preview.html",
+        "proposed": "96edecd3b0db0e777c9b4fd1c55799bdaad16f3fdf0aad875fd18635f495895b",
+        "baseline": "66fde7f0e5aca3a8565e424c787d820afd15cc3a4b6be96364f88a4a1c552f28"
+      },
+      {
+        "path": "design-system/components/FreshnessStamp/preview.html",
+        "proposed": "08281a6b66b554dc356c484e7601ed849962eb48e749146a09ed2b9150dd85a1",
+        "baseline": "1fae1901e124d2bae34a36ea90eb28d5749719696a66e579db2fb259837fdea6"
+      },
+      {
+        "path": "design-system/components/KeyPicker/preview.html",
+        "proposed": "3f9ca9de45d62e9795f31a37ab399d14e6d769cba11f159e6dd9d7ea843adead",
+        "baseline": "9851bf2c4fdbc0ba3daf9e3506b30a738a6939f939f730cd81e2cf6393a1c37a"
+      },
+      {
+        "path": "design-system/components/KeyPicker/README.md",
+        "proposed": "55af82d67b7b40f2d5d88e096ef353d34e9e263ae20e59062ec88c614ccfbe77",
+        "baseline": "03a2a9852865d1f2e65447bdbb732f0fa67cac49d6def1d135dd8bbdb621df2f"
+      },
+      {
+        "path": "design-system/components/LoadingState/preview.html",
+        "proposed": "84cba224f6d2d736a7a342993393aebb213dcb5e83a3c30696dfe0f3a1b7da57",
+        "baseline": "0750fd1f0f8d4952b58f5374cb618a2ace045f9f6116b4d39fdd8c7eb2c90a71"
+      },
+      {
+        "path": "design-system/components/LoadingState/README.md",
+        "proposed": "ebb60d6663b1c32094d913d1a835fc9934abe61827726f876a0cb7522cde24ac",
+        "baseline": "d25a204096f982c0bd83f46e5bfec4492f01cc8a2e996117d0a855921666a5f3"
+      },
+      {
+        "path": "design-system/components/LogPage/preview.html",
+        "proposed": "59ff0a26974b699971aaed8f260603821039f547d9d03d2475ec241f2b6b5c8c",
+        "baseline": "164301c7b8b698a43fa8c2b1f3755a566b8b353789a09c279179bbc20b71ccf4"
+      },
+      {
+        "path": "design-system/components/SetSlot/preview.html",
+        "proposed": "702e97f7cce5fdf2bfb87a9d82d72867e52be426b73ffea90ea33379191b1223",
+        "baseline": "7a25214d58a2bf280d99eba0c3851d68a8da7c312dcd35140d53ce9c228d1bf3"
+      },
+      {
+        "path": "design-system/components/SetSlot/README.md",
+        "proposed": "40d880c5ac44e068ed53a22413a38556966e1a66002b1dff6c5f6e0b240ddd0b",
+        "baseline": "5f75b059903554d706652d0f00f8eb46602b63ff90bfe45bd993a130ffb32c78"
+      },
+      {
+        "path": "design-system/components/SliderGroup/preview.html",
+        "proposed": "a15679bd19ac40d8ca546aeca1500cb7f52d031c3c69f93aab9f95b4d0bee5c4",
+        "baseline": "8d3d8113f7656b1aa301c1ac49f37dad8959dcfe5ceac81bebac2fe65eb29e01"
+      },
+      {
+        "path": "design-system/components/TrackCell/preview.html",
+        "proposed": "ed722a4553858bb9b17544f4e776ee3bd027afb61b46da8d745622a7fb587df9",
+        "baseline": "3cc7d2a579ef6889d18ca7380b1cf21cd91d08c00b9e38b385760a9b5c545e41"
+      },
+      {
+        "path": "design-system/rules/pages.yaml",
+        "proposed": "c20deb1c4415e50033b330e70b704e54845596b21fcabddf30710566519f7d47",
+        "baseline": "801a75e1a181b24e83417eccfbe875a0a6a901720992aa754dee799b32221e5e"
+      },
+      {
+        "path": "design-system/source/css/30-data.css",
+        "proposed": "901365eedfd7fb482c623812aa8695b06bc9dbc948a2035736a689eba82be229",
+        "baseline": "b2e5ab4b3f418db9d5f69147c163528c8aca10ed357f9695acded0eb29d57bb4"
+      },
+      {
+        "path": "design-system/tests/aria-state.spec.ts",
+        "proposed": "98a94d36cd8027fd1a7a28668ab8e81424457bbc9beb2e4ff093317cdef7799b",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/components/ArtistAttributionManager.tsx",
+        "proposed": "eb3f6eccd34ba10f22a6deeda4cdfd42682ad026b1c071e81d0281c785da7744",
+        "baseline": "571086c656f1b80a0f0fda95e1ed8f201b67f14f4d59b06cf463a970e052b2de"
+      },
+      {
+        "path": "frontend/src/components/GraphVisualization.tsx",
+        "proposed": "8d0a86bf664e808bd8ede97b6f12d179a0163fc71c617902da03a0faf12dba9c",
+        "baseline": "949ab2b9ff509830e3423268c461f22d6ceae5b4c976dd7059399a27340d8476"
+      },
+      {
+        "path": "frontend/src/components/MusicServiceSearch.tsx",
+        "proposed": "2303c24aa6d1a70ec8a25a5e98c54acd30e0417febefceee29b345cfe4fca6c8",
+        "baseline": "ebea21ee551167cc627009ad5ff91903d435a3a1c69c0ff44355f8b488f546e0"
+      },
+      {
+        "path": "frontend/src/components/ds/DataTable.test.tsx",
+        "proposed": "1a1b7f00187ddb3571ed02e64681b8aafb26427396395ada708a7e08574e8959",
+        "baseline": "afa5ad1e17a64f6ea24f2c07977e185c0a4b790906caebdf2af07d8f08503a0c"
+      },
+      {
+        "path": "frontend/src/components/ds/DataTable.tsx",
+        "proposed": "1cece3eb8de2be799b4b054f4688990a2925dc22dfd570519f98a5f9fea30cb2",
+        "baseline": "4fd60aba3d42fc9a8c5dd8b7881e3b4252ce64626fafbf3c6bda3fef5dffde74"
+      },
+      {
+        "path": "frontend/src/components/ds/FreshnessStamp.tsx",
+        "proposed": "383c7d236c04f599cadf01493b948a5466640405d6e235988c394bd0356996e9",
+        "baseline": "ce507ee393a28aae15fde93a39117b1cc923d4ed6d4284109b974ed090c81600"
+      },
+      {
+        "path": "frontend/src/styles/design-system/bundle.css",
+        "proposed": "88da539cdab6f51bde94e3361c60e7b6a0c46d2fec8caea72805e0eedfc66fef",
+        "baseline": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e"
+      },
+      {
+        "path": "frontend/src/styles/design-system/bundle.js",
+        "proposed": "4411d61a3eab78b31edf6bc58eb5533852c29f4a9dc7fba25ba9366d5d7d4f63",
+        "baseline": "862857bd175fb0930040c8b2a6b67863e4294e1ea3cc0c6af172b8c094528a5b"
+      },
+      {
+        "path": "frontend/src/styles/design-system/index.d.ts",
+        "proposed": "465d015f502f57fd4c66cbf2e7cc7e6192faacaebd9b6640d823665edb810f64",
+        "baseline": "2409ae3b52a06f80047c12e61dfe3b8f26e5d2521707ddda7d5054c8cea121d8"
+      },
+      {
+        "path": "frontend/src/styles/design-system/README.md",
+        "proposed": "20f7c7a9919f94e4935b29047784f31f80435aea562bc4768a776d5ebca043d3",
+        "baseline": "0fea382d0404b7e80d7426df27d066f18dd1680652a49a8cb026cd3ee3a25def"
+      },
+      {
+        "path": "frontend/src/styles/design-system/tokens.css",
+        "proposed": "609033988ad49d72c2b2fd54def11c7f53fd057947aa50ebb4c9fb16826c685c",
+        "baseline": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+      },
+      {
+        "path": "frontend/src/styles/design-system/VERSION",
+        "proposed": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae",
+        "baseline": "c28fcca53637bc88e124af1725df13cb98c69dedefd62fb3cdbe1cdb6b760624"
+      },
+      {
+        "path": "frontend/src/styles/design-system/types/73-flags-actions.d.ts",
+        "proposed": "e2764c2375e29e6b5035c3d51dd45ca54e28326e6dc512e9919c9f84847234de",
+        "baseline": "4c523d443392a090618490a1a88a9aa21b7a5641dc01acc6396443deac0941a0"
+      },
+      {
+        "path": "frontend/src/styles/design-system/types/74-fit-arrive.d.ts",
+        "proposed": "e775e444c5cf7810acc7c01dc79a4146338c4edae36079204c1ac47248815777",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/styles/design-system/types/75-tree-one-box.d.ts",
+        "proposed": "a81e57fa47f8c6a85ffc16d55340b4d99391347f1a9d7d945b83864ac64f71a9",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/styles/design-system/types/76-list-editor.d.ts",
+        "proposed": "4f8014199f3630cb360e1ab4a66ff18fedf30634610c6a0623f7f97a98e446e9",
+        "baseline": null
+      },
+      {
+        "path": "frontend/src/styles/design-system/types/77-select-full.d.ts",
+        "proposed": "101b50cc111bbff0f34ce0ca455b52fd0950c11736e877c3fdf03e5d21a95467",
+        "baseline": null
+      },
+      {
+        "path": "tests/design-system/checks/COL.yaml",
+        "proposed": "9fc8c18d3b616365e9ccca9b7ad0a252cc3058a103de12e08841fd5116e64efc",
+        "baseline": "169efe418c582c3d5521ff2877102ca7079b5af02dd1677080d8ba6b33bd62cb"
+      }
+    ],
+    "shared": {
+      "frontend/src/lib/songnodes.tsx": "2dbe1c74e4a4cb2c7c93e9c886b4bc467ae463cacd32ec567f9645e9a2d909f2",
+      "frontend/src/styles/design-system/bundle.css": "f5cfd1c435b04f2e3cfb1b3c87c43412c52d811dc3fe6d452d5fde593bfd3d6e",
+      "frontend/src/styles/design-system/tokens.css": "6f28cbd8bf3585ed4fc2a7e635557d5dd202e5b5679e09b631d76cf7e16edccb"
+    }
+  },
+  "applied": "2026-12-24T08:24:27.490062+00:00",
+  "deployed": false
+}

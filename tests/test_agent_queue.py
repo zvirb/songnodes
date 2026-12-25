@@ -1,7 +1,10 @@
 ﻿import concurrent.futures
+import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -132,6 +135,9 @@ def test_non_owner_and_recovered_tokens_are_rejected(queue):
 
 
 def test_live_claim_is_not_recovered_merely_on_operator_request(queue):
+    config = json.loads((queue.home / 'config.json').read_text(encoding='utf8'))
+    config['stale_seconds'] = 60  # the fixture's 1 s is shorter than a process start on a busy laptop
+    (queue.home / 'config.json').write_text(json.dumps(config), encoding='utf8')
     ids = change(queue, 'add', [task('a')])
     change(queue, 'claim', 'live', ids, 'frontend')
     subprocess.run([sys.executable, str(SCRIPT), '--queue', str(queue.home), 'break-stale', '--abandoned', 'live'], check=True, capture_output=True)
@@ -1393,8 +1399,8 @@ def test_housekeep_30min_watchdog_keeps_29min_releases_31min_and_fences_token(qu
     st_after = queue.load()
     by_id = {t['id']: t for t in st_after['tasks']}
     assert by_id[t_live]['state'] == 'In progress' and by_id[t_live]['owner'] == 'worker-live'
-    for tid in (t_stale, t_shared, t_staged):
-        assert by_id[tid]['state'] == 'Ready' and by_id[tid]['owner'] is None and by_id[tid]['claim'] is None
+    for tid, back in ((t_stale, 'Ready'), (t_shared, 'Ready'), (t_staged, 'Waiting')):  # staged work still waits for a check
+        assert by_id[tid]['state'] == back and by_id[tid]['owner'] is None and by_id[tid]['claim'] is None
         assert by_id[tid]['notes'][-1] == 'stopped: no heartbeat'
 
     stale_prop = queue.home / 'reports/worker-silent/proposal'
@@ -1415,3 +1421,314 @@ def test_housekeep_30min_watchdog_keeps_29min_releases_31min_and_fences_token(qu
     assert views(queue) == before_noop
     assert queue.validate(queue.load())['valid']
 
+
+
+def finish_views(queue):
+    return json.loads((queue.runtime / 'views-manifest.json').read_text(encoding='utf8'))
+
+
+def checks_queue(queue, **settings):
+    """Two shared check files, a cloud-lane file and ordinary files, all writable."""
+    config = json.loads((queue.home / 'config.json').read_text(encoding='utf8'))
+    config['writable'] = ['src', 'tests']
+    config['stale_seconds'] = 1800
+    config['mode'] = 'apply-verified'
+    config['roles'].update(backend=['stage'], human=[])
+    config['next'] = dict(settings)
+    (queue.home / 'config.json').write_text(json.dumps(config), encoding='utf8')
+    fresh = module.Queue(queue.home)
+    return fresh
+
+
+def check_row(origin, family, layer='dom'):
+    return dict(origin=origin, description=f'Coverage: an executable check for design-system rule {family}-1 ({layer}, x.md): y', criteria=['c'],
+                resources=[f'file:tests/design-system/checks/{family}.yaml'])
+
+
+def test_views_write_only_what_changed_and_repair_rewrites_all(queue, monkeypatch):
+    ids = change(queue, 'add', [task('a'), task('b', 'file:src/b')])
+    first = change(queue, 'claim', 'one', ids[:1], 'frontend')
+    change(queue, 'release', first['token'], 'one', 'cannot reach the page')
+    written = []
+    real = module.atomic
+    monkeypatch.setattr(module, 'atomic', lambda path, text: (written.append(Path(path).name), real(path, text))[1])
+    second = change(queue, 'claim', 'two', ids[1:], 'frontend')
+    assert second['token'] + '.claim' in written
+    assert not [n for n in written if n.startswith(first['token'])]
+    assert (queue.runtime / 'locks' / (first['token'] + '.release')).is_file()
+    # a missing file comes back on the next write; a damaged one on repair
+    (queue.runtime / 'locks' / (first['token'] + '.release')).unlink()
+    (queue.runtime / 'locks' / (first['token'] + '.claim')).write_text('damaged', encoding='utf8')
+    change(queue, 'amend', ids[:1], 'priority', None, None, None, 1)
+    assert (queue.runtime / 'locks' / (first['token'] + '.release')).is_file()
+    assert cli(queue, 'repair').returncode == 0
+    assert json.loads((queue.runtime / 'locks' / (first['token'] + '.claim')).read_text(encoding='utf8'))['token'] == first['token']
+
+
+def test_views_interrupted_before_the_manifest_are_written_again(queue, monkeypatch):
+    ids = change(queue, 'add', [task('a')])
+    real = module.atomic
+
+    def broken(path, text):
+        if Path(path).suffix == '.claim':
+            raise OSError('disk')
+        real(path, text)
+    monkeypatch.setattr(module, 'atomic', broken)
+    with pytest.raises(OSError):
+        change(queue, 'claim', 'one', ids, 'frontend')
+    monkeypatch.setattr(module, 'atomic', real)
+    token = queue.load()['claims'][0]['token']
+    change(queue, 'release', token, 'one', 'stop')
+    assert (queue.runtime / 'locks' / (token + '.claim')).is_file()
+    assert f'runtime/locks/{token}.claim' in finish_views(queue)
+
+
+def test_metadata_lock_is_waited_for_when_asked(queue):
+    import threading
+    other = module.Queue(queue.home)
+    held, free = threading.Event(), threading.Event()
+
+    def holder():
+        with other.mutex():
+            held.set()
+            free.wait(5)
+    worker = threading.Thread(target=holder)
+    worker.start()
+    held.wait(5)
+    with pytest.raises(ValueError, match='BUSY: queue metadata'):
+        with queue.mutex():
+            pass
+    threading.Timer(0.5, free.set).start()
+    queue.mutex_wait = 5
+    with queue.mutex():
+        pass
+    worker.join()
+
+
+def test_next_offers_only_claimable_rows_as_trains(queue):
+    queue = checks_queue(queue, cloud_lane=['file:tests/design-system/checks/NAV.yaml'], hub_files=['file:src/hub'])
+    fix = change(queue, 'add', [dict(task('fix', 'file:src/fix'), description='fix')])[0]
+    rows = change(queue, 'add', [check_row('i1', 'INP'), check_row('i2', 'INP'), check_row('i3', 'INP', 'lint'), check_row('n1', 'NAV'),
+                                 dict(check_row('w1', 'INP'), dependencies=[fix]), dict(task('h'), role='human', resources=[]),
+                                 dict(task('p1', 'file:src/page'), priority=3), dict(task('p2', 'file:src/page'), resources=['file:src/page', 'file:src/hub'], priority=3),
+                                 dict(task('p3'), resources=['file:src/other', 'file:src/hub'], priority=3), dict(task('be', 'file:src/be'), role='backend')])
+    before = queue.load()
+    answer = queue.next_work(before, ['frontend'], limit=9)
+    assert answer['answer'] == 'FREE'
+    trains = [t['tasks'] for t in answer['build']]
+    assert trains[0] == [fix], 'the row that frees another comes first'
+    assert [rows[0], rows[1]] in trains and [rows[2]] in trains, 'one file and one layer per check train'
+    assert [rows[6], rows[7]] in trains and [rows[8]] in trains, 'same page together; a shared hub file alone does not join rows'
+    offered = {i for t in trains for i in t}
+    assert not offered & {rows[3], rows[4], rows[5], rows[9]}
+    assert answer['skipped'] == {'left to the nightly cloud run': 1, 'waits on another open row': 1, 'for Markus': 1, 'needs role backend': 1}
+    assert answer['most_wanted'][0]['id'] == fix.split('-')[0]
+    # each offer can really be claimed, and is then no longer offered
+    for train in answer['build']:
+        if train['files'] and 'file:src/hub' in train['files'] and rows[8] in train['tasks']:
+            continue
+        change(queue, 'claim', 'run', train['tasks'], 'frontend') if train['tasks'] != [rows[2]] else None
+    after = queue.next_work(queue.load(), ['frontend'], limit=9)
+    assert after['answer'] == 'NOTHING' and after['build'] == []
+    assert after['skipped']['its files are held by a live claim'] == 2
+    assert queue.next_work(queue.load(), ['frontend', 'backend'])['build'][0]['tasks'] == [rows[9]]
+
+
+def test_next_cli_writes_nothing_and_ignores_dead_claims(queue):
+    queue = checks_queue(queue)
+    ids = change(queue, 'add', [task('a')])
+    claim = change(queue, 'claim', 'gone', ids, 'frontend')
+    with queue.mutex():
+        state = queue.load()
+        state['claims'][0]['heartbeat'] -= 3600
+        queue.save(state)
+    before = (queue.home / 'QUEUE.md').read_bytes(), (queue.runtime / 'state.json').read_bytes()
+    out = cli(queue, 'next')
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout)['dead_claims'][0]['agent'] == 'gone'
+    assert before == ((queue.home / 'QUEUE.md').read_bytes(), (queue.runtime / 'state.json').read_bytes())
+    taken = cli(queue, 'claim', '--agent', 'new', '--tasks', *ids, '--no-browser')
+    assert taken.returncode == 0, taken.stderr
+    claims = queue.load()['claims']
+    assert claims[0]['token'] == claim['token'] and claims[0]['fenced'] and claims[1]['agent'] == 'new'
+
+
+def test_busy_names_who_holds_the_file(queue):
+    ids = change(queue, 'add', [task('a'), task('b')])
+    change(queue, 'claim', 'first', ids[:1], 'frontend')
+    with pytest.raises(ValueError, match=r'BUSY.*file:src/a is held by first for WQ00001, last heartbeat 0 min ago'):
+        change(queue, 'claim', 'second', ids[1:], 'frontend')
+
+
+def test_part_of_a_claim_is_released_to_wait_on_a_row(queue):
+    ids = change(queue, 'add', [task('a'), task('b'), task('c', 'file:src/b'), task('fix', 'file:src/fix')])
+    claim = change(queue, 'claim', 'run', ids[:3], 'frontend')
+    result = change(queue, 'release', claim['token'], 'run', 'fails on the current system', False, [ids[2]], [ids[3]])
+    assert result['still_held'] == ids[:2] and result['waits_on'] == [ids[3]]
+    state = queue.load()
+    by_id = {t['id']: t for t in state['tasks']}
+    assert by_id[ids[2]]['state'] == 'Ready' and by_id[ids[2]]['dependencies'] == [ids[3]]
+    assert by_id[ids[0]]['state'] == 'In progress' and state['claims'][0]['resources'] == ['file:src/a']
+    with pytest.raises(ValueError, match='not eligible'):
+        change(queue, 'claim', 'two', [ids[2]], 'frontend')
+    with pytest.raises(ValueError, match='of this claim'):
+        change(queue, 'release', claim['token'], 'run', 'x', False, [ids[2]])
+    with pytest.raises(ValueError, match='never becomes Done'):
+        change(queue, 'release', claim['token'], 'run', 'x', False, [ids[0]], ['WQ99999'])
+    change(queue, 'claim', 'fixer', [ids[3]], 'frontend')
+    with pytest.raises(ValueError, match='cycle'):
+        change(queue, 'release', queue.load()['claims'][1]['token'], 'fixer', 'x', False, None, [ids[2]])
+
+
+def test_second_hand_back_for_the_same_reason_holds_the_row(queue):
+    ids = change(queue, 'add', [task('a')])
+    notes = ['Blocked: the export service on port 8080 refuses the login (run Opus-04-20261213)', 'Needs a decision on column order',
+             'Blocked: the export service on port 9090 refuses the login (run Opus-19-20261214)']
+    for number, note in enumerate(notes):
+        claim = change(queue, 'claim', f'run{number}', ids, 'frontend')
+        result = change(queue, 'release', claim['token'], f'run{number}', note)
+        assert result['on_hold'] == (ids if number == 2 else [])
+    held = queue.load()['tasks'][0]
+    assert held['state'] == 'Waiting' and held['hold']['reason'] == notes[2]
+    assert queue.audit(queue.load())['on_hold'][0]['id'] == ids[0][:7]
+    assert queue.next_work(queue.load(), ['frontend'])['answer'] == 'NOTHING'
+    change(queue, 'transition', ids, 'Ready', 'the service login works again', (), 'planner')
+    assert 'hold' not in queue.load()['tasks'][0]
+    assert queue.next_work(queue.load(), ['frontend'])['answer'] == 'FREE'
+
+
+def test_stopped_runs_never_put_a_row_on_hold(queue):
+    ids = change(queue, 'add', [task('a')])
+    for number in range(3):
+        claim = change(queue, 'claim', f'run{number}', ids, 'frontend')
+        change(queue, 'release', claim['token'], f'run{number}', 'credit stop: opus 10:15, no edits kept')
+    assert queue.load()['tasks'][0]['state'] == 'Ready'
+
+
+def staged_by_builder(queue, monkeypatch):
+    queue = checks_queue(queue)
+    monkeypatch.setenv('HOME', str(queue.root / 'rcw-builder'))
+    ids = change(queue, 'add', [task('a')])
+    claim = change(queue, 'claim', 'builder', ids, 'frontend')
+    proposal = queue.home / 'reports/builder/proposal/src'
+    proposal.mkdir(parents=True)
+    (proposal / 'a').write_text('proposal', encoding='utf8')
+    checked_stage(queue, claim['token'], 'builder', str(proposal.parent))
+    return queue, ids, claim
+
+
+def test_staged_work_is_offered_to_another_session_and_survives_a_hand_back(queue, monkeypatch):
+    queue, ids, claim = staged_by_builder(queue, monkeypatch)
+    own = queue.next_work(queue.load(), ['frontend'])
+    assert own['answer'] == 'NOTHING' and own['skipped'] == {'staged by this session; another run checks it': 1}
+    monkeypatch.setenv('HOME', str(queue.root / 'rcw-checker'))
+    offer = queue.next_work(queue.load(), ['frontend'])
+    assert offer['answer'] == 'VERIFY' and offer['verify'][0]['proposal'] == claim['token']
+    review = change(queue, 'claim', 'checker', ids, 'integrator')
+    change(queue, 'release', review['token'], 'checker', 'Verify passed; laptop went offline before apply')
+    assert queue.load()['tasks'][0]['state'] == 'Waiting', 'staged work is not sent back to be built again'
+    assert queue.next_work(queue.load(), ['frontend'])['answer'] == 'VERIFY'
+    review = change(queue, 'claim', 'checker2', ids, 'integrator')
+    assert queue.verify(review['token'], 'checker2', claim['token'])['passed']
+    change(queue, 'apply', review['token'], 'checker2', claim['token'], 'criteria checked')
+    assert queue.load()['tasks'][0]['state'] == 'Done'
+
+
+def test_staged_work_that_cannot_apply_is_listed_for_rebuild(queue, monkeypatch):
+    queue, ids, claim = staged_by_builder(queue, monkeypatch)
+    monkeypatch.setenv('HOME', str(queue.root / 'rcw-checker'))
+    (queue.root / 'src/a').write_text('moved on', encoding='utf8')
+    answer = queue.next_work(queue.load(), ['frontend'])
+    assert answer['answer'] == 'REBUILD' and answer['rebuild'][0]['reason'] == 'src/a changed since it was staged'
+    review = change(queue, 'claim', 'checker', ids, 'integrator')
+    change(queue, 'release', review['token'], 'checker', 'Review found a fault in line 3', False, None, None, True)
+    assert queue.load()['tasks'][0]['state'] == 'Ready'
+
+
+def test_failed_verification_is_listed_for_rebuild(queue, monkeypatch):
+    queue, ids, claim = staged_by_builder(queue, monkeypatch)
+    monkeypatch.setenv('HOME', str(queue.root / 'rcw-checker'))
+    monkeypatch.setattr(module.Queue, 'isolated_checks', lambda self, outputs, retired=(): (self.root, [dict(command=['x'], exit=1)]))
+    review = change(queue, 'claim', 'checker', ids, 'integrator')
+    assert not queue.verify(review['token'], 'checker', claim['token'])['passed']
+    assert queue.next_work(queue.load(), ['frontend'])['rebuild'][0]['reason'] == 'its verification failed'
+
+
+def test_subset_stage_can_make_dropped_rows_wait(queue):
+    ids = change(queue, 'add', [task('a'), task('b', 'file:src/b'), task('fix', 'file:src/fix')])
+    claim = change(queue, 'claim', 'worker', ids[:2], 'frontend')
+    proposal = queue.home / 'reports/worker/proposal/src'
+    proposal.mkdir(parents=True)
+    (proposal / 'a').write_text('proposal', encoding='utf8')
+    assert queue.precheck(claim['token'], 'worker', str(proposal.parent))['passed']
+    with pytest.raises(ValueError, match='--drop'):
+        change(queue, 'stage', claim['token'], 'worker', str(proposal.parent), None, None, None, None, [ids[2]])
+    change(queue, 'stage', claim['token'], 'worker', str(proposal.parent), None, ids[:1], [ids[1]], 'check fails', [ids[2]])
+    by_id = {t['id']: t for t in queue.load()['tasks']}
+    assert by_id[ids[1]]['state'] == 'Ready' and by_id[ids[1]]['dependencies'] == [ids[2]]
+    assert by_id[ids[0]]['state'] == 'Waiting'
+
+
+@pytest.mark.parametrize('observation', ['Rendered 5 Dec 2026: the header showed no title', None, dict(path='/library')])
+def test_a_row_with_a_free_text_observation_can_be_claimed(queue, monkeypatch, observation):
+    ids = change(queue, 'add', [dict(task('a'), observation=observation)])
+    record = queue.load()['tasks'][0]
+    assert queue.task_needs_browser(record) is isinstance(observation, dict)
+    asked = []
+    monkeypatch.setattr(module.Queue, 'preflight', lambda self, state=None, ids=None, role=None, extra_resources=(), **k: (asked.append(self.task_needs_browser(state['tasks'][0])), dict(passed=True, ok=True, checks=[], failures=[]))[1])
+    change(queue, 'claim', 'run', ids, 'frontend')
+    assert queue.load()['tasks'][0]['state'] == 'In progress'
+
+
+def test_next_can_put_unblockers_first_and_checks_last(queue):
+    queue = checks_queue(queue)
+    rows = [check_row('i1', 'INP'), dict(task('low', 'file:src/low'), priority=1), dict(task('fix', 'file:src/fix'), priority=3)]
+    ids = change(queue, 'add', rows)
+    change(queue, 'add', [dict(task('w', 'file:src/w'), dependencies=[ids[2]])])
+    change(queue, 'amend', ids[:1], 'urgent check', None, None, None, 0)
+    plain = checks_queue(queue)
+    assert [t['tasks'] for t in plain.next_work(plain.load(), ['frontend'], limit=9)['build']] == [[ids[0]], [ids[1]], [ids[2]]]
+    ordered = checks_queue(queue, order='unblock-first')
+    assert [t['tasks'] for t in ordered.next_work(ordered.load(), ['frontend'], limit=9)['build']] == [[ids[2]], [ids[1]], [ids[0]]]
+
+
+def test_missing_browser_refusal_names_the_fix(queue, monkeypatch):
+    ids = change(queue, 'add', [dict(task('a', 'file:src/a.html'), resources=['file:src/a.html'])])
+    monkeypatch.setattr(module.Queue, '_probe_chromium', lambda self: (False, 'no browser'))
+    assert queue.next_work(queue.load(), ['frontend'])['build'][0]['needs_browser'] is True
+    with pytest.raises(ValueError, match='vm_browser.sh'):
+        change(queue, 'claim', 'run', ids, 'frontend')
+    assert queue.load()['claims'] == []
+
+
+@pytest.mark.skipif(os.name == 'nt' or not shutil.which('xz'), reason='device VM script')
+def test_vm_browser_unpacks_checks_and_refuses_a_damaged_archive(tmp_path):
+    script = Path(module.__file__).with_name('vm_browser.sh')
+    store, home, src = tmp_path / 'store', tmp_path / 'home', tmp_path / 'src/shell'
+    for d in (store, home, src):
+        d.mkdir(parents=True)
+    (src / 'chrome-headless-shell').write_text('#!/bin/sh\necho Fake 1\n', encoding='utf8')
+    (src / 'chrome-headless-shell').chmod(0o755)
+    part = store / 'chromium-headless-shell.tar.xz.part00'
+    subprocess.run(['tar', '-C', str(src.parent), '-cJf', str(part), 'shell'], check=True)
+    (store / 'SHA256').write_text(hashlib.sha256(part.read_bytes()).hexdigest() + '\n', encoding='utf8')
+    listing = tmp_path / 'browsers.json'
+    listing.write_text(json.dumps(dict(browsers=[dict(name='chromium-headless-shell', revision='77')])), encoding='utf8')
+    env = dict(os.environ, HOME=str(home), SN_BROWSER_STORE=str(store), SN_BROWSER_LIST=str(listing))
+    for _ in range(2):
+        out = subprocess.run(['bash', str(script)], env=env, capture_output=True, text=True)
+        assert out.returncode == 0 and 'Fake 1' in out.stdout, out.stderr
+    assert (home / '.cache/ms-playwright/chromium_headless_shell-77/chrome-headless-shell-linux64/chrome-headless-shell').is_file()
+    part.write_bytes(part.read_bytes()[:-9])
+    out = subprocess.run(['bash', str(script)], env=dict(env, HOME=str(tmp_path)), capture_output=True, text=True)
+    assert out.returncode == 1 and 'damaged' in out.stderr
+
+
+def test_commands_accept_the_short_task_number(queue):
+    ids = change(queue, 'add', [task('a'), task('b', 'file:src/b')])
+    assert cli(queue, 'claim', '--agent', 'run', '--tasks', 'WQ00001', '--no-browser').returncode == 0
+    token = queue.load()['claims'][0]['token']
+    out = cli(queue, 'release', '--agent', 'run', '--claim', token, '--tasks', 'WQ00001', '--wait-on', 'WQ00002', '--note', 'needs the fix first')
+    assert out.returncode == 0, out.stderr
+    assert queue.load()['tasks'][0]['dependencies'] == [ids[1]]
+    assert cli(queue, 'claim', '--agent', 'run', '--tasks', 'WQ00009', '--no-browser').returncode != 0

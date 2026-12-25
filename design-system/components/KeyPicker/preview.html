@@ -24,7 +24,7 @@
     h += '<span class="sn-key-picker__rowhead" data-span aria-hidden="true">' + (L === "A" ? "Minor" : "Major") + '</span>';
     for (var i = 1; i <= 12; i++) {
       var k = i + L, nm = S.keyName(k);
-      h += '<button type="button" class="sn-key-picker__key" data-key="' + k + '" aria-pressed="false" tabindex="-1"' + (k === CURRENT ? " data-current" : "") + '>' + k +
+      h += '<button type="button" class="sn-key-picker__key" data-key="' + k + '" aria-pressed="false" tabindex="-1"' + (k === CURRENT ? ' data-current aria-current="true"' : "") + '>' + k +
         '<span class="sn-sr">, ' + nm + (k === CURRENT ? ", current key" : "") + '</span><span class="sn-key-picker__tip" aria-hidden="true">' + nm + '</span></button>';
     }
   });

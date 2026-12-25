@@ -79,5 +79,46 @@
       "file:frontend/src/shell/AppShell.tsx",
       "file:frontend/src/styles/app.css"
     ]
+  },
+  "mutex_wait_seconds": 60,
+  "next": {
+    "cloud_lane": [
+      "file:tests/design-system/checks/FIG.yaml",
+      "file:tests/design-system/checks/IA.yaml",
+      "file:tests/design-system/checks/INT.yaml",
+      "file:tests/design-system/checks/KPG.yaml",
+      "file:tests/design-system/checks/LAY.yaml",
+      "file:tests/design-system/checks/LIV.yaml",
+      "file:tests/design-system/checks/MIG.yaml",
+      "file:tests/design-system/checks/MUS.yaml",
+      "file:tests/design-system/checks/NAV.yaml",
+      "file:tests/design-system/checks/OBX.yaml",
+      "file:tests/design-system/checks/PAT.yaml",
+      "file:tests/design-system/checks/PLT.yaml",
+      "file:tests/design-system/checks/PRT.yaml",
+      "file:tests/design-system/checks/PSZ.yaml",
+      "file:tests/design-system/checks/QSV.yaml",
+      "file:tests/design-system/checks/RAC.yaml",
+      "file:tests/design-system/checks/RSP.yaml",
+      "file:tests/design-system/checks/SKL.yaml",
+      "file:tests/design-system/checks/SUG.yaml",
+      "file:tests/design-system/checks/SVM.yaml",
+      "file:tests/design-system/checks/TSK.yaml",
+      "file:tests/design-system/checks/WKQ.yaml",
+      "file:tests/design-system/checks/WRT.yaml"
+    ],
+    "hub_files": [
+      "file:design-system/components/bundle.css",
+      "file:design-system/components/bundle.js",
+      "file:design-system/source/bundle.src.js",
+      "file:design-system/rules/rules.yaml",
+      "file:frontend/src/styles/design-system/bundle.css",
+      "file:frontend/src/styles/design-system/tokens.css",
+      "file:design-system/tokens.css",
+      "file:design-system/tokens.json",
+      "folder:frontend/src/styles/design-system",
+      "folder:design-system/source/css"
+    ],
+    "order": "unblock-first"
   }
 }

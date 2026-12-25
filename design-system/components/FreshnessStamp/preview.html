@@ -21,7 +21,7 @@
     var age = (new Date(NOW) - new Date(o.at)) / 86400000, stale = age > (o.staleAfterDays || 8);
     var t = '<time datetime="' + o.at + '" title="' + S.format.relative(o.at, NOW) + '">' + S.format.stamp(o.at) + "</time>";
     var h = '<span class="sn-freshness-stamp"' + (o.refreshing ? " data-refreshing" : "") + ' role="status">' + S.icon("clock", { size: 16 }) + "<span>" + S.esc(o.label) + " " + t + "</span>";
-    h += o.refreshing ? '<span class="sn-freshness-stamp__busy"><span class="sn-spinner" aria-hidden="true"></span>Updating…</span>'
+    h += o.refreshing ? '<span class="sn-freshness-stamp__busy" aria-busy="true"><span class="sn-spinner" aria-hidden="true"></span>Updating…</span>'
       : stale ? '<span class="sn-freshness-stamp__stale">' + Math.floor(age) + " days old, refresh due</span>"
       : '<span class="sn-freshness-stamp__rel">(' + S.format.relative(o.at, NOW) + ")</span>";
     return h + "</span>";

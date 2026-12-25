@@ -1716,7 +1716,7 @@
       | `sn-loading-state__frame` | wraps content during refresh |
       | `sn-loading-state__bar` | top line, first child, `aria-hidden` |
       | `sn-loading-state__stamp` | `aria-live="polite"` stamp |
-      | `sn-loading-state__inline` | 14px `sn-spinner` + text |
+      | `sn-loading-state__inline` | 14px `sn-spinner` + text, with `aria-busy="true"` |
       | `sn-skel` with `--w`, `--h` | skeleton block size |
       | `__lines` | two-line track cell skeleton |
       | `__tiles` / `__tile` | card grid skeleton |
@@ -1985,7 +1985,7 @@
       | State | Markup | Look |
       |---|---|---|
       | Locked | `data-locked` | `sunk` fill, lock pressed, move and remove disabled |
-      | Now | `data-now` | `surface-2` fill, 3px `--now` bar, number in `--now`, "Now" in TrackCell |
+      | Now | `data-now` and `aria-current="true"` | `surface-2` fill, 3px `--now` bar, number in `--now`, "Now" in TrackCell |
       | Empty | `sn-set-slot--empty` | dashed box with why and what to do, Pick and Remove |
       | Off target | – | "target 8 · 1 under", target segment outlined |
 - path: components/StagedProgress/README.md
@@ -4314,7 +4314,7 @@
         <div class="sn-key-picker__head"><span class="sn-key-picker__label" id="kl">Keys</span> quick-select and clear buttons</div>
         <div class="sn-key-picker__grid" role="group" aria-labelledby="kl">
           <span class="sn-key-picker__rowhead" data-span aria-hidden="true">Minor</span>
-          <button class="sn-key-picker__key" data-key="8A" aria-pressed="true" tabindex="0" data-current>8A
+          <button class="sn-key-picker__key" data-key="8A" aria-pressed="true" tabindex="0" data-current aria-current="true">8A
             <span class="sn-sr">, A minor, current key</span><span class="sn-key-picker__tip" aria-hidden="true">A minor</span></button>
           …
         </div>
@@ -4327,7 +4327,7 @@
       |---|---|---|
       | Off | – | outline, dot, `fg-2` code |
       | Selected | `aria-pressed="true"` | `fg` fill, bold code, dot with ring |
-      | Current key | `data-current` | 3px `now` bar along the bottom |
+      | Current key | `data-current` and `aria-current="true"` | 3px `now` bar along the bottom |
       | Suggested | `data-suggest` | dashed `brand` border |
 - path: components/LogPage/README.md
   title: LogPage
@@ -5185,7 +5185,7 @@
       | Region | Component |
       |---|---|
       | Shell | `AppHeader`, `NavDrawer`, toast region |
-      | Header | `PageHeader` library band; primary "Build set from filters", secondary "Export CSV", `OverflowMenu` |
+      | Header | `PageHeader` library band; primary "Build set from filters", `OverflowMenu` with Export CSV |
       | Stats | `FigureTile` × 4 |
       | Coverage note | `Banner` info, dismissible |
       | Rail | `FilterRail`: `SearchField`, `FilterChip` groups, `SelectField` Heard on, `Checkbox` track checks |

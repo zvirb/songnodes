@@ -118,6 +118,7 @@
     $("count").textContent = "12 tracks" + (n ? " · " + n + " selected" : "");
     var bulk = $("bulk"); bulk.hidden = !n; bulk.innerHTML = S.icon("plus") + "Add " + n + " to set";
   }
+  function markRow(tr, on) { tr.toggleAttribute("data-selected", on); if (on) tr.setAttribute("aria-selected", "true"); else tr.removeAttribute("aria-selected"); }
   function row(x) {
     var cells = '<td class="sn-data-table__sel"><input type="checkbox" data-id="' + x.id + '" aria-label="Select ' + S.esc(x.a + " – " + x.t) + '"' + (st.sel[x.id] ? " checked" : "") + "></td>";
     visCols().forEach(function (c) {
@@ -133,7 +134,7 @@
       { id: "similar", name: "Find similar tracks", icon: "scan-search" }, { id: "copy", name: "Copy artist and title", icon: "copy" },
       { id: "remove", name: "Remove from the library…", danger: true }
     ], { row: nm, id: "dt-r" + x.id }) + "</td>";
-    return "<tr data-rid=\"" + x.id + "\"" + (st.sel[x.id] ? " data-selected" : "") + (x.check ? " data-flag" : "") + (x.now ? " data-now" : "") + (st.activeId === String(x.id) ? " data-active" : "") + ">" + cells + "</tr>";
+    return "<tr data-rid=\"" + x.id + "\"" + (st.sel[x.id] ? " data-selected aria-selected=\"true\"" : "") + (x.check ? " data-flag" : "") + (x.now ? " data-now aria-current=\"true\"" : "") + (st.activeId === String(x.id) ? " data-active" : "") + ">" + cells + "</tr>";
   }
   function stateRow(kind) {
     var span = visCols().length + 2;
@@ -200,7 +201,7 @@
   $("dt").addEventListener("change", function (ev) {
     var t = ev.target;
     if (t.id === "all") { T.forEach(function (x) { st.sel[x.id] = t.checked; }); render(); $("all").focus(); }
-    else if (t.hasAttribute("data-id")) { var id = t.getAttribute("data-id"); st.sel[id] = t.checked; head(); t.closest("tr").toggleAttribute("data-selected", t.checked); }
+    else if (t.hasAttribute("data-id")) { var id = t.getAttribute("data-id"); st.sel[id] = t.checked; head(); markRow(t.closest("tr"), t.checked); }
   });
   function seg(id, fn) { $(id).addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); fn(b.getAttribute("data-v")); }); }
   seg("group", function (v) { st.group = v; body(); });

@@ -91,4 +91,21 @@ describe('DataTable', () => {
     expect(cells[1].classList.contains('sn-data-table__track')).toBe(true);
     expect(cells[1].hasAttribute('data-label')).toBe(false);
   });
+
+  it('marks a selected row with aria-selected (the design system styles the wash on it) and leaves other rows unmarked', () => {
+    const markup = renderToStaticMarkup(
+      createElement(DataTable<SampleRow>, {
+        rows: [...sampleRows, { ...sampleRows[0], id: 'job-2' }],
+        columns: [{ id: 'query', header: 'Query', fixed: true, cell: (r) => r.query }],
+        rowId: (r) => r.id,
+        caption: 'Sample table',
+        selected: new Set(['job-2']),
+        onSelectionChange: () => undefined,
+      }),
+    );
+    const rows = Array.from(new DOMParser().parseFromString(markup, 'text/html').querySelectorAll('tbody tr'));
+
+    expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual([null, 'true']);
+    expect(rows.map((r) => r.hasAttribute('data-selected'))).toEqual([false, true]);
+  });
 });
