@@ -4258,5 +4258,9 @@ Nothing for Markus.
 <!-- SLOT:CLOUD-WKQ BEGIN -->
 ### CLOUD-WKQ: Coverage checks for WKQ rules (2026-12-26)
 - Scope: queue rows WQ02972 to WQ02991 (20 WKQ rules), checks in `tests/design-system/checks/WKQ.yaml`. Nothing else is owned.
-- Next step: write each check, run it on the current system and prove it fails on a broken copy.
+- Changed: 7 of the 20 rules have a check (WKQ-001, 002, 003, 018, 019, 020, 025). Each passes on the current system and failed on a broken copy.
+- Left out because the preview breaks the rule: WKQ-004, 005, 012, 016, 021, 024.
+- Left out because nothing on main shows that part: WKQ-007, 009, 010, 013, 015, 022, 023.
+- Not run: the app e2e suite (needs the laptop stack).
+- Next task: extend the WorkQueue preview so it follows and shows those 13 rules, then add their checks; close the 7 rows on the laptop after merge.
 <!-- SLOT:CLOUD-WKQ END -->
