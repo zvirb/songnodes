@@ -4254,3 +4254,9 @@ Nothing for Markus.
 - End-to-end specs still behind deliberate changes: row action names (WQ03095 to WQ03097), the 35-link neighbourhood (D047, WQ00229), "Tracks in view" (WQ03104), singular counts on the home cards, the wordmark-only sign-in header (WQ00241), and the visual snapshots. WQ00170 owns that baseline.
 - Next task: review the pull request, then close WQ03333 on the laptop with its link.
 <!-- SLOT:WQ03333 END -->
+
+<!-- SLOT:CLOUD-WKQ BEGIN -->
+### CLOUD-WKQ: Coverage checks for WKQ rules (2026-12-26)
+- Scope: queue rows WQ02972 to WQ02991 (20 WKQ rules), checks in `tests/design-system/checks/WKQ.yaml`. Nothing else is owned.
+- Next step: write each check, run it on the current system and prove it fails on a broken copy.
+<!-- SLOT:CLOUD-WKQ END -->
