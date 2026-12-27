@@ -4258,5 +4258,8 @@ Nothing for Markus.
 <!-- SLOT:CLOUD-TSK BEGIN -->
 ### CLOUD-TSK: Coverage checks for TSK rules (2026-12-27)
 - Scope: queue rows WQ02900 to WQ02902 (3 TSK rules), checks in `tests/design-system/checks/TSK.yaml`. Nothing else is owned.
-- Next step: write each check, run it on the current system and prove it fails on a broken copy.
+- Changed: TSK-038 (WQ02901) has a check. It passes on the current system and failed on two broken copies.
+- Left out because the current system breaks the rule: TSK-016 (WQ02900) and TSK-039 (WQ02902). The pull request says how.
+- Not run: the app e2e suite (needs the laptop stack).
+- Next task: fix those two findings, then add their checks; close WQ02901 on the laptop after merge.
 <!-- SLOT:CLOUD-TSK END -->
