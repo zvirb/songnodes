@@ -1,8 +1,6 @@
 import { test, expect, openPreview, THEMES } from './fixtures';
 
-/* A state that is drawn is also told to assistive tech: selecting a row by hand, not only on first paint (the coverage
-   checks read the previews as loaded, where no row is selected). */
-
+// See ADR-094: selecting by hand must also set the ARIA state
 const wash = (el: Element) => {
   const probe = document.createElement('span'); probe.style.background = 'var(--brand-soft)'; document.body.append(probe);
   const want = getComputedStyle(probe).backgroundColor; probe.remove();
@@ -23,7 +21,7 @@ test.describe('A drawn state carries its ARIA state', () => {
           await box.check();
           await expect(row).toHaveAttribute('aria-selected', 'true');
           await expect(row).toHaveAttribute('data-selected', '');
-          await page.mouse.move(0, 0); // the hover wash wins while the pointer is on the row
+          await page.mouse.move(0, 0);
           expect(await row.evaluate(wash)).toBe(true);
           await row.locator(`input[data-id="${id}"]`).uncheck();
           await expect(row).not.toHaveAttribute('aria-selected');

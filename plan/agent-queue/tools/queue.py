@@ -851,7 +851,8 @@ class Queue:
             return True
         if role != 'frontend':
             return False
-        observation = task_rec.get('observation')  # a dict with a path on observed deviations, free text on most rows
+        # See ADR-094: observation is free text on most rows
+        observation = task_rec.get('observation')
         if (isinstance(observation, dict) and observation.get('path')) or task_rec.get('route') or task_rec.get('changes_route'):
             return True
         try:
@@ -1179,7 +1180,8 @@ class Queue:
         def is_check(t):
             return len(t['resources']) == 1 and t['resources'][0].startswith('file:tests/design-system/checks/')
 
-        by_priority = settings.get('order') != 'unblock-first'  # unblock-first: rows that free others, other work, rule checks
+        # See ADR-094: unblockers first, rule checks last
+        by_priority = settings.get('order') != 'unblock-first'
         pool.sort(key=lambda t: (t['priority'], -freed(t['id']), t['id']) if by_priority else (is_check(t), -freed(t['id']), t['priority'], t['id']))
 
         def layer(t):
@@ -1683,7 +1685,7 @@ class Queue:
             if target == 'Retired':
                 if any(not c.get('released') and any(self.conflict(a, b) for a in task['resources'] for b in c['resources']) for c in state['claims']):
                     raise ValueError('BUSY: cannot retire a resource held by another task')
-                # Rule Q040: a path an open task still owns is not locked by retiring a duplicate
+                # See ADR-094: Q040 keeps paths open while another task owns them
                 open_resources = [r for t in state['tasks'] if t['id'] != ident and t['state'] in {'Ready', 'Waiting', 'In progress'} for r in t['resources']]
                 state.setdefault('retired_resources', []).extend(r for r in task['resources'] if not any(self.conflict(r, o) for o in open_resources))
         self.event(state, agent, ids, target.lower(), note)
@@ -1909,7 +1911,7 @@ class Queue:
             target = self.root / item['path']
             moved = self.root / record['retired'][item['path']] if item.get('retire') and record.get('retired', {}).get(item['path']) else None
             if moved is not None and digest(target) is None and digest(moved) == item['baseline']:
-                # WQ03118: a retired file goes back from _to_delete, so no second copy is left behind
+                # See ADR-094: WQ03118 returns retired files without a second copy
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(moved, target)
             elif item['baseline'] is None:
@@ -2046,7 +2048,7 @@ def main():
             return
         state = queue.load()
         result = None
-        full = {t['id'].split('-')[0]: t['id'] for t in state['tasks']}  # WQ00001 may stand for the full id
+        full = {t['id'].split('-')[0]: t['id'] for t in state['tasks']}
         for name in ('tasks', 'wait_on', 'only', 'drop', 'dependencies', 'children'):
             if getattr(args, name, None):
                 setattr(args, name, [full.get(i, i) for i in getattr(args, name)])

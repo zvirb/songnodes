@@ -1,20 +1,6 @@
 import { test as base, type Page, type Route } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check WQ00155 (L8, LS1, IB1, S3).
- * - L8 /library 'Import library': FileDrop takes one .json export, shows 'N tracks, generated
- *   <date>', posts it to /api/v1/library/ingest with an Idempotency-Key, polls the job and shows
- *   staged progress; a file without tracks posts nothing; a dead job offers Try again (retry).
- * - S3 Targets > Find in services: a 424/502/503 shows detail.message with the 'connect in
- *   Settings' hint, keeps the other service's results and never shows 'No results'.
- * - LS1 (library search energy filters, X-Search-Ms) is a REST router with no screen of its own:
- *   its checks are pytest and curl against the rest-api, run by the e2e rebuild task, not here.
- * - IB1 (graph browser track row) renders only with graph data; this suite seeds no synthetic graph
- *   (tests/e2e/graph.spec.ts), so it is checked by TrackItem.test.tsx and the e2e rebuild task.
- * API answers come from fixtures in this file and tests/e2e/data/library.fixture.json.
- */
-
 const EXPORT = {
   generated: '2026-11-30T09:15:00+11:00',
   tracks: [
@@ -114,10 +100,6 @@ test.describe('L8 library import dialog', () => {
   });
 });
 
-/**
- * S3 error paths: a failed service answer makes the browser log 'Failed to load resource' and the
- * component log the error, so these tests use the plain Playwright test, not the zero-console one.
- */
 const NOT_CONFIGURED = 'TIDAL is not configured. Connect TIDAL in Settings to search it.';
 async function stubServices(page: Page, tidal: number, spotify: number) {
   await page.route('**/api/**', (route: Route) => {
@@ -147,9 +129,7 @@ base.describe('S3 search errors', () => {
     await expect(page.getByText('No results')).toHaveCount(0);
   });
 
-  // MusicServiceSearch.tsx:72 calls api.get, whose client (services/api.ts:601-611) throws
-  // new Error('HTTP 424: ...') and drops the response body, so err.detail is never set and the
-  // panel shows 'HTTP 424: Failed Dependency' instead of detail.message and the Settings hint.
+  // See ADR-094: known defect kept as an expected failure, cause in FC-library-import-search.md
   base.fixme('a 424 shows detail.message with the Settings hint and keeps the other service results', async ({ page }) => {
     await stubServices(page, 424, 200);
     await searchServices(page, 'Bicep');

@@ -16,7 +16,7 @@ words printed against the whole file so the saving is visible.
 """
 import argparse, json, os, re, subprocess, sys
 
-REPO = os.getcwd()  # run from the repo root, like queue.py
+REPO = os.getcwd()
 QUEUE_DIR = os.path.join(REPO, 'plan', 'agent-queue')
 DECISIONS = os.path.join(QUEUE_DIR, 'DECISIONS.md')
 QUEUE_PY = os.path.join(QUEUE_DIR, 'tools', 'queue.py')
@@ -53,11 +53,11 @@ def task_terms(task_id):
         terms.add(path)
         terms.add(os.path.basename(path))
         parent = os.path.dirname(path)
-        if parent.count('/') >= 2:  # skip very broad parents such as 'frontend/src'
+        if parent.count('/') >= 2:
             terms.add(parent)
     blob = ' '.join([t.get('description') or ''] + list(t.get('criteria') or []))
     terms |= set(IDS.findall(blob))
-    terms.add(t['id'].split('-')[0])  # decisions often name the task itself (WQ00172 in D019, D026)
+    terms.add(t['id'].split('-')[0])
     return t['id'], sorted(x for x in terms if len(x) >= 4)
 
 

@@ -3,18 +3,9 @@ import { test as plain, type Page } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 import { useLibraryFixture } from '../libraryApi';
 
-/**
- * Feature check (FL4, AA2): the instant audio preview strip on /library rows, and the
- * "Have key and BPM" figure that AA2's audio analysis feeds.
- * Briefs: plan/agents/FL4_instant_audio_preview_strip.md, plan/agents/AA2_deezer_preview_analysis.md.
- * API responses come from test fixtures via page.route (the checked-in library fixture plus the
- * preview routes below); no mock data in source. Report: tests/feature-checks/FC-audio-preview.md.
- */
-
 const library = JSON.parse(readFileSync(new URL('../data/library.fixture.json', import.meta.url), 'utf-8'));
 const TOTAL: number = library.tracks.length;
 
-/** A 4-second silent 8 kHz mono WAV, so the browser has a real clip to play. */
 function silentWav(seconds = 4): Buffer {
   const rate = 8000; const samples = rate * seconds; const data = samples * 2;
   const b = Buffer.alloc(44 + data);
@@ -25,13 +16,11 @@ function silentWav(seconds = 4): Buffer {
 }
 const WAV = silentWav();
 
-/** Shell requests outside the library fixture (credits footer, target tracks): empty lists. */
 async function routeShellApi(page: Page) {
   await page.route(/\/api\/v1\/(attributions|target-tracks)(\?|$)/, (route) => route.fulfill({ json: [] }));
 }
 
 type PreviewAnswer = { status: number; body: unknown };
-/** Answers GET /api/v1/library/tracks/{id}/preview and serves the clip; counts lookups. */
 async function routePreviewApi(page: Page, answer: (trackId: string) => PreviewAnswer) {
   const lookups: string[] = [];
   await routeShellApi(page);
@@ -122,7 +111,6 @@ test.describe('FL4: preview strip on library rows', () => {
     await useLibraryFixture(page);
     await routePreviewApi(page, clip);
     await openLibrary(page);
-    // Count HTMLMediaElement.pause calls (the clip's Audio element is not in the DOM).
     await page.evaluate(() => {
       const root = document.documentElement;
       root.dataset.snPauses = '0';
@@ -141,8 +129,6 @@ test.describe('FL4: preview strip on library rows', () => {
   });
 });
 
-// The failed lookup logs a 502 resource error by design, so this case uses the plain test and
-// checks that the only console error is that 502.
 plain('FL4: a failed preview lookup is "No preview" with the cause in the tooltip', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -160,7 +146,6 @@ test.describe('AA2: key and BPM coverage on /library', () => {
   test('"Have key and BPM" counts the tracks that carry both, from the library data', async ({ page }) => {
     await useLibraryFixture(page);
     await routeShellApi(page);
-    // Three tracks analysed (bpm and Camelot key present), one with BPM only.
     const rows = library.tracks.map((t: Record<string, unknown>, i: number) => (
       i < 3 ? { ...t, bpm: 124 + i, k: '8A' } : i === 3 ? { ...t, bpm: 126, k: null } : t));
     await page.route('**/api/v1/library/search**', (route) => route.fulfill({ json: rows }));

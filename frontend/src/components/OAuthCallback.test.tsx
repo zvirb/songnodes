@@ -167,7 +167,6 @@ describe('OAuthCallback and sessionStorage token hydration', () => {
       scope: 'r_usr',
     });
 
-    // Legacy localStorage migration
     sessionStorage.clear();
     localStorage.setItem(
       'tidal_oauth_tokens',
@@ -183,7 +182,6 @@ describe('OAuthCallback and sessionStorage token hydration', () => {
     expect(localStorage.getItem('tidal_oauth_tokens')).toBeNull();
     expect(sessionStorage.getItem('tidal_oauth_tokens')).toBeTruthy();
 
-    // Expired token is rejected and purged from both storages
     sessionStorage.setItem(
       'tidal_oauth_tokens',
       JSON.stringify({
@@ -196,12 +194,10 @@ describe('OAuthCallback and sessionStorage token hydration', () => {
     expect(sessionStorage.getItem('tidal_oauth_tokens')).toBeNull();
     expect(localStorage.getItem('tidal_oauth_tokens')).toBeNull();
 
-    // Malformed JSON is rejected and purged
     sessionStorage.setItem('tidal_oauth_tokens', '{not-valid-json');
     expect(readOAuthSessionTokens('tidal')).toBeNull();
     expect(sessionStorage.getItem('tidal_oauth_tokens')).toBeNull();
 
-    // clearOAuthSessionTokens removes both
     sessionStorage.setItem('tidal_oauth_tokens', '{"access_token":"x"}');
     localStorage.setItem('tidal_oauth_tokens', '{"access_token":"y"}');
     clearOAuthSessionTokens('tidal');

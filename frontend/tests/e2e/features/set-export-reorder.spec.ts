@@ -1,10 +1,3 @@
-/**
- * Feature check WQ00142 (SB1, SB2, SB3): set exporters behind the export dialog on /sets (summary first,
- * M3U8, Rekordbox XML, CSV, JSON) and keyboard move up / move down on set slots.
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack.
- */
 import { readFileSync } from 'fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
@@ -12,7 +5,6 @@ import { useLibraryFixture as installLibraryFixture } from '../libraryApi';
 
 const library = JSON.parse(readFileSync(new URL('../data/library.fixture.json', import.meta.url), 'utf-8'));
 
-/** Test data: three tracks get keys so transition verdicts can change (the shared fixture has no keys). */
 const A = { id: 'h:b47b2982b692', a: '3.14 (AR)', t: 'My Type of House', k: '8A', bpm: 124 };
 const B = { id: 'h:f97e40ba9dcb', a: 'Adam Ten', t: 'I Never Knew', k: '9A', bpm: 125 };
 const C = { id: 'h:8e0a7ed0f941', a: 'Adrian V', t: 'Out Of Touch', k: '3B', bpm: 124 };
@@ -90,9 +82,7 @@ test.describe('SB1, SB2: export dialog', () => {
 });
 
 test.fixme('SB1: Rekordbox XML uses the rekordbox import layout', async ({ page }) => {
-  // Fails today: exporters.ts writes a <djmds> root with <COLLECTION ENTRIES=...> and no PLAYLISTS node list
-  // under the rekordbox names. rekordbox's XML import format is <DJ_PLAYLISTS Version="1.0.0"> with <PRODUCT>,
-  // <COLLECTION Entries="n">, TRACK Location URIs and a <PLAYLISTS><NODE Type="0" Name="ROOT"> tree.
+  // See ADR-094: known defect kept as an expected failure, cause in FC-set-export-reorder.md
   await openBuiltSet(page);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Export "New set"' });

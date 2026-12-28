@@ -1,10 +1,3 @@
-/**
- * Feature check WQ00140 (FL2, FL3): "Suggest next" transition suggestions on /sets and saved crate
- * filter presets on /library (save, apply, delete).
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack.
- */
 import { readFileSync } from 'fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
@@ -12,10 +5,9 @@ import { useLibraryFixture as installLibraryFixture } from '../libraryApi';
 
 const library = JSON.parse(readFileSync(new URL('../data/library.fixture.json', import.meta.url), 'utf-8'));
 
-/** Test data: three library tracks get a key and BPM (the shared fixture has none). */
 const A = { id: 'h:b47b2982b692', a: '3.14 (AR)', t: 'My Type of House', k: '8A', bpm: 124, e: 6 };
-const B = { id: 'h:f97e40ba9dcb', a: 'Adam Ten', t: 'I Never Knew', k: '9A', bpm: 125, e: 6 }; // +1 key, +0.8% BPM
-const C = { id: 'h:8e0a7ed0f941', a: 'Adrian V', t: 'Out Of Touch', k: '3B', bpm: 124, e: 6 }; // key clash with 8A
+const B = { id: 'h:f97e40ba9dcb', a: 'Adam Ten', t: 'I Never Knew', k: '9A', bpm: 125, e: 6 };
+const C = { id: 'h:8e0a7ed0f941', a: 'Adrian V', t: 'Out Of Touch', k: '3B', bpm: 124, e: 6 };
 
 async function mockKeyedLibrary(page: Page) {
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
@@ -27,7 +19,6 @@ async function mockKeyedLibrary(page: Page) {
   await page.route('**/api/v1/library/search**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(keyed.tracks) }));
 }
 
-/** Start /sets with track A alone in slot 1 (the draft autosave the page reads, sn-set-draft). */
 async function openSetWithA(page: Page) {
   await page.goto('/sets');
   await page.evaluate((id) => localStorage.setItem('sn-set-draft', JSON.stringify({ id: null, name: 'FL2 check', slots: [{ id, lock: false, tgt: 6 }], seed: 1 })), A.id);
@@ -56,8 +47,7 @@ test.describe('FL2: Suggest next on /sets', () => {
   });
 
   test.fixme('lists only tracks with a known compatible key', async ({ page }) => {
-    // Fails today: findCompatibleTracks (features/setBuilder/transitions.ts) accepts keyMove's "key ?" score 0.3 for a
-    // track with no key, so keyless tracks are listed with the badge "Key match null".
+    // See ADR-094: known defect kept as an expected failure, cause in FC-set-transitions-presets.md
     await mockKeyedLibrary(page);
     await openSetWithA(page);
     await page.getByRole('button', { name: 'Suggest next' }).click();

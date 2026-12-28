@@ -2,24 +2,9 @@ import { readFileSync } from 'fs';
 import type { Page, Route } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check WQ00136 (UX3, UX4, UX5, UX6): lexicon autocomplete in the search field,
- * the crate filter and the pathfinder fields (keyboard selection, no results state).
- * - UX4 AutocompleteSearchField: combobox with aria-expanded, aria-controls, aria-autocomplete
- *   and aria-activedescendant; ArrowDown/ArrowUp, Enter selects, Escape closes and keeps focus;
- *   'Recent searches' and suggestion groups.
- * - UX3 LexiconTrie: completions by prefix, exact prefix first (seen through UX5 and UX6).
- * - UX5 crate filter (/library): '/' focuses the field, artists, titles, tags and sources
- *   suggest with 'Kind · count', choosing one filters the crate.
- * - UX6 pathfinder (/paths): start and end fields suggest 'Artist – Title' and set the waypoint.
- * Library answers come from tests/e2e/data/library.fixture.json (withLibraryApi); every other
- * API call gets an empty answer from this file. Nothing is mocked in source.
- */
-
 const library = JSON.parse(readFileSync(new URL('../data/library.fixture.json', import.meta.url), 'utf-8'));
 const TOTAL: number = library.tracks.length;
 type T = { a: string; t: string };
-/** An artist whose first four letters are unique among artists, so the prefix has one artist completion. */
 const artist: string = (() => {
   const names: string[] = [...new Set<string>(library.tracks.map((x: T) => x.a))].filter((a) => /^[A-Za-z]{4}/.test(a) && !a.includes(','));
   const unique = names.find((a) => names.filter((b) => b.slice(0, 4).toLowerCase() === a.slice(0, 4).toLowerCase()).length === 1);
@@ -111,8 +96,6 @@ test.describe('UX5 crate filter autocomplete (UX3, UX4)', () => {
     await expect(page.getByText('No tracks match these filters')).toBeVisible();
   });
 
-  // Guards AutocompleteSearchField.tsx:276 (`recentRows.length && ... ? foot : null`): with no
-  // recent searches the popup holds no stray text such as a bare "0".
   test('the popup holds only option groups when there are no recent searches', async ({ page }) => {
     const box = page.getByRole('combobox', { name: 'Search tracks' });
     await box.fill(prefix);
@@ -124,8 +107,6 @@ test.describe('UX5 crate filter autocomplete (UX3, UX4)', () => {
 });
 
 test.describe('UX6 pathfinder waypoint autocomplete', () => {
-  // The pathfinder routes only tracks with a key, and the checked-in fixture has none, so this
-  // block answers library search with the same fixture plus key 8A and 124 BPM (test data only).
   test.beforeEach(async ({ page, withLibraryApi: _libraryApi }) => {
     await stubOtherApis(page);
     await page.route('**/api/v1/library/search**', (route: Route) => {

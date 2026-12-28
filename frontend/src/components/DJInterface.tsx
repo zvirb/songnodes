@@ -542,7 +542,6 @@ export const DJInterface: React.FC<DJInterfaceProps> = ({ initialMode = 'play' }
       {mode === 'play' && (
         <div className="gx-main gx-main--play visualization-section">
           <section className="gx-panel gx-panel--canvas" aria-label="Track graph">
-            {/* One legend only: the Colour by legend in the graph's controls dock follows the mode (GraphControls). */}
             {graphCanvas}
           </section>
 

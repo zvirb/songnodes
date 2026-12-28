@@ -24,7 +24,6 @@ const JOBS = [
   job({ status: 'dead', finished_at: 'not a date', updated_at: 'nor this', created_at: '' }),
 ];
 
-/** Second method: a plain filter over the same rule, written independently of the loop in countFailedRuns. */
 const byFilter = (jobs: Array<Record<string, unknown>>) => jobs.filter((j) => {
   const t = [j.finished_at, j.updated_at, j.created_at].map((v) => (typeof v === 'string' ? Date.parse(v) : NaN)).find((v) => !Number.isNaN(v));
   return j.kind === 'scrape' && j.status === 'dead' && t !== undefined && NOW - t <= FAILED_RUNS_WINDOW_MS && t <= NOW;
