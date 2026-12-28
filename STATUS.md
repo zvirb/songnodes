@@ -4242,6 +4242,15 @@ Nothing for Markus.
 - Next task: Review the 2.1.0 pull request. Wiring the new patterns into React pages is a follow-up.
 <!-- SLOT:DS21 END -->
 
+<!-- SLOT:CMT84 BEGIN -->
+### CMT84: Make the comment check and the npm audit pass on main again (28 Dec 2026)
+- Scope: prose comments that laptop merges brought back or added since 6 Dec 2026 are removed from 57 files; the decisions among them are in ADR-094 and the earlier `See ADR` pointers are restored. `plan/agent-queue/_archive/` (rollback copies) is no longer checked. es-toolkit goes from 1.39.10 to 1.54.0 in the lockfile.
+- No code changed in those 57 files: with comments removed, `main` and this branch give the same esbuild output (46 TypeScript files) and the same Python syntax tree (11 files).
+- Checks passed: `check_comments.py --check`, `npm audit --omit=dev --audit-level=high`, `tests/unit`, `tests/test_agent_queue.py` and the two scraper test files changed here (269 passed, 6 skipped, Python 3.13), `tsc`, `oxlint`, 847 frontend tests, `vite build`, design-system sync, conformance and feature-import checks. Not run locally: Docker e2e.
+- Unresolved: `e2e` fails on `main` for other reasons (see WQ03333's slot; WQ00170 owns that baseline). minimatch keeps one low advisory, below the audit's limit.
+- Next task: merge, then update PRs 198, 199 and 200 from `main`.
+<!-- SLOT:CMT84 END -->
+
 <!-- SLOT:WQ03333 BEGIN -->
 ### WQ03333 — Laptop backlog brought to GitHub (2026-12-23)
 - Scope: branch `laptop-backlog-20261223` holds the queue work applied on the laptop since 7 Dec 2026, merged with `origin/main` (`e34c2181`, design system 2.1.0).
@@ -4254,6 +4263,15 @@ Nothing for Markus.
 - End-to-end specs still behind deliberate changes: row action names (WQ03095 to WQ03097), the 35-link neighbourhood (D047, WQ00229), "Tracks in view" (WQ03104), singular counts on the home cards, the wordmark-only sign-in header (WQ00241), and the visual snapshots. WQ00170 owns that baseline.
 - Next task: review the pull request, then close WQ03333 on the laptop with its link.
 <!-- SLOT:WQ03333 END -->
+
+<!-- SLOT:CLOUD-WRT BEGIN -->
+### CLOUD-WRT: Coverage checks for WRT rules (2026-12-25)
+- Scope: queue rows WQ03061 to WQ03090 (WRT-117 to WRT-171, 30 rules), checks in `tests/design-system/checks/WRT.yaml`. Nothing else is owned.
+- Changed: 23 of the 30 rules have a check. Each passes on the current system and failed on a copy broken for it (22 in `rule-checks.spec.ts`, WRT-152 in `rule_lint.py`). Uncovered WRT rules fell from 99 to 76.
+- Left out because the current system breaks the rule: WRT-122 (WQ03064), WRT-124 (WQ03066), WRT-129 (WQ03068), WRT-135 (WQ03072), WRT-137 (WQ03073), WRT-161 (WQ03087), WRT-171 (WQ03090). The pull request lists the text found for each.
+- Not run: the app e2e suite (needs the laptop stack).
+- Next task: fix the seven findings in the design system and app, then add their checks; close the 23 rows on the laptop after merge.
+<!-- SLOT:CLOUD-WRT END -->
 
 <!-- SLOT:CLOUD-WKQ BEGIN -->
 ### CLOUD-WKQ: Coverage checks for WKQ rules (2026-12-26)

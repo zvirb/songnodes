@@ -9,7 +9,7 @@ import {
 } from 'd3-force';
 import { zoom, zoomIdentity, zoomTransform, ZoomBehavior, ZoomTransform } from 'd3-zoom';
 import { select } from 'd3-selection';
-import 'd3-transition'; // Adds .transition() method to selections
+import 'd3-transition';
 import useStore from '../store/useStore';
 import { GraphNode, GraphEdge, DEFAULT_CONFIG, Bounds, Track } from '../types';
 import { ContextMenu, useContextMenu } from './ContextMenu';
@@ -37,29 +37,23 @@ import {
   debounce, due, focusKey, focusNeighbours, isRadialLink, linkCurveControl, nowTagCentreY, quadPoint, spotlightAlpha, trimmedEnds,
   ellipseDashes, ringGuides, EDGE_DIM, METRICS_PUBLISH_MS, NOW_TAG, RING_GUIDE_DASH, VIEWPORT_STORE_DEBOUNCE_MS,
 } from '../lib/graphFrame';
-// import { GraphMiniMap } from './GraphMiniMap'; // DISABLED: Minimap commented out
 
-// Performance constants - updated for 2025 best practices
 const PERFORMANCE_THRESHOLDS = {
-  NODE_COUNT_HIGH: 5000,  // FIX: Increased from 2000 to match new 4x larger spacing
-  NODE_COUNT_MEDIUM: 2500,  // FIX: Increased from 1000 to keep labels visible longer
-  EDGE_COUNT_HIGH: 12000,  // FIX: Increased proportionally
-  EDGE_COUNT_MEDIUM: 7000,  // FIX: Increased proportionally
-  // Removed CULL_DISTANCE - using proper viewport bounds instead
-  LOD_DISTANCE_1: 400, // Screen-space distance for detail levels
-  LOD_DISTANCE_2: 800, // Screen-space distance for detail levels
+  NODE_COUNT_HIGH: 5000,
+  NODE_COUNT_MEDIUM: 2500,
+  EDGE_COUNT_HIGH: 12000,
+  EDGE_COUNT_MEDIUM: 7000,
+  LOD_DISTANCE_1: 400,
+  LOD_DISTANCE_2: 800,
   MIN_NODE_SIZE: 2,
   MAX_NODE_SIZE: 32,
   MIN_EDGE_WIDTH: 1,
   MAX_EDGE_WIDTH: 8,
-  VIEWPORT_BUFFER: 400, // Pixels buffer for smooth culling transitions (doubled in LOD calculations)
+  VIEWPORT_BUFFER: 400,
 } as const;
 
-// Debug flag - set to true to enable LOD debugging
 const DEBUG_LOD = false;
 
-// Colours come from design-system tokens via graphColours() and are rebuilt on
-// every theme change (design-system/components/GraphStyles). Never hard-code one.
 export type CamelotCompatToken = 'compat-perfect' | 'compat-compatible' | 'compat-possible' | 'compat-clash' | 'fg-3';
 export interface ScreenEdgeStyleInput {
   view: GraphView; band: 1 | 2 | 3 | 4; bandWidth: number; bandAlpha: number; zoom: number;
@@ -172,6 +166,7 @@ export function resolveCamelotRim(
   return { code, badgeText, level, token: COMPAT_TOKENS[level], showRim: !isAnchor };
 }
 
+// See ADR-089: colours read from design-system tokens and rebuilt on theme change
 interface ColorSchemes {
   node: { default: number; selected: number; hovered: number; nowPlaying: number; path: number; prevAnchor: number; outline: number };
   edge: { default: number; selected: number; path: number };
@@ -182,10 +177,9 @@ interface ColorSchemes {
   canvas: number; edgeAlpha: number; faded: number;
 }
 
-/** A state ring drawn around a node (GraphStyles). */
 interface NodeRing { color: number; width: number; gap: number }
 
-/** PIXI identity tint (renders the texture's own colours); not a colour choice. */
+// See ADR-089: PIXI identity tint renders texture colours unchanged
 const NO_TINT = 0xffffff;
 
 const GENRE_ORDER = ['house', 'techno', 'uk garage', 'electro', 'breaks', 'drum and bass', 'ambient'];
@@ -210,14 +204,12 @@ let COLOR_SCHEMES: ColorSchemes = buildColorSchemes();
 
 const toCss = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
-/** A numeric design token (e.g. graph-edge-dim) from the page's CSS; undefined when it cannot be read. */
 const cssNumber = (name: string): number | undefined => {
   if (typeof document === 'undefined') return undefined;
   const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`));
   return Number.isFinite(value) ? value : undefined;
 };
 
-/** Label typography per GraphStyles: Inter 12px, 3px halo in the canvas colour. */
 const LABEL_FONT = 'Inter, system-ui, sans-serif';
 const DATA_FONT = 'JetBrains Mono, ui-monospace, Consolas, monospace';
 const PILL_PAD_X = 7, PILL_PAD_Y = 4, PILL_LINE_GAP = 2, PILL_RADIUS = 6, PILL_COLLISION_PAD = 3;
@@ -236,37 +228,33 @@ interface PillVisual {
   line1H: number; keyChipW: number; keyChipH: number; styleKey: string;
 }
 
-// Force simulation settings
 interface ForceSettings {
   linkStrength: number;
   linkDistance: number;
 }
 
-// Animation control system
 interface AnimationState {
   isActive: boolean;
   startTime: number;
-  duration: number; // in milliseconds
+  duration: number;
   trigger: 'initial' | 'data_change' | 'manual_refresh';
 }
 
-// Enhanced node interface for PIXI and D3 integration
 interface EnhancedGraphNode extends GraphNode, SimulationNodeDatum {
   pixiNode?: PIXI.Container;
-  pixiCircle?: PIXI.Graphics | PIXI.Sprite; // Support both Graphics and Sprite
+  pixiCircle?: PIXI.Graphics | PIXI.Sprite;
   pixiLabel?: PIXI.Text;
   lodLevel: number;
   lastUpdateFrame: number;
   isVisible: boolean;
   screenRadius: number;
-  hitBoxRadius: number; // Extended hit box for zoom-aware clicking
+  hitBoxRadius: number;
   labelWidth?: number;
   seat?: GraphSeat;
   pixiPill?: PillVisual;
   degreeCount?: number;
 }
 
-// Enhanced edge interface for PIXI rendering
 interface EnhancedGraphEdge extends Omit<GraphEdge, 'source' | 'target'>, SimulationLinkDatum<EnhancedGraphNode> {
   source: string | EnhancedGraphNode;
   target: string | EnhancedGraphNode;
@@ -277,7 +265,6 @@ interface EnhancedGraphEdge extends Omit<GraphEdge, 'source' | 'target'>, Simula
   lastUpdateFrame: number;
   isVisible: boolean;
   screenWidth: number;
-  // GPU optimization: Track last rendered positions to avoid redundant redraws
   lastSourceX?: number;
   lastSourceY?: number;
   lastTargetX?: number;
@@ -286,7 +273,6 @@ interface EnhancedGraphEdge extends Omit<GraphEdge, 'source' | 'target'>, Simula
   lastCurved?: boolean; lastColor?: number; lastAlpha?: number; lastWorldWidth?: number; lastEdgeType?: string; lastViewMode?: GraphView;
 }
 
-// Viewport and camera management
 interface Viewport {
   x: number;
   y: number;
@@ -296,7 +282,6 @@ interface Viewport {
   bounds: Bounds;
 }
 
-// Level of Detail system for performance optimization
 class LODSystem {
   private nodeCount: number = 0;
   private edgeCount: number = 0;
@@ -316,102 +301,69 @@ class LODSystem {
   }
 
   getNodeLOD(node: EnhancedGraphNode): number {
-    // CRITICAL FIX: Proper coordinate transformation for PIXI centered stage
-    // The PIXI stage is centered at (width/2, height/2) with scale applied
-    // D3 zoom transform provides: k (zoom), x (pan x), y (pan y)
-    // Screen position = (world position * zoom) + pan offset
-    // Since PIXI stage origin is at center, we need to account for that
 
+    // See ADR-089: PIXI stage is centered at viewport midpoint
     const centerX = this.viewport.width / 2;
     const centerY = this.viewport.height / 2;
 
-    // Transform world coordinates to screen space
-    // The viewport.x and viewport.y are already D3's transform.x and transform.y
     const screenX = (node.x ?? 0) * this.viewport.zoom + this.viewport.x + centerX;
     const screenY = (node.y ?? 0) * this.viewport.zoom + this.viewport.y + centerY;
 
-    // Optional debug logging
-    //if (DEBUG_LOD && Math.random() < 0.001) { // Log ~0.1% of checks
-    //  console.log('LOD Check:', {
-    //    nodeId: node.id.substring(0, 20),
-    //    world: { x: node.x, y: node.y },
-    //    screen: { x: Math.round(screenX), y: Math.round(screenY) },
-    //    viewport: { w: this.viewport.width, h: this.viewport.height, zoom: this.viewport.zoom.toFixed(2) }
-    //  });
-    //}
-
-    // Define screen bounds with generous buffer for smooth transitions
-    // Increased buffer to prevent premature culling at edges
-    const buffer = PERFORMANCE_THRESHOLDS.VIEWPORT_BUFFER * 2; // Double buffer for safety
+    const buffer = PERFORMANCE_THRESHOLDS.VIEWPORT_BUFFER * 2;
     const leftBound = -buffer;
     const rightBound = this.viewport.width + buffer;
     const topBound = -buffer;
     const bottomBound = this.viewport.height + buffer;
 
-    // Check if node is completely outside screen bounds (true viewport culling)
     if (screenX < leftBound || screenX > rightBound ||
         screenY < topBound || screenY > bottomBound) {
-      return 3; // Cull completely - outside viewport
+      return 3;
     }
 
-    // Calculate distance from viewport center for LOD decisions
-    // screenX/screenY are already in screen space (0,0 = top-left corner)
-    // Center is at (width/2, height/2)
     const distanceFromCenter = Math.sqrt(
       Math.pow(screenX - centerX, 2) + Math.pow(screenY - centerY, 2)
     );
 
-    // FIX: More conservative LOD thresholds to prevent premature detail reduction
-    // Use screen-space distance thresholds that scale with viewport size
+    // See ADR-089: conservative viewport-scaled LOD thresholds keep labels visible
     const screenDiagonal = Math.sqrt(this.viewport.width * this.viewport.width + this.viewport.height * this.viewport.height);
     const normalizedDistance = distanceFromCenter / screenDiagonal;
 
-    // More generous thresholds - reduced detail only when really far from center
-    // This prevents labels from disappearing when they're still clearly visible
-    let threshold1 = 0.5; // ~50% of diagonal for reduced detail (was 0.4)
-    let threshold2 = 0.9; // ~90% of diagonal for minimal detail (was 0.8)
+    let threshold1 = 0.5;
+    let threshold2 = 0.9;
 
-    // Only reduce thresholds for VERY large graphs to maintain visual quality
-    if (this.nodeCount > PERFORMANCE_THRESHOLDS.NODE_COUNT_HIGH * 2) { // 10000+ nodes
-      threshold1 *= 0.85; // FIX: Less aggressive (was 0.7) with new spacing
-      threshold2 *= 0.9;  // FIX: Less aggressive (was 0.8) with new spacing
-    } else if (this.nodeCount > PERFORMANCE_THRESHOLDS.NODE_COUNT_HIGH) { // 5000-10000 nodes
-      threshold1 *= 0.95; // FIX: Much less aggressive (was 0.85) to keep labels visible
-      threshold2 *= 0.95; // FIX: Much less aggressive (was 0.9) to keep labels visible
+    if (this.nodeCount > PERFORMANCE_THRESHOLDS.NODE_COUNT_HIGH * 2) {
+      threshold1 *= 0.85;
+      threshold2 *= 0.9;
+    } else if (this.nodeCount > PERFORMANCE_THRESHOLDS.NODE_COUNT_HIGH) {
+      threshold1 *= 0.95;
+      threshold2 *= 0.95;
     }
-    // For < 1000 nodes, use full generous thresholds
 
     if (normalizedDistance > threshold2) {
-      return 2; // Minimal detail - very far from center (no labels, but still visible)
+      return 2;
     } else if (normalizedDistance > threshold1) {
-      return 1; // Reduced detail - medium distance (labels may hide)
+      return 1;
     } else {
-      return 0; // Full detail - near center (all details visible)
+      return 0;
     }
   }
 
   getEdgeLOD(edge: EnhancedGraphEdge): number {
-    // IMPROVED: Edge LOD based on endpoint visibility
-    // Handle case where source/target might still be IDs (before D3 processing)
     const source = typeof edge.source === 'object' ? edge.source : null;
     const target = typeof edge.target === 'object' ? edge.target : null;
 
     if (!source || !target) {
-      return 0; // Default to full detail if nodes aren't resolved yet
+      return 0;
     }
 
     const sourceLOD = this.getNodeLOD(source);
     const targetLOD = this.getNodeLOD(target);
 
-    // FIX: Only cull edge if BOTH endpoints are culled (LOD 3)
-    // This keeps edges visible when they connect to visible nodes at screen edges
+    // See ADR-089: keep edge visible unless both endpoints culled; use min LOD
     if (sourceLOD === 3 && targetLOD === 3) {
-      return 3; // Both endpoints off-screen, safe to cull edge
+      return 3;
     }
 
-    // If at least one endpoint is visible (LOD < 3), show the edge
-    // Use the MINIMUM LOD to keep edges more visible (was using MAX)
-    // This ensures edges to nearby nodes are rendered with full detail
     return Math.min(sourceLOD, targetLOD);
   }
 
@@ -424,7 +376,6 @@ class LODSystem {
   }
 }
 
-// Spatial index for efficient collision detection and nearest neighbor queries
 class SpatialIndex {
   private gridSize: number = 100;
   private grid: Map<string, EnhancedGraphNode[]> = new Map();
@@ -476,8 +427,7 @@ class SpatialIndex {
     let nearest: EnhancedGraphNode | null = null;
     let minDistance = Infinity;
 
-    // PERFORMANCE FIX: Adaptive search with configurable max radius
-    // Continue expanding search until we find at least one candidate, then check one more ring
+    // See ADR-089: check one extra ring after first candidate for nearest node
     let foundCandidate = false;
 
     for (let radius = 0; radius <= maxRadius; radius++) {
@@ -485,7 +435,6 @@ class SpatialIndex {
 
       for (let dx = -radius; dx <= radius; dx++) {
         for (let dy = -radius; dy <= radius; dy++) {
-          // Only check the ring (perimeter) for radius > 0
           if (Math.abs(dx) !== radius && Math.abs(dy) !== radius && radius > 0) continue;
 
           const key = `${cellX + dx},${cellY + dy}`;
@@ -509,9 +458,7 @@ class SpatialIndex {
         }
       }
 
-      // If we found a candidate in this ring, check one more ring to ensure no closer node
       if (foundCandidate && radius > 0) {
-        // Check one more ring for safety, then exit
         if (nearest && minDistance < this.gridSize * radius) break;
       }
     }
@@ -525,7 +472,6 @@ class SpatialIndex {
   }
 }
 
-// Texture Atlas Generator for sprite-based rendering (2025 optimization)
 class TextureAtlasGenerator {
   private textures: Map<string, PIXI.Texture> = new Map();
   private canvas: HTMLCanvasElement;
@@ -538,16 +484,10 @@ class TextureAtlasGenerator {
     this.ctx = this.canvas.getContext('2d')!;
   }
 
-  /**
-   * Circular node texture per GraphStyles: neutral fill with a 1.5px outline in
-   * the canvas colour, plus an optional state ring (selected brand 3px at r+4,
-   * now playing amber 3px at r+4, path 3px at r+4, hover fg 2px at r+3).
-   * No glow, gradient or shadow.
-   */
-  /** `color` null draws the node hollow (unknown value in the Energy or Key mode, GraphStyles → Colour modes). */
   generateNodeTexture(
     color: number | null, radius: number, ring: NodeRing | null = null, camelotRim: { color: number; width: number } | null = null, dpr = 1,
   ): PIXI.Texture {
+    // See ADR-089: round radius for texture atlas cache hits
     const qRadius = Math.max(1.5, Math.round(radius * 2) / 2), qDpr = Math.max(1, Math.round(dpr * 2) / 2);
     const key = `node_${color ?? 'hollow'}_${qRadius}_${qDpr}_${ring ? `${ring.color}_${ring.width}_${ring.gap}` : 'none'}_${camelotRim ? `${camelotRim.color}_${camelotRim.width}` : 'norim'}_${COLOR_SCHEMES.node.outline}`;
     const hit = this.textures.get(key);
@@ -588,14 +528,12 @@ class TextureAtlasGenerator {
     return texture;
   }
 
-  /** Empty the cache and hand back the old textures so the caller can destroy them once no sprite uses them. */
   detach(): PIXI.Texture[] {
     const old = Array.from(this.textures.values());
     this.textures.clear();
     return old;
   }
 
-  // Pre-generate common textures to avoid runtime overhead
   preGenerateTextures(colors: number[], radii: number[]): void {
     let count = 0;
 
@@ -606,10 +544,6 @@ class TextureAtlasGenerator {
       }
     }
 
-    // DEBUG: Texture generation logging disabled (too noisy)
-    // if (process.env.NODE_ENV === 'development') {
-    //   console.log(`Generated ${count} textures`);
-    // }
   }
 
   destroy(): void {
@@ -618,24 +552,17 @@ class TextureAtlasGenerator {
   }
 }
 
-// REMOVED: TextLabelPool class - pooling was disabled for stability
-// Labels are now created directly in createPixiNode without pooling overhead
-// If pooling is needed in future, re-implement with proper lifecycle management
-
-// Performance monitor for runtime optimization
 class PerformanceMonitor {
   private frameTime: number = 0;
   private frameCount: number = 0;
-  private lastUpdate: number = 0; // Initialize to 0, will be set on first update
+  private lastUpdate: number = 0;
   private targetFPS: number = DEFAULT_CONFIG.performance.targetFPS;
 
   update(): { frameRate: number; renderTime: number; shouldOptimize: boolean } {
-    // Safe performance.now() with fallback
     const now = typeof performance !== 'undefined' && performance.now
       ? performance.now()
       : Date.now();
 
-    // Initialize lastUpdate on first call if needed
     if (this.lastUpdate === 0) {
       this.lastUpdate = now;
     }
@@ -656,7 +583,6 @@ class PerformanceMonitor {
 
   reset(): void {
     this.frameCount = 0;
-    // Safe performance.now() with fallback
     this.lastUpdate = typeof performance !== 'undefined' && performance.now
       ? performance.now()
       : Date.now();
@@ -666,7 +592,6 @@ class PerformanceMonitor {
 interface GraphVisualizationProps {
   onTrackSelect?: (track: Track) => void;
   onTrackRightClick?: (track: Track, position: { x: number; y: number }) => void;
-  /** Id of the track playing now; drawn with the amber `now` ring. */
   nowPlayingId?: string | null;
   trail?: readonly GraphTrailStep[];
   onAnchorTrailStep?: (step: GraphTrailStep) => void;
@@ -678,7 +603,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 }) => {
   debugLog('[GraphVisualization] Component function executing');
 
-  // Store hooks - use specific selectors for better reactivity
   const graphData = useStore(state => state.graphData);
   const viewState = useStore(state => state.viewState);
   const pathfindingState = useStore(state => state.pathfindingState);
@@ -689,7 +613,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   const view = useStore(state => state.view);
   const simulation = useStore(state => state.simulation);
 
-  // Debug: Log graphData whenever it changes
   debugLog('[GraphVisualization] Store subscription received graphData:', {
     nodes: graphData?.nodes?.length || 0,
     edges: graphData?.edges?.length || 0,
@@ -697,31 +620,26 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     firstNode: graphData?.nodes?.[0]
   });
 
-  // Refs for PIXI and D3
   const containerRef = useRef<HTMLDivElement>(null);
   const pixiAppRef = useRef<PIXI.Application | null>(null);
   const simulationRef = useRef<Simulation<EnhancedGraphNode, EnhancedGraphEdge> | null>(null);
   const zoomBehaviorRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null);
   const currentTransformRef = useRef<ZoomTransform>(zoomIdentity);
 
-  // Performance optimization refs
   const lodSystemRef = useRef<LODSystem | null>(null);
   const spatialIndexRef = useRef<SpatialIndex>(new SpatialIndex());
   const performanceMonitorRef = useRef<PerformanceMonitor>(new PerformanceMonitor());
   const textureAtlasRef = useRef<TextureAtlasGenerator | null>(null);
-  // REMOVED: textLabelPoolRef - pooling was disabled, direct creation is cleaner
 
-  // Animation control system with play/pause functionality
   const [isSimulationPaused, setIsSimulationPaused] = useState(false);
-  const isSimulationPausedRef = useRef(false); // Add ref to avoid closure issues
-  // GraphControls "Pause layout": holds every seat; new tracks wait (unseated, not drawn) until Resume.
+  const isSimulationPausedRef = useRef(false); // See ADR-089: mirror animation state in ref to avoid stale closures
+  // See ADR-089: paused layout holds seats; new tracks wait unseated until Resume
   const [layoutPaused, setLayoutPaused] = useState(false);
   const layoutPausedRef = useRef(false);
   const [announcement, setAnnouncement] = useState('');
+  // See ADR-089: graph view mode remembered per device (DR-057)
   const [graphView, setGraphView] = useState<GraphView>(readGraphView);
-  // Colour by (GraphControls): held here so the canvas and the dock legend follow the same mode; the dock remembers it per device.
   const [colourMode, setColourMode] = useState<GraphColourMode>(readGraphColourMode);
-  // Read through a ref: the PIXI ticker can still hold an older renderFrame closure, which must paint the current mode too.
   const colourModeRef = useRef<GraphColourMode>(colourMode);
   colourModeRef.current = colourMode;
   const viewRef = useRef<GraphView>(graphView);
@@ -744,56 +662,47 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   const historyGraphicsRef = useRef<PIXI.Graphics | null>(null), pulseGraphicsRef = useRef<PIXI.Graphics | null>(null);
   const pulseRef = useRef<{ pulse: TraversalPulse; edge: EnhancedGraphEdge } | null>(null);
   const animationStateRef = useRef<AnimationState>({
-    isActive: true, // Start active by default
+    isActive: true,
     startTime: 0,
-    duration: Infinity, // Continuous until paused
+    duration: Infinity,
     trigger: 'initial'
   });
   const animationTimerRef = useRef<NodeJS.Timeout | null>(null);
   const uiTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastDataHashRef = useRef<string>('');
-  const graphDataRef = useRef(graphData); // Stable ref to break dependency cycles
+  const graphDataRef = useRef(graphData); // See ADR-089: stable ref breaks hook dependency cycles
 
-  // Render state
   const [isInitialized, setIsInitialized] = useState(false);
   const [showDebugInfo, setShowDebugInfo] = useState(false);
   const [animationTimer, setAnimationTimer] = useState<number>(0);
-  const [mainGraphWidth, setMainGraphWidth] = useState(0); // State for main graph width
-  const [mainGraphHeight, setMainGraphHeight] = useState(0); // State for main graph height
+  const [mainGraphWidth, setMainGraphWidth] = useState(0);
+  const [mainGraphHeight, setMainGraphHeight] = useState(0);
 
-  // Force layout settings for standard visualization
   const [forceSettings, setForceSettings] = useState<ForceSettings>({
-    linkStrength: 1.0,   // D3 auto-calculates, this is ignored
-    linkDistance: 120,   // Maximum distance for weight=1
+    linkStrength: 1.0,
+    linkDistance: 120,
   });
 
-  // Sprite-based rendering mode (2025 optimization - enabled by default for better performance)
   const [useSpriteMode, setUseSpriteMode] = useState(true);
 
-  // Context menu for layout mode and options
   const { contextMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const frameRef = useRef<number>(0);
-  // Store copy of zoom and pan, debounced (GX4); the last value is written on unmount so nothing is lost.
   const storeViewport = useMemo(() => debounce((k: number, pan: { x: number; y: number }) => {
     useStore.getState().view.updateViewport(k, pan);
   }, VIEWPORT_STORE_DEBOUNCE_MS), []);
   useEffect(() => () => storeViewport.flush(), [storeViewport]);
   const metricsPublishedAtRef = useRef<number | null>(null);
-  // Focus context per frame (GX4): focused tracks, their one-link neighbours and each link's visibility.
   const frameFocusRef = useRef<{ key: string; focus: Set<string>; neighbours: Set<string>; edges: WeakMap<object, { show: boolean; focus: boolean }> }>({
     key: '\u0000', focus: new Set(), neighbours: new Set(), edges: new WeakMap(),
   });
   const edgeDimRef = useRef<number | null>(null);
   const labelZoomRef = useRef<number | null>(null);
   const nowTagRef = useRef<{ container: PIXI.Container; bg: PIXI.Graphics; text: PIXI.Text; schemes: ColorSchemes | null } | null>(null);
-  // One ticker callback for the component's life (GX4): it calls the newest renderFrame through a ref, so a new
-  // renderFrame never adds a second ticker listener (ticker.remove(newCallback) used to leave the old one running).
   const renderFrameRef = useRef<() => void>(() => {});
   const tickerCallback = useCallback(() => renderFrameRef.current(), []);
   const lastRenderFrame = useRef<number>(0);
-  const lastFrameTimeRef = useRef<number>(0); // For render throttling
+  const lastFrameTimeRef = useRef<number>(0);
 
-  // Memory monitoring (2025 best practice)
   const memoryStatsRef = useRef({
     lastCheck: Date.now(),
     initialMemory: 0,
@@ -805,16 +714,13 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     }
   });
 
-  // Performance monitoring timer
   const performanceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // PIXI containers
   const edgesContainerRef = useRef<PIXI.Container | null>(null);
   const nodesContainerRef = useRef<PIXI.Container | null>(null);
   const labelsContainerRef = useRef<PIXI.Container | null>(null);
   const interactionContainerRef = useRef<PIXI.Container | null>(null);
 
-  // Debug: Monitor rendering triggers
   useEffect(() => {
     debugLog('[GraphVisualization] Rendering status:', {
       isInitialized,
@@ -826,14 +732,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     });
   }, [isInitialized, graphData.nodes.length, graphData.edges.length]);
 
-  // Enhanced data with PIXI objects
   const enhancedNodesRef = useRef<Map<string, EnhancedGraphNode>>(new Map());
   const enhancedEdgesRef = useRef<Map<string, EnhancedGraphEdge>>(new Map());
 
-  // Navigation state - track current focused node index for Tab cycling
   const focusedNodeIndexRef = useRef<number>(0);
 
-  // Current viewport state
   const viewportRef = useRef<Viewport>({
     x: 0,
     y: 0,
@@ -843,15 +746,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     bounds: { x: -1000, y: -1000, width: 2000, height: 2000 },
   });
 
-  // Helper function to get genre color (must be defined BEFORE getNodeColor)
   const getGenreColor = useCallback((genre?: string): number => {
     if (!genre) return COLOR_SCHEMES.genre.default;
     const lowerGenre = genre.toLowerCase();
     return (COLOR_SCHEMES.genre as any)[lowerGenre] || COLOR_SCHEMES.genre.default;
   }, []);
 
-  // Node fill by the Colour by mode (GraphControls / GraphStyles → Colour modes). null = hollow: an unknown
-  // energy or key is drawn hollow, never given an invented value. Neutral: fg-2 for every node.
   const extractNodeRawKey = useCallback((node: EnhancedGraphNode): string | null => {
     const meta = node.metadata as Record<string, unknown> | undefined;
     const raw = node.camelotKey || node.camelot_key || node.key || node.musical_key
@@ -882,7 +782,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     return COLOR_SCHEMES.node.default;
   }, [extractNodeRawKey, getGenreColor]);
 
-  // State ring, highest priority first: now playing, selected, path, hovered
   const getNodeRing = useCallback((node: EnhancedGraphNode): NodeRing | null => {
     const { currentPath, startTrackId, endTrackId } = pathfindingState;
     if (nowPlayingId && node.id === nowPlayingId) return { color: COLOR_SCHEMES.node.nowPlaying, width: 3, gap: 4 };
@@ -898,7 +797,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, [viewState.selectedNodes, viewState.hoveredNode, pathfindingState, nowPlayingId, trailIdsSet]);
 
   const getEdgeColor = useCallback((edge: EnhancedGraphEdge): number => {
-    // Check if edge is part of the pathfinding result
     if (pathfindingState.currentPath?.path.some((p, i) => {
       const next = pathfindingState.currentPath!.path[i + 1];
       const sourceId = typeof edge.source === 'object' ? edge.source.id : edge.source;
@@ -911,7 +809,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       return COLOR_SCHEMES.edge.path;
     }
 
-    // Check if either source or target node is selected
     const isSourceSelected = viewState.selectedNodes.has(
       typeof edge.source === 'object' ? edge.source.id : edge.source
     );
@@ -920,45 +817,18 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     );
 
     if (isSourceSelected || isTargetSelected) {
-      return COLOR_SCHEMES.edge.selected; // Highlight if connected to a selected node
+      return COLOR_SCHEMES.edge.selected;
     }
 
-    // Links stay neutral; the dash pattern, not colour, carries type
     return COLOR_SCHEMES.edge.default;
-  }, [pathfindingState, viewState.selectedNodes]); // Added viewState.selectedNodes to dependencies
+  }, [pathfindingState, viewState.selectedNodes]);
 
-  // Initialize PIXI application
   const initializePixi = useCallback(async () => {
     if (!containerRef.current || pixiAppRef.current) return;
 
     const container = containerRef.current;
     const rect = container.getBoundingClientRect();
 
-    // DEBUG: Container debug logging disabled (too noisy)
-    // console.log('Container debug info:', {
-    //   container,
-    //   containerChildren: container.children.length,
-    //   containerStyle: {
-    //     width: container.style.width,
-    //     height: container.style.height,
-    //     display: container.style.display,
-    //     position: container.style.position,
-    //   },
-    //   containerClasses: container.className,
-    //   containerId: container.id,
-    //   parentElement: container.parentElement,
-    //   boundingRect: rect,
-    //   offsetDimensions: {
-    //     width: container.offsetWidth,
-    //     height: container.offsetHeight
-    //   },
-    //   clientDimensions: {
-    //     width: container.clientWidth,
-    //     height: container.clientHeight
-    //   }
-    // });
-
-    // Check if container has zero dimensions
     if (rect.width === 0 || rect.height === 0) {
       console.warn('Container has zero dimensions, delaying PIXI initialization');
       setTimeout(() => initializePixi(), 100);
@@ -966,42 +836,32 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     }
 
     try {
-      // DEBUG: PIXI initialization logging disabled (too noisy)
-      // console.log('Initializing PIXI.js application...', {
-      //   containerWidth: rect.width,
-      //   containerHeight: rect.height,
-      //   devicePixelRatio: window.devicePixelRatio
-      // });
 
-      // Create PIXI application with WebGL
       const app = new PIXI.Application();
 
-      // Initialize PIXI application with enhanced settings
       await app.init({
-        width: Math.max(rect.width || 800, 100),  // Ensure minimum width
-        height: Math.max(rect.height || 600, 100), // Ensure minimum height
+        width: Math.max(rect.width || 800, 100),
+        height: Math.max(rect.height || 600, 100),
         backgroundColor: COLOR_SCHEMES.canvas,
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio || 1,
         powerPreference: 'high-performance',
-        eventMode: 'static',  // Enable events globally
+        eventMode: 'static',
         eventFeatures: {
           move: true,
           globalMove: false,
           click: true,
-          wheel: false,  // CRITICAL FIX: Disable PIXI wheel events, let D3 handle zoom
+          wheel: false, // See ADR-089: disable PIXI wheel events so D3 handles zoom
         },
-        preserveDrawingBuffer: true, // Enable for debugging
-        hello: true, // Show PIXI greeting in console
+        preserveDrawingBuffer: true,
+        hello: true,
       });
 
-      // Verify canvas was created
       if (!app.canvas) {
         throw new Error('PIXI.js failed to create canvas element');
       }
 
-      // Style canvas element for proper integration
       const canvas = app.canvas as HTMLCanvasElement;
       canvas.style.position = 'absolute';
       canvas.style.top = '0';
@@ -1009,30 +869,15 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       canvas.style.width = '100%';
       canvas.style.height = '100%';
       canvas.style.display = 'block';
-      // CRITICAL FIX: Ensure canvas doesn't interfere with D3 zoom events
+      // See ADR-089: canvas styling avoids interfering with D3 zoom
       canvas.style.pointerEvents = 'auto';
       canvas.style.userSelect = 'none';
 
-      // Initialize WebGL memory monitoring (2025 best practice)
       const gl = (app.renderer as any).gl;
       if (gl) {
-        // DEBUG: WebGL context logging disabled (too noisy)
-        // console.log('WebGL context initialized', {
-        //   vendor: gl.getParameter(gl.VENDOR),
-        //   renderer: gl.getParameter(gl.RENDERER),
-        //   version: gl.getParameter(gl.VERSION),
-        //   maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
-        //   maxViewportDims: gl.getParameter(gl.MAX_VIEWPORT_DIMS)
-        // });
 
-        // Monitor initial WebGL memory state
         const ext = gl.getExtension('WEBGL_debug_renderer_info');
         if (ext) {
-          // DEBUG: GPU info logging disabled (too noisy)
-          // console.log('GPU info:', {
-          //   vendor: gl.getParameter(ext.UNMASKED_VENDOR_WEBGL),
-          //   renderer: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
-          // });
         }
       }
       canvas.style.zIndex = 'var(--z-sticky)';
@@ -1041,11 +886,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       canvas.id = 'songnodes-pixi-canvas';
       canvas.className = 'pixi-graph-canvas';
 
-      // Add canvas to container
       container.appendChild(canvas);
       pixiAppRef.current = app;
 
-      // Make PIXI app globally accessible for debugging
       (window as any).pixiApp = app;
       (window as any).__PIXI_APP__ = app;
       (window as any).PIXI = PIXI;
@@ -1056,44 +899,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       (window as any).lodSystemRef = lodSystemRef;
       (window as any).viewportRef = viewportRef;
 
-      // DEBUG: Canvas DOM state logging disabled (too noisy)
-      // console.log('Canvas DOM state after append:', {
-      //   canvasParent: canvas.parentElement,
-      //   canvasInDocument: document.contains(canvas),
-      //   canvasStyle: {
-      //     position: canvas.style.position,
-      //     top: canvas.style.top,
-      //     left: canvas.style.left,
-      //     width: canvas.style.width,
-      //     height: canvas.style.height,
-      //     display: canvas.style.display,
-      //     visibility: canvas.style.visibility,
-      //     opacity: canvas.style.opacity,
-      //     zIndex: canvas.style.zIndex
-      //   },
-      //   canvasComputedStyle: {
-      //     display: window.getComputedStyle(canvas).display,
-      //     visibility: window.getComputedStyle(canvas).visibility,
-      //     opacity: window.getComputedStyle(canvas).opacity
-      //   },
-      //   containerRect: container.getBoundingClientRect(),
-      //   canvasRect: canvas.getBoundingClientRect()
-      // });
-
-      // DEBUG: PIXI initialization success logging disabled (too noisy)
-      // console.log('PIXI.js application initialized successfully', {
-      //   canvasElement: canvas,
-      //   canvasWidth: canvas.width,
-      //   canvasHeight: canvas.height,
-      //   canvasStyleWidth: canvas.style.width,
-      //   canvasStyleHeight: canvas.style.height,
-      //   rendererType: app.renderer.type,
-      //   pixiVersion: PIXI.VERSION,
-      //   container: container,
-      //   containerChildren: container.children.length
-      // });
-
-    // Create container hierarchy for proper layering
     const edgesContainer = new PIXI.Container();
     edgesContainer.label = 'edges';
     edgesContainer.sortableChildren = true;
@@ -1105,71 +910,47 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const interactionContainer = new PIXI.Container();
     interactionContainer.label = 'interaction';
 
-    // Center the stage so world coordinate (0,0) appears at canvas center
     app.stage.position.set(rect.width / 2, rect.height / 2);
-    // DEBUG: Stage centering logging disabled (too noisy)
-    // console.log(`Centered stage at (${rect.width / 2}, ${rect.height / 2})`);
 
-    // Add containers in rendering order (bottom to top)
     app.stage.addChild(edgesContainer);
     app.stage.addChild(nodesContainer);
     app.stage.addChild(labelsContainer);
     app.stage.addChild(interactionContainer);
 
-    // Store container references
     edgesContainerRef.current = edgesContainer;
     nodesContainerRef.current = nodesContainer;
     labelsContainerRef.current = labelsContainer;
     interactionContainerRef.current = interactionContainer;
 
-    // Remove test visuals - no longer needed
-    // const testVisual = new PIXI.Graphics();
-    // app.stage.addChild(testVisual);
-
-    // Also add a background to verify the canvas is visible
-    // Offset background to compensate for stage centering transform
+    // See ADR-089: offset background to compensate for centered stage
     const background = new PIXI.Graphics();
     background.rect(-rect.width / 2, -rect.height / 2, rect.width, rect.height);
-    background.fill(COLOR_SCHEMES.canvas); // Canvas ground: design-system `sunk`
+    background.fill(COLOR_SCHEMES.canvas);
     background.label = 'canvas-background';
-    app.stage.addChildAt(background, 0); // Add as first child (bottom layer)
+    app.stage.addChildAt(background, 0);
     const ringGuideGfx = new PIXI.Graphics();
     ringGuideGfx.label = 'sn-graph-styles__ring-guide';
     ringGuideGfx.eventMode = 'none';
     app.stage.addChildAt(ringGuideGfx, 1);
     ringGuideGfxRef.current = ringGuideGfx;
     ringGuideKeyRef.current = '';
-    // DEBUG: Background visual logging disabled (too noisy)
-    // console.log('Added background visual to PIXI stage (offset for centered stage)');
 
-    // Update viewport dimensions
     viewportRef.current.width = rect.width;
     viewportRef.current.height = rect.height;
 
-    // Set initial main graph dimensions for mini-map
     setMainGraphWidth(rect.width);
     setMainGraphHeight(rect.height);
 
-    // Initialize LOD system
     lodSystemRef.current = new LODSystem(viewportRef.current);
 
-    // Initialize texture atlas for sprite-based rendering (2025 optimization)
     textureAtlasRef.current = new TextureAtlasGenerator();
 
-    // Pre-generate common node textures for instant sprite creation
     const commonColors = [COLOR_SCHEMES.node.default];
     const commonRadii = [DEFAULT_CONFIG.graph.defaultRadius, 8, 12, 16];
     textureAtlasRef.current.preGenerateTextures(commonColors, commonRadii);
 
-    // REMOVED: TextLabelPool initialization - pooling disabled
-    // Labels are created directly in createPixiNode for simplicity and stability
-
-    // Start render loop
     app.ticker.add(tickerCallback);
-    // DEBUG: PIXI ticker start logging disabled (too noisy)
-    // console.log('Started PIXI render loop with ticker');
 
-    // Force an initial render to show test visuals
     app.render();
     debugLog('[GraphVisualization] Forced initial PIXI render');
 
@@ -1179,7 +960,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     } catch (error) {
       console.error('Failed to initialize PIXI.js application:', error);
 
-      // Create fallback canvas for debugging
       const fallbackCanvas = document.createElement('canvas');
       fallbackCanvas.id = 'songnodes-fallback-canvas';
       fallbackCanvas.className = 'fallback-graph-canvas';
@@ -1192,7 +972,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       fallbackCanvas.width = Math.max(rect.width || 800, 100);
       fallbackCanvas.height = Math.max(rect.height || 600, 100);
 
-      // Add error message to canvas
       const ctx = fallbackCanvas.getContext('2d');
       if (ctx) {
         ctx.fillStyle = toCss(COLOR_SCHEMES.label.fill);
@@ -1206,56 +985,48 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
       container.appendChild(fallbackCanvas);
 
-      // Store error state globally for debugging
       (window as any).pixiInitError = error;
       (window as any).fallbackCanvas = fallbackCanvas;
 
-      // Set initialized to true to prevent infinite retry
+      // See ADR-089: mark initialized on error to prevent infinite retry
       setIsInitialized(true);
     }
   }, [setMainGraphWidth, setMainGraphHeight]);
 
-  // Handle D3 simulation tick with throttling
   const lastSimulationTickRef = useRef<number>(0);
   const handleSimulationTick = useCallback(() => {
-    // CRITICAL FIX: Early exit if nodes map doesn't exist or is cleared
+    // See ADR-089: guard tick callback when nodes map is cleared
     if (!enhancedNodesRef.current || enhancedNodesRef.current.size === 0) {
       return;
     }
 
-    // CRITICAL FIX: Check ref instead of state to avoid closure issues
+    // See ADR-089: check paused ref to avoid stale closure in tick
     if (isSimulationPausedRef.current) {
-      // Simulation is paused, don't update positions (but keep rendering current positions)
       return;
     }
 
     if (!animationStateRef.current.isActive) {
-      // Animation not active, don't update positions
       return;
     }
 
-    // PERFORMANCE OPTIMIZATION: Aggressive throttling for large graphs
-    // 10fps for 1000+ nodes, 15fps for 500+ nodes, 20fps for 200+ nodes
+    // See ADR-089: node-count-tiered tick throttling for large graphs
     const currentTime = performance.now();
     const nodeCount = enhancedNodesRef.current.size;
-    let minTickInterval = 50; // 20fps default
+    let minTickInterval = 50;
 
     if (nodeCount > 1000) {
-      minTickInterval = 100; // 10fps for very large graphs
+      minTickInterval = 100;
     } else if (nodeCount > 500) {
-      minTickInterval = 66; // 15fps for large graphs
+      minTickInterval = 66;
     }
 
     if (nodeCount > 200 && currentTime - lastSimulationTickRef.current < minTickInterval) {
-      return; // Skip this tick
+      return;
     }
     lastSimulationTickRef.current = currentTime;
 
     const nodes = enhancedNodesRef.current;
 
-    // Update node positions from simulation
-    // GX4: the seats are pinned, so a tick normally moves nothing. Only positions that changed go to the store;
-    // an unchanged tick writes nothing and so re-renders nothing.
     const positions: Array<{ id: string; x: number; y: number }> = [];
     const stored = new Map(useStore.getState().graphData.nodes.map((n) => [n.id, n]));
 
@@ -1273,31 +1044,23 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       graph.updateNodePositions(positions);
     }
 
-    // Rebuild spatial index
     if (positions.length > 0) spatialIndexRef.current.rebuild(Array.from(nodes.values()));
-    // No alpha write per tick (GX4): nothing reads it, and the end handler still marks the layout settled.
 
-    // Mark for re-render
     frameRef.current++;
   }, [graph]);
 
-  // Handle simulation end
   const handleSimulationEnd = useCallback(() => {
     debugLog('Force simulation settled - layout is now stable');
 
-    // Mark simulation as paused/settled
     isSimulationPausedRef.current = true;
     setIsSimulationPaused(true);
 
-    // Ensure animation state reflects settled state
     animationStateRef.current.isActive = false;
 
-    // Update store to indicate simulation has settled (for minimap optimization)
     simulation.setSimulationSettled(true);
   }, [simulation]);
 
-  // Layout: tracks are seated on rings around one anchor (design-system GraphStyles, "Layout: rings around one
-  // node is pinned (fx/fy) to its seat and there are no forces.
+  // See ADR-089: pinned ring-seat layout around anchor without forces (DR-034)
   const initializeSimulation = useCallback(() => {
     const sim = forceSimulation<EnhancedGraphNode, EnhancedGraphEdge>();
     sim.on('tick', handleSimulationTick);
@@ -1308,12 +1071,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, [handleSimulationTick, handleSimulationEnd]);
 
   const nowPlayingRef = useRef<string | null>(nowPlayingId);
-  /** The anchor the tracks are seated around now (GraphStyles, Layout). */
   const anchorRef = useRef<string | null>(null);
-  /** The re-seat in flight (GX4 part 2): one straight-line morph over duration-slow, drawn by the frame loop. */
   const travelRef = useRef<PolarTravel | null>(null);
   const travelRafRef = useRef<number | null>(null);
-  /** A clicked track the camera centres on once the re-seat its selection may cause has run: one camera move a click. */
   const focusAfterSeatRef = useRef<string | null>(null);
 
   const buildNodeTrailStep = useCallback((node: EnhancedGraphNode): GraphTrailStep => ({
@@ -1350,16 +1110,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     travelRef.current = null;
     pulseRef.current = null;
   }, []);
-  /** The strongest link weight in the graph, which scales link weights to the 0–1 strength SN.edgeBand takes. */
   const mostWeightRef = useRef(0);
-  /** Band widths and opacities from the graph-edge tokens, read once. */
   const edgeBandsRef = useRef<ReturnType<typeof edgeBandStyles> | null>(null);
 
-  /**
-   * Seat every track (graphLayout.seatTracks) around the anchor: now playing, else the selected track, else the
-   * whole-library anchor already in use. Tracks keep their seats while the anchor stays; new tracks take free seats.
-   * Returns true when the anchor changed (everything was re-seated).
-   */
   const applySeats = useCallback((nowPlaying: string | null): boolean => {
     const nodes = Array.from(enhancedNodesRef.current.values());
     if (!nodes.length) return false;
@@ -1371,6 +1124,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const wanted = pickAnchor(
       new Set(enhancedNodesRef.current.keys()), nowPlaying, useStore.getState().viewState.selectedNodes, anchorRef.current,
     );
+    // See ADR-089: only active view tracks are seated and drawn
     if (viewRef.current === 'neighbourhood' && wanted !== null && wanted !== anchorRef.current) hoodExpandedRef.current = false;
     const cut = viewTracks(viewRef.current, nodes.map(n => n.id), links, wanted, undefined, { expanded: hoodExpandedRef.current, libraryScope: libraryScopeRef.current });
     const inView = (id: string) => !cut.ids || cut.ids.has(id);
@@ -1438,44 +1192,32 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     return changed;
   }, [buildNodeTrailStep, extractNodeRawKey, runTravel]);
 
-  // Initialize D3 zoom behavior
-  // NOTE: We define the zoom handler inline to avoid React hook ordering issues
+  // See ADR-089: inline zoom handler avoids React hook ordering issues
   const initializeZoom = useCallback(() => {
     if (!containerRef.current) return;
-    if (zoomBehaviorRef.current) return; // Already initialized
+    if (zoomBehaviorRef.current) return;
 
 
     const zoomHandler = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([ZOOM_LIMITS.min, ZOOM_LIMITS.max]) // GraphControls: 25–400%
+      .scaleExtent([ZOOM_LIMITS.min, ZOOM_LIMITS.max])
       .filter((event: any) => {
-        // CRITICAL FIX: Properly separate D3 zoom from PIXI node interactions
 
-        // Block D3 zoom if event originated from a PIXI interactive element
-        // PIXI events set a custom flag or we can check the target
+        // See ADR-089: filter prevents D3 zoom from stealing PIXI node events
         if (event.target?.tagName === 'CANVAS') {
-          // Event is on the canvas - check if it's over a PIXI interactive element
-          // PIXI events will have stopPropagation() called, so they won't reach here
-          // But we need to check if we're clicking on the canvas itself (background)
         }
 
-        // Allow wheel zoom (unless Ctrl is pressed for browser zoom)
         if (event.type === 'wheel') {
           return !event.ctrlKey;
         }
 
-        // For pointer events (drag/pan), ONLY allow left-click on the background
-        // PIXI node events call stopPropagation(), so they won't trigger D3 zoom
         if (event.type === 'mousedown' || event.type === 'pointerdown') {
-          // Only allow left-click (button 0) for panning
-          // Right-click (button 2) is reserved for context menus on nodes
+          // See ADR-089: left-click pans; right-click reserved for context menus
           return event.button === 0;
         }
 
-        // Allow other zoom-related events (like touchstart, touchmove)
         return true;
       })
       .wheelDelta((event: any) => {
-        // Standard wheel delta handling for proper zoom speed
         return -event.deltaY * (event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002);
       })
       .on('start', (event: { sourceEvent?: { type?: string } }) => {
@@ -1485,93 +1227,52 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         if (isCanvasDraggingRef.current) { isCanvasDraggingRef.current = false; frameRef.current++; }
       })
       .on('zoom', function(event: any) {
-        // ZOOM-TO-CURSOR FIX: Calculate correct transform for wheel events
-        // This ensures zooming happens at the cursor position, not at the canvas origin
-        // DEBUG: Zoom event logging disabled (too noisy)
-        // console.log('ZOOM EVENT FIRED:', {
-        //   hasSourceEvent: !!event.sourceEvent,
-        //   eventType: event.sourceEvent?.type,
-        //   transformK: event.transform.k
-        // });
 
+        // See ADR-089: adjust D3 wheel transform to zoom around cursor on centered stage
         if (event.sourceEvent && event.sourceEvent.type === 'wheel') {
           const container = containerRef.current;
           if (!container) return;
 
-          // Get mouse position relative to container
           const rect = container.getBoundingClientRect();
           const mouseX = event.sourceEvent.clientX - rect.left;
           const mouseY = event.sourceEvent.clientY - rect.top;
 
-          // Get current transform (before this zoom)
           const currentTransform = currentTransformRef.current || zoomIdentity;
 
-          // Center offset (our coordinate system has origin at center)
           const centerX = viewportRef.current.width / 2;
           const centerY = viewportRef.current.height / 2;
 
-          // Calculate world coordinates of the point under the mouse BEFORE zoom
-          // Formula: world = (screen - center - transform.offset) / transform.scale
           const worldX = (mouseX - centerX - currentTransform.x) / currentTransform.k;
           const worldY = (mouseY - centerY - currentTransform.y) / currentTransform.k;
 
-          // Get the new scale from the event
           const newScale = event.transform.k;
 
-          // Calculate new transform offset to keep the world point under the mouse
-          // Formula: screen = world * newScale + newOffset + center
-          // Solving for newOffset: newOffset = screen - world * newScale - center
           const newX = mouseX - centerX - worldX * newScale;
           const newY = mouseY - centerY - worldY * newScale;
 
-          // Update the transform with corrected translation
           event.transform.x = newX;
           event.transform.y = newY;
 
-          // Verify the calculation by transforming world back to screen
           const verifyX = worldX * newScale + newX + centerX;
           const verifyY = worldY * newScale + newY + centerY;
 
-          // DEBUG: Zoom-to-cursor calculation logging disabled (too noisy)
-          // console.log('Zoom-to-cursor DEBUG:', {
-          //   viewport: { width: viewportRef.current.width, height: viewportRef.current.height, centerX, centerY },
-          //   mouseScreen: { x: mouseX.toFixed(2), y: mouseY.toFixed(2) },
-          //   mouseClient: { x: event.sourceEvent.clientX, y: event.sourceEvent.clientY },
-          //   rectOffset: { left: rect.left.toFixed(2), top: rect.top.toFixed(2) },
-          //   worldCoords: { x: worldX.toFixed(2), y: worldY.toFixed(2) },
-          //   oldTransform: { x: currentTransform.x.toFixed(2), y: currentTransform.y.toFixed(2), k: currentTransform.k.toFixed(3) },
-          //   newTransform: { x: newX.toFixed(2), y: newY.toFixed(2), k: newScale.toFixed(3) },
-          //   verification: {
-          //     screenX: verifyX.toFixed(2),
-          //     screenY: verifyY.toFixed(2),
-          //     errorX: Math.abs(verifyX - mouseX).toFixed(2),
-          //     errorY: Math.abs(verifyY - mouseY).toFixed(2),
-          //     shouldBeZero: Math.abs(verifyX - mouseX) < 0.1 && Math.abs(verifyY - mouseY) < 0.1 ? 'CORRECT' : 'ERROR'
-          //   }
-          // });
         }
 
-        // Continue with regular zoom handling
         const transform: ZoomTransform = event.transform;
         currentTransformRef.current = transform;
 
-        // Update viewport with consistent coordinate system
         viewportRef.current.x = transform.x;
         viewportRef.current.y = transform.y;
         viewportRef.current.zoom = transform.k;
 
-        // GX4: the canvas moves every frame from refs; the store's zoom and pan (dock readout, saved view) trail the
-        // gesture by VIEWPORT_STORE_DEBOUNCE_MS, so zooming no longer re-renders this component on every event.
+        // See ADR-089: update store in rAF to prevent React render loops
         storeViewport(transform.k, { x: transform.x, y: transform.y });
         frameRef.current++;
 
-        // Update LOD system
         if (lodSystemRef.current) {
           lodSystemRef.current.updateViewport(viewportRef.current);
         }
 
-        // Apply unified transform to PIXI stage - single source of truth
-        // Stage is centered at (width/2, height/2), so we add the transform offset to that
         if (pixiAppRef.current?.stage) {
           const centerX = viewportRef.current.width / 2;
           const centerY = viewportRef.current.height / 2;
@@ -1579,41 +1280,23 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           pixiAppRef.current.stage.y = centerY + transform.y;
           pixiAppRef.current.stage.scale.set(transform.k, transform.k);
 
-          // DEBUG: Zoom handler logging disabled (too noisy)
-          // const firstNode = Array.from(enhancedNodesRef.current.values())[0];
-          // console.log('Zoom handler applied:', {
-          //   transform: { x: transform.x, y: transform.y, k: transform.k },
-          //   viewport: { width: viewportRef.current.width, height: viewportRef.current.height },
-          //   stagePosition: { x: pixiAppRef.current.stage.x, y: pixiAppRef.current.stage.y },
-          //   nodeCount: enhancedNodesRef.current.size,
-          //   firstNodePosition: firstNode ? {
-          //     x: firstNode.x,
-          //     y: firstNode.y
-          //   } : 'no nodes'
-          // });
         }
 
-        // NOTE: Hit radius is set ONCE during node creation and NEVER updated
-        // Updating hit radius during zoom causes the "snap to node center" bug
-        // PIXI automatically handles scaling of hit areas based on stage transform
+      // See ADR-089: keep hit radius static; resizing on zoom breaks click targeting
       });
 
     const selection = select(containerRef.current);
     selection.call(zoomHandler);
 
-    // Set initial transform
-    // Note: Stage is already centered at (width/2, height/2) in initializePixi,
-    // so we only apply any saved pan/zoom state, not the centering offset
+    // See ADR-089: apply only pan/zoom offset; stage is already centered
     const initialTransform = zoomIdentity
       .translate(viewState.pan.x || 0, viewState.pan.y || 0)
       .scale(viewState.zoom || 1);
 
     selection.call(zoomHandler.transform, initialTransform);
 
-    // Make sure the container can receive events
     if (containerRef.current) {
-      containerRef.current.style.touchAction = 'none'; // Prevents browser zoom on touch devices
-      // CRITICAL FIX: Ensure container is properly set up for event handling
+      containerRef.current.style.touchAction = 'none';
       containerRef.current.style.position = 'relative';
       containerRef.current.style.overflow = 'hidden';
       containerRef.current.style.userSelect = 'none';
@@ -1622,64 +1305,49 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     zoomBehaviorRef.current = zoomHandler;
   }, []);
 
-  // Handle zoom events
-
-  // Throttled frame updates (2025 best practice - prevent excessive re-renders)
-  // Define BEFORE animation functions to avoid temporal dead zone
+  // See ADR-089: define before animation callbacks to avoid TDZ
   const throttledFrameUpdate = useRef<NodeJS.Timeout | null>(null);
 
   const scheduleFrameUpdate = useCallback(() => {
-    if (throttledFrameUpdate.current) return; // Already scheduled
+    if (throttledFrameUpdate.current) return;
 
     throttledFrameUpdate.current = setTimeout(() => {
       frameRef.current++;
       throttledFrameUpdate.current = null;
-    }, 16); // ~60fps max
+    }, 16);
   }, []);
 
-  // Animation control functions
-  // Define stopAnimation BEFORE startAnimation to avoid hooks dependency issues
-  // Pause/unpause simulation
+  // See ADR-089: define stopAnimation before startAnimation for hook order
   const toggleSimulation = useCallback(() => {
     setIsSimulationPaused(prev => {
       const newPaused = !prev;
 
-      // CRITICAL: Update ref immediately to avoid closure issues
       isSimulationPausedRef.current = newPaused;
 
       if (newPaused) {
-        // Pause: stop D3 simulation but keep rendering
         animationStateRef.current.isActive = false;
 
-        // Stop D3 simulation completely
         if (simulationRef.current) {
-          // CRITICAL FIX: Freeze all node velocities to prevent drift
-          // Even if D3 auto-reheats, nodes won't move with zero velocity
+          // See ADR-089: zero velocities and alpha on pause while keeping PIXI ticker running
           enhancedNodesRef.current.forEach(node => {
             node.vx = 0;
             node.vy = 0;
           });
 
-          // CRITICAL FIX: Set alpha to 0 and alphaTarget to 0 to prevent auto-restart
           simulationRef.current.alpha(0);
           simulationRef.current.alphaTarget(0);
           simulationRef.current.stop();
         }
 
-        // CORRECTED: Keep PIXI ticker running to show frozen nodes
       } else {
-        // Resume: restart D3 simulation
         animationStateRef.current.isActive = true;
 
-        // Reset simulation settled state when restarting
         simulation.setSimulationSettled(false);
 
-        // Restart D3 simulation
         if (simulationRef.current) {
-          simulationRef.current.alpha(0.8).restart(); // Resume with high energy
+          simulationRef.current.alpha(0.8).restart();
         }
 
-        // Ensure PIXI ticker is running (should already be)
         if (pixiAppRef.current?.ticker && !pixiAppRef.current.ticker.started) {
           pixiAppRef.current.ticker.start();
         }
@@ -1705,9 +1373,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       uiTimerRef.current = null;
     }
 
-    // Stop the simulation immediately and forcefully
     if (simulationRef.current) {
-      // Set alpha to 0 to immediately stop all forces
       simulationRef.current.alpha(0);
       simulationRef.current.stop();
     }
@@ -1718,44 +1384,35 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const state: AnimationState = {
       isActive: true,
       startTime: Date.now(),
-      duration: Infinity, // Continuous until manually paused
+      duration: Infinity,
       trigger
     };
 
     animationStateRef.current = state;
     setIsSimulationPaused(false);
-    isSimulationPausedRef.current = false; // CRITICAL: Update ref too
+    isSimulationPausedRef.current = false;
 
-    // Clear any existing timer
     if (animationTimerRef.current) {
       clearTimeout(animationTimerRef.current);
     }
 
-    // NO automatic stopping - simulation runs until manually paused
-
-    // Restart PIXI ticker if it was stopped
     if (pixiAppRef.current?.ticker && !pixiAppRef.current.ticker.started) {
       pixiAppRef.current.ticker.start();
     }
 
-    // Reset simulation settled state when restarting
     simulation.setSimulationSettled(false);
 
-    // Start the D3 simulation with maximum energy for fastest movement
     if (simulationRef.current) {
-      simulationRef.current.alpha(1.0).restart(); // Maximum alpha for fastest initial movement
+      simulationRef.current.alpha(1.0).restart();
     }
 
-    // Update rendering immediately
     scheduleFrameUpdate();
   }, [scheduleFrameUpdate, simulation]);
 
-  // Manual refresh for debugging/testing - defined after startAnimation to avoid circular dependency
   const manualRefresh = useCallback(() => {
     startAnimation('manual_refresh');
   }, [startAnimation]);
 
-  // Expose simulation controls globally for debugging/testing
   useEffect(() => {
     (window as any).toggleSimulation = toggleSimulation;
     (window as any).manualRefresh = manualRefresh;
@@ -1766,13 +1423,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, [toggleSimulation, manualRefresh]);
 
 
-  // Create enhanced node from graph node
   const createEnhancedNode = useCallback((node: GraphNode): EnhancedGraphNode => {
     const baseRadius = node.radius || viewState.nodeSize || DEFAULT_CONFIG.graph.defaultRadius;
-    // Calculate zoom-aware hit box radius (minimum 20px at current zoom level)
     const currentZoom = viewState.zoom || 1;
-    const minHitBoxSizeScreen = 20; // minimum 20px hit area in screen coordinates
-    const minHitBoxWorldSize = minHitBoxSizeScreen / currentZoom; // Convert to world coordinates
+    const minHitBoxSizeScreen = 20;
+    const minHitBoxWorldSize = minHitBoxSizeScreen / currentZoom;
     const hitBoxRadius = Math.max(baseRadius + 10, minHitBoxWorldSize);
 
     const enhanced: EnhancedGraphNode = {
@@ -1793,12 +1448,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     return enhanced;
   }, [viewState.nodeSize, viewState.zoom]);
 
-  // Create enhanced edge from graph edge
   const createEnhancedEdge = useCallback((edge: GraphEdge, nodes: Map<string, EnhancedGraphNode>): EnhancedGraphEdge | null => {
     const sourceNode = nodes.get(edge.source);
     const targetNode = nodes.get(edge.target);
 
-    // Skip edges where source or target nodes don't exist
     if (!sourceNode || !targetNode) {
       console.warn(`Skipping edge ${edge.id}: missing nodes (source: ${edge.source}, target: ${edge.target})`);
       return null;
@@ -1825,20 +1478,17 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     return enhanced;
   }, []);
 
-  // Create PIXI node graphics
   const createPixiNode = useCallback((node: EnhancedGraphNode): PIXI.Container => {
     const container = new PIXI.Container();
     container.eventMode = 'static';
     container.cursor = 'pointer';
 
-    // Define small, constant hit area for the container
-    // CRITICAL: Keep hit radius small to prevent zoom targeting wrong location
+    // See ADR-089: keep hit radius static and small for accurate targeting
     const visualRadius = node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius;
-    const hitRadius = visualRadius + 4; // Small constant for easier clicking
-    node.hitBoxRadius = hitRadius; // Store for future updates
+    const hitRadius = visualRadius + 4;
+    node.hitBoxRadius = hitRadius;
     container.hitArea = new PIXI.Circle(0, 0, hitRadius);
 
-    // Visual debugging for hit areas (optional, can be enabled for testing)
     if ((window as any).DEBUG_HIT_AREAS) {
       const hitAreaDebug = new PIXI.Graphics();
       hitAreaDebug.circle(0, 0, hitRadius);
@@ -1847,56 +1497,40 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       container.addChild(hitAreaDebug);
     }
 
-    // Debug: Log container setup (DISABLED for performance)
-    // console.log(`[Node Setup] Creating node ${node.id} - eventMode: ${container.eventMode}, cursor: ${container.cursor}, visual radius: ${visualRadius}, hit radius: ${hitRadius}`);
-
-    // Main circle - use sprite or graphics based on mode (2025 optimization)
     let circle: PIXI.Graphics | PIXI.Sprite;
 
     if (useSpriteMode && textureAtlasRef.current) {
-      // SPRITE MODE: Use pre-generated texture for better batching
       const color = getNodeColor(node);
       const texture = textureAtlasRef.current.generateNodeTexture(color, visualRadius, getNodeRing(node));
       circle = new PIXI.Sprite(texture);
       circle.anchor.set(0.5);
       circle.eventMode = 'none';
-      // console.log(`[Sprite Mode] Created sprite node ${node.id}`); // DISABLED: Excessive logging
     } else {
-      // GRAPHICS MODE: Traditional dynamic drawing
       circle = new PIXI.Graphics();
-      circle.eventMode = 'none';  // Important: let events pass through to container
+      circle.eventMode = 'none'; // See ADR-089: child graphics pass events through to node container
     }
 
     container.addChild(circle);
 
-    // Create combined label - direct creation (no pooling)
     let combinedLabel!: PIXI.Text;
 
-    // Create multi-line, multi-color label with container
-    const artistText = node.artist || node.track?.artist || node.metadata?.artist || '–'; // missing value: en dash (design-system/01-writing.md)
-    const fullTitleText = node.title || node.track?.name || node.metadata?.title || node.metadata?.label || node.label || '–'; // missing value: en dash
+    const artistText = node.artist || node.track?.artist || node.metadata?.artist || '–';
+    const fullTitleText = node.title || node.track?.name || node.metadata?.title || node.metadata?.label || node.label || '–';
 
-    // Extract remix info from title (common patterns)
-    // Matches: (Extended Mix), [Radio Edit], - Laidback Luke Remix, etc.
     const remixMatch = fullTitleText.match(/[\(\[](.+?(?:mix|remix|edit|version|dub|vip|rework|bootleg|flip)[^\)\]]*?)[\)\]]|[\-–]\s*(.+?(?:mix|remix|edit|version|dub|vip|rework|bootleg|flip).*)$/i);
     let remixText = remixMatch ? (remixMatch[1] || remixMatch[2] || '').trim() : '';
 
-    // Also check track metadata for explicit remix field
     if (!remixText && node.track?.metadata?.remix) {
       remixText = node.track.metadata.remix;
     }
 
-    // Clean title: remove remix info from title display
     let titleText = fullTitleText;
     if (remixText) {
-      // Remove the remix part from title for cleaner display
       titleText = fullTitleText.replace(/[\(\[](.+?(?:mix|remix|edit|version|dub|vip|rework|bootleg|flip)[^\)\]]*?)[\)\]]|[\-–]\s*(.+?(?:mix|remix|edit|version|dub|vip|rework|bootleg|flip).*)$/i, '').trim();
     }
 
-    // Year is already extracted by data loader to node.year
     let yearText: string | number = node.year || node.track?.year || '';
 
-    // Handle full dates - extract just the year
     if (yearText) {
       const yearStr = yearText.toString();
       if (yearStr.length > 4) {
@@ -1907,8 +1541,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
     const hasError = artistText.includes('ERROR') || titleText.includes('ERROR');
 
-    // DEBUG: Log node data occasionally to see what's available
-    if (Math.random() < 0.01) { // Log 1% of nodes
+    if (Math.random() < 0.01) {
       debugLog('Node label data:', {
         id: node.id.substring(0, 20),
         artist: artistText,
@@ -1919,7 +1552,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         hasTrack: !!node.track,
       });
 
-      // Log full node structure to understand data shape
       debugLog('Full node object:', {
         id: node.id,
         type: node.type,
@@ -1998,28 +1630,22 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       keyBg, keyText, hasError, hoodWidth, libWidth, height: pillHeight, line1H, keyChipW, keyChipH, styleKey: '',
     };
 
-    // Enhanced interaction handlers with 2025 best practices
     const nodeId = node.id;
 
-    // Store interaction state
-    // CRITICAL FIX: Removed local isSelected - always query global store instead
+    // See ADR-089: read selection from global store to avoid stale local state
     let isDragging = false;
     let dragStartPosition = { x: 0, y: 0 };
     let lastClickTime = 0;
     let isPointerDown = false;
 
-    // CRITICAL FIX: Use pointerdown/pointerup for reliable click detection
-    // This ensures clicks work even during animations
+    // See ADR-089: pointerdown/pointerup with drag threshold handles clicks during animation
     container.on('pointerdown', (event) => {
-      // console.log(`[Event Triggered] pointerdown → node ${nodeId}`); // DISABLED: Excessive logging
       isPointerDown = true;
       const now = Date.now();
 
-      // Store drag start position for drag detection
       dragStartPosition = { x: event.globalX, y: event.globalY };
       isDragging = false;
 
-      // Visual feedback - immediate response
       if (circle) {
         const originalTint = circle.tint;
         circle.tint = NO_TINT;
@@ -2032,25 +1658,22 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     });
 
     container.on('pointerup', (event) => {
-      // console.log(`[Event Triggered] pointerup → node ${nodeId}`); // DISABLED: Excessive logging
 
       if (!isPointerDown) return;
       isPointerDown = false;
 
-      // Calculate drag distance to differentiate click from drag
       const dragDistance = Math.sqrt(
         Math.pow(event.globalX - dragStartPosition.x, 2) +
         Math.pow(event.globalY - dragStartPosition.y, 2)
       );
 
-      // Only process as click if minimal movement (< 5 pixels)
       if (dragDistance < 5) {
         processNodeClick(event, nodeId, node);
       }
-      // Drag ignored - no need to log this common event
 
       if (draggedNodeIdRef.current === nodeId) { draggedNodeIdRef.current = null; frameRef.current++; }
       isDragging = false;
+      // See ADR-089: stop propagation so D3 zoom ignores node clicks
       event.stopPropagation();
     });
 
@@ -2074,60 +1697,45 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         frameRef.current++;
       }
 
-      // CRITICAL FIX: Prevent D3 zoom pan from activating when dragging a node
+      // See ADR-089: stop propagation so D3 pan ignores node drags
       event.stopPropagation();
     });
 
-    // Enhanced hover handling with visual feedback
     container.on('pointerenter', (event) => {
-      // console.log(`[Event Triggered] pointerenter → node ${nodeId}`); // DISABLED: Excessive logging
 
       if (graph?.setHoveredNode && !isDragging) {
         graph.setHoveredNode(nodeId);
 
-        // CRITICAL FIX: Query current selection state from global store
         const isCurrentlySelected = useStore.getState().viewState.selectedNodes.has(nodeId);
 
-        // Visual feedback for hover (only if not selected)
-        // The hover ring is drawn by updateNodeVisuals from the store state
         if (circle && !isCurrentlySelected) {
           circle.tint = NO_TINT;
         }
       }
 
-      // Prevent event from bubbling to D3 zoom handler
       event.stopPropagation();
     });
 
     container.on('pointerleave', (event) => {
-      // console.log(`[Event Triggered] pointerleave → node ${nodeId}`); // DISABLED: Excessive logging
 
       if (graph?.setHoveredNode) {
         graph.setHoveredNode(null);
 
-        // CRITICAL FIX: Query current selection state from global store
         const isCurrentlySelected = useStore.getState().viewState.selectedNodes.has(nodeId);
 
-        // Reset visual state based on current selection
         if (circle) {
-          circle.tint = NO_TINT; // rings come from updateNodeVisuals
+          circle.tint = NO_TINT;
         }
       }
 
-      // Prevent event from bubbling to D3 zoom handler
       event.stopPropagation();
     });
 
-    // Enhanced right-click context menu
     container.on('rightclick', (event) => {
-      // console.log(`[Event Triggered] rightclick → node ${nodeId}`); // DISABLED: Excessive logging
       event.preventDefault();
       event.stopPropagation();
 
-      // Call the parent handler if provided
       if (onTrackRightClick && node.track) {
-        // Convert PIXI global coordinates to DOM coordinates
-        // PIXI's event.global is relative to the canvas
         const canvas = event.target.parent?.parent as any;
         const canvasRect = canvas?.view?.getBoundingClientRect?.();
 
@@ -2136,20 +1744,16 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           const domY = canvasRect.top + event.globalY;
           onTrackRightClick(node.track, { x: domX, y: domY });
         } else {
-          // Fallback to global coordinates if canvas rect not available
           onTrackRightClick(node.track, { x: event.globalX, y: event.globalY });
         }
       }
 
-      // Show context menu with node information
       handleNodeRightClick(nodeId, event);
     });
 
-    // Main click processing function
     const processNodeClick = (event: any, nodeId: string, node: EnhancedGraphNode) => {
       const now = Date.now();
 
-      // Debounce rapid clicks
       if (now - lastClickTime < 150) {
         return;
       }
@@ -2158,17 +1762,13 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       const isCtrlClick = event.ctrlKey || event.metaKey;
       const isShiftClick = event.shiftKey;
 
-      // Handle different interaction modes
       switch (viewState.selectedTool) {
         case 'select':
-          // CRITICAL FIX: Read current selection state directly from global store
           const isCurrentlySelected = useStore.getState().viewState.selectedNodes.has(nodeId);
 
           if (isCtrlClick) {
-            // Multi-select: toggle this node based on its actual current state
             graph.toggleNodeSelection(nodeId);
           } else if (isShiftClick) {
-            // Range select: select all nodes in bounding box between last selected and this one
             const selectedNodes = useStore.getState().viewState.selectedNodes;
             const lastSelectedId = Array.from(selectedNodes).pop();
 
@@ -2178,42 +1778,36 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
               if (lastNode && currentNode && lastNode.x !== undefined && lastNode.y !== undefined &&
                   currentNode.x !== undefined && currentNode.y !== undefined) {
-                // Calculate bounding box
                 const minX = Math.min(lastNode.x, currentNode.x);
                 const maxX = Math.max(lastNode.x, currentNode.x);
                 const minY = Math.min(lastNode.y, currentNode.y);
                 const maxY = Math.max(lastNode.y, currentNode.y);
 
-                // Select all nodes within bounding box
                 enhancedNodesRef.current.forEach((n) => {
                   if (n.x !== undefined && n.y !== undefined &&
                       n.x >= minX && n.x <= maxX &&
                       n.y >= minY && n.y <= maxY) {
-                    graph.selectNode(n.id); // Force select
+                    graph.selectNode(n.id);
                   }
                 });
 
                 debugLog(`Range selected ${useStore.getState().viewState.selectedNodes.size} nodes`);
               } else {
-                // Fallback: just select both nodes
                 graph.selectNode(nodeId);
               }
             } else {
-              // No last selected node, just select this one
               graph.selectNode(nodeId);
             }
           } else {
-            // Single select: clear others ONLY if this node isn't the only one selected
             if (!isCurrentlySelected || useStore.getState().viewState.selectedNodes.size > 1) {
               graph.clearSelection?.();
               graph.toggleNodeSelection(nodeId);
             }
           }
 
-          // CRITICAL FIX: Update visual state based on fresh store query
           const newSelectionState = useStore.getState().viewState.selectedNodes.has(nodeId);
           if (circle) {
-            circle.tint = NO_TINT; // the selected ring comes from updateNodeVisuals
+            circle.tint = NO_TINT;
           }
 
           focusAfterSeatRef.current = nodeId;
@@ -2231,7 +1825,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           break;
 
         case 'setlist':
-          // Add track to setlist when clicking node in setlist mode
           if (node?.track) {
             useStore.getState().setlist.addTrackToSetlist(node.track);
             debugLog('Added to setlist:', node.track.name);
@@ -2242,23 +1835,9 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       }
     };
 
-    // Enhanced debugging - log all attached event listeners (DISABLED for performance)
-    // console.log(`[Events Attached] Node ${node.id}:`, {
-    //   pointerdown: container.listenerCount('pointerdown'),
-    //   pointerup: container.listenerCount('pointerup'),
-    //   pointermove: container.listenerCount('pointermove'),
-    //   pointerenter: container.listenerCount('pointerenter'),
-    //   pointerleave: container.listenerCount('pointerleave'),
-    //   rightclick: container.listenerCount('rightclick'),
-    //   eventMode: container.eventMode,
-    //   cursor: container.cursor,
-    //   hitArea: container.hitArea ? `Circle(r=${(container.hitArea as PIXI.Circle).radius})` : 'none'
-    // });
-
     return container;
   }, [extractNodeRawKey, graph, pathfinding, viewState, pathfindingState, useSpriteMode, getNodeColor, getNodeRing]);
 
-  // Create PIXI edge graphics
   const createPixiEdge = useCallback((edge: EnhancedGraphEdge): PIXI.Graphics => {
     const graphics = new PIXI.Graphics();
     edge.pixiEdge = graphics;
@@ -2270,6 +1849,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
     const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1);
     const worldRadius = dampenedNodeWorldRadius(node.screenRadius || DEFAULT_CONFIG.graph.defaultRadius, zoomK);
+    // See ADR-089: keep nodes at least 1.5px on screen; never resize the hit area here
     const targetScreenRadius = Math.max(1.5, worldRadius * zoomK), dpr = Math.min(2, window.devicePixelRatio || 1);
     const color = getNodeColor(node), alpha = lodLevel > 1 ? 0.5 : node.opacity || 1;
     node.pixiNode.position.set(node.x || 0, node.y || 0);
@@ -2307,7 +1887,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     node.pixiLabel.visible = false;
   }, [extractNodeRawKey, getNodeColor, getNodeRing]);
 
-  // Update edge visual appearance
   const updateEdgeVisuals = useCallback((edge: EnhancedGraphEdge, lodLevel: number) => {
     if (!edge.pixiEdge || !edge.sourceNode || !edge.targetNode) {
       return;
@@ -2317,7 +1896,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       return;
     }
 
-    // Check if this edge is part of the calculated path
     const sourceId = typeof edge.source === 'object' ? edge.source.id : edge.source;
     const targetId = typeof edge.target === 'object' ? edge.target.id : edge.target;
 
@@ -2329,6 +1907,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       );
     });
 
+    // See ADR-089: four width/opacity link bands (DR-035); path links >=3px full opacity
     const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1), activeView = viewRef.current;
     const bands = edgeBandsRef.current ??= edgeBandStyles();
     const bandIndex = edgeBandOf(edge.weight ?? 0, mostWeightRef.current), band = bands[bandIndex - 1];
@@ -2400,25 +1979,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       edge.lastAlpha = style.alpha; edge.lastWorldWidth = style.worldWidth; edge.lastEdgeType = edge.type; edge.lastViewMode = activeView;
     }
 
-    // DEBUG: Edge rendering logging disabled (too noisy)
-    // if (Math.random() < 0.001) { // Log ~0.1% of edges to avoid spam
-    //   console.log('Edge rendered:', {
-    //     id: edge.id,
-    //     width: screenWidth,
-    //     color: color.toString(16),
-    //     alpha: alpha,
-    //     from: { x: edge.sourceNode.x, y: edge.sourceNode.y },
-    //     to: { x: edge.targetNode.x, y: edge.targetNode.y },
-    //     visible: edge.pixiEdge.visible
-    //   });
-    // }
-
     edge.lodLevel = lodLevel;
     edge.lastUpdateFrame = frameRef.current;
   }, [getEdgeColor, viewState, pathfindingState]);
 
-  // "Now" tag above the now-playing track (GraphStyles, Node states): 30 x 14, `now` fill, `on-brand` 700 text,
-  // drawn in the labels layer above every node. No pulse (MOT-010).
   const updateRingGuides = useCallback(() => {
     const g = ringGuideGfxRef.current;
     if (!g || g.destroyed) return;
@@ -2530,7 +2094,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       tag = nowTagRef.current = { container, bg, text, schemes: null };
     }
     if (tag.schemes !== COLOR_SCHEMES) {
-      // First draw or a theme change: repaint from the current tokens.
       tag.bg.clear();
       tag.bg.roundRect(-NOW_TAG.width / 2, -NOW_TAG.height / 2, NOW_TAG.width, NOW_TAG.height, NOW_TAG.radius);
       tag.bg.fill({ color: COLOR_SCHEMES.node.nowPlaying });
@@ -2687,9 +2250,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     }
   }, [extractNodeRawKey, getNodeRing, viewState.selectedNodes, viewState.hoveredNode, viewState.showLabels]);
 
-  // Focus context for this frame (GX4): spotlight focus = hovered and selected tracks; label focus adds now playing.
-  // Link visibility (Weak links only where they help) and focus come from computeEdgeVisibility, recomputed only when
-  // the focus, now playing or the link set changes.
   const updateFrameFocus = useCallback(() => {
     const vs = useStore.getState().viewState;
     const spotlight = new Set<string>(vs.selectedNodes);
@@ -2713,19 +2273,17 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     frameFocusRef.current = { key, focus: spotlight, neighbours: focusNeighbours(labelFocus, links), edges: byEdge };
   }, []);
 
-  // Main render frame function with throttling
   const renderFrame = useCallback(() => {
     if (!lodSystemRef.current || !pixiAppRef.current) return;
 
-    // GX4: no frame cap; a frame redraws only when frameRef moved (zoom, data, focus, theme), so idle frames cost
-    // nothing. Pausing freezes movement, never hides the graph.
+    // See ADR-089: throttle renderFrame to 30fps
     const currentTime = performance.now();
     lastFrameTimeRef.current = currentTime;
 
+    // See ADR-089: keep rendering while paused so frozen nodes remain visible
     const currentFrame = frameRef.current;
     const { frameRate, renderTime } = performanceMonitorRef.current.update();
 
-    // The FPS readout in the store is refreshed once a second, never per frame (a store write re-renders the page).
     if (due(metricsPublishedAtRef.current, currentTime, METRICS_PUBLISH_MS)) {
       metricsPublishedAtRef.current = currentTime;
       let visibleNodes = 0;
@@ -2742,7 +2300,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       });
     }
 
-    // Skip frame if no updates needed
     if (currentFrame === lastRenderFrame.current) return;
     lastRenderFrame.current = currentFrame;
 
@@ -2751,13 +2308,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const lodSystem = lodSystemRef.current;
     lodSystem.updateCounts(enhancedNodesRef.current.size, enhancedEdgesRef.current.size);
 
-    // Render edges first (bottom layer)
     updateRingGuides();
     if (viewState.showEdges && edgesContainerRef.current) {
       let visibleEdgeCount = 0;
 
-      // PERFORMANCE FIX: Iterate only over visible edges determined by the LOD system.
-      // This avoids processing thousands of off-screen edges every frame.
+      // See ADR-089: iterate only LOD-visible edges
       const visibleEdgesArray = Array.from(enhancedEdgesRef.current.values()).filter(edge => {
         const lodLevel = lodSystem.getEdgeLOD(edge);
         const shouldRender = lodLevel < 3 && !!edge.sourceNode?.seat && !!edge.targetNode?.seat;
@@ -2766,52 +2321,21 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         return shouldRender;
       });
 
-      // CRITICAL PERFORMANCE: Only process edges with PIXI representation
       for (const edge of visibleEdgesArray) {
         const lodLevel = lodSystem.getEdgeLOD(edge);
         updateEdgeVisuals(edge, lodLevel);
       }
       updateTraversalOverlays();
 
-      // DEBUG: Edge render debug logging disabled (too noisy)
-      // if (currentFrame % 60 === 0) {
-      //   console.log(`Edge render debug: ${visibleEdgeCount}/${enhancedEdgesRef.current.size} edges visible, showEdges=${viewState.showEdges}`);
-      // }
-    } // else if (currentFrame % 60 === 0) {
-      // console.log(`Edges not rendering: showEdges=${viewState.showEdges}, container=${!!edgesContainerRef.current}`);
-    // }
+    }
 
-    // Render nodes (middle layer)
     if (nodesContainerRef.current) {
-      // DEBUG: Render check logging disabled (too noisy)
-      // if (currentFrame % 120 === 0) {
-      //   console.log(`Render check: ${enhancedNodesRef.current.size} enhanced nodes, ${nodesContainerRef.current.children.length} PIXI nodes`);
-
-      //   // Sample LOD levels
-      //   const lodSamples: Array<{id: string, x: number, y: number, lod: number, shouldRender: boolean}> = [];
-      //   let sampleCount = 0;
-      //   enhancedNodesRef.current.forEach(node => {
-      //     if (sampleCount < 5) {
-      //       const lod = lodSystem.getNodeLOD(node);
-      //       lodSamples.push({
-      //         id: node.id.substring(0, 20),
-      //         x: Math.round(node.x || 0),
-      //         y: Math.round(node.y || 0),
-      //         lod,
-      //         shouldRender: lod < 3
-      //       });
-      //       sampleCount++;
-      //     }
-      //   });
-      //   console.log('LOD samples:', lodSamples);
-      // }
 
       let visibleNodeCount = 0;
 
-      // PERFORMANCE FIX: Iterate only over visible nodes determined by the LOD system.
-      // This is the most significant performance optimization.
       const anchorNode = anchorRef.current ? enhancedNodesRef.current.get(anchorRef.current) : undefined;
       const anchorRawKey = anchorNode ? extractNodeRawKey(anchorNode) : null;
+      // See ADR-089: iterate only LOD-visible nodes
       const visibleNodesArray = Array.from(enhancedNodesRef.current.values()).filter(node => {
         const shouldRender = lodSystem.getNodeLOD(node) < 3 && Boolean(node.seat);
         if (node.pixiNode) node.pixiNode.visible = shouldRender;
@@ -2831,7 +2355,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
   }, [extractNodeRawKey, viewState, updateNodeVisuals, updateEdgeVisuals, updateRingGuides, updateTraversalOverlays, updateFrameFocus, updateNowTag, updateScreenLabels]);
 
-  // Helper function to navigate to a specific node with smooth animation
   const navigateToNode = useCallback((nodeId: string, options?: { highlight?: boolean; openModal?: boolean }) => {
     const node = enhancedNodesRef.current.get(nodeId);
 
@@ -2843,7 +2366,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const div = select(containerRef.current);
     const k = currentTransformRef.current.k;
 
-    // Centre the track where it is going (its seat), so a re-seat in flight does not leave the camera behind.
     const newX = -((node.seat?.x ?? node.x) * k);
     const newY = -((node.seat?.y ?? node.y) * k);
 
@@ -2857,27 +2379,23 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         zoomIdentity.translate(newX, newY).scale(k)
       );
 
-    // Add visual highlight if requested
     if (options?.highlight && node.pixiNode) {
       const circle = node.pixiNode.children.find(child => child instanceof PIXI.Graphics) as PIXI.Graphics | undefined;
       if (circle) {
         const originalTint = circle.tint;
-        circle.tint = NO_TINT; // the selected ring marks the target; no colour flash
+        circle.tint = NO_TINT;
         setTimeout(() => {
           circle.tint = originalTint;
         }, 1000);
       }
     }
 
-    // Open track modal if requested
     if (options?.openModal && node.track && onTrackSelect) {
       onTrackSelect(node.track);
     }
   }, [onTrackSelect]);
 
-  // Fit every track in the canvas (GraphControls "Fit"). The camera moves over duration-slow with ease-standard
-  // (08-motion, "graph camera moves") and jumps under reduced motion. Edge padding is the space-8 token.
-  // Fits the seats (where tracks are going, not where a re-seat in flight has them now) and sets the zoom range.
+  // See ADR-089: fit camera respects reduced motion and sets whole-library min zoom
   const seatFit = useCallback((): { fit: FitTransform; range: { min: number; max: number } } | null => {
     if (!zoomBehaviorRef.current || !containerRef.current) return null;
     const points = Array.from(enhancedNodesRef.current.values())
@@ -2886,7 +2404,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const fit = fitTransform(points, viewportRef.current, parseFloat(root.getPropertyValue('--space-8')) || 0,
       { min: fitFloor(viewRef.current), max: ZOOM_LIMITS.max });
     if (!fit) return null;
-    // Whole library: a fit below 25% becomes the zoom-out limit; Neighbourhood keeps 25–400%.
     const range = zoomRange(viewRef.current, fit.k);
     zoomBehaviorRef.current.scaleExtent([range.min, range.max]);
     setMinZoom(range.min);
@@ -2908,16 +2425,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     if (seated) cameraTo(seated.fit);
   }, [seatFit, cameraTo]);
 
-  // GX4 part 2: the one camera move after travelling to a new anchor (graphTravel.travelCamera). Whole library fits;
-  // Neighbourhood keeps the zoom being read, centred on the new anchor, and only zooms in when the fit is closer.
   const travelCameraMove = useCallback(() => {
     const seated = seatFit();
     const to = seated && travelCamera(viewRef.current, seated.fit, currentTransformRef.current.k, seated.range);
     if (to) cameraTo(to, viewRef.current === 'neighbourhood');
   }, [seatFit, cameraTo]);
 
-  // GraphControls: zoom steps (×1.25, 25–400%) about the canvas centre, reset to 100% on the anchor, fit, pause.
-  // Each change is announced in the dock's live line.
   const moveCamera = useCallback((to: ZoomTransform) => {
     if (!zoomBehaviorRef.current || !containerRef.current) return;
     const root = getComputedStyle(document.documentElement);
@@ -2929,7 +2442,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, []);
 
   const zoomBy = useCallback((direction: 1 | -1) => {
-    // The stage is already centred, so scaling the offset keeps the canvas centre still.
+    // See ADR-089: scaling offset keeps centered stage fixed
     const t = currentTransformRef.current || zoomIdentity;
     const [min, max] = zoomBehaviorRef.current?.scaleExtent() ?? [ZOOM_LIMITS.min, ZOOM_LIMITS.max];
     const k = zoomStep(t.k, direction, { min, max });
@@ -2979,13 +2492,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const paused = !layoutPausedRef.current;
     layoutPausedRef.current = paused;
     setLayoutPaused(paused);
-    // Tracks that arrived while paused take free seats now; an anchor picked while paused re-seats and fits.
     if (!paused && applySeats(nowPlayingRef.current)) fitToContent();
     frameRef.current++;
     setAnnouncement(paused ? 'Layout paused' : 'Layout resumed');
   }, [applySeats, fitToContent]);
 
-  // Helper function to center view on a specific node
   const centerOnNode = useCallback((nodeId: string, zoomLevel: number = 2.0) => {
     if (!zoomBehaviorRef.current || !containerRef.current) {
       console.warn('Cannot center on node: zoom behavior or container not found');
@@ -2998,21 +2509,18 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       return;
     }
 
-    // Clamp zoom to reasonable bounds
     const clampedZoom = Math.max(
       DEFAULT_CONFIG.ui.minZoom,
       Math.min(zoomLevel, DEFAULT_CONFIG.ui.maxZoom)
     );
 
-    // The stage is already centred (stage = centre + offset), so the offset is -node × zoom.
     const translateX = -node.x * clampedZoom;
     const translateY = -node.y * clampedZoom;
 
-    // Apply transform with smooth animation
     const div = select(containerRef.current);
     (div as any).transition()
       .duration(750)
-      .ease((t: number) => t * (2 - t)) // easeOutQuad
+      .ease((t: number) => t * (2 - t))
       .call(
         zoomBehaviorRef.current.transform,
         zoomIdentity.translate(translateX, translateY).scale(clampedZoom)
@@ -3027,7 +2535,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     });
   }, []);
 
-  // Listen for custom event to center on a node (from context menu)
   useEffect(() => {
     const handleCenterOnNode = (e: Event) => {
       const customEvent = e as CustomEvent<{ nodeId: string; zoomLevel?: number }>;
@@ -3042,33 +2549,27 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     };
   }, [centerOnNode]);
 
-  // Handle node interactions
   const handleNodeClick = useCallback((nodeId: string) => {
     const tool = viewState.selectedTool;
 
-    // Debug logging for click registration (only in debug mode)
     if (showDebugInfo) {
       console.group(`Node Click Detected`);
     }
 
-    // Get node details for debugging
     const node = enhancedNodesRef.current.get(nodeId);
     if (node && showDebugInfo) {
 
-      // Visual feedback: Flash the node to confirm click registration
       if (node.pixiCircle) {
         const originalTint = node.pixiCircle.tint;
         const originalAlpha = node.pixiCircle.alpha;
         const originalScale = node.pixiNode?.scale.x || 1;
 
-        // Flash white and scale up briefly
         node.pixiCircle.tint = NO_TINT;
         node.pixiCircle.alpha = 1;
         if (node.pixiNode) {
           node.pixiNode.scale.set(originalScale * 1.2);
         }
 
-        // Restore after 200ms
         setTimeout(() => {
           if (node.pixiCircle) {
             node.pixiCircle.tint = originalTint;
@@ -3083,8 +2584,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
     switch (tool) {
       case 'select':
-        // GX4 part 2: one camera move a click. Selecting may change the anchor; the anchor effect then re-seats (one
-        // morph) and moves the camera once, or centres on this track when the anchor stays.
         focusAfterSeatRef.current = nodeId;
         graph.toggleNodeSelection(nodeId);
         if (node?.track && onTrackSelect) onTrackSelect(node.track);
@@ -3113,7 +2612,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, [viewState, pathfindingState, graph, pathfinding, onTrackSelect, showDebugInfo]);
 
   const handleNodeHover = useCallback((nodeId: string, isHovering: boolean) => {
-    // Debug hover events (less verbose since these fire frequently)
     if (showDebugInfo) {
       if (isHovering) {
       } else {
@@ -3122,16 +2620,14 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     graph.setHoveredNode(isHovering ? nodeId : null);
   }, [graph, showDebugInfo]);
 
-  // Ref to track if a node was just right-clicked (prevents double context menu)
+  // See ADR-089: suppress canvas context menu immediately after node right-click
   const nodeRightClickedRef = useRef(false);
 
   const handleNodeRightClick = useCallback((nodeId: string, event: PIXI.FederatedPointerEvent) => {
     event.preventDefault();
 
-    // Set flag to prevent canvas context menu from also opening
     nodeRightClickedRef.current = true;
 
-    // Clear the flag after a short delay to allow future clicks
     setTimeout(() => {
       nodeRightClickedRef.current = false;
     }, 100);
@@ -3145,10 +2641,8 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       console.groupEnd();
     }
 
-    // Show context menu for node
     const node = enhancedNodesRef.current.get(nodeId);
     if (node) {
-      // Create synthetic React MouseEvent from PIXI event
       const syntheticEvent = {
         clientX: event.clientX,
         clientY: event.clientY,
@@ -3160,14 +2654,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     }
   }, [showDebugInfo, openContextMenu]);
 
-  // Handle window resize
   const handleResize = useCallback(() => {
     if (!pixiAppRef.current || !containerRef.current) return;
 
     const rect = containerRef.current.getBoundingClientRect();
     pixiAppRef.current.renderer.resize(rect.width, rect.height);
 
-    // Re-center the stage when canvas size changes
     pixiAppRef.current.stage.position.set(rect.width / 2, rect.height / 2);
 
     viewportRef.current.width = rect.width;
@@ -3182,16 +2674,13 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
   }, [setMainGraphWidth, setMainGraphHeight]);
 
-  // Detect data changes to trigger animation
   const generateDataHash = useCallback((nodes: GraphNode[], edges: GraphEdge[]): string => {
-    // FIX: Only hash structural data (IDs), NOT layout data (x, y)
-    // Position changes during D3 simulation are expected and should NOT trigger re-initialization
+    // See ADR-089: hash structural IDs only so x/y updates do not re-init
     const nodeHash = nodes.map(n => n.id).sort().join('|');
     const edgeHash = edges.map(e => `${e.id}:${e.source}:${e.target}`).sort().join('|');
     return `${nodeHash}#${edgeHash}`;
   }, []);
 
-  // Update graph data with intelligent diffing (2025 optimization)
   const updateGraphData = useCallback(() => {
     debugLog('[GraphVisualization] updateGraphData called');
 
@@ -3204,7 +2693,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       return;
     }
 
-    // CRITICAL FIX: Ensure enhancedNodesRef is initialized
     if (!enhancedNodesRef.current) {
       enhancedNodesRef.current = new Map();
     }
@@ -3212,7 +2700,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       enhancedEdgesRef.current = new Map();
     }
 
-    // CRITICAL FIX: Use ref to access current graphData without capturing in closure
+    // See ADR-089: read graphData via ref to keep updateGraphData stable
     const currentGraphData = graphDataRef.current;
 
     debugLog('[GraphVisualization] updateGraphData processing:', {
@@ -3222,28 +2710,24 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       existingEdgesInMap: enhancedEdgesRef.current.size
     });
 
-    // Check if this is new data (trigger animation)
     const newDataHash = generateDataHash(currentGraphData.nodes, currentGraphData.edges);
     const isNewData = newDataHash !== lastDataHashRef.current;
     const wasEmpty = lastDataHashRef.current === '';
 
-    // CRITICAL FIX: Don't re-run if data hasn't actually changed
     if (!isNewData && !wasEmpty) {
-      return; // Data unchanged - skip redundant update
+      return;
     }
 
     lastDataHashRef.current = newDataHash;
 
     const simulation = simulationRef.current;
 
-    // PERFORMANCE OPTIMIZATION: Intelligent diffing instead of full teardown
-    // Calculate what changed to minimize PIXI object recreation
+    // See ADR-089: incremental diff avoids full PIXI teardown below 30% churn
     const existingNodeIds = new Set(enhancedNodesRef.current.keys());
     const newNodeIds = new Set(currentGraphData.nodes.map(n => n.id));
     const existingEdgeIds = new Set(enhancedEdgesRef.current.keys());
     const newEdgeIds = new Set(currentGraphData.edges.map(e => e.id));
 
-    // Identify changes
     const nodesToAdd = currentGraphData.nodes.filter(n => !existingNodeIds.has(n.id));
     const nodesToRemove = Array.from(existingNodeIds).filter(id => !newNodeIds.has(id));
     const nodesToUpdate = currentGraphData.nodes.filter(n => existingNodeIds.has(n.id));
@@ -3251,13 +2735,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     const edgesToAdd = currentGraphData.edges.filter(e => !existingEdgeIds.has(e.id));
     const edgesToRemove = Array.from(existingEdgeIds).filter(id => !newEdgeIds.has(id));
 
-    // Track if we need full rebuild (for initial load or major changes)
     const needsFullRebuild = wasEmpty ||
-                             nodesToRemove.length > existingNodeIds.size * 0.3 || // >30% nodes removed
-                             nodesToAdd.length > newNodeIds.size * 0.3;            // >30% nodes added
+                             nodesToRemove.length > existingNodeIds.size * 0.3 ||
+                             nodesToAdd.length > newNodeIds.size * 0.3;
 
     if (needsFullRebuild) {
-      // Full rebuild path (original logic for major changes)
       if (nodesContainerRef.current) {
         nodesContainerRef.current.children.forEach(child => {
           child.removeAllListeners();
@@ -3286,7 +2768,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       enhancedNodesRef.current.clear();
       enhancedEdgesRef.current.clear();
 
-      // Create all nodes fresh
       const nodeMap = new Map<string, EnhancedGraphNode>();
       debugLog('[GraphVisualization] Creating', currentGraphData.nodes.length, 'PIXI nodes (full rebuild)');
       currentGraphData.nodes.forEach(nodeData => {
@@ -3298,11 +2779,8 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       });
       debugLog('[GraphVisualization] Created', enhancedNodesRef.current.size, 'nodes, container has', nodesContainerRef.current!.children.length, 'children');
 
-      // Continue with edges in the existing code flow below
     } else {
-      // INCREMENTAL UPDATE PATH: Only modify what changed
 
-      // Remove deleted nodes
       nodesToRemove.forEach(nodeId => {
         const node = enhancedNodesRef.current.get(nodeId);
         if (node?.pixiPill) {
@@ -3317,7 +2795,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         enhancedNodesRef.current.delete(nodeId);
       });
 
-      // Add new nodes
       nodesToAdd.forEach(nodeData => {
         const node = createEnhancedNode(nodeData);
         const pixiContainer = createPixiNode(node);
@@ -3325,17 +2802,13 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         enhancedNodesRef.current.set(node.id, node);
       });
 
-      // Update existing nodes (metadata changes, etc.)
       nodesToUpdate.forEach(nodeData => {
         const existingNode = enhancedNodesRef.current.get(nodeData.id);
         if (existingNode) {
-          // Update node properties without recreating PIXI objects
           Object.assign(existingNode, nodeData);
-          // Visual updates will happen in renderFrame
         }
       });
 
-      // Remove deleted edges
       edgesToRemove.forEach(edgeId => {
         const edge = enhancedEdgesRef.current.get(edgeId);
         if (edge?.pixiEdge) {
@@ -3345,7 +2818,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         enhancedEdgesRef.current.delete(edgeId);
       });
 
-      // Add new edges
       edgesToAdd.forEach(edgeData => {
         const edge = createEnhancedEdge(edgeData, enhancedNodesRef.current);
         if (edge) {
@@ -3356,52 +2828,16 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       });
     }
 
-    // Create node map for the rest of the function
     const nodeMap = enhancedNodesRef.current;
 
-    // Only process edges for full rebuild (incremental path already handled them)
     if (needsFullRebuild) {
-      // Filter out invalid edges before processing
-      // This is a good place to add robust error handling for API calls,
-      // similar to what's needed in ArtistAttributionManager.tsx.
-      // The pattern below shows how to handle non-JSON responses gracefully.
-      /*
-      fetch('/api/v1/artists/some-id', { method: 'DELETE' })
-        .then(async response => {
-          if (!response.ok) {
-            // Handle HTTP errors like 500, 504, 404, etc.
-            const errorText = await response.text(); // Read response as text to avoid JSON parse error
-            try {
-              // See if the error text is actually JSON with a 'detail' message
-              const errorJson = JSON.parse(errorText);
-              throw new Error(errorJson.detail || `Server responded with ${response.status}.`);
-            } catch (e) {
-              // If not JSON, use the raw text (which might be the PG error)
-              throw new Error(errorText || `Server responded with ${response.status}.`);
-            }
-          }
-          // If response is OK, but there's no content (common for DELETE)
-          if (response.status === 204) {
-            return { success: true };
-          }
-          return response.json(); // Otherwise, parse the JSON body
-        })
-        .then(data => {
-          debugLog('Successfully deleted artist:', data);
-        })
-        .catch(error => {
-          // This will catch network errors and the errors we threw above
-          console.error('Error deleting artist:', error.message);
-          // Here you would show a user-friendly error message in the UI
-        });
-      */
 
       const seenEdgeIds = new Set<string>();
       const nodeIds = new Set(currentGraphData.nodes.map(n => n.id));
       const validEdges = currentGraphData.edges.filter(edge => {
         const sourceExists = nodeIds.has(edge.source);
         const targetExists = nodeIds.has(edge.target);
-        // Create a canonical, order-independent ID for deduplication
+        // See ADR-089: canonical order-independent edge ID for deduplication
         const canonicalId = [edge.source, edge.target].sort().join('__');
 
         if (!sourceExists || !targetExists) {
@@ -3416,11 +2852,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         return true;
       });
 
-      // Create enhanced edges
       validEdges.forEach(edgeData => {
         const edge = createEnhancedEdge(edgeData, nodeMap);
         if (!edge) {
-          return; // This check is now redundant but safe to keep
+          return;
         }
 
         const pixiGraphics = createPixiEdge(edge);
@@ -3431,19 +2866,14 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     }
 
     const nodes = Array.from(nodeMap.values());
-    // While the layout is paused every seat holds and new tracks wait; a graph with no seats yet is always seated.
     if (!layoutPausedRef.current || !nodes.some(n => n.seat)) applySeats(nowPlayingRef.current);
     simulation.nodes(nodes);
-    // A new graph opens fitted to the canvas so every track can be found (GraphControls, "Fit").
     if (needsFullRebuild) requestAnimationFrame(() => fitToContent());
 
-    // START simulation for dynamic movement
-    // CRITICAL FIX: Check the ref, not the state, to avoid closure issues
     if (!isSimulationPausedRef.current) {
-      // Reset simulation settled state when restarting with new data
       useStore.getState().simulation.setSimulationSettled(false);
 
-      simulation.alpha(1.0).restart(); // Start with maximum energy
+      simulation.alpha(1.0).restart();
       animationStateRef.current.isActive = true;
       debugLog('[GraphVisualization] Simulation restarted with alpha=1.0');
     } else {
@@ -3458,15 +2888,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       simulationNodeCount: nodes.length
     });
 
-    // Rebuild spatial index
-    spatialIndexRef.current.rebuild(Array.from(nodeMap.values()).filter(n => n.seat)); // unseated tracks are not drawn
+    spatialIndexRef.current.rebuild(Array.from(nodeMap.values()).filter(n => n.seat));
 
     frameRef.current++;
   }, [createEnhancedNode, createPixiNode, createEnhancedEdge, createPixiEdge, generateDataHash, startAnimation, applySeats, fitToContent]);
 
-  // A new anchor (now playing, else the selected track) re-seats every track around it in one morph, then the camera
-  // makes one move (travelCameraMove). Anything else (a live update, adding to a selection) keeps every seat; a
-  // clicked track whose selection kept the anchor is centred instead.
+  // See ADR-089: re-seat and fit only when anchor changes
   useEffect(() => {
     nowPlayingRef.current = nowPlayingId;
     const focus = focusAfterSeatRef.current;
@@ -3479,24 +2906,16 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     else if (focus) navigateToNode(focus, { highlight: true });
   }, [nowPlayingId, viewState.selectedNodes, isInitialized, applySeats, travelCameraMove, navigateToNode]);
 
-  // CRITICAL FIX: Keep graphDataRef in sync with graphData state
-  // This allows updateGraphData to access current data without being recreated on every state change
+  // See ADR-089: keep graphDataRef synced for stable updateGraphData
   useEffect(() => {
     graphDataRef.current = graphData;
   }, [graphData]);
 
-  // CRITICAL FIX: Memoize data hash to detect content changes (not just length changes)
-  // This ensures graph updates when data content changes, even if array lengths stay the same
   const currentDataHash = useMemo(() =>
     generateDataHash(graphData.nodes, graphData.edges),
     [graphData.nodes, graphData.edges, generateDataHash]
   );
 
-  // Effects
-
-  // Recolour the canvas when the theme changes (no reload): re-read tokens,
-  // repaint the ground, swap node textures, restyle labels, redraw links.
-  // A new Colour by mode repaints every drawn node on the next frame.
   useEffect(() => {
     frameRef.current++;
     pixiAppRef.current?.render();
@@ -3516,6 +2935,7 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         bg.rect(b.x, b.y, b.width, b.height);
         bg.fill(COLOR_SCHEMES.canvas);
       }
+      // See ADR-089: destroy old textures only after all sprites swap
       const atlas = textureAtlasRef.current, stale: PIXI.Texture[] = atlas ? atlas.detach() : [];
       const zoomK = Math.max(1e-4, currentTransformRef.current?.k ?? 1), dpr = Math.min(2, window.devicePixelRatio || 1);
       const anchorNode = anchorRef.current ? enhancedNodesRef.current.get(anchorRef.current) : undefined;
@@ -3537,12 +2957,10 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     });
   }, [extractNodeRawKey, getNodeColor, getNodeRing]);
 
-  // Initialize on mount - delayed to ensure container is properly mounted
   useEffect(() => {
     let cancelled = false;
     const initializeAfterMount = () => {
-      // Labels are drawn by PIXI into textures, so Inter must be loaded first
-      // (or the fallback face gets baked in). Never wait more than 1.5 s.
+      // See ADR-089: wait up to 1.5s for Inter font before baking PIXI labels
       const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
       const ready = fonts
         ? Promise.race([
@@ -3553,39 +2971,30 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
       ready.then(() => {
         if (cancelled) return;
         COLOR_SCHEMES = buildColorSchemes();
-        // NO automatic animation - use instant positioning when data loads
         initializePixi();
       });
     };
 
-    // Use a small delay to ensure the DOM is fully rendered
     const timeoutId = setTimeout(initializeAfterMount, 0);
 
     return () => {
       cancelled = true;
       clearTimeout(timeoutId);
 
-      // Comprehensive PIXI.js v8 cleanup (2025 best practices)
       if (pixiAppRef.current) {
 
-        // Stop ticker safely (PIXI v8 compatibility)
         if (pixiAppRef.current.ticker) {
           try {
             pixiAppRef.current.ticker.stop();
-            // Don't manually remove ticker listeners - let app.destroy() handle it
+          // See ADR-089: let app.destroy() handle ticker listeners (PIXI v8)
           } catch (error) {
             console.warn('Ticker stop warning:', error);
           }
         }
 
-        // REMOVED: TextLabelPool cleanup - no longer used
-        // Labels are destroyed as part of their parent containers
-
-        // Clean up all containers and their children safely
         [nodesContainerRef, edgesContainerRef, labelsContainerRef, interactionContainerRef].forEach((containerRef, index) => {
           if (containerRef.current) {
             try {
-              // Remove all event listeners from container children
               containerRef.current.children.forEach(child => {
                 try {
                   child.removeAllListeners?.();
@@ -3600,30 +3009,26 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
               containerRef.current = null;
             } catch (containerError) {
               console.warn(`Container ${index} cleanup warning:`, containerError);
-              containerRef.current = null; // Clear reference even if cleanup failed
+              containerRef.current = null;
             }
           }
         });
 
-        // Stop D3 simulation FIRST (before clearing data)
+        // See ADR-089: stop D3 simulation before clearing node/edge maps
         if (simulationRef.current) {
           simulationRef.current.stop();
           simulationRef.current = null;
         }
 
-        // Clear enhanced data maps (after simulation is stopped)
         enhancedNodesRef.current.clear();
         enhancedEdgesRef.current.clear();
 
-        // Destroy PIXI app with comprehensive options (v8 memory leak fix)
-        // The destroy method will handle ticker cleanup internally
         pixiAppRef.current.destroy(true, {
           children: true,
           texture: true
         });
 
-        // Manual v8 renderGroup cleanup (known issue workaround)
-        // Note: Do this BEFORE nulling pixiAppRef
+        // See ADR-089: manual PIXI v8 renderGroup cleanup before nulling app ref
         try {
           if (pixiAppRef.current?.stage?.renderGroup) {
             const renderGroup = pixiAppRef.current.stage.renderGroup as any;
@@ -3638,34 +3043,26 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         pixiAppRef.current = null;
       }
 
-      // Destroy texture atlas (2025 optimization cleanup)
-      // Note: Label pool is destroyed earlier to prevent race conditions
       if (textureAtlasRef.current) {
         textureAtlasRef.current.destroy();
         textureAtlasRef.current = null;
       }
 
-      // REMOVED: TextLabelPool late cleanup check - no longer used
-
-      // Clean up performance timer
       if (performanceTimerRef.current) {
         clearInterval(performanceTimerRef.current);
         performanceTimerRef.current = null;
       }
 
-      // Clean up animation timer
       if (animationTimerRef.current) {
         clearTimeout(animationTimerRef.current);
         animationTimerRef.current = null;
       }
 
-      // Clean up UI timer
       if (uiTimerRef.current) {
         clearInterval(uiTimerRef.current);
         uiTimerRef.current = null;
       }
 
-      // Clean up throttled frame timer
       if (throttledFrameUpdate.current) {
         clearTimeout(throttledFrameUpdate.current);
         throttledFrameUpdate.current = null;
@@ -3673,13 +3070,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     };
   }, [initializePixi, startAnimation]);
 
-  // Initialize simulation and zoom after PIXI is ready
   useEffect(() => {
     if (isInitialized) {
       initializeSimulation();
       initializeZoom();
 
-      // Start memory monitoring (2025 best practice)
       if ('memory' in performance) {
         memoryStatsRef.current.initialMemory = (performance as any).memory.usedJSHeapSize;
 
@@ -3689,7 +3084,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
             const currentMemory = memInfo.usedJSHeapSize;
             const memoryDiff = currentMemory - memoryStatsRef.current.lastMemory;
 
-            // Monitor WebGL resources if available
             if ((pixiAppRef.current?.renderer as any)?.gl) {
               const gl = (pixiAppRef.current.renderer as any).gl;
               const webglMemory = {
@@ -3700,7 +3094,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
               memoryStatsRef.current.webglMemory = webglMemory;
             }
 
-            // Log significant memory increases (> 20MB to reduce noise) - debug only
             if (memoryDiff > 20 * 1024 * 1024 && showDebugInfo) {
               console.warn(`Memory increase detected: +${(memoryDiff / 1024 / 1024).toFixed(2)}MB`, {
                 current: `${(currentMemory / 1024 / 1024).toFixed(2)}MB`,
@@ -3711,14 +3104,11 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
 
             memoryStatsRef.current.lastMemory = currentMemory;
           }
-        }, 5000); // Check every 5 seconds
+        }, 5000);
       }
     }
   }, [isInitialized, initializeSimulation, initializeZoom]);
 
-  // Update graph data when it changes
-  // CRITICAL FIX: Trigger on data hash instead of array lengths
-  // This ensures updates when content changes, not just when array sizes change
   useEffect(() => {
     debugLog('[GraphVisualization] Data update check:', {
       isInitialized,
@@ -3738,21 +3128,19 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     }
   }, [isInitialized, currentDataHash, updateGraphData]);
 
-  // Handle window resize
   useEffect(() => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [handleResize]);
 
-  // Enhanced keyboard navigation and debugging (2025 best practices)
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const focused = event.target instanceof Element ? event.target : null;
+      // See ADR-089: canvas shortcuts ignore focused controls and inputs
       if (focused?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"], [role="alertdialog"]')) {
         return;
       }
 
-      // Canvas shortcuts (GraphControls): + and − zoom, 0 fits, Space pauses. Not while a control or field has focus.
       const inControl = !!focused?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="option"], [role="listbox"]');
       if (!inControl && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const action = { '+': () => zoomBy(1), '=': () => zoomBy(1), '-': () => zoomBy(-1), '_': () => zoomBy(-1), '0': fitView, ' ': togglePause }[event.key];
@@ -3772,7 +3160,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
               console.group('Debug Information');
               console.groupEnd();
 
-              // Enable hit area debugging
               (window as any).DEBUG_HIT_AREAS = true;
             } else {
               (window as any).DEBUG_HIT_AREAS = false;
@@ -3782,19 +3169,16 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           break;
 
         case 'h':
-          // Show keyboard shortcuts help
           console.group('Keyboard Shortcuts');
           console.groupEnd();
           break;
 
         case 'escape':
-          // Clear all selections
           graph.clearSelection?.();
           break;
 
 
         case 'enter':
-          // Enter - open track modal for focused node
           if (viewState.hoveredNode) {
             const node = enhancedNodesRef.current.get(viewState.hoveredNode);
             if (node?.track && onTrackSelect) {
@@ -3803,16 +3187,14 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           }
           break;
 
-        // Viewport navigation with arrow keys
         case 'arrowup':
         case 'arrowdown':
         case 'arrowleft':
         case 'arrowright':
           event.preventDefault();
 
-          // Pan viewport using arrow keys
           if (zoomBehaviorRef.current && containerRef.current) {
-            const panAmount = 50; // pixels to pan
+            const panAmount = 50;
             const currentTransform = zoomTransform(containerRef.current);
 
             let dx = 0, dy = 0;
@@ -3840,7 +3222,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
           break;
 
         default:
-          // Log unhandled keys for debugging
           if (showDebugInfo) {
           }
       }
@@ -3850,33 +3231,27 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [viewState, showDebugInfo, graph, onTrackSelect, zoomBy, fitView, togglePause]);
 
-  // Handle view state changes with throttling
   useEffect(() => {
     scheduleFrameUpdate();
   }, [viewState.showLabels, viewState.showEdges, viewState.nodeSize, viewState.edgeOpacity, scheduleFrameUpdate]);
 
-  // The ticker keeps one stable callback; it always runs the newest renderFrame (GX4).
+  // See ADR-089: rebind PIXI ticker when renderFrame closure updates
   useEffect(() => {
     renderFrameRef.current = renderFrame;
   }, [renderFrame]);
 
-  // Handle selected nodes changes with throttling
   useEffect(() => {
     scheduleFrameUpdate();
   }, [viewState.selectedNodes, scheduleFrameUpdate]);
 
-  // Reset focused node index when selection changes
   useEffect(() => {
-    // Reset to 0 whenever the selection changes
     focusedNodeIndexRef.current = 0;
   }, [viewState.selectedNodes]);
 
-  // Handle hovered node changes with throttling
   useEffect(() => {
     scheduleFrameUpdate();
   }, [viewState.hoveredNode, scheduleFrameUpdate]);
 
-  // Handle pathfinding state changes with throttling
   useEffect(() => {
     trailRef.current = activeTrail;
     scheduleFrameUpdate();
@@ -3907,15 +3282,12 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
   }, [graph, onBreadcrumbSelect]);
 
 
-  // Handle right-click on canvas to show context menu
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
-    // Check if a node was just right-clicked (prevents double context menu)
     if (nodeRightClickedRef.current) {
       e.preventDefault();
-      return; // Node context menu already opened, skip empty space menu
+      return;
     }
 
-    // Only show context menu if clicking on empty space (not on a node)
     const target = e.target as HTMLElement;
     if (target.tagName === 'CANVAS' || target.classList.contains('graph-container')) {
       openContextMenu(e, 'empty', {
@@ -3929,15 +3301,13 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         enhancedEdgesRef,
         zoomBehaviorRef,
         containerRef,
-        fitToContent,  // Pass fitToContent function
-        centerOnNode,  // Pass centerOnNode function
+        fitToContent,
+        centerOnNode,
       });
     }
   }, [openContextMenu, forceSettings, setForceSettings, useSpriteMode, setUseSpriteMode, fitToContent, centerOnNode]);
 
-  // Handle left-click on canvas to close context menu
   const handleCanvasClick = useCallback((e: React.MouseEvent) => {
-    // Close context menu if clicking on empty space
     const target = e.target as HTMLElement;
     if (target.tagName === 'CANVAS' || target.classList.contains('graph-container')) {
       if (contextMenu) {
@@ -4013,7 +3383,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         />
       )}
 
-      {/* Debug overlay (press D) */}
       {showDebugInfo && (
         <div
           style={{
@@ -4050,7 +3419,6 @@ export const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         </div>
       )}
 
-      {/* Context Menu for layout mode and graph options */}
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}

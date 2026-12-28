@@ -1,9 +1,3 @@
-/**
- * Energy-wave target fit under the set's EnergyWave (WQ00163): a set-level fit score against the
- * chosen shape and deviation badges counting slots on target, one, two and three or more off.
- * Built from EnergyWave's summary row and CompatPill; band words from the recommendation-score
- * bands in the current design system.
- */
 import React from 'react';
 import { CompatPill } from '../../lib/songnodes';
 import { deltaText, fitBand, stepLevel, waveFit, type FitSlot, type FitStep } from './energyWave';

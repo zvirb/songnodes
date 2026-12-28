@@ -1,13 +1,3 @@
-/**
- * Feature check WQ00144 (TX1, TX1C, TV1): the Send to TIDAL action on /sets (new playlist now, named
- * "<today> · <set name>", the note as description, tracks in play order, unmatched tracks listed), track-level
- * TIDAL ids, and no set-level tidal flag left in the saved set.
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack. The real TIDAL playlist (TV1: official API v2
- * with the user's OAuth token) needs a signed-in account and is not checked here; this spec checks that the page
- * only talks to the SongNodes API and never to a TIDAL host.
- */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { useLibraryFixture as installLibraryFixture } from '../libraryApi';
@@ -79,9 +69,7 @@ test.describe('TX1: Send to TIDAL from /sets', () => {
 });
 
 test.fixme('TX1: the result is announced: a confirmation with an Open link, or the error when sending fails', async ({ page }) => {
-  // Fails today: SendToTidalDialog.tsx calls its own useToaster() but never renders that hook's region, so the
-  // "Playlist created in TIDAL · Open" toast and the failure message ("Could not send the set to TIDAL ...") are
-  // never shown; a failed send looks like nothing happened.
+  // See ADR-094: known defect kept as an expected failure, cause in FC-send-to-tidal.md
   await mockApi(page, []);
   await buildAndSave(page, 'TX1 set');
   await page.getByRole('button', { name: 'Send to TIDAL' }).click();

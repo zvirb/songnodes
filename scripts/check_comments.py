@@ -27,6 +27,8 @@ EXCLUDED_PREFIXES = (
     "frontend/dist/",
     "frontend/coverage/",
     "frontend/src/styles/design-system/",
+    # See ADR-094: queue rollback copies stay byte for byte as archived
+    "plan/agent-queue/_archive/",
     ".git/",
 )
 

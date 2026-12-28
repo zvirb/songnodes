@@ -1,21 +1,12 @@
 import { test as plain, type Locator, type Page, type Request } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (UX-T01, REL01): the Review queue page at /library/review, the overrides it writes
- * (POST /api/v1/library/overrides) and the review queue count endpoint the Pipeline page reads.
- * Sources: merged PR #589 (6d74c06e, UX-T01) and its STATUS slot, PR #604 (23acd20d, REL01). There is
- * no plan/agents brief for UX-T01. API responses come from the test-only fixtures below (page.route);
- * no mock data in source. Report: tests/feature-checks/FC-review-queue.md.
- */
-
 type Item = {
   track_id: string; artist: string; title: string; mix_version?: string | null; bpm?: number | null;
   energy_score?: number | null; genre_pillar?: string | null; rotation_status?: string | null;
   local_path?: string | null; reason: 'missing_bpm' | 'energy_estimate' | 'needs_review'; crate?: string | null;
 };
 
-/** Test data in the GET /api/v1/library/review-queue shape: 2 missing BPM, 2 energy estimates, 1 needs check. */
 const QUEUE: Item[] = [
   { track_id: 'fx-rq-001', artist: 'Fixture Artist A', title: 'Night Drive', mix_version: 'Extended Mix', bpm: null, energy_score: null, reason: 'missing_bpm', crate: 'Fixture crate 1' },
   { track_id: 'fx-rq-002', artist: 'Fixture Artist B', title: 'Low Tide', bpm: 124, energy_score: 7.4, genre_pillar: 'UKG', rotation_status: 'Standard', reason: 'energy_estimate' },
@@ -27,7 +18,6 @@ const QUEUE: Item[] = [
 type Api = { queueCalls: string[]; overrides: Record<string, unknown>[] };
 type Opts = { queue?: Item[]; total?: number; queueStatus?: number; overrideStatus?: (body: Record<string, unknown>) => number };
 
-/** Routes every request the page and shell make: review queue, overrides, count, and the shell's empty lists. */
 async function routeApi(page: Page, opts: Opts = {}): Promise<Api> {
   const api: Api = { queueCalls: [], overrides: [] };
   let queueStatus = opts.queueStatus ?? 200;
@@ -59,7 +49,6 @@ const table = (page: Page) => page.getByRole('table', { name: 'Library review qu
 const rows = (page: Page) => table(page).locator('tbody tr');
 const row = (page: Page, text: string) => rows(page).filter({ hasText: text });
 const chip = (page: Page, label: string) => page.locator('button.sn-filter-chip').filter({ hasText: label });
-/** The editable cell (control plus its Saving / Saved / Save failed mark) that holds a control. */
 const cellOf = (control: Locator) => control.locator('xpath=ancestor::div[contains(@class, "sn-editable-cell")][1]');
 const toast = (page: Page) => page.getByRole('status', { name: 'Notifications' });
 const isOverridePost = (r: Request) => r.url().endsWith('/api/v1/library/overrides') && r.method() === 'POST';
@@ -198,8 +187,7 @@ test.describe('UX-T01: overrides written from the page', () => {
   });
 
   test.fixme('Enter writes a text edit once, not twice', async ({ page }) => {
-    // UX-01 / EditableCell defect: commit() disables the input while saving, the disabled input blurs,
-    // and onBlur runs commit() again with the stale committed value, so a second POST goes out. See RQ-ESCAPE.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-review-queue.md
     const api = await routeApi(page);
     await openQueue(page);
     const path = page.getByRole('textbox', { name: 'Local file path for Fixture Artist A – Night Drive' });
@@ -211,8 +199,7 @@ test.describe('UX-T01: overrides written from the page', () => {
   });
 
   test.fixme('Escape rolls an edit back without writing an override', async ({ page }) => {
-    // UX-01 / EditableCell defect: Escape calls rollback() then blur(); the blur handler from the same
-    // render runs commit() with the stale typed value, so the edit is written. See RQ-ESCAPE.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-review-queue.md
     const api = await routeApi(page);
     await openQueue(page);
     const path = page.getByRole('textbox', { name: 'Local file path for Fixture Artist A – Night Drive' });
@@ -246,8 +233,7 @@ test.describe('UX-T01: overrides written from the page', () => {
   });
 
   test.fixme('an energy estimate the curator agrees with can be accepted as-is (writes an override)', async ({ page }) => {
-    // UX-01 defect: EditableCell.commit returns early when the value equals the shown value, so the
-    // estimate (7 for Low Tide) can only be "accepted" by changing it. See FC-review-queue.md RQ-ACCEPT.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-review-queue.md
     const api = await routeApi(page);
     await openQueue(page);
     const energy = page.getByRole('spinbutton', { name: 'Energy for Fixture Artist B – Low Tide' });
@@ -258,7 +244,7 @@ test.describe('UX-T01: overrides written from the page', () => {
   });
 
   test.fixme('a track with no energy shows an empty energy field, not a made-up 6', async ({ page }) => {
-    // UX-01 defect: ReviewQueuePage shows `row.energy_score ?? 6`. See FC-review-queue.md RQ-ACCEPT.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-review-queue.md
     await routeApi(page);
     await openQueue(page);
     await expect(page.getByRole('spinbutton', { name: 'Energy for Fixture Artist A – Night Drive' })).toHaveValue('');
@@ -268,8 +254,7 @@ test.describe('UX-T01: overrides written from the page', () => {
 
 test.describe('UX-T01 / REL01: queue total and the count endpoint', () => {
   test.fixme('a queue longer than the 500 rows loaded shows its real total, not 500', async ({ page }) => {
-    // UX-01 defect: the page asks for ?limit=500 and counts the rows it got; it ignores X-Total-Count
-    // (sent by GET /review-queue) and the count endpoint. See FC-review-queue.md RQ-TOTAL.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-review-queue.md
     const many: Item[] = Array.from({ length: 500 }, (_, i) => ({ track_id: `fx-rq-${1000 + i}`, artist: `Fixture Bulk ${i}`, title: `Bulk ${i}`, reason: 'missing_bpm', energy_score: 5 }));
     await routeApi(page, { queue: many, total: 640 });
     await openRoute(page, '/library/review');
@@ -295,8 +280,6 @@ test.describe('UX-T01 / REL01: queue total and the count endpoint', () => {
   });
 });
 
-// A failed request logs a resource error by design, so these cases use the plain test and check
-// that the only console errors are that status.
 plain.describe('UX-T01: failures are shown honestly', () => {
   const watch = (page: Page) => {
     const errors: string[] = [];
@@ -334,7 +317,7 @@ plain.describe('UX-T01: failures are shown honestly', () => {
   });
 
   plain.fixme('the bulk toast counts only the tracks actually saved', async ({ page }) => {
-    // UX-01 defect: handleBulkSetPillar reports selectedIds.size even when saves fail. See RQ-BULK.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-review-queue.md
     const errors = watch(page);
     await routeApi(page, { overrideStatus: (b) => (b.track_id === 'fx-rq-005' ? 500 : 200) });
     await openQueue(page);

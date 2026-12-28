@@ -15,7 +15,6 @@ describe('waveFit', () => {
   });
 
   it('gives the same score by both methods and names the furthest slots', () => {
-    // deltas 0, +1, -2, +4 -> closeness 1, 2/3, 1/3, 0 -> mean 0.5 -> 50; points 3+2+1+0 = 6 of 12 -> 50
     const fit = waveFit([{ e: 5, tgt: 5 }, { e: 7, tgt: 6 }, { e: 5, tgt: 7 }, { e: 9, tgt: 5 }]);
     expect(fit.score).toBe(50);
     expect(fit.methodsAgree).toBe(true);
