@@ -1,18 +1,8 @@
-/**
- * Feature check WQ00156 (ST1, AK1, SEC5): settings cards by kind, AI keys saved on the server, and how the
- * Settings page behaves when the REST API asks for its token (SONGNODES_API_TOKEN set on the server).
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack; `SELECT service_name FROM api_keys` (AK1's
- * database half) and the server-side token check (tests/feature_checks/test_api-auth.py) are not browser checks.
- */
 import type { Page } from '@playwright/test';
 import { test as base, expect, openRoute } from '../fixtures';
 
-/** Chromium logs a "Failed to load resource" line for the 401 and 500 answers these tests return on purpose. */
 const EXPECTED_HTTP = /Failed to load resource: the server responded with a status of (401|500) .*\/api\/v1\/api-keys(\/requirements)?\)$/;
 const test = base.extend<{ consoleErrors: string[] }>({
-  // Overrides the shared auto fixture of the same name; it stays automatic.
   consoleErrors: async ({ page }, provide) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
@@ -98,7 +88,6 @@ test.describe('ST1: settings cards by kind', () => {
     await expect(about).not.toHaveClass(/sn-card--tonal|sn-m-/);
     await expect(about).toContainText('Design system version, locale, time zone and API address.');
 
-    // Group rank of each card in page order: API keys (paths) 1, colour and size (harmony) 2, logins (library) 3, About 4
     const ranks = await page.locator('main#main .sn-card').evaluateAll((els) => els.map((el) =>
       el.classList.contains('sn-m-paths') ? 1 : el.classList.contains('sn-m-harmony') ? 2 : el.classList.contains('sn-m-library') ? 3 : 4));
     expect(ranks.every((r, i) => i === 0 || ranks[i - 1] <= r), `card order by group: ${ranks.join(' ')}`).toBe(true);
@@ -201,9 +190,7 @@ test.describe('SEC5 from the UI: the server asks for its API token', () => {
   });
 
   test.fixme('when the key list is refused (401), the service keys page says so instead of "no requirements"', async ({ page }) => {
-    // SettingsPage.tsx:311-318 ignores a non-OK answer from /api/v1/api-keys/requirements and /api/v1/api-keys,
-    // so with SONGNODES_API_TOKEN set the page claims "No scraper API key requirements configured."
-    // (SettingsPage.tsx:487), an empty state that is not true (AGENTS.md rule 8). Fix record SEC5-UI401.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-settings-auth.md
     await mockApi(page, { listStatus: 401 });
     await openRoute(page, '/settings/scraper-keys');
     const main = page.locator('main#main');

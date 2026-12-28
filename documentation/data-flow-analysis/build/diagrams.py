@@ -53,7 +53,7 @@ def _font(kind):
     try:
         from PIL import ImageFont
         import os
-        if not os.path.exists(FONT_FILES[kind]) and kind in ("regular", "semibold", "bold"):   # Inter OTFs not installed here: use the design system's variable Inter (converted to ttf)
+        if not os.path.exists(FONT_FILES[kind]) and kind in ("regular", "semibold", "bold"):
             var = os.path.expanduser("~/.local/share/fonts/ds/inter-latin-wght-normal.ttf")
             if os.path.exists(var):
                 f = ImageFont.truetype(var, 100)

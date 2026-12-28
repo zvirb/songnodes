@@ -1,17 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (DS23, DS24C, TT1, FE12): /pipeline shows each unfinished scrape job's stages with
- * StagedProgress, the scheduled-scrape window card loads, saves and clears, /sources/targets shows real
- * search status instead of a hand-set slider, and /pipeline runs on job and outbox data.
- * Briefs: plan/agents/DS23_pipeline_scrape_stages.md, DS24C_scrape_window_card.md, TT1_target_real_progress.md;
- * FE12 from PR #116 (Pipeline page on real job and outbox data).
- * API responses come from the test-only fixtures below (page.route); no mock data in source.
- * Report: tests/feature-checks/FC-pipeline-stages-window.md.
- */
-
-/** The clock every test runs on (Sat 5 Dec 2026, 12:00 Melbourne), so stall times and the window state are fixed. */
 const NOW = new Date('2026-12-05T01:00:00Z');
 const iso = (secondsAgo: number) => new Date(NOW.getTime() - secondsAgo * 1000).toISOString();
 
@@ -27,7 +16,6 @@ const RUNNING = 'fx-job-running-0001';
 const DONE = 'fx-job-done-0002';
 const DEAD = 'fx-job-dead-0003';
 
-/** JOBSTG stages for the running job: queued done, scrape running with progress, ingest and projection waiting. */
 const stagesOf = (lastProgressSecondsAgo: number, scrapeState = 'running') => ({
   job_id: RUNNING, kind: 'scrape', last_progress_at: iso(lastProgressSecondsAgo),
   stages: [
@@ -55,7 +43,6 @@ interface PipelineFixture {
   jobsStatus?: number;
 }
 
-/** Stateful pipeline API: jobs, stages, outbox, scrape window (GET/PUT), retry. Everything else answers {}. */
 async function routePipelineApi(page: Page, fx: PipelineFixture = {}) {
   const state = { window: fx.window ?? { starts_on: null, ends_on: null, updated_at: null }, puts: [] as unknown[], retries: [] as string[] };
   const jobs = fx.jobs ?? [job(RUNNING, 'running'), job(DONE, 'succeeded')];
@@ -98,7 +85,6 @@ async function openPipeline(page: Page, fx: PipelineFixture = {}) {
 
 const stagesBlock = (page: Page, id = RUNNING) => page.locator(`[aria-label="Stages of the scrape for Fixture search ${id}"]`);
 
-/** The browser logs every non-2xx response as a console error; a test that asks for one drops exactly those lines. */
 const dropFailedResource = (errors: string[], status: number) => {
   const keep = errors.filter((e) => !e.includes(`Failed to load resource: the server responded with a status of ${status}`));
   errors.length = 0;
@@ -200,7 +186,6 @@ test.describe('DS24C: scheduled-scrape window card on /pipeline', () => {
   });
 });
 
-/** Target rows in the GET /api/v1/target-tracks shape with TT1's search_jobs. Synthetic test data. */
 const sj = (queued: number, running: number, succeeded: number, dead: number, last_error: string | null = null) =>
   ({ queued, running, succeeded, dead, finished_at: succeeded + dead > 0 ? iso(300) : null, last_error });
 const TARGETS = [
@@ -270,7 +255,6 @@ test.describe('FE12: /pipeline runs on real job and outbox data', () => {
     await expect(page.getByRole('button', { name: 'Retry connection' })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Recent scrape runs' })).toHaveCount(0);
     dropFailedResource(consoleErrors, 503);
-    // The shared API client's own log line is checked by the fixme test below (FE12-CONSOLE).
     const rest = consoleErrors.filter((e) => !e.includes('[TargetTracks API Error]: HTTP 503'));
     consoleErrors.length = 0;
     expect(rest).toEqual([]);

@@ -1,23 +1,14 @@
-/**
- * Feature check WQ00138 (TG1, TG2, TG3, TG4, FE9): target suggestions deck on /sources/targets,
- * the crate discovery banner on /library, and the per-row "add to target tracks" action.
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack.
- */
 import type { Page, Request } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { useLibraryFixture as installLibraryFixture } from '../libraryApi';
 
 interface TargetRow { track_id: string; title: string; artist: string; priority: string; is_active: boolean; genres?: string[]; search_terms?: string[] }
 
-/** TG1 response shape: suggested tracks with a rationale. Synthetic test data. */
 const SUGGESTIONS = [
   { id: 'sg-1', title: 'Test Suggestion One', artist: 'Fixture Artist A', genres: ['House'], reason: 'Heard on 3 shows', source_track_id: 'h:fx1' },
   { id: 'sg-2', title: 'Test Suggestion Two', artist: 'Fixture Artist B', genres: ['Techno'], reason: 'Heard on 2 shows', source_track_id: 'h:fx2' },
 ];
 
-/** Stateful target-track API for one test: GET lists, POST adds. Everything else under /api answers empty. */
 async function mockTargetApi(page: Page, suggestions: unknown[] = SUGGESTIONS) {
   const targets: TargetRow[] = [];
   const posts: Partial<TargetRow>[] = [];
@@ -105,8 +96,7 @@ test.describe('TG4: crate discovery banner on /library', () => {
   });
 
   test.fixme('the banner action posts each of the five tracks once', async ({ page }) => {
-    // Fails today: 10 POSTs for 5 tracks. DiscoveryBanner.tsx posts each track itself and also calls
-    // useUnifiedTracks().setTrackAsTarget, whose syncTargetTrack (services/trackSyncAdapter.ts) posts it again.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-target-suggestions.md
     const api = await mockTargetApi(page);
     await page.goto('/library');
     await page.getByRole('button', { name: 'Target top un-enriched' }).click();
@@ -136,9 +126,7 @@ test.describe('FE9: add a library track to target tracks', () => {
 });
 
 test.fixme('FE9: the row action posts the track once', async ({ page }) => {
-  // Fails today: 2 POSTs per click. TargetActionButton.tsx posts the track and also calls
-  // useUnifiedTracks().setTrackAsTarget, whose syncTargetTrack (services/trackSyncAdapter.ts) posts it again,
-  // so /sources/targets lists the track twice when the backend does not de-duplicate.
+  // See ADR-094: known defect kept as an expected failure, cause in FC-target-suggestions.md
   const api = await mockTargetApi(page, []);
   await page.goto('/library');
   await page.getByRole('button', { name: /^Add .+ to target tracks$/ }).first().click();

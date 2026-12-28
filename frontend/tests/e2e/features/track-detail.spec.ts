@@ -3,30 +3,15 @@ import type { Page } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 import { useLibraryFixture } from '../libraryApi';
 
-/**
- * Feature check (UX-T02, UX-02): the Track detail page at /tracks/:id (and /track/:id), and the
- * ways into it from the library, the graph and the set builder.
- * Brief: TODO-ARCHITECTURAL-IMPROVEMENTS.md "UX-T02: Build the Track detail page (UX-02)" and the
- * merged PR c0f15026 (STATUS.md slot UX-T02). API responses come from test fixtures via page.route
- * (tests/e2e/data/library.fixture.json plus the small graph fixture below); no mock data in source.
- * Report: tests/feature-checks/FC-track-detail.md.
- */
-
 const library = JSON.parse(readFileSync(new URL('../data/library.fixture.json', import.meta.url), 'utf-8'));
 type Row = Record<string, unknown> & { id: string; a: string; t: string };
 
-/** The first library row, analysed (BPM and Camelot key), so the identity row has every value. */
 const BASE: Row = library.tracks[0];
 const TRACK: Row = { ...BASE, bpm: 124, k: '8A', e: 7, d: 401 };
 const NAME = `${TRACK.a} – ${TRACK.t}`;
-/** The second library row without a TIDAL link, for the "Search on TIDAL" fallback. */
 const NO_TIDAL: Row = { ...library.tracks[1], tidal: null };
 const ROWS: Row[] = [TRACK, NO_TIDAL, ...library.tracks.slice(2)];
 
-/**
- * Graph fixture in the graph API's node shape (services/graph-visualization-api/catalog.py node_from_row):
- * id song_<uuid>, track_id <uuid>, values under metadata. The library row carries the raw uuid.
- */
 const uuid = (n: number) => `0000000${n}-bbbb-4bbb-8bbb-00000000000${n}`;
 const G = [
   { n: 1, a: 'Fixture Artist One', t: 'Graph Track One', k: '8A', bpm: 122, e: 5 },
@@ -45,7 +30,6 @@ const GRAPH_ROWS: Row[] = G.map((x) => ({
   bp: null, chart: null, rev: false, ovr: false, local: true,
 }));
 
-/** Every request the pages make: library fixture, graph fixture, shell lists (credits, targets) empty. */
 async function routeApi(page: Page, rows: Row[] = ROWS) {
   await useLibraryFixture(page);
   await page.route(/\/api\/v1\/(attributions|target-tracks)(\?|$)/, (route) => route.fulfill({ json: [] }));
@@ -57,12 +41,10 @@ const h1 = (page: Page) => page.locator('main#main h1');
 const identity = (page: Page) => page.getByRole('group', { name: 'Key, tempo, energy and length' });
 const aside = (page: Page) => page.getByRole('complementary', { name: 'Key, identifiers and links' });
 
-/** Client-side navigation inside the open app (keeps the in-memory graph store, as an in-app link would). */
 async function goInApp(page: Page, path: string) {
   await page.evaluate((p) => { window.history.pushState({}, '', p); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
 }
 
-/** Opens /graph with the graph fixture and opens the graph's track sheet the way "View track info" does. */
 async function openGraphSheet(page: Page, node: (typeof NODES)[number]) {
   await openRoute(page, '/graph');
   await page.evaluate((n) => window.dispatchEvent(new CustomEvent('openTrackDetails', { detail: { nodeId: n.id, track: n } })), node);
@@ -157,16 +139,14 @@ test.describe('UX-02: the track detail page', () => {
   });
 
   test.fixme('the Source pill names where the track came from, never the test-fixture tag', async ({ page }) => {
-    // unifiedTrackService.fromLibraryRow hardcodes source 'library-fixture' for every library row,
-    // including live backend rows (src/services/unifiedTrackService.ts:62), and the page shows it.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page);
     await openRoute(page, `/tracks/${TRACK.id}`);
     await expect(identity(page)).not.toContainText('fixture');
   });
 
   test.fixme('Heard on lists the sources the library recorded for the track', async ({ page }) => {
-    // The Heard on table is one hardcoded row, "Melbourne DJ Library ledger" / "Active", whatever the
-    // track (TrackDetailPage.tsx:371-373); the row's src list (e.g. Balance_Selections) never reaches the page.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page);
     await openRoute(page, `/tracks/${TRACK.id}`);
     const heard = page.getByRole('region', { name: `Sources and plays for ${NAME}` });
@@ -177,7 +157,7 @@ test.describe('UX-02: the track detail page', () => {
 
 test.describe('UX-02: links into and out of the page', () => {
   test.fixme('library: a row\'s track name links to its detail page', async ({ page }) => {
-    // LibraryPage rows render TrackCell's name as a plain span (components/ui.tsx:404); no row links to /tracks/:id.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page);
     await openRoute(page, '/library');
     const link = page.locator(`tr[data-id="${TRACK.id}"]`).getByRole('link', { name: NAME, exact: true });
@@ -187,7 +167,7 @@ test.describe('UX-02: links into and out of the page', () => {
   });
 
   test.fixme('sets: a filled slot in the running order links to the track\'s detail page', async ({ page }) => {
-    // SetBuilderPage renders slots with TrackCell links={false} and a span name (SetBuilderPage.tsx:365); no link to /tracks/:id.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page);
     await openRoute(page, '/sets');
     await page.locator('.sn-btn--primary').filter({ hasText: 'Build set' }).click();
@@ -206,9 +186,7 @@ test.describe('UX-02: links into and out of the page', () => {
   });
 
   test.fixme('graph: "Open full track page" opens the track, not "Track not found"', async ({ page }) => {
-    // The sheet's link is a plain <a href> (TrackDetailsModal.tsx:218), so the browser reloads and the
-    // graph store is empty; the page then looks the graph id (song_<uuid>) up in the library, whose ids
-    // are the raw uuid (TrackDetailPage.tsx:68), and shows "Track not found".
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page, [...ROWS, ...GRAPH_ROWS]);
     const link = await openGraphSheet(page, NODES[0]);
     await link.click();
@@ -237,8 +215,7 @@ test.describe('UX-02: links into and out of the page', () => {
   });
 
   test.fixme('"Open in graph" selects the track in the graph', async ({ page }) => {
-    // DJInterface reads only ?mode and ?tab (DJInterface.tsx:118-119); ?select=<id> is ignored, so the graph
-    // opens with nothing selected.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page, [...ROWS, ...GRAPH_ROWS]);
     await openRoute(page, '/graph');
     await goInApp(page, `/tracks/${NODES[0].id}`);
@@ -249,8 +226,7 @@ test.describe('UX-02: links into and out of the page', () => {
   });
 
   test.fixme('"Add to set" puts the track into the set builder', async ({ page }) => {
-    // The button navigates to /sets?add=<id> (TrackDetailPage.tsx:194), but the set builder's link intake
-    // reads only ?open and ?pool (SetBuilderPage.tsx:120); the track is not added.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-track-detail.md
     await routeApi(page);
     await openRoute(page, `/tracks/${TRACK.id}`);
     await page.getByRole('button', { name: 'Add to set' }).click();

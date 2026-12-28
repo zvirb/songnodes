@@ -1,13 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check WQ00137 (UX8): the quick search palette on /graph opens by shortcut, searches,
- * navigates and closes with Escape; recently opened items ('sn-recent-quick-search') come first.
- * Library answers come from tests/e2e/data/library.fixture.json (withLibraryApi); every other API
- * call gets an empty answer from this file. Nothing is mocked in source.
- */
-
 async function stubOtherApis(page: Page) {
   await page.route('**/api/**', (route: Route) => {
     if (new URL(route.request().url()).pathname.startsWith('/api/v1/library/')) return route.fallback();
@@ -27,10 +20,7 @@ test.beforeEach(async ({ page, withLibraryApi: _libraryApi }) => {
   await openRoute(page, '/graph');
 });
 
-// Root cause for every test below: shell/AppShell.tsx:185-196 handles Ctrl/Cmd+K and '/' on the
-// whole document and navigates to /library?focus=search, so on /graph the palette opens and the
-// page leaves for /library within 100 ms (probe, 5 Dec 2026: URL /library?focus=search at 100 ms,
-// palette gone at 400 ms, focus in the library search field). QuickSearch has no other way in.
+// See ADR-094: known defect kept as an expected failure, cause in FC-quick-search-palette.md
 test.fixme(true, 'AppShell Ctrl/Cmd+K and "/" navigate to /library and pre-empt the /graph quick search palette');
 
 test('Ctrl+K keeps /graph and opens the palette with focus in Quick search', async ({ page }) => {
@@ -98,9 +88,7 @@ test('Escape closes the palette and focus returns to where it was', async ({ pag
   await expect(filters).toBeFocused();
 });
 
-// QuickSearch.tsx:383-470 draws the palette with plain divs and buttons: no role="dialog" with
-// aria-modal and a name, and the highlighted result is only a background colour (no listbox,
-// aria-activedescendant or aria-selected), so screen readers do not hear which result Enter opens.
+// See ADR-094: known defect kept as an expected failure, cause in FC-quick-search-palette.md
 test.fixme('the palette is a named modal dialog and exposes the highlighted result', async ({ page }) => {
   await openPalette(page);
   await expect(page.getByRole('dialog', { name: /search/i })).toHaveAttribute('aria-modal', 'true');
