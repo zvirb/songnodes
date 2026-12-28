@@ -1,0 +1,24 @@
+# Executable checks for TSK rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts.
+# Left out because the current system breaks the rule: TSK-016 and TSK-039.
+
+# TSK-038: the notice in the TaskNotice preview (inline form) and the banner form the app uses are shown on screen, and no part of
+# either is shown once the print rules apply. The check format has no print mode, so every print block is switched to all media.
+TSK-038:
+  layer: ds
+  preview: TaskNotice
+  do:
+    - js: |
+        (() => {
+          document.body.insertAdjacentHTML('beforeend', '<aside class="sn-banner task" data-status="info"><div class="sn-banner__body">'
+            + '<p class="sn-banner__content">3 tracks have no BPM.</p><div class="sn-task-acts"><button type="button" class="sn-btn sn-btn--sm">Done</button></div></div></aside>');
+          const notices = [...document.querySelectorAll('.task')], parts = notices.flatMap((e) => [e, ...e.querySelectorAll('*')]);
+          const shown = (list) => list.filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.className || e.tagName);
+          const T = window.__T = { notices: notices.length, screen: shown(notices).length, blocks: 0 };
+          const walk = (rules) => { for (const r of rules) { if (r.media && /\bprint\b/.test(r.media.mediaText)) { r.media.mediaText = 'all'; T.blocks++; } if (r.cssRules) walk(r.cssRules); } };
+          for (const s of document.styleSheets) walk(s.cssRules);
+          T.print = shown(parts);
+        })()
+  expect:
+    - js: "window.__T.notices === 2 && window.__T.screen === 2 && window.__T.blocks > 0 || JSON.stringify(window.__T)"
+    - js: window.__T.print
