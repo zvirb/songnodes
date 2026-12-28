@@ -3,7 +3,6 @@ import {
   IDLE_BANDS, countIdleBands, filterByIdle, idleBandOf, idleFilterLabel, idleFromParams, idleToParam, melbourneToday, weeksSincePlayed,
 } from './rotation';
 
-/** Second method: step one calendar day at a time with Date setters, then divide by 7. */
 function weeksByStepping(last: string, today: string): number {
   const d = new Date(`${last}T00:00:00Z`);
   const end = new Date(`${today}T00:00:00Z`);
@@ -99,9 +98,7 @@ describe('URL and labels', () => {
   });
 
   it('reads today in Melbourne, not UTC', () => {
-    // 14:00 UTC on 5 Dec is 01:00 on 6 Dec in Melbourne (AEDT, +11).
     expect(melbourneToday(new Date('2026-12-05T14:00:00Z'))).toBe('2026-12-06');
-    // 13:00 UTC on 5 Jun is 23:00 on 5 Jun in Melbourne (AEST, +10).
     expect(melbourneToday(new Date('2026-06-05T13:00:00Z'))).toBe('2026-06-05');
   });
 });

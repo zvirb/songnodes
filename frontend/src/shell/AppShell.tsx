@@ -1,7 +1,3 @@
-/**
- * App shell: AppHeader + NavDrawer + page outlet (design-system AppHeader, NavDrawer).
- * Markup and classes follow design-system/components/AppHeader and NavDrawer exactly.
- */
 // See ADR-093: Motion choices and the search shortcut
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -21,7 +17,6 @@ interface HeaderState {
 
 const HeaderCtx = createContext<(s: HeaderState) => void>(() => {});
 
-/** Pages call this once to set the AppHeader title and the drawer's current row. */
 export function usePageHeader(s: HeaderState) {
   const set = useContext(HeaderCtx);
   const key = `${s.lead}|${s.title}|${s.current}|${s.updatedAt ? String(s.updatedAt) : ''}`;
@@ -50,10 +45,6 @@ export const headerMenuItems = (motion: MotionChoice): OverflowItem[] => [
 
 const isApple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/**
- * The Pipeline row's badge (design-system NavDrawer, States): an attention pill with status bad when scrape runs
- * failed in the last 24 hours, the missing-value dash when the jobs API cannot be reached, nothing otherwise.
- */
 const FailedRunsBadge: React.FC<{ failed: FailedRuns }> = ({ failed }) => {
   if (failed.state === 'unknown') {
     return <span className="sn-nav-drawer__count">–<span className="sn-sr"> failed runs unknown, the jobs API did not answer</span></span>;
@@ -210,7 +201,6 @@ const AppHeader: React.FC<{ state: HeaderState; connection: ConnectionState; dra
   );
 };
 
-/** Shell used by every page except the OAuth return page. */
 export const AppShell: React.FC = () => {
   const [state, setState] = useState<HeaderState>({ lead: 'SongNodes', title: 'Home', current: 'home' });
   const connection = useConnectionState();
@@ -269,7 +259,7 @@ export const AppShell: React.FC = () => {
         <CreditsFooter />
       </div>
       {signedOut ? null : <NavDrawer open={drawerOpen} onClose={closeDrawer} current={state.current} failedRuns={failedRuns} />}
-      {/* One toast region for the whole app, mounted at start (design-system Toast). */}
+      {/* See ADR-022: mount exactly one ToastRegion at the AppShell root */}
       <ToastRegion />
     </HeaderCtx.Provider>
   );

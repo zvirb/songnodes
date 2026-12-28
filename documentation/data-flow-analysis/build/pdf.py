@@ -53,7 +53,7 @@ def main(html_path, pdf_path, footer_path=None):
         targets[m.group(1)] = "%s: %s" % (m.group(2), htmllib.unescape(m.group(3)))
     for m in re.finditer(r'<figure class="sn-figure[^"]*" id="([a-z0-9-]+)" data-figure="([^"]+)"[^>]*><div class="sn-figure__head"><div class="sn-chart-frame__titles"><h3 class="sn-title title-s"><span class="sn-lead">[^<]+:</span> ([^<]+)</h3>', html):
         targets[m.group(1)] = "%s: %s" % (m.group(2), htmllib.unescape(m.group(3)))
-    import tempfile   # pass 1 lives outside the repo so no delete is needed in a connected folder
+    import tempfile
     tmp = Path(tempfile.gettempdir()) / (Path(pdf_path).stem + ".pass1.pdf")
     with sync_playwright() as p:
         b = p.chromium.launch()

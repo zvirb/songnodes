@@ -156,7 +156,6 @@ const LastHeard: React.FC<{ d: string | null }> = ({ d }) => {
   return <time dateTime={d} title={`Last heard ${SN.format.date(d)}`}>{label}</time>;
 };
 
-/** Whole weeks since the last play (WQ00166); en dash when the library has no play date. The date is in the tooltip. */
 const IdleWeeks: React.FC<{ d: string | null; today: string }> = ({ d, today }) => {
   const w = weeksSincePlayed(d, today);
   if (w == null || !d) return <span className="sn-none" title="No play date">–</span>;
@@ -232,7 +231,7 @@ const LibraryPage: React.FC = () => {
 
   const tracks = useMemo(() => (lib ? normaliseTracks(lib.tracks, (k) => SN.camelot(k)) : []), [lib]);
   const generated = useMemo(() => melbourneStamp(lib?.generated, (x) => SN.format.time(x)), [lib]);
-  // The API did not answer: the crate is the copy saved on this device, labelled stale with when it was saved.
+  // See ADR-094: an unanswered API shows the saved copy, labelled stale
   const savedCopyAt = lib?._savedCopyAt ?? null;
   usePageHeader({ lead: 'Library', title: 'Melbourne crate', current: 'library', updatedAt: generated ?? undefined });
 
@@ -290,14 +289,13 @@ const LibraryPage: React.FC = () => {
     return () => { window.clearTimeout(t); };
   }, [params, setParams]);
 
-  // Weeks since played are counted from today's date in Melbourne, fixed when the crate loads.
   const today = useMemo(() => melbourneToday(new Date()), [lib]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => filterTracks(tracks, filters), [tracks, filters]);
   const idleCounts = useMemo(() => countIdleBands(filtered, today), [filtered, today]);
   const rows = useMemo(() => sortTracks(filterByIdle(filtered, idle, today), sort.key, sort.dir), [filtered, idle, today, sort]);
   const visible = rows.slice(0, limit);
 
-  // Never hide the column a sort or filter is applied to (05-layout).
+  // See ADR-094: never hide a column that is sorted or filtered
   const hiddenCols = useMemo(() => {
     const set = new Set<CrateColId>(hiddenColIds);
     set.delete('track');

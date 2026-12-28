@@ -1,19 +1,9 @@
 import type { Page } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (UX-T03): the pipeline Health page (problems first, four figure tiles, the real review queue
- * count) and the Run history view with status filters, the stages inspector and the run monitor's
- * yield-drop and failure banners. Source: PR #591 "UX-T03: Pipeline health page and run history (UX-03)"
- * (with CIC07 review queue count and CIC08 route smoke). There is no plan/agents brief for UX-T03.
- * API responses come from the test-only fixtures below (page.route); no mock data in source.
- * Report: tests/feature-checks/FC-pipeline-runs.md.
- */
-
 const NOW = new Date('2026-12-05T01:00:00Z');
 const iso = (minutesAgo: number) => new Date(NOW.getTime() - minutesAgo * 60_000).toISOString();
 
-/** A scrape job in the GET /api/v1/jobs shape; `tracks` null means the scraper reported no counts. */
 const run = (n: number, status: 'queued' | 'running' | 'succeeded' | 'dead', tracks: number | null, playlists: number | null = tracks === null ? null : 2) => ({
   job_id: `fx-run-${String(n).padStart(4, '0')}-0000-0000`, kind: 'scrape', idempotency_key: `fx-${n}`, status, attempts: 1, max_attempts: 3,
   run_after: iso(n * 60), started_at: status === 'queued' ? null : iso(n * 60), finished_at: ['succeeded', 'dead'].includes(status) ? iso(n * 60 - 2) : null,
@@ -23,9 +13,7 @@ const run = (n: number, status: 'queued' | 'running' | 'succeeded' | 'dead', tra
   created_at: iso(n * 60), updated_at: iso(n * 60 - 2),
 });
 
-/** Newest first, as the API returns them. One running, three done, one found nothing, one failed. */
 const MIXED = [run(1, 'running', null), run(2, 'succeeded', 40), run(3, 'succeeded', 38), run(4, 'succeeded', 0, 0), run(5, 'dead', null), run(6, 'succeeded', 41)];
-/** Latest finished run yields 5 tracks after four runs averaging 40: a yield drop. */
 const YIELD_DROP = [run(1, 'succeeded', 5), run(2, 'succeeded', 40), run(3, 'succeeded', 42), run(4, 'succeeded', 38), run(5, 'succeeded', 40)];
 const HEALTHY = [run(1, 'succeeded', 41), run(2, 'succeeded', 40), run(3, 'succeeded', 39)];
 

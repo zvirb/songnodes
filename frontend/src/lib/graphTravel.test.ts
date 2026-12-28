@@ -38,7 +38,7 @@ describe('travelFrame', () => {
     const start = travelFrame(travel, 1000, linear);
     expect(start.done).toBe(false);
     expect(start.seats.a).toEqual({ x: 0, y: 0, ring: 1 });
-    expect(start.seats.d).toEqual(to.d); // no old seat: appears at its new seat
+    expect(start.seats.d).toEqual(to.d);
     const end = travelFrame(travel, 1320, linear);
     expect(end.done).toBe(true);
     expect(end.seats).toEqual(to);
@@ -54,7 +54,6 @@ describe('travelFrame', () => {
         expect(viaFrame[id].x).toBeCloseTo(direct[id].x, 9);
         expect(viaFrame[id].y).toBeCloseTo(direct[id].y, 9);
       }
-      // independent recompute for track b: start + (end - start) * eased progress
       expect(viaFrame.b.x).toBeCloseTo(100 + (0 - 100) * standard(t), 9);
     }
   });
@@ -63,7 +62,7 @@ describe('travelFrame', () => {
     let last = -Infinity;
     for (let ms = 0; ms <= 320; ms += 16) {
       const ax = travelFrame(travel, 1000 + ms, standard).seats.a.x;
-      const along = (0 - ax) / 100; // a goes 0 -> -100
+      const along = (0 - ax) / 100;
       expect(along).toBeGreaterThanOrEqual(last - 1e-9);
       expect(along).toBeLessThanOrEqual(1 + 1e-9);
       last = along;

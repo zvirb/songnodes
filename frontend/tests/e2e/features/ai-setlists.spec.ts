@@ -1,26 +1,10 @@
-/**
- * Feature check WQ00147 (P3, LY1, NV1, SEC6A, SEC6B; AK1's page part): the AI setlists import page at
- * /sources/import. Reached from Sources; the prompt is built from the catalog; a pasted or proxied answer is
- * parsed, deduplicated and imported; AI calls go only through the SongNodes proxy (no browser-held keys).
- *
- * API responses come from test fixtures through page.route (fixtures live only in this test code).
- * The e2e rebuild task re-runs this spec against the live stack; the real provider answer (SEC6A on the
- * server with a saved key) is not checked here.
- */
 import type { Page, Request } from '@playwright/test';
 import { test as base, expect, openRoute } from '../fixtures';
 
-/**
- * The shared console-error fixture, with two known causes set aside so the other criteria can be checked:
- * 1. React's nested <p> warning from the import confirmation (AISetlistsPage.tsx:392 puts a <p> inside
- *    ConfirmDialog's own <p>); it has its own test.fixme below and fix record SETLISTS-NESTP.
- * 2. Chromium's "Failed to load resource" line for the 401, 429 and 500 answers these tests return on purpose.
- * Every other console error or page error still fails the test.
- */
+// See ADR-094: only named, known console errors are set aside
 const NESTED_P = /cannot be a descendant of <%s>|cannot contain a nested %s/;
 const EXPECTED_HTTP = /Failed to load resource: the server responded with a status of (401|429|500) .*\/api\/v1\/(tracks\/import-tracklist|ai\/complete)\)$/;
 const test = base.extend<{ consoleErrors: string[] }>({
-  // Overrides the shared auto fixture of the same name; it stays automatic.
   consoleErrors: async ({ page }, provide) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
@@ -39,7 +23,6 @@ const PROVIDER_HOSTS = /(^|\.)(anthropic\.com|openai\.com|googleapis\.com|genera
 const track = (position: number, artist: string, title: string) => ({ position, artist, title, mix: null, label: null });
 const tracks = (prefix: string) => [1, 2, 3, 4, 5].map((n) => track(n, `${prefix} Artist ${n}`, `${prefix} Title ${n}`));
 
-/** Three setlists: one new, one already in the catalog, one new that the import server will refuse. */
 const ANSWER = {
   schema: 'songnodes.setlists.v1',
   setlists: [
@@ -217,12 +200,10 @@ test.describe('SEC6A, SEC6B, AK1: AI calls go through the SongNodes proxy', () =
   });
 
   test.fixme('AK1: "Add keys in Settings" opens a page where an AI key can be saved', async ({ page }) => {
-    // AISetlistsPage.tsx:255 links to /settings/api-keys, which is not a setting id (SettingsPage.tsx SETTINGS_LIST):
-    // the link lands on "Setting not found". Fix record AK1-LINK in tests/feature-checks/FC-ai-setlists.md.
+    // See ADR-094: known defect kept as an expected failure, cause in FC-ai-setlists.md
     await mockApi(page, { keys: [] });
     await openRoute(page, '/sources/import');
     await page.getByRole('tab', { name: 'Use API' }).click();
-    // The link opens Settings in a new tab (design-system sourceLink for another module); follow its address here.
     const href = await page.getByRole('link', { name: 'Add keys in Settings' }).getAttribute('href');
     await openRoute(page, href ?? '/missing-href');
     await expect(page.getByRole('heading', { level: 1 })).not.toContainText('Setting not found');
@@ -231,9 +212,7 @@ test.describe('SEC6A, SEC6B, AK1: AI calls go through the SongNodes proxy', () =
 });
 
 test.fixme('the page loads without console errors (no <p> inside the confirmation <p>)', async ({ page }) => {
-  // AISetlistsPage.tsx:392 passes <p className="body"> as ConfirmDialog children, and ConfirmDialog wraps
-  // children in <p className="sn-confirm-dialog__text"> (components/ds/index.tsx:1313), so React logs a nesting
-  // error on every visit. Fix record SETLISTS-NESTP in tests/feature-checks/FC-ai-setlists.md.
+  // See ADR-094: known defect kept as an expected failure, cause in FC-ai-setlists.md
   const nested: string[] = [];
   page.on('console', (msg) => { if (msg.type() === 'error' && NESTED_P.test(msg.text())) nested.push(msg.text()); });
   await mockApi(page);
@@ -256,7 +235,7 @@ test.describe('LY1: layout uses only design-system classes', () => {
           if (rule instanceof CSSGroupingRule) walk(rule.cssRules);
         }
       };
-      for (const sheet of Array.from(document.styleSheets)) { try { walk(sheet.cssRules); } catch { /* cross-origin sheet */ } }
+      for (const sheet of Array.from(document.styleSheets)) { try { walk(sheet.cssRules); } catch {  } }
       const used = new Set<string>();
       document.querySelectorAll('main#main [class]').forEach((el) => el.classList.forEach((c) => { if (c.startsWith('sn-')) used.add(c); }));
       return [...used].filter((c) => !defined.has(c));

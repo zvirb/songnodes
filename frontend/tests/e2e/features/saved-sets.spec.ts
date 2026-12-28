@@ -1,13 +1,3 @@
-/**
- * Feature check WQ00143 (SB4, SV1, L3): saved sets load from and save to the per-set API
- * (/api/v1/library/sets, PUT /sets/0 creates, PUT /sets/{id} updates, DELETE removes), merge with this
- * device by id, never duplicate on reload or a second save, and fall back to this device when the API is down.
- *
- * API responses come from test fixtures through page.route (the stateful sets fixture in ../libraryApi.ts;
- * fixtures live only in test code). The e2e rebuild task re-runs this spec against the live stack.
- * L3 (outbox event with a UUID aggregate id stable per set id) is server-side only and has no browser-visible
- * effect; it is checked by tests/library_model/test_saved_sets_outbox.py, not here.
- */
 import { test as plain, type Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { useLibraryFixture as installLibraryFixture } from '../libraryApi';
@@ -97,8 +87,6 @@ test.describe('SB4, SV1: saved sets through the per-set API', () => {
   });
 });
 
-// The API-down case uses the plain Playwright test: the browser itself logs the refused request as a console error,
-// which the shared console-error fixture would count. Uncaught page errors still fail it.
 plain('SV1: with the sets API down, saved sets come from this device and the page says so', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));

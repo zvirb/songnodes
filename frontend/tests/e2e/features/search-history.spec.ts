@@ -1,26 +1,12 @@
 import type { Page, Route } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check WQ00135 (UX1, UX2, UX7): search history and favourite queries persist,
- * list, reuse and clear.
- * - UX1 recentSearches: 'sn-recent-<namespace>' in localStorage, trimmed, case-insensitive
- *   de-duplication, newest first, at most 10.
- * - UX7 MusicServiceSearch (Targets > Find in services): recent chips under the empty search,
- *   a chip runs the search again, 'Clear history' removes them.
- * - UX2 favoriteQueries: crate filter presets ('sn-favs-library-crate-presets') save, apply,
- *   survive a reload and delete.
- * API answers come from fixtures in this file (page.route); nothing is mocked in source.
- * The e2e rebuild task re-runs this spec against the live stack.
- */
-
 const SEARCH_RESULT = (q: string) => ({
   tracks: [
     { id: `fx-${q.length}-1`, name: 'Fixture Track One', artists: [{ name: q }], album: { name: 'Fixture' }, duration_ms: 300000 },
   ],
 });
 
-/** Answers every API call outside the library fixture: music search with one track, everything else empty. */
 async function stubApis(page: Page, searches: string[]) {
   await page.route('**/api/**', (route: Route) => {
     const url = new URL(route.request().url());
@@ -70,9 +56,7 @@ test.describe('UX7 music service search history (UX1 storage)', () => {
     expect(searches.slice(before)).toContain('spotify:Mall Grab');
   });
 
-  // UX7 Done-when: 'after searching Mall Grab, returning to empty search displays the Mall Grab chip'.
-  // MusicServiceSearch.tsx:191-200 shows the chips only while searchResults is empty, so the
-  // previous results stay on screen and the chips never appear until a reload.
+  // See ADR-094: known defect kept as an expected failure, cause in FC-search-history.md
   test.fixme('returning to an empty search shows the recent chips without a reload', async ({ page }) => {
     await stubApis(page, []);
     await openFindInServices(page);
@@ -125,7 +109,6 @@ test.describe('UX2 crate filter presets (favourite queries)', () => {
     const save = presets.getByRole('button', { name: 'Save current filters' });
     await expect(save).toBeDisabled();
 
-    // Change one filter so the preset differs from the default filters.
     const firstFilter = page.locator('.sn-filter-rail').getByRole('checkbox').first();
     await firstFilter.check();
     await expect(save).toBeEnabled();
@@ -141,7 +124,6 @@ test.describe('UX2 crate filter presets (favourite queries)', () => {
     await page.reload();
     const chip = page.getByRole('group', { name: 'Presets' }).locator('button.sn-filter-chip', { hasText: 'Warm up' });
     await expect(chip).toBeVisible();
-    // Back to the default filters, then the preset applies its filter again.
     await firstFilter.uncheck();
     await expect(chip).toHaveAttribute('aria-pressed', 'false');
     await chip.click();

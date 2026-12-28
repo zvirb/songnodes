@@ -1,16 +1,6 @@
 import { test as plain, type Page, type Request } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (P1, PF1, PF01, HS6): the /paths route finder: page and honest states (P1), the
- * Find path request and readable errors (PF1), track search and ID resolution (PF01), and the
- * request contract the HS6 path cost reads (edge weight = transition count, key preference).
- * Briefs: plan/agents/P1_paths_page.md, PF1_paths_find_route.md, HS6_pathfinder_cost.md.
- * API responses come from the test-only fixture below (page.route); no mock data in source.
- * The path cost itself is server-side (HS6 pytest); here only the request the server costs is checked.
- * Report: tests/feature-checks/FC-pathfinder.md.
- */
-
 const uuid = (n: number) => `0000000${n}-aaaa-4aaa-8aaa-00000000000${n}`;
 const TRACKS = [
   { n: 1, a: 'Bonobo', t: 'Kerala', k: '8A', bpm: 122, e: 5, d: 300 },
@@ -20,7 +10,6 @@ const TRACKS = [
   { n: 5, a: 'Floating Points', t: 'Silhouettes', k: '10A', bpm: 126, e: 8, d: 390 },
   { n: 6, a: 'Aurora Keyless', t: 'No Key Yet', k: null, bpm: 120, e: 4, d: 310 },
 ];
-/** Library rows (GET /api/v1/library/search) carry the raw id; graph nodes the song_ form (PF01 id resolution). */
 const ROWS = TRACKS.map((x) => ({
   id: uuid(x.n), a: x.a, t: x.t, m: 'Original Mix', d: x.d, bpm: x.bpm, k: x.k, e: x.e, p: 'House', rot: 0, tags: [],
   src: ['fixture'], first: '2026-11-01', last: '2026-11-01', g: 'House', lbl: null, sync: 'LOCAL', tidal: null, dz: null,
@@ -31,11 +20,9 @@ const NODES = [
     id: `song_${uuid(x.n)}`, track_id: uuid(x.n), title: x.t, artist: x.a, bpm: x.bpm, camelot_key: x.k, energy: x.e,
     duration_ms: x.d * 1000, metadata: { artist: x.a, title: x.t },
   })),
-  // One graph track with no known duration: left out of the request and counted (PF1 step 3).
   { id: 'song_fx-no-duration', track_id: 'fx-no-duration', title: 'Untimed', artist: 'Fixture artist', bpm: 121,
     camelot_key: '7A', energy: 5, metadata: { artist: 'Fixture artist', title: 'Untimed' } },
 ];
-/** weight = how many times DJs played the transition (HS6 reads it as the occurrence count). */
 const EDGES = [
   { source: NODES[0].id, target: NODES[1].id, weight: 12 }, { source: NODES[1].id, target: NODES[2].id, weight: 3 },
   { source: NODES[2].id, target: NODES[3].id, weight: 1 }, { source: NODES[0].id, target: NODES[4].id, weight: 7 },
@@ -66,7 +53,6 @@ async function routePathsApi(page: Page, find: FindAnswer = { status: 200, body:
   return posts;
 }
 
-/** Error-path cases log the failed request by design; they collect errors and allow only that one. */
 function collectErrors(page: Page) {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -108,7 +94,6 @@ test.describe('P1: /paths page and honest states', () => {
   });
 });
 
-// The backend-down case logs 502 resource errors by design: plain test, and only those errors allowed.
 plain('P1: with the backend down the page names the cause instead of an empty result', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -118,7 +103,6 @@ plain('P1: with the backend down the page names the cause instead of an empty re
   await expect(page.getByText('Cannot load tracks')).toBeVisible();
   await expect(page.locator('main')).toContainText(/status 502|502/);
   await expect(page.getByText('No tracks found')).toHaveCount(0);
-  // Allowed: the browser's 502 resource lines and the graph loader's own report of the 502.
   expect(errors.filter((e) => !/status of 502|answered 502|fallback failed: 502/.test(e)), 'console errors other than the 502s').toEqual([]);
 });
 
@@ -129,8 +113,8 @@ test.describe('PF01: track search and ID resolution', () => {
     await startBox(page).fill('aur');
     const options = page.getByRole('option');
     await expect(options).toHaveCount(2);
-    await expect(options.nth(0)).toContainText('Aurora Vale – Northern Glow'); // artist prefix
-    await expect(options.nth(1)).toContainText('Kerri Chandler – Aurora'); // title prefix
+    await expect(options.nth(0)).toContainText('Aurora Vale – Northern Glow');
+    await expect(options.nth(1)).toContainText('Kerri Chandler – Aurora');
     await expect(options.nth(0)).toContainText('9A');
     await expect(options.nth(0)).toContainText('124');
     await expect(page.getByRole('option', { name: /No Key Yet/ })).toHaveCount(0);

@@ -1,14 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (P2, HM1): one Camelot page at /harmony, and the "Where can I move next" cards.
- * Briefs: plan/agents/P2_harmony_page.md, plan/agents/HM1_key_mood_move_next.md.
- * API responses come from the test-only fixture below (page.route); no mock data in source.
- * Report: tests/feature-checks/FC-harmony.md.
- */
-
-/** Library rows in the shape GET /api/v1/library/search returns (a, t, k, bpm, e, d). */
 const KEYS: (string | null)[] = ['8A', '8A', '8A', '9A', '9A', '7A', '8B', '8B', '10A', '10A', '3A', null, null];
 const ROWS = KEYS.map((k, i) => ({
   id: `fx-harmony-${i + 1}`, a: `Fixture artist ${i + 1}`, t: `Fixture track ${i + 1}`, m: 'Original Mix', d: 300 + i,
@@ -92,9 +84,7 @@ test('HM1: Tab reaches each move card and Enter activates it', async ({ page }) 
   await expect(moves(page).first()).toContainText('9A');
 });
 
-// Fails today: MoveNext.tsx names each card `Move to ${SN.keyName(key)}` ("Move to E minor"), without the
-// Camelot code the brief asks for ("Move to 9A, E minor"); a screen-reader user hears no key code.
-// Fix record: tests/feature-checks/FC-harmony.md, HM1-NAME.
+// See ADR-094: known defect kept as an expected failure, cause in FC-harmony.md
 test.fixme('HM1: each move card is named "Move to <code>, <key name>"', async ({ page }) => {
   await wheelKey(page, '8A').click();
   for (const [i, key] of ['8A', '9A', '7A', '8B', '10A', '3A'].entries()) {

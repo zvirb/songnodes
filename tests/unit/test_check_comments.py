@@ -193,6 +193,18 @@ def test_diff_hunk_parser_and_targeted_check(tmp_path: Path) -> None:
     assert errs[0].startswith("unratcheted/demo.ts:3:")
 
 
+def test_queue_archive_is_skipped_but_the_live_queue_tool_is_not(tmp_path: Path) -> None:
+    """Rollback copies are left as archived; the same comment in the live tool still fails."""
+    for rel in ("plan/agent-queue/_archive/run-1/queue.py", "plan/agent-queue/tools/queue.py"):
+        _write(tmp_path, rel, "# plain comment\nX = 1\n")
+    modules = _write(tmp_path, "modules.txt", "plan\n")
+
+    errors = cc.check_ratcheted_modules(tmp_path, modules)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("plan/agent-queue/tools/queue.py:1:")
+
+
 def test_repo_ratcheted_modules_pass() -> None:
     """The repository's own ratcheted modules pass with zero disallowed comments."""
     repo_root = Path(__file__).resolve().parents[2]

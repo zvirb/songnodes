@@ -1,22 +1,12 @@
 import { test as plain, type Page } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (HOMESTATS): the eight Home launcher cards show live module state and figures,
- * and an honest unknown state (an en dash, or a summary naming the cause) when an API fails.
- * Source: merged PR #605 (39a65366; parents 06418dba, f078a00d) and its STATUS.md HOMESTATS slot;
- * AGENTS.md rule 8 (honest states). No HOMESTATS brief exists in plan/agents/.
- * API responses come from test fixtures via page.route below; no mock data in source.
- * Report: tests/feature-checks/FC-home-launcher.md.
- */
-
 type Answer = { status: number; body: unknown };
 type Answers = Record<string, Answer>;
 
 const ok = (body: unknown): Answer => ({ status: 200, body });
 const fail: Answer = { status: 500, body: { detail: 'fixture: service down' } };
 
-/** Every request Home and its shell make, keyed by pathname. */
 const ENDPOINTS = [
   '/api/v1/library/search',
   '/api/v1/library/sets',
@@ -28,7 +18,6 @@ const ENDPOINTS = [
   '/api/v1/attributions',
 ] as const;
 
-/** Test data: four library rows (two in 8A, one in 5A, one without a key; one needs an energy check). */
 const TRACKS = [
   { id: 'h:1', a: 'Artist A', t: 'Track A', k: '8A', e: 6, bpm: 128, rev: true },
   { id: 'h:2', a: 'Artist B', t: 'Track B', k: '8A', e: 7, bpm: 130, rev: false },
@@ -79,7 +68,6 @@ const LIVE: Answers = {
 const ALL_FAIL: Answers = Object.fromEntries(ENDPOINTS.map((p) => [p, p === '/api/v1/attributions' ? ok([]) : fail]));
 const ALL_EMPTY: Answers = { ...Object.fromEntries(ENDPOINTS.map((p) => [p, ok([])])), '/api/graph/stats': ok({}) };
 
-/** Routes every /api request; anything not in `answers` is recorded and answered 404 so the test names it. */
 async function routeHomeApi(page: Page, answers: Answers) {
   const unrouted: string[] = [];
   await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
@@ -101,7 +89,6 @@ const pill = (page: Page, mod: string) => card(page, mod).locator('.sn-pill');
 const DASH = '–';
 const exact = (s: string) => new RegExp(`^${s}$`);
 
-/** Collects console errors, allowing only the expected failed-resource lines (status 500). */
 function allowOnly500(page: Page) {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -210,7 +197,6 @@ test.describe('HOMESTATS: honest states when the APIs answer empty', () => {
     await expect(heading(page, 'pipeline')).toContainText('0 recent jobs');
     await expect(figure(page, 'pipeline', exact('running or queued'))).toHaveText('0');
     await expect(pill(page, 'pipeline')).toHaveCount(0);
-    // {} carries no counts: unknown, not zero.
     await expect(heading(page, 'graph')).toContainText('Adjacency');
     await expect(figure(page, 'graph', exact('nodes'))).toHaveText(DASH);
     await expect(figure(page, 'graph', exact('edges'))).toHaveText(DASH);
@@ -218,8 +204,6 @@ test.describe('HOMESTATS: honest states when the APIs answer empty', () => {
   });
 });
 
-// Failed APIs log a 500 resource line each by design, so these cases use the plain test and
-// allow only those lines.
 plain.describe('HOMESTATS: honest unknown state when an API fails', () => {
   plain('graph, library, pathfinder, key & mood, sources and pipeline show an en dash, never a zero', async ({ page }) => {
     const check = allowOnly500(page);
