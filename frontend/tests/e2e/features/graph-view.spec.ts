@@ -1,14 +1,3 @@
-/**
- * Feature check WQ00154 (GV1, GV2, GR1 node spacing, GR1 anchor and edge bands, GR2 controls dock) on /graph.
- *
- * The graph data comes from a test fixture through page.route (fixtures live only in this test code; no source
- * file changes). Tracks and links are drawn by PIXI on a canvas, so seats, visibility and link widths are read
- * from the PIXI scene the page exposes as window.__PIXI_APP__ (containers labelled "nodes" and "edges").
- * The e2e rebuild task re-runs this spec against the live stack and its real library.
- *
- * Sources: plan/agents/GV1_design_system_graph_view.md, GV2_graph_view_control.md, GR1_graph_node_spacing.md,
- * GR1_anchor_edge_bands.md, GR2_graph_controls_dock.md; design-system GraphControls and GraphStyles cards.
- */
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 
@@ -16,11 +5,6 @@ interface FixtureNode { id: string; title: string; name: string; artist: string;
 interface FixtureEdge { id: string; source: string; target: string; weight: number; type: 'adjacency' }
 interface Graph { nodes: FixtureNode[]; edges: FixtureEdge[] }
 
-/**
- * TEST DATA. Hub library: h0 links to a1..a12 (weight 8), each a_i links to 20 leaves (weights 1, 2, 4, 6 in turn),
- * plus a 47-track chain c1..c47. 300 tracks, 298 links; the most-linked track is a1 (21 links), so a1 is the anchor
- * with nothing playing or selected; 253 tracks sit within 3 links of it, so the neighbourhood is cut at 200.
- */
 function hubLibrary(): Graph {
   const nodes: FixtureNode[] = [];
   const edges: FixtureEdge[] = [];
@@ -42,7 +26,6 @@ function hubLibrary(): Graph {
   return { nodes, edges };
 }
 
-/** TEST DATA. A large library (1,500 tracks in 300 five-track chains) whose whole-library fit is below 25%. */
 function largeLibrary(): Graph {
   const nodes: FixtureNode[] = [];
   const edges: FixtureEdge[] = [];
@@ -68,7 +51,6 @@ async function openGraph(page: Page, graph: Graph, init?: () => void) {
   expect(response?.status()).toBe(200);
   await expect(page.locator('main#main')).toBeVisible();
   await expect(page.locator('.sn-graph-controls__count')).toContainText(/nodes/, { timeout: 30000 });
-  // Seats settle and the opening fit runs (duration-slow) once the data is in.
   await expect.poll(() => scene(page).then((s) => s.nodes.length), { timeout: 30000 }).toBeGreaterThan(0);
   await page.waitForTimeout(1000);
 }
@@ -76,7 +58,6 @@ async function openGraph(page: Page, graph: Graph, init?: () => void) {
 interface Seat { title: string; x: number; y: number; sx: number; sy: number }
 interface Scene { nodes: Seat[]; widths: number[]; scale: number; canvas: { left: number; top: number; right: number; bottom: number } }
 
-/** Visible tracks (world seat and screen point), the stroke widths of visible links, and the camera scale. */
 function scene(page: Page): Promise<Scene> {
   return page.evaluate(() => {
     type Node = { label?: string; text?: string; visible: boolean; children?: Node[]; position: { x: number; y: number }; getGlobalPosition(): { x: number; y: number }; context?: { instructions?: Array<{ action: string; data: { style: { width: number } } }> } };
@@ -107,7 +88,6 @@ function scene(page: Page): Promise<Scene> {
 const zoomLabel = (page: Page) => page.locator('.sn-graph-controls__zoom');
 const liveLine = (page: Page) => page.getByRole('region', { name: 'Track graph' }).locator('p.sn-sr[aria-live="polite"]');
 const percent = async (page: Page) => Number((await zoomLabel(page).textContent())?.replace('%', ''));
-/** Keys act only when no control or field has focus (GR2). */
 const blur = (page: Page) => page.evaluate(() => {
   const focused = document.activeElement;
   if (focused instanceof HTMLElement) focused.blur();
@@ -119,7 +99,6 @@ test.describe('GV2: the View choice, Neighbourhood (default) or Whole library', 
     const view = page.getByRole('group', { name: 'View' });
     await expect(view.getByRole('button', { name: 'Neighbourhood' })).toHaveAttribute('aria-pressed', 'true');
     await expect(view.getByRole('button', { name: 'Whole library' })).toHaveAttribute('aria-pressed', 'false');
-    // GraphControls anatomy: View sits above Colour by in the top-right panel.
     const panel = page.locator('.sn-graph-controls__colour');
     const [viewBox, colourBox, panelBox, canvas] = await Promise.all([
       view.boundingBox(), page.getByRole('group', { name: 'Colour by' }).boundingBox(), panel.boundingBox(), page.locator('canvas').first().boundingBox(),
@@ -127,7 +106,6 @@ test.describe('GV2: the View choice, Neighbourhood (default) or Whole library', 
     expect(viewBox!.y).toBeLessThan(colourBox!.y);
     expect(panelBox!.x + panelBox!.width).toBeGreaterThan(canvas!.x + canvas!.width * 0.6);
     expect(panelBox!.y).toBeLessThan(canvas!.y + canvas!.height * 0.4);
-    // 253 tracks within 3 links of the anchor, at most graph-hood-max (200): the count says it was cut.
     await expect(page.locator('.sn-graph-controls__count')).toContainText('200 of 300 nodes');
     await expect(page.locator('.sn-graph-controls__count').getByRole('button')).toHaveCount(1);
     expect((await scene(page)).nodes).toHaveLength(200);
@@ -136,11 +114,9 @@ test.describe('GV2: the View choice, Neighbourhood (default) or Whole library', 
   test('the neighbourhood is the anchor and its strongest links, within 3 links, fitted at 25% or more', async ({ page }) => {
     await openGraph(page, hubLibrary());
     const titles = new Set((await scene(page)).nodes.map((n) => n.title));
-    // Anchor a1 (most links), its 20 leaves and h0 through the strongest link (8), then h0's other hubs.
     expect(titles.has('Test track a1')).toBe(true);
     expect(titles.has('Test track h0')).toBe(true);
     for (let i = 2; i <= 12; i++) expect(titles.has(`Test track a${i}`), `a${i} (one weight-8 link from h0)`).toBe(true);
-    // The chain c1..c47 is not linked to the anchor, so none of it is drawn.
     expect([...titles].some((t) => /Test track c\d+$/.test(t))).toBe(false);
     expect(await percent(page)).toBeGreaterThanOrEqual(25);
   });
@@ -157,7 +133,7 @@ test.describe('GV2: the View choice, Neighbourhood (default) or Whole library', 
   });
 
   test('in Whole library Fit may go below 25% and zoom out stops at the fitted zoom', async ({ page }) => {
-    await openGraph(page, largeLibrary(), () => { try { localStorage.setItem('sn-graph-view', 'library'); } catch { /* storage off */ } });
+    await openGraph(page, largeLibrary(), () => { try { localStorage.setItem('sn-graph-view', 'library'); } catch {  } });
     await expect(page.locator('.sn-graph-controls__count')).toContainText('1,500 nodes');
     const fitted = await percent(page);
     expect(fitted, 'whole-library fit of 1,500 tracks').toBeLessThan(25);
@@ -183,10 +159,7 @@ test.describe('GR1: ring layout, anchor, fit on load and link-strength bands', (
       expect(n.sy, `${n.title} y on screen`).toBeGreaterThanOrEqual(s.canvas.top);
       expect(n.sy, `${n.title} y on screen`).toBeLessThanOrEqual(s.canvas.bottom);
     }
-    // GR1 check: median nearest-neighbour distance 30-90 px (graph-ring-step 40px, graph-seat-gap 30px).
     const nearest = s.nodes.map((a) => Math.min(...s.nodes.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
-    // The median lies in 30-90 px exactly when fewer than half the tracks are closer than 30 and fewer than half
-    // are further than 90 from their nearest neighbour.
     expect(nearest.filter((d) => d < 30).length, 'tracks nearer than 30px to another').toBeLessThan(nearest.length / 2);
     expect(nearest.filter((d) => d > 90).length, 'tracks further than 90px from any other').toBeLessThan(nearest.length / 2);
   });
@@ -206,12 +179,11 @@ test.describe('GR1: ring layout, anchor, fit on load and link-strength bands', (
     await openGraph(page, hubLibrary(), () => {
       try {
         localStorage.setItem('songnodes-store', JSON.stringify({ state: { viewState: { pan: { x: -56522, y: 45250 }, zoom: 0.1, selectedNodes: [], hiddenEdgeTypes: [] } }, version: 6 }));
-      } catch { /* storage off */ }
+      } catch {  }
     });
     expect(warnings.filter((w) => /extreme viewport/i.test(w))).toEqual([]);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('songnodes-store') ?? '{}'));
     expect(stored.state?.viewState?.pan).toEqual({ x: 0, y: 0 });
-    // The opening fit, not the stored 10%, sets the camera.
     expect(await percent(page)).toBeGreaterThanOrEqual(25);
   });
 
@@ -282,7 +254,6 @@ test.describe('GR2: the GraphControls dock', () => {
   test('zoom out stops at 25% in the neighbourhood view and the button disables', async ({ page }) => {
     await openGraph(page, hubLibrary());
     const out = page.getByRole('button', { name: 'Zoom out' });
-    // Step down until the button disables (the label and the disabled state follow the camera within a frame or two).
     for (let i = 0; i < 8 && !(await out.isDisabled()); i++) {
       await out.click({ timeout: 2000 }).catch(() => undefined);
       await page.waitForTimeout(500);

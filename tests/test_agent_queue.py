@@ -136,7 +136,8 @@ def test_non_owner_and_recovered_tokens_are_rejected(queue):
 
 def test_live_claim_is_not_recovered_merely_on_operator_request(queue):
     config = json.loads((queue.home / 'config.json').read_text(encoding='utf8'))
-    config['stale_seconds'] = 60  # the fixture's 1 s is shorter than a process start on a busy laptop
+    # See ADR-094: a busy laptop starts a process in over 1 s
+    config['stale_seconds'] = 60
     (queue.home / 'config.json').write_text(json.dumps(config), encoding='utf8')
     ids = change(queue, 'add', [task('a')])
     change(queue, 'claim', 'live', ids, 'frontend')
@@ -340,7 +341,6 @@ def test_retired_resources_and_invalid_splits_are_blocked(queue):
 
 
 def test_retiring_a_duplicate_leaves_paths_an_open_task_owns_claimable(queue):
-    # Rule Q040: a duplicate's paths stay open when its replacement still owns them
     duplicate, replacement = change(queue, 'add', [task('duplicate'), task('replacement')])
     change(queue, 'transition', [duplicate], 'Retired', 'Duplicate of the replacement', (), 'planner-test')
     assert queue.load().get('retired_resources', []) == []
@@ -954,7 +954,6 @@ def test_whitespace_only_edit_to_a_rule_is_rerendered(queue, edit):
     assert [e['outcome'] for e in queue.load()['events']].count('rules-rerendered') == 2
 
 
-# WQ03118: a proposal retires a file into _to_delete (rule Q027) through precheck, stage, verify, apply and rollback
 RETIRE_GATE = 'from pathlib import Path; assert Path("src/a").read_text()=="proposal"; assert not Path("src/b").exists()'
 
 
@@ -1399,7 +1398,7 @@ def test_housekeep_30min_watchdog_keeps_29min_releases_31min_and_fences_token(qu
     st_after = queue.load()
     by_id = {t['id']: t for t in st_after['tasks']}
     assert by_id[t_live]['state'] == 'In progress' and by_id[t_live]['owner'] == 'worker-live'
-    for tid, back in ((t_stale, 'Ready'), (t_shared, 'Ready'), (t_staged, 'Waiting')):  # staged work still waits for a check
+    for tid, back in ((t_stale, 'Ready'), (t_shared, 'Ready'), (t_staged, 'Waiting')):
         assert by_id[tid]['state'] == back and by_id[tid]['owner'] is None and by_id[tid]['claim'] is None
         assert by_id[tid]['notes'][-1] == 'stopped: no heartbeat'
 
@@ -1456,7 +1455,6 @@ def test_views_write_only_what_changed_and_repair_rewrites_all(queue, monkeypatc
     assert second['token'] + '.claim' in written
     assert not [n for n in written if n.startswith(first['token'])]
     assert (queue.runtime / 'locks' / (first['token'] + '.release')).is_file()
-    # a missing file comes back on the next write; a damaged one on repair
     (queue.runtime / 'locks' / (first['token'] + '.release')).unlink()
     (queue.runtime / 'locks' / (first['token'] + '.claim')).write_text('damaged', encoding='utf8')
     change(queue, 'amend', ids[:1], 'priority', None, None, None, 1)
@@ -1523,7 +1521,6 @@ def test_next_offers_only_claimable_rows_as_trains(queue):
     assert not offered & {rows[3], rows[4], rows[5], rows[9]}
     assert answer['skipped'] == {'left to the nightly cloud run': 1, 'waits on another open row': 1, 'for Markus': 1, 'needs role backend': 1}
     assert answer['most_wanted'][0]['id'] == fix.split('-')[0]
-    # each offer can really be claimed, and is then no longer offered
     for train in answer['build']:
         if train['files'] and 'file:src/hub' in train['files'] and rows[8] in train['tasks']:
             continue

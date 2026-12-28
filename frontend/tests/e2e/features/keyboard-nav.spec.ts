@@ -2,18 +2,6 @@ import { readFileSync } from 'fs';
 import type { Page, Route } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check WQ00139 (FL1, FL5): crate table keyboard navigation on /library.
- * - FL1 useTableKeyboardNav: J/ArrowDown next, K/ArrowUp previous (clamped), Enter opens,
- *   single-letter shortcuts; ignored inside text fields and with Ctrl/Meta/Alt; a polite
- *   announcement '4 of 120: Artist – Title'.
- * - FL5 LibraryPage: the table box takes focus, the active row carries data-active and a focus
- *   outline, the live region names it, 't' and Enter press that row's target button, 'a' adds the
- *   track to the set draft.
- * Library answers come from tests/e2e/data/library.fixture.json (withLibraryApi); target-tracks
- * POST and every other API call get an empty success from this file. Nothing is mocked in source.
- */
-
 const library = JSON.parse(readFileSync(new URL('../data/library.fixture.json', import.meta.url), 'utf-8'));
 const TOTAL: number = library.tracks.length;
 
@@ -62,7 +50,6 @@ test('J three times marks the third row, shows the outline and announces it', as
     return [s.outlineStyle, s.outlineWidth, s.boxShadow, c.boxShadow, c.outlineStyle].join('|');
   });
   expect(outline).not.toBe('none|0px|none|none|none');
-  // N is the number of rows the table shows (the navigable rows), as in FL1's '4 of 120'.
   const shown = await rows(page).count();
   await expect(live(page)).toHaveText(`3 of ${shown}: ${await rowLabel(page, 2)}`);
 });
@@ -88,7 +75,6 @@ test('typing in the search field or holding Ctrl does not move the active row', 
   await search.focus();
   await page.keyboard.type('jjk');
   await expect(search).toHaveValue('jjk');
-  // The query filters the crate; after clearing it, J and K typed in the field moved no row down.
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page.locator('.sn-data-table__count')).toContainText(`${TOTAL} of ${TOTAL}`);
   await expect(page.locator('tbody tr[data-active]:not([data-row="0"])')).toHaveCount(0);

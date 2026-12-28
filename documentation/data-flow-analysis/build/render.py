@@ -14,17 +14,16 @@ def copy_safe(t, html_doc=True):
     with entities for #, !, ( and the first letter of transition/animation, so the design-system page linter judges only
     the page's own markup and styling. Readers see identical text."""
     t = re.sub(r"(?<!&)#", "&#35;", t).replace("!", "&#33;").replace("(", "&#40;").replace("\u2713", "&#10003;")
-    if html_doc:   # all-caps identifiers (AUTOTHROTTLE_MAX_DELAY) are code, not shouting: HTML-only named entity for "_"
+    if html_doc:  # See ADR-082: entity-escape underscores in all-caps identifiers while keeping hyphenated IDs
         t = t.replace("_", "&lowbar;")
-    # words joined by a hyphen are ids (ml-gap-transitions-not-used) and stay as they are
     return re.sub(r"(?i)(?<![-\w])(transition|animation)", lambda m: "&#%d;%s" % (ord(m.group(1)[0]), m.group(1)[1:]), t)
 
 
 def E(s, quote=True):
     return copy_safe(html.escape(str(s), quote))
 
-PRINT = False   # set by build.py while the static print sheet is rendered
-APP = "http://127.0.0.1:3006"  # SongNodes frontend (compose.dev.yaml); NavDrawer destinations
+PRINT = False
+APP = "http://127.0.0.1:3006"
 
 SEV_STATUS = {"critical": ("bad", "Critical"), "high": ("warn", "High"), "medium": ("fair", "Medium"), "low": ("info", "Low")}
 CLASS_STATUS = {"production": ("ok", "Production"), "non-final": ("info", "Non-final")}
@@ -90,13 +89,12 @@ def sub_heading(lead, name, id_, count=None):
     return '<div class="sn-section-heading">%s%s</div>' % (title(lead, name, "title-s", "h3", id_), c)
 
 
-# ---------------------------------------------------------------- tables
 def table(tid, caption, cols, rows, sortable=True, filters=None, search=False, stack=True, kind=None, note=None, heading=""):
     """cols: [(id, header, numeric)], rows: [{"_id":..., "_kind":..., "_filter": {...}, colid: html}]"""
     head = []
     for cid, hdr, num in cols:
         cls = ' class="num"' if num else ""
-        if sortable and not PRINT:    # paper: plain header text that can wrap (sort buttons do not wrap and widen the table)
+        if sortable and not PRINT:  # See ADR-082: plain wrap-able print headers avoid sort-button table widening
             head.append('<th scope="col"%s data-sortable><button type="button" data-sort="%s">%s</button></th>' % (cls, cid, E(hdr)))
         else:
             head.append('<th scope="col"%s>%s</th>' % (cls, E(hdr)))
@@ -134,21 +132,18 @@ def table(tid, caption, cols, rows, sortable=True, filters=None, search=False, s
             tools += "</ul></div>"
         tools += "</div>"
     import re as _re, math as _m
-    # a dense table of 5-12 rows can be taller than half a page (narrow columns wrap): keep-whole would strand a mostly empty page before it,
-    # so it takes the split path below (heading, header and two rows together; header repeats) like tables of more than 12 rows
     _cell = lambda h: len(_re.sub(r"<[^>]+>", "", h))
     _rl = lambda r: max([_m.ceil(_cell(c) / max(110 / max(len(head), 1), 1)) for c in _re.findall(r"<td[^>]*>(.*?)</td>", r, flags=_re.S)] or [1])
     _est = sum(_rl(r) for r in body) if body else 0
-    tall = PRINT and 5 <= len(rows) <= 12 and (_est > 14 or len(head) >= 6)   # six or more columns wrap badly in print, whatever the text length
-    _k = 1 if len(body) > 1 and (tall or len(head) >= 6 or _rl(body[0]) + _rl(body[1]) > 12) else 2   # rows that travel with the heading and header: one when two would be too tall to fit after a figure
+    tall = PRINT and 5 <= len(rows) <= 12 and (_est > 14 or len(head) >= 6)
+    _k = 1 if len(body) > 1 and (tall or len(head) >= 6 or _rl(body[0]) + _rl(body[1]) > 12) else 2
     keep = " sn-print-keep-12" if len(rows) <= 12 and not tall else ""
     nt = '<p class="sn-figure__meta caption">%s</p>' % E(note) if note else ""
     count = "1 row" if len(rows) == 1 else "%d rows" % len(rows)
     thead = "<thead><tr>%s</tr></thead>" % "".join(head)
     cap = '<caption class="sn-sr">%s. Column headers with buttons are sortable.</caption>' % E(caption)
     if PRINT and (len(rows) > 12 or tall):
-        # print: the heading, header and first two rows travel together (a table's own header cannot be kept with its rows
-        # in Chromium); the rest continues as a second table whose header repeats on every page it reaches
+        # See ADR-082: split print tables so Chromium keeps heading with first two rows
         bar = '<div class="sn-data-table__bar"><span class="sn-data-table__count" aria-live="polite" data-count>%s</span></div>' % count
         boxes = ('<div class="sn-print-keep">%s%s<div class="sn-tablebox sn-data-table__box"><table class="sn-table">%s%s<tbody>%s</tbody></table></div></div>'
                  '<div class="sn-tablebox sn-data-table__box"><table class="sn-table">%s<tbody>%s</tbody></table></div>') % (heading, bar, cap, thead, "".join(body[:_k]), thead, "".join(body[_k:]))
@@ -167,7 +162,6 @@ def kv(items):
     return "".join(out)
 
 
-# ---------------------------------------------------------------- figures
 def figure_html(f, mode):
     wide = " sn-print-wide" if f.get("wide") else ""
     kind = " sn-figure--chart" if f["kind"] == "chart" else ""
@@ -180,7 +174,7 @@ def figure_html(f, mode):
     meta.append(pill(st, sw))
     if f.get("source"):
         meta.append("Source: %s" % E(f["source"]))
-    if f.get("method") and not PRINT:     # paper keeps n, unit, state and source; the method is in the web report and figures.json
+    if f.get("method") and not PRINT:  # See ADR-082: paper figure notes omit methodology kept in web report and JSON
         meta.append("Method: %s" % E(f["method"]))
     tools = ""
     if mode == "web":
@@ -215,7 +209,6 @@ def figure_html(f, mode):
         E(f["caption"]), canvas_attrs, svg, " · ".join(meta), table_html)
 
 
-# ---------------------------------------------------------------- counts (computed, never typed)
 def counts(F):
     pages = F["pages"]
     c = {

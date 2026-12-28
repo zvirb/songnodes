@@ -1,28 +1,9 @@
-/**
- * Feature check WQ00157: the 110 applied queue fixes (WQ00001-WQ00110) hold in a real browser.
- *
- * Those tasks came from the design-system audit (frontend/scripts/design-system-audit.mjs) and fixed, by rule:
- * header-scroll (52 tasks: the AppHeader left the top after scrolling), header (one visible AppHeader), heading
- * (one visible page h1), skip-link, connection (status pill in the header, then the canonical
- * .sn-pill.sn-app-header__conn with data-status), tools (More actions menu), axe target-size on /library at 390px,
- * axe scrollable-region-focusable on /track/:id at 390px, axe aria-prohibited-attr on /oauth/callback, the lazy
- * route's Suspense busy state, and the unauthenticated 401 console error on /login (AuthContext checkAuth).
- * Each rule is checked here on every route its tasks named, at 390px and 1440px, the audit's two widths.
- *
- * API responses come from test fixtures through page.route (fixtures live only in test code: an empty answer for
- * every /api/ call, and the shared library fixture where a page needs rows). The e2e rebuild task re-runs this
- * spec against the live stack, where pages are long enough to scroll on their own.
- */
 import type { Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { test as base, expect, openRoute } from '../fixtures';
 import { useLibraryFixture } from '../libraryApi';
 
-/**
- * /sources/import logs React's nested <p> warning (a <p> inside a <p>). It is already filed by WQ00147 (fix record
- * in tests/feature-checks/FC-ai-setlists.md) and is not one of the 110 fixes, so only that line is set aside, and
- * only on that route; any other console error still fails the test.
- */
+// See ADR-094: only named, known console errors are set aside
 const KNOWN_ELSEWHERE = /cannot be a descendant of|cannot contain a nested/;
 const test = base.extend<{ consoleErrors: string[] }>({
   consoleErrors: async ({ page }, provide) => {
@@ -38,9 +19,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
   },
 });
 
-/** Shell routes named by WQ00001-WQ00110 (header-scroll, header, heading, skip-link, connection, tools). */
 const SHELL = ['/', '/graph', '/library', '/library/buy', '/library/review', '/sets', '/paths', '/harmony', '/sources', '/sources/targets', '/sources/import', '/pipeline', '/pipeline/runs', '/settings', '/login'];
-/** Routes outside the shell that had a heading or axe task. */
 const BARE = ['/oauth/callback', '/callback/spotify'];
 const WIDTHS = [390, 1440] as const;
 
@@ -61,14 +40,11 @@ for (const width of WIDTHS) {
         await expect(visible('main h1'), 'heading: one visible page h1').toHaveCount(1);
         await expect(page.locator('a.sn-skip[href="#main"]'), 'skip-link').toHaveCount(1);
         const header = page.locator('header.sn-app-header');
-        // connection, then its follow-up: the canonical status pill with data-status (AppHeader card).
         const conn = header.locator('.sn-pill.sn-app-header__conn');
         await expect(conn, 'connection').toHaveCount(1);
         await expect(conn).toHaveAttribute('data-status', /.+/);
         await expect(header.getByRole('button', { name: 'More actions' }), 'tools').toHaveCount(1);
         await expect(page.locator('main#main[aria-busy="true"]'), 'lazy route settled').toHaveCount(0);
-        // header-scroll: the audit scrolled the document 500px and read the header's top. With fixture data a page
-        // may be too short to scroll, so a spacer is added after main to give the document a scroll range.
         await page.evaluate(() => {
           const el = document.scrollingElement!;
           if (el.scrollHeight - el.clientHeight < 500) {
@@ -105,7 +81,6 @@ test.describe('at 390px, the axe fixes', () => {
     await emptyApi(page);
     await useLibraryFixture(page);
     await openRoute(page, '/library');
-    // Rows from the library fixture are drawn (TrackCell), so the flag toggles and links are on the page.
     await expect(page.getByText('My Type of House').first()).toBeVisible();
     const cells = await page.locator('.sn-track-cell__flag, .sn-track-cell a, .sn-track-cell button').count();
     expect(cells, 'TrackCell controls rendered').toBeGreaterThan(0);

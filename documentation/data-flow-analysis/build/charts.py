@@ -318,7 +318,7 @@ def data_c3(F):
 def c3(F):
     D = data_c3(F)
     cid, W = "C3", W_PORTRAIT
-    x0, x1, top, rh = 120, W - 150, 34, 34   # room right of the bars for the "N projected" label; rows tall enough that the two value labels do not touch
+    x0, x1, top, rh = 120, W - 150, 34, 34
     vmax = max(D["b"][k] + D["q"][k] for k in D["types"])
     ticks = nice_ticks(vmax)
     sx = lambda v: x0 + (x1 - x0) * v / ticks[-1]

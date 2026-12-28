@@ -22,7 +22,6 @@ describe('linkCurveControl', () => {
     const s = { x: 100, y: -50 };
     const t = { x: 100, y: 50 };
     const c = linkCurveControl(s, t)!;
-    // Midpoint (100, 0); away from the origin is +x.
     expect(c.y).toBeCloseTo(0);
     expect(c.x).toBeCloseTo(100 + LINK_BEND * 100);
   });
@@ -42,10 +41,8 @@ describe('linkCurveControl', () => {
     const c = linkCurveControl(s, t)!;
     const len = dist(s, t);
     expect(dist(c, s)).toBeCloseTo(dist(c, t));
-    // Distance from a point to the line through s and t (cross product), independent of how the control was built.
     const cross = Math.abs((t.x - s.x) * (s.y - c.y) - (s.x - c.x) * (t.y - s.y)) / len;
     expect(cross).toBeCloseTo(LINK_BEND * len);
-    // Further from the centre than the chord's midpoint.
     expect(Math.hypot(c.x, c.y)).toBeGreaterThan(Math.hypot((s.x + t.x) / 2, (s.y + t.y) / 2));
   });
 

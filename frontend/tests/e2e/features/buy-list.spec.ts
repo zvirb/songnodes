@@ -1,16 +1,7 @@
 import { test as plain, type Page, type Request } from '@playwright/test';
 import { test, expect, openRoute } from '../fixtures';
 
-/**
- * Feature check (UX-T04): the Buy list page at /library/buy.
- * Brief: UX-04 in documentation/data-flow-analysis/UX_RECOMMENDATIONS_PLAN.md (UX-T04 task) and the
- * merged PR 01153638 (#594, STATUS.md slot UX-T04).
- * API responses come from the test fixtures below via page.route; no mock data in source.
- * Report: tests/feature-checks/FC-buy-list.md.
- */
-
 type Row = Record<string, unknown>;
-/** One library row as GET /api/v1/library/search returns it (test data). */
 const track = (o: Row): Row => ({
   m: null, d: null, bpm: null, k: null, e: null, p: 'House', rot: 2, tags: [], src: [], first: null, last: null,
   g: null, lbl: null, sync: null, tidal: null, dz: null, bp: null, chart: null, rev: false, ovr: false, local: false, ...o,
@@ -22,7 +13,6 @@ const BP_SEARCH = 'https://www.beatport.com/search/tracks?q=Delta+Artist+Open+Ro
 const HIGH_MATCHED = track({ id: 'h:fx0001', a: 'Alpha Artist', t: 'First Light', rot: 1, p: 'Techno', bp: BP_TRACK });
 const HIGH_WAITING = track({ id: 'h:fx0002', a: 'Bravo Artist', t: 'Night Bus', rot: 1 });
 const STD_WAITING = track({ id: 'h:fx0003', a: 'Charlie Artist', t: 'Slow Burn', rot: 2, p: 'UK garage' });
-/** Never on the list: owned, Vault (3), no rotation. */
 const HIDDEN = [
   track({ id: 'h:fx0004', a: 'Echo Artist', t: 'Owned Already', rot: 2, tags: ['owned'] }),
   track({ id: 'h:fx0005', a: 'Foxtrot Artist', t: 'Vault Cut', rot: 3 }),
@@ -32,10 +22,6 @@ const BASE = [HIGH_MATCHED, HIGH_WAITING, STD_WAITING, ...HIDDEN];
 
 type Api = { overrides: Row[]; requests: string[] };
 
-/**
- * Routes every request the page makes. Registered first, the catch-all answers 404 (which the
- * console-error fixture turns into a failure), so an unrouted request cannot pass silently.
- */
 async function routeApi(page: Page, opts: { tracks?: Row[] | (() => Row[]); searchStatus?: number; overridesStatus?: number } = {}): Promise<Api> {
   const api: Api = { overrides: [], requests: [] };
   page.on('request', (r: Request) => { if (r.url().includes('/api/')) api.requests.push(`${r.method()} ${new URL(r.url()).pathname}`); });
@@ -146,8 +132,6 @@ test.describe('UX-04: Buy list page', () => {
     await expect(chip(page, /^All \(0\)$/)).toBeVisible();
   });
 
-  // ---- Criteria the app does not meet (see the report's Findings) ----
-
   test('opening the Mark bought dialog logs no console error', async ({ page }) => {
     test.fixme(true, 'BUY-DIALOG-NEST: BuyListPage.tsx:380-406 passes a <div> and a <p> as ConfirmDialog children, which components/ds/index.tsx:1313 wraps in <p class="sn-confirm-dialog__text">; React logs "<p> cannot be a descendant of <p>" on every open');
     await routeApi(page);
@@ -219,11 +203,7 @@ test.describe('UX-04: Buy list page', () => {
   });
 });
 
-/**
- * The dialog checks use the plain test: opening the Mark bought dialog logs a React DOM-nesting
- * error (finding BUY-DIALOG-NEST, kept as test.fixme above). They allow exactly that one error and
- * fail on any other, so the Mark bought behaviour is still checked.
- */
+// See ADR-094: allow exactly one known nesting error
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -291,7 +271,6 @@ plain.describe('UX-04: Mark bought dialog', () => {
     await openRoute(page, '/library/buy');
     await expect(page.getByText('No tracks to buy')).toHaveCount(0);
     await expect(page.getByRole('alert')).toBeVisible();
-    // The 503 resource line is expected by design; any other console error fails.
     expect(errors.filter((e) => !/status of 503/.test(e)), 'console errors other than the 503').toEqual([]);
   });
 });

@@ -75,12 +75,12 @@ class BronzeOnlySpyConn:
     def __init__(self, failing_title=None):
         self.failing_title = failing_title
         self.frames = []
-        self.sql_calls = []  # (method, query, args)
+        self.sql_calls = []
         self.track_savepoint_depths = []
-        self.bronze_playlists = {}  # id -> row dict
-        self.playlist_ids_by_name = {}  # playlist_name -> id
-        self.bronze_tracks = {}  # (source, source_url, source_track_id) -> row dict
-        self.bronze_artists = {}  # (source, source_artist_id) -> row dict
+        self.bronze_playlists = {}
+        self.playlist_ids_by_name = {}
+        self.bronze_tracks = {}
+        self.bronze_artists = {}
 
     def snapshot(self):
         return copy.deepcopy((
@@ -239,7 +239,6 @@ MIXES = [
     {
         'playlist': EnhancedSetlistItem(
             setlist_name='DJ Two @ Festival B 2024',
-            # BRZ3: external_urls only (no source_url or source_playlist_id)
             external_urls={'mixesdb': 'https://www.mixesdb.com/w/Test_Mix_2'},
             total_tracks=2,
             data_source='mixesdb',
@@ -283,7 +282,6 @@ def _mixesdb_spider_items():
                 source_url=url,
                 data_source='mixesdb',
             )
-        # Spider adjacency item must not trigger silver or song_adjacency SQL writes
         yield EnhancedTrackAdjacencyItem(
             track_1_name=mix['tracks'][0][1],
             track_2_name=mix['tracks'][1][1],
@@ -303,7 +301,6 @@ async def test_mixesdb_yield_order_writes_bronze_only_with_savepoints_and_no_sil
         await pipeline.process_item(item, mock_spider)
     await pipeline.flush_all_batches()
 
-    # 1. ZERO SQL calls touch any silver_* table or song_adjacency, and no Unknown Artist silver write occurs.
     for method, query, args in conn.sql_calls:
         lowered = query.lower()
         for table in SILVER_TABLES + ('song_adjacency',):
@@ -311,7 +308,6 @@ async def test_mixesdb_yield_order_writes_bronze_only_with_savepoints_and_no_sil
         if 'silver_' in lowered:
             pytest.fail(f'Unexpected silver SQL via {method}: {query} ({args})')
 
-    # 2. bronze_scraped_playlists: BRZ3 non-null identity, BRZ2 JSON object raw_json, BRZ1 incomplete flag.
     assert len(conn.bronze_playlists) == 2
     by_name = {row['playlist_name']: row for row in conn.bronze_playlists.values()}
     assert set(by_name) == {'DJ One @ Club A 2024', 'DJ Two @ Festival B 2024'}
@@ -332,8 +328,6 @@ async def test_mixesdb_yield_order_writes_bronze_only_with_savepoints_and_no_sil
     }
     assert 'bronze_incomplete' not in json.loads(by_name['DJ Two @ Festival B 2024']['raw_json'])
 
-    # 3. bronze_scraped_tracks: 5 committed rows (position 3 rolled back in its BRZ1 savepoint),
-    # including the "Unknown Artist" row at position 2, all with JSON object raw_json.
     assert len(conn.bronze_tracks) == 5
     assert conn.track_savepoint_depths and all(depth >= 2 for depth in conn.track_savepoint_depths)
     tracks_by_title = {(row['playlist_id'], row['position'], row['artist_name'], row['track_title'])
@@ -352,7 +346,6 @@ async def test_mixesdb_yield_order_writes_bronze_only_with_savepoints_and_no_sil
         assert isinstance(parsed_raw, dict)
         assert parsed_raw.get('track_name') and parsed_raw.get('artist_name')
 
-    # 4. bronze_scraped_artists & stats agreement.
     artist_names = {row['artist_name'] for row in conn.bronze_artists.values()}
     assert {'Deadmau5', 'Lane 8', 'Eric Prydz'}.issubset(artist_names)
     assert pipeline.stats['bronze_playlists_written'] == 2

@@ -45,7 +45,6 @@ export interface LibraryFile {
   runs: LibraryRun[];
   tracks: LibraryTrack[];
   _source?: 'backend' | 'library-fixture';
-  /** Set when the API did not answer and this is the copy saved on this device (ISO time it was saved). */
   _savedCopyAt?: string;
 }
 

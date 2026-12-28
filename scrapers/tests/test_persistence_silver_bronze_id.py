@@ -102,5 +102,5 @@ async def test_mixesdb_tracks_write_bronze_with_ids_and_no_silver(mock_db_config
 
 @pytest.mark.asyncio
 async def test_bronze_flush_mid_run_never_writes_silver(mock_db_config, mock_spider):
-    # Small batches force mid-run flushes while verifying zero INSERT INTO silver_enriched_tracks calls.
+    # See ADR-048: small batch_size=3 forces mid-run flushes while bronze is queued
     _assert_bronze_only(await _run(mock_db_config, mock_spider, batch_size=3))

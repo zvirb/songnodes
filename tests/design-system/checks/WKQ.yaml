@@ -1,0 +1,158 @@
+# Executable checks for WKQ rules (coverage method: docs/design-system/coverage-method.md, section 4).
+# Keyed by rule id, in the Check format of design-system/tests/rule-engine.ts. The WorkQueue preview is the only queue monitor on main.
+# &tools: Q.css(name) is a token as this theme computes it, Q.tiles the tiles, Q.ratio(a, b) the contrast of two rgb() colours.
+# Left out because the preview breaks the rule: WKQ-004, WKQ-005, WKQ-012, WKQ-016, WKQ-021 and WKQ-024.
+# Left out because nothing on main shows it (a blocked package, a chart, a time, a theme switch, a row search): WKQ-007, WKQ-009,
+# WKQ-010, WKQ-013, WKQ-015, WKQ-022 and WKQ-023.
+
+# WKQ-001: the live count and the counts named on the progress bar both equal the number of tiles, each task has one tile,
+# and no tile is retired or a split parent. The preview data holds no retired task, so a broken copy adds one.
+WKQ-001:
+  layer: ds
+  preview: WorkQueue
+  do:
+    - js: &tools |
+        (() => {
+          const probe = document.createElement('i'); document.body.append(probe);
+          const Q = window.__Q = { tiles: [...document.querySelectorAll('.wkq-tile')] };
+          Q.css = (name) => { probe.style.color = ''; probe.style.color = 'var(--' + name + ')'; return getComputedStyle(probe).color; };
+          Q.id = (e) => e.getAttribute('aria-label').split(',')[0];
+          Q.lum = (c) => {
+            const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); if (!m) throw new Error('not an opaque rgb colour: ' + c);
+            const [r, g, b] = m.slice(1).map((x) => { const v = x / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          Q.ratio = (a, b) => { const [x, y] = [Q.lum(a), Q.lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          Q.each = (list, test) => list.length ? list.flatMap((e) => { const f = test(e); return f ? [Q.id(e) + ': ' + f] : []; }) : ['no such tile'];
+        })()
+  expect:
+    - js: |
+        (() => {
+          const Q = window.__Q, n = Q.tiles.length, out = [];
+          const live = +(/(\d+) live/.exec(document.querySelector('.wkq-count').innerText) || [])[1];
+          const bar = (document.querySelector('.wkq-bar').getAttribute('aria-label').match(/\d+/g) || []).reduce((a, x) => a + +x, 0);
+          if (!n || live !== n) out.push(live + ' live, ' + n + ' tiles');
+          if (bar !== n) out.push('bar counts ' + bar + ', ' + n + ' tiles');
+          if (new Set(Q.tiles.map(Q.id)).size !== n) out.push('a task has two tiles');
+          return out.concat(Q.each(Q.tiles, (e) => !/^(done|running|ready|waiting)$/.test(e.dataset.state) && 'state ' + e.dataset.state));
+        })()
+
+# WKQ-002: done, ready and running tiles are filled with their queue token; a waiting tile is surface-1 with a dashed queue-waiting edge.
+WKQ-002:
+  layer: ds
+  preview: WorkQueue
+  themes: all
+  do:
+    - js: *tools
+  expect:
+    - js: |
+        ['done', 'ready', 'running'].flatMap((s) => window.__Q.each(window.__Q.tiles.filter((e) => e.dataset.state === s),
+          (e) => getComputedStyle(e).backgroundColor !== window.__Q.css('queue-' + s) && 'fill ' + getComputedStyle(e).backgroundColor))
+    - js: |
+        window.__Q.each(window.__Q.tiles.filter((e) => e.dataset.state === 'waiting'), (e) => {
+          const s = getComputedStyle(e);
+          if (s.backgroundColor !== window.__Q.css('surface-1')) return 'fill ' + s.backgroundColor;
+          return ['Top', 'Left', 'Right'].some((k) => s['border' + k + 'Style'] !== 'dashed' || s['border' + k + 'Color'] !== window.__Q.css('queue-waiting')) && 'edge';
+        })
+
+# WKQ-003: the 4px bottom edge is the origin token that goes with the tile's letter (S, F, P, C or none), all five origins are shown,
+# and the letter is queue-tile-ink on a solid tile or fg-2 on a waiting one.
+WKQ-003:
+  layer: ds
+  preview: WorkQueue
+  themes: all
+  do:
+    - js: *tools
+  expect:
+    - js: |
+        (() => {
+          const Q = window.__Q, by = { '': 'original', S: 'split', F: 'followup', P: 'planner', C: 'chat' }, letter = (e) => e.innerText.trim();
+          const lost = Object.keys(by).filter((k) => !Q.tiles.some((e) => letter(e) === k)).map((k) => 'no tile for ' + by[k]);
+          return lost.concat(Q.each(Q.tiles, (e) => {
+            const s = getComputedStyle(e), k = letter(e);
+            if (!(k in by)) return 'letter ' + k;
+            if (s.borderBottomWidth !== '4px' || s.borderBottomColor !== Q.css('origin-' + by[k])) return 'edge ' + s.borderBottomWidth + ' ' + s.borderBottomColor + ' for ' + by[k];
+            const ink = k && getComputedStyle(e.firstElementChild).color;
+            return k && ink !== Q.css(e.dataset.state === 'waiting' ? 'fg-2' : 'queue-tile-ink') && 'letter colour ' + ink;
+          }));
+        })()
+
+# WKQ-018: tokens.json gives each of the ten tokens as a reference to the named token, and tokens.css does so in every theme block.
+WKQ-018:
+  layer: ds
+  html: ''
+  do:
+    - js: |
+        (async () => { window.__json = await (await fetch('/ds/tokens.json')).json(); window.__css = await (await fetch('/ds/tokens.css')).text(); })()
+  expect:
+    - js: |
+        Object.entries({ 'queue-done': 'status-ok', 'queue-ready': 'status-warn', 'queue-running': 'fg', 'queue-waiting': 'line-strong', 'queue-tile-ink': 'surface-1',
+          'origin-original': 'fg-2', 'origin-split': 'chart-1', 'origin-followup': 'chart-2', 'origin-planner': 'chart-3', 'origin-chat': 'chart-4' }).flatMap(([name, of]) => {
+          const t = window.__json.color.tokens.find((x) => x.name === name), css = [...window.__css.matchAll(new RegExp('--' + name + ':\\s*([^;]+);', 'g'))].map((m) => m[1]);
+          return [t && t.value === '{' + of + '}' ? '' : 'tokens.json ' + name + ': ' + (t && t.value),
+            css.length >= 3 && css.every((v) => v === 'var(--' + of + ')') ? '' : 'tokens.css ' + name + ': ' + css.join(' ')].filter(Boolean);
+        })
+
+# WKQ-019: every tile is a control-sm square with the radius-chip corner; its letter has the data-strong family, size and weight and
+# sits in the middle of the area inside the borders. The line height of a single centred letter is not checked.
+WKQ-019:
+  layer: ds
+  preview: WorkQueue
+  do:
+    - js: *tools
+  expect:
+    - js: |
+        (() => {
+          const Q = window.__Q, box = document.createElement('p'); box.className = 'data-strong';
+          box.style.cssText = 'width:var(--control-sm);border-radius:var(--radius-chip)'; document.body.append(box);
+          const want = getComputedStyle(box), side = parseFloat(want.width), near = (a, b, d) => Math.abs(a - b) <= d;
+          return Q.each(Q.tiles, (e) => {
+            const s = getComputedStyle(e), r = e.getBoundingClientRect(), l = e.firstElementChild;
+            if (!near(r.width, side, 0.1) || !near(r.height, side, 0.1)) return 'size ' + r.width + ' x ' + r.height;
+            if (s.borderRadius !== want.borderRadius) return 'radius ' + s.borderRadius;
+            if (!l) return '';
+            const t = getComputedStyle(l), b = l.getBoundingClientRect();
+            if (['fontFamily', 'fontSize', 'fontWeight'].some((k) => t[k] !== want[k])) return 'letter ' + t.fontWeight + ' ' + t.fontSize + ' ' + t.fontFamily;
+            const x = r.left + e.clientLeft + e.clientWidth / 2, y = r.top + e.clientTop + e.clientHeight / 2;
+            return !(near(b.left + b.width / 2, x, 1) && near(b.top + b.height / 2, y, 1)) && 'letter off centre';
+          });
+        })()
+
+# WKQ-020: stroke-mark is set to 7px, and the top and side edges of every waiting tile must follow it. Reading the drawn width alone
+# would not tell 1.5px from 1px, which look the same at one device pixel. The bottom edge is the origin (WKQ-003).
+WKQ-020:
+  layer: ds
+  preview: WorkQueue
+  do:
+    - js: *tools
+    - js: document.documentElement.style.setProperty('--stroke-mark', '7px')
+  expect:
+    - js: |
+        window.__Q.each(window.__Q.tiles.filter((e) => e.dataset.state === 'waiting'), (e) => {
+          const s = getComputedStyle(e), w = [s.borderTopWidth, s.borderLeftWidth, s.borderRightWidth];
+          return w.some((x) => x !== '7px') && 'edges ' + w.join(' ') + ', want 7px';
+        })
+
+# WKQ-025: in every theme the letter on a solid tile holds 4.5:1 on its fill, and a waiting tile's dashed edge 3:1 on surface-1.
+WKQ-025:
+  layer: ds
+  preview: WorkQueue
+  themes: all
+  do:
+    - js: *tools
+  expect:
+    - js: |
+        ['done', 'ready', 'running'].flatMap((s) => {
+          const r = window.__Q.ratio(window.__Q.css('queue-tile-ink'), window.__Q.css('queue-' + s));
+          return r >= 4.5 ? [] : ['queue-tile-ink on queue-' + s + ' ' + r.toFixed(2)];
+        })
+    - js: |
+        window.__Q.each(window.__Q.tiles.filter((e) => e.dataset.state !== 'waiting' && e.innerText.trim()), (e) => {
+          const r = window.__Q.ratio(getComputedStyle(e.firstElementChild).color, getComputedStyle(e).backgroundColor);
+          return r < 4.5 && 'letter ' + r.toFixed(2);
+        })
+    - js: |
+        window.__Q.each(window.__Q.tiles.filter((e) => e.dataset.state === 'waiting'), (e) => {
+          const r = window.__Q.ratio(getComputedStyle(e).borderTopColor, window.__Q.css('surface-1'));
+          return r < 3 && 'edge ' + r.toFixed(2);
+        })
